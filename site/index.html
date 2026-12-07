@@ -847,9 +847,42 @@
         #game-shell nav button, #game-shell :is(main, #modal-card) :is(.ui-btn, p) { font-size: 14px; }
         #game-shell :is(main, #modal-card) :is(h2, h3) { font-size: 17px; line-height: 1.4; }
         #game-shell :focus-visible { outline: 2px solid #ffd18b; outline-offset: -3px; }
-        @media (max-width: 370px) {
-            #game-shell nav button { font-size: 12px; }
-            .nego-orb-btn { width: 58px; height: 58px; margin-top: -15px; }
+        .hud-stats { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+        .hud-stats .stat-orb { min-width: 0; }
+        #hdr-money, #hdr-trend-text, #next-goal-text {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+        #next-goal-bar { height: auto; min-height: 44px; max-height: none; padding-block: 4px; }
+        #first-time-hint { align-items: flex-end; }
+        #first-time-hint > div {
+            max-height: 100%;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
+        }
+        @media (max-width: 430px) {
+            .hud-top { grid-template-columns: minmax(0, 1fr) minmax(194px, 56%); gap: 5px; }
+            .hud-top > .steel-panel { grid-column: auto; padding-inline: 5px; }
+            .hud-shop-meta { flex-wrap: wrap; justify-content: flex-start; padding-left: 0; gap: 2px; }
+            #hdr-shop-name { overflow: visible; }
+            #hdr-money { font-size: clamp(19px, 5.9vw, 25px); letter-spacing: 0; }
+            .hud-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+            .hud-actions .ui-btn {
+                min-width: 0 !important;
+                min-height: 44px !important;
+                width: 100%;
+                padding-inline: 0;
+                gap: 2px;
+            }
+            #btn-speed-label { font-size: 12px; }
+            .hud-stats { gap: 3px; }
+            .hud-trend-summary { align-items: flex-start; }
+            #hdr-trend-text, #next-goal-text { font-size: 14px; line-height: 1.3; }
+            #game-shell > nav { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+            #game-shell > nav .ui-btn { min-width: 0; width: 100%; padding-inline: 0; }
+            #game-shell > nav .nego-orb-btn { width: min(58px, 100%); height: 48px; margin-top: 0; }
+            #nav-nego-badge { top: 1px; right: 2px; }
         }
         @media (prefers-reduced-motion: reduce) {
             .ui-btn, .nego-orb-btn, .stat-orb, .view-enter, .modal-card-anim {
@@ -870,9 +903,9 @@
             style="background: linear-gradient(180deg, #231f1d 0%, #191614 100%); border-color: #44403c;">
 
         <!-- 上段：左上パネル（店名・経過・ランク）＋ 右上パネル（所持金・評価・BGM/効果音） -->
-        <div class="grid grid-cols-12 gap-2 mb-2">
+        <div class="hud-top grid grid-cols-12 gap-2 mb-2">
             <div class="col-span-6 steel-panel rivet-box rounded-xl px-2.5 py-2 flex flex-col justify-between min-w-0">
-                <div class="flex items-center justify-between gap-1 mb-0.5 pl-1.5">
+                <div class="hud-shop-meta flex items-center justify-between gap-1 mb-0.5 pl-1.5">
                     <span id="hdr-rank-tag" class="price-tag-plate text-[10px] font-black px-1.5 py-px rounded num-tabular">
                         RANK D / LV.1
                     </span>
@@ -894,11 +927,11 @@
                         ★3.8 (80%)
                     </span>
                 </div>
-                <div id="hdr-money" class="text-xl sm:text-[23px] font-black tracking-tight leading-tight num-tabular transition-colors duration-200 truncate"
+                <div id="hdr-money" class="text-xl sm:text-[23px] font-black tracking-tight leading-tight num-tabular transition-colors duration-200"
                      style="color: #fef9c3; text-shadow: 0 2px 4px rgba(0,0,0,0.6);">
                     ¥1,500,000
                 </div>
-                <div class="flex items-center justify-end gap-1 mt-0.5">
+                <div class="hud-actions flex items-center justify-end gap-1 mt-0.5">
                     <button id="btn-speed" onclick="toggleGameSpeed(event)" class="ui-btn ui-btn-primary !min-h-[26px] !min-w-[44px] px-1.5 text-[10px] num-tabular" title="進行速度">
                         <span id="btn-speed-icon"></span>
                         <span id="btn-speed-label">1x</span>
@@ -911,7 +944,7 @@
         </div>
 
         <!-- 中段：円形のバッジで主要数値を並べる（アイコン＋数値のみ・長押しで名称表示） -->
-        <div class="flex items-center justify-between gap-1 px-0.5 mb-1.5 overflow-x-auto">
+        <div class="hud-stats gap-1 px-0.5 mb-1.5">
             <div class="stat-orb" data-orb-name="名声">
                 <span style="color: var(--amber-main);" id="ico-stat-rep"></span>
                 <span id="hdr-rep" class="text-xs font-black leading-none mt-1 num-tabular">12</span>
@@ -946,10 +979,10 @@
         <div class="rounded-lg overflow-hidden border" style="background: #141210; border-color: #44403c;">
             <div class="h-1 w-full hazard-bar"></div>
             <button onclick="toggleEventBar(event)" class="w-full px-2.5 py-1 flex items-center justify-between gap-2 text-left cursor-pointer">
-                <div class="flex items-center gap-1.5 min-w-0">
+                <div class="hud-trend-summary flex items-center gap-1.5 min-w-0">
                     <span class="text-[9px] font-black px-1.5 py-px rounded shrink-0"
                           style="background: var(--amber-main); color: #1c1917;">相場情報</span>
-                    <p id="hdr-trend-text" class="text-[11px] font-bold truncate" style="color: var(--text-primary);">
+                    <p id="hdr-trend-text" class="text-[11px] font-bold" style="color: var(--text-primary);">
                         新生活シーズン到来！軽自動車・コンパクトが好調（+15%）
                     </p>
                 </div>
@@ -978,7 +1011,7 @@
                     class="absolute top-2 left-2.5 right-2.5 z-20 h-7 max-h-[32px] px-3 rounded-full flex items-center gap-2 text-left cursor-pointer active:scale-[0.99] transition-transform"
                     style="background: rgba(20, 18, 16, 0.78); border: 1px solid rgba(245, 158, 11, 0.45); backdrop-filter: blur(4px);">
                 <span id="next-goal-icon" class="shrink-0" style="color: var(--amber-bright);"></span>
-                <span id="next-goal-text" class="text-[11px] font-extrabold truncate flex-1 num-tabular" style="color: var(--text-primary);">展示枠が空いています。仕入れに行きましょう</span>
+                <span id="next-goal-text" class="text-[11px] font-extrabold flex-1 min-w-0 num-tabular" style="color: var(--text-primary);">展示枠が空いています。仕入れに行きましょう</span>
                 <span class="text-xs font-black shrink-0" style="color: var(--amber-bright);">›</span>
             </button>
 
