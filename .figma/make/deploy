@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+test -s site/index.html
+exec figma make deploy --build-dir site
