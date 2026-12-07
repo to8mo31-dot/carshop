@@ -2536,7 +2536,7 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
         const p = P0(u, v, z);
         return [+p[0].toFixed(1), +p[1].toFixed(1)];
     };
-    const poly = (pts, r = 3) => drawRoundedPolygon(pts, r);
+    const poly = (pts, r = 3) => drawRoundedPolygon(pts, r * 1.55);
     const seg = (a, b, stroke, w, op = 1) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>`;
     // (u,z)平面やタイヤなど円形パーツ用のアフィン行列
     const planeMatrix = (u, v, z, scale = 1, axis = "u") => {
@@ -2552,14 +2552,14 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
     const transformAttr = mirrorX ? `transform="translate(160,0) scale(-1,1)"` : "";
 
     const hi = lightenHex(c.hex, 0.38);
-    const bodyStroke = darkenHex(c.dark, 0.38);
-    const roofStroke = darkenHex(c.mid, 0.36);
+    const bodyStroke = lightenHex(c.dark, 0.16);
+    const roofStroke = darkenHex(c.mid, 0.12);
     const trimDark = "#1d2127";
     const chrome = "#e6ebf0";
-    const glassStroke = "#1b2a3a";
+    const glassStroke = "#476a85";
 
     // ---- ホイール位置 ----
-    const rw = 0.2 * spec.wR;
+    const rw = 0.225 * spec.wR;
     const axF = L * (bt === "retrovan" ? 0.66 : 0.6);
     const axR = -L * (bt === "pickup" ? 0.64 : bt === "camper" ? 0.56 : 0.6);
     const rimCol = hasWheel ? "#e3b04b" : (isSport ? "#3b4048" : "#cfd6dd");
@@ -2594,10 +2594,10 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
         }
         return `
         <g transform="${planeMatrix(u, v, rw, rw)}">
-            <circle r="1" fill="#15171a"/>
+            <circle r="1" fill="#354253"/>
             <circle r="0.93" fill="url(#${uid}_tire)"/>
             <circle r="0.68" fill="${rimDark}"/>
-            <circle r="0.62" fill="#23272c"/>
+            <circle r="0.62" fill="#708094"/>
             <path d="M -0.42 -0.18 A 0.46 0.46 0 0 1 -0.18 -0.42" fill="none" stroke="${calipCol}" stroke-width="0.16" stroke-linecap="round"/>
             <g class="${spinClass}">${sp}</g>
             <circle r="0.64" fill="none" stroke="${rimCol}" stroke-width="0.08"/>
@@ -2672,9 +2672,11 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
             <path d="${poly(grl, isSport ? 3 : 2)}" fill="#14171b" stroke="#0a0b0d" stroke-width="0.9" stroke-linejoin="round"/>
             ${slats}
             ${isSport ? "" : `<circle cx="${emb[0]}" cy="${emb[1]}" r="1.5" fill="${chrome}" stroke="#8a929c" stroke-width="0.5"/>`}
-            <path d="${poly(hlL, 2)}" fill="#20252b" stroke="#0e1114" stroke-width="0.8" stroke-linejoin="round"/>
-            <path d="${poly(hlR, 2)}" fill="#20252b" stroke="#0e1114" stroke-width="0.8" stroke-linejoin="round"/>
-            ${seg(ledL[0], ledL[1], "#fffbea", 1.7)}${seg(ledR[0], ledR[1], "#fffbea", 1.7)}
+            ${[hlL, hlR].map(lamp => {
+                const [x, y] = lamp.reduce(([x, y], pt) => [x + pt[0] / 4, y + pt[1] / 4], [0, 0]);
+                return `<ellipse cx="${x}" cy="${y}" rx="5" ry="3.6" transform="rotate(${isRearView ? 26 : -26} ${x} ${y})" fill="#fff1bf" stroke="#765f5e" stroke-width=".8"/>
+                        <circle cx="${x - 1.2}" cy="${y - 1}" r="1.5" fill="#fffdf6"/>`;
+            }).join("")}
             <path d="${poly(plt, 1.4)}" fill="${plateCol}" stroke="${darkenHex(plateCol, 0.45)}" stroke-width="0.8" stroke-linejoin="round"/>
             ${seg(P(L + 0.024, W * 0.13, zB + 0.07), P(L + 0.024, -W * 0.13, zB + 0.07), "#2f6b3d", 0.9, 0.8)}
         `;
@@ -2863,9 +2865,8 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
             </linearGradient>
             <linearGradient id="${uid}_side" x1="0%" y1="0%" x2="0%" y2="100%">
                 <stop offset="0%" stop-color="${lightenHex(c.hex, 0.12)}"/>
-                <stop offset="42%" stop-color="${c.hex}"/>
-                <stop offset="58%" stop-color="${c.mid}"/>
-                <stop offset="100%" stop-color="${c.dark}"/>
+                <stop offset="56%" stop-color="${lightenHex(c.hex, 0.23)}"/>
+                <stop offset="100%" stop-color="${lightenHex(c.mid, 0.12)}"/>
             </linearGradient>
             <linearGradient id="${uid}_front" x1="0%" y1="0%" x2="0%" y2="100%">
                 <stop offset="0%" stop-color="${c.mid}"/>
@@ -2877,13 +2878,13 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
             </linearGradient>
             <linearGradient id="${uid}_glass" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stop-color="#9fc3e3"/>
-                <stop offset="38%" stop-color="#3f6f9c"/>
-                <stop offset="100%" stop-color="#16263a"/>
+                <stop offset="48%" stop-color="#82b8d4"/>
+                <stop offset="100%" stop-color="#5888aa"/>
             </linearGradient>
             <radialGradient id="${uid}_tire" cx="50%" cy="50%" r="50%">
-                <stop offset="70%" stop-color="#25292e"/>
-                <stop offset="92%" stop-color="#3a3f46"/>
-                <stop offset="100%" stop-color="#16181b"/>
+                <stop offset="70%" stop-color="#49566a"/>
+                <stop offset="92%" stop-color="#596779"/>
+                <stop offset="100%" stop-color="#344152"/>
             </radialGradient>
             <linearGradient id="${uid}_rim" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stop-color="${lightenHex(rimCol, 0.45)}"/>
@@ -2953,7 +2954,7 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
     const hairSh = darkenHex(hair, 0.35);
     const hairHi = lightenHex(hair, 0.42);
     const os = isStaff ? 99 : (person.outfitStyle || 0);
-    const top = isStaff ? "#243149" : (person.outfitCol || "#4872b0");
+    const top = isStaff ? "#417d89" : lightenHex(person.outfitCol || "#4872b0", 0.16);
     const topHi = lightenHex(top, 0.2);
     const topSh = darkenHex(top, 0.24);
     const topLine = darkenHex(top, 0.5);
@@ -3141,7 +3142,6 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
         <ellipse cx="32" cy="82.6" rx="13" ry="4.2" fill="#0c0a09" opacity="0.4" filter="url(#${uidP}_blur)"/>
         <g ${flipAttr}>
             <g class="${idleClass}" transform="translate(0, ${bobY})">
-                ${hairBack}
                 ${leg(27, legLOff, legLX)}
                 ${leg(37, legROff, legRX)}
                 ${arm(20.6, 16.2, armLSwing)}
@@ -3151,6 +3151,8 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
                 ${bagHTML}
                 ${arm(43.4, 47.8, armRSwing)}
                 <path d="M 29.2 34.6 L 34.8 34.6 L 34.4 39.6 Q 32 41 29.6 39.6 Z" fill="${skinSh}"/>
+                <g transform="translate(-10.24,-11) scale(1.32)">
+                ${hairBack}
                 <ellipse cx="18.4" cy="26.6" rx="2.6" ry="3.2" fill="${skin}" stroke="${skinLine}" stroke-width="0.9"/>
                 <ellipse cx="45.6" cy="26.6" rx="2.6" ry="3.2" fill="${skin}" stroke="${skinLine}" stroke-width="0.9"/>
                 <circle cx="32" cy="24.5" r="14" fill="url(#${uidP}_skin)" stroke="${skinLine}" stroke-width="${lw}"/>
@@ -3159,6 +3161,7 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
                 ${hairShine}
                 ${capHTML}
                 ${glassesHTML}
+                </g>
             </g>
         </g>
     </svg>`;
@@ -3201,21 +3204,21 @@ function renderGroundAndRoads() {
             </filter>
 
             <pattern id="grassStripe" width="96" height="96" patternUnits="userSpaceOnUse" patternTransform="rotate(26)">
-                <rect width="48" height="96" fill="#6b8262"/>
-                <rect x="48" width="48" height="96" fill="#647b5c"/>
+                <rect width="48" height="96" fill="#a9cc8e"/>
+                <rect x="48" width="48" height="96" fill="#a2c686"/>
             </pattern>
 
             <filter id="softGroundShadow" x="-30%" y="-30%" width="160%" height="160%">
                 <feGaussianBlur stdDeviation="4.5"/>
             </filter>
             <radialGradient id="treeLeaf" cx="35%" cy="30%" r="75%">
-                <stop offset="0%" stop-color="#86b07a"/>
-                <stop offset="60%" stop-color="#4f7a4b"/>
-                <stop offset="100%" stop-color="#36553a"/>
+                <stop offset="0%" stop-color="#bce298"/>
+                <stop offset="60%" stop-color="#82b977"/>
+                <stop offset="100%" stop-color="#699c68"/>
             </radialGradient>
             <radialGradient id="treeLeafDark" cx="35%" cy="30%" r="75%">
-                <stop offset="0%" stop-color="#6a9462"/>
-                <stop offset="100%" stop-color="#2f4b31"/>
+                <stop offset="0%" stop-color="#9aca84"/>
+                <stop offset="100%" stop-color="#63936a"/>
             </radialGradient>
             <linearGradient id="treeTrunk" x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0%" stop-color="#8a6a52"/>
@@ -3223,18 +3226,18 @@ function renderGroundAndRoads() {
             </linearGradient>
         </defs>
 
-        <rect width="1280" height="920" fill="url(#grassStripe)" filter="url(#grassGrain)"/>
+        <rect width="1280" height="920" fill="url(#grassStripe)"/>
     `;
 
     html += `
         <path d="${drawRoundedPolygon(polyPts([[-0.45, -0.65], [maxGx + 0.35, -0.65], [maxGx + 0.35, 5.55], [-0.45, 5.55]]), 8)}"
-              fill="#aba398" stroke="#7d766c" stroke-width="1.2" stroke-linejoin="round" filter="url(#gravelGrain)"/>
+              fill="#ddd0b7" stroke="#ab9b87" stroke-width="1.2" stroke-linejoin="round"/>
     `;
 
     const decoHouses = [
-        { gx: -1.45, gy: 1.75, roof: "#8c4632", roofDark: "#693223", wall: "#f2efe9", wallDark: "#d4cfc7" },
-        { gx: 2.15,  gy: 7.55, roof: "#9c4444", roofDark: "#753030", wall: "#f5f2ec", wallDark: "#d6d1c9" },
-        { gx: 5.55,  gy: 7.45, roof: "#3b5680", roofDark: "#293d5c", wall: "#f2efe9", wallDark: "#d4cfc7" }
+        { gx: -1.45, gy: 1.75, roof: "#eaaa78", roofDark: "#a85e51", wall: "#fff0d0", wallDark: "#e6c5a2" },
+        { gx: 2.15,  gy: 7.55, roof: "#e78c87", roofDark: "#a75c68", wall: "#fff3df", wallDark: "#ebc9b4" },
+        { gx: 5.55,  gy: 7.45, roof: "#86b6ce", roofDark: "#517e9e", wall: "#fff4dd", wallDark: "#d9ccb3" }
     ];
     decoHouses.forEach(h => {
         const hp = isoToScreen(h.gx, h.gy);
@@ -3242,13 +3245,17 @@ function renderGroundAndRoads() {
             <ellipse cx="0" cy="14" rx="34" ry="15" fill="#141210" opacity="0.32" filter="url(#softGroundShadow)"/>
             <path d="${drawRoundedPolygon([[-34,-6], [0,10], [0,28], [-34,12]], 2.5)}" fill="${h.wall}" stroke="${darkenHex(h.wall, 0.32)}" stroke-width="1.2" stroke-linejoin="round"/>
             <path d="${drawRoundedPolygon([[0,10], [34,-6], [34,12], [0,28]], 2.5)}" fill="${h.wallDark}" stroke="${darkenHex(h.wallDark, 0.32)}" stroke-width="1.2" stroke-linejoin="round"/>
-            <path d="${drawRoundedPolygon([[-38,-8], [0,-26], [38,-8], [0,10]], 3)}" fill="${h.roof}" stroke="${h.roofDark}" stroke-width="1.2" stroke-linejoin="round"/>
-            <line x1="-18" y1="-17" x2="18" y2="-1" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="${drawRoundedPolygon([[-38,-8], [0,-39], [38,-8], [0,10]], 5)}" fill="${h.roof}" stroke="${h.roofDark}" stroke-width="1.2"/>
+            <path d="${drawRoundedPolygon([[0,-39], [38,-8], [0,10], [13,-14]], 4)}" fill="${h.roofDark}" opacity=".34"/>
+            <path d="M -28 -10 Q -18 -21 -5 -30" fill="none" stroke="#fff3dc" stroke-opacity=".72" stroke-width="2" stroke-linecap="round"/>
+            <path d="${drawRoundedPolygon([[-26,-1], [-13,5], [-13,13], [-26,7]], 2)}" fill="#9ecae0" stroke="#fff5e5" stroke-width="1.3"/>
+            <path d="${drawRoundedPolygon([[10,9], [22,3], [22,18], [10,24]], 2)}" fill="${h.roofDark}"/>
+            <circle cx="17" cy="14" r="1.2" fill="#ffde9c"/>
         </g>`;
     });
 
     const trees = [[-0.85, 0.75], [-1.15, 3.65], [4.65, -0.55], [6.45, 0.75], [0.45, 7.65], [4.05, 7.75]];
-    trees.forEach(([gx, gy]) => {
+    trees.forEach(([gx, gy], index) => {
         const tp = isoToScreen(gx, gy);
         html += `<g transform="translate(${tp.x}, ${tp.y})">
             <ellipse cx="6" cy="4" rx="19" ry="8" fill="#141210" opacity="0.32" filter="url(#softGroundShadow)"/>
@@ -3259,13 +3266,14 @@ function renderGroundAndRoads() {
             <circle cx="-3" cy="-17" r="8" fill="url(#treeLeaf)"/>
             <path d="M -8 -32 Q -4 -38 3 -36" fill="none" stroke="#a7c99b" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
             <circle cx="-9" cy="-24" r="1.6" fill="#a7c99b" opacity="0.6"/>
-            <circle cx="5" cy="-26" r="1.3" fill="#a7c99b" opacity="0.5"/>
+            <circle cx="5" cy="-26" r="1.3" fill="#d7edaf"/>
+            ${index % 2 ? `<circle cx="-8" cy="-19" r="2.4" fill="#ffbd89"/><circle cx="7" cy="-22" r="2.2" fill="#ffcf9b"/><circle cx="0" cy="-31" r="2" fill="#ffe2a6"/>` : ""}
         </g>`;
     });
 
     html += `
         <path d="${drawRoundedPolygon(polyPts([[-0.15, -0.35], [maxGx, -0.35], [maxGx, 5.35], [-0.15, 5.35]]), 6)}"
-              fill="#7d7772" stroke="#524d49" stroke-width="1.4" stroke-linejoin="round" filter="url(#asphaltGrain)"/>
+              fill="#a8a8a6" stroke="#7a8284" stroke-width="1.4" stroke-linejoin="round"/>
         <path d="${drawRoundedPolygon(polyPts([[-0.15, -0.35], [maxGx, -0.35], [maxGx, -0.18], [-0.15, -0.18]]), 3)}"
               fill="#635e5a" stroke="#474340" stroke-width="1.1" stroke-linejoin="round"/>
         <path d="${drawRoundedPolygon(polyPts([[-0.15, -0.35], [0.02, -0.35], [0.02, 5.35], [-0.15, 5.35]]), 3)}"
@@ -3279,7 +3287,14 @@ function renderGroundAndRoads() {
             <path d="${drawRoundedPolygon([[-16,0], [0,8], [16,0], [0,-8]], 3)}" fill="#9c4c2b" stroke="#66301a" stroke-width="1.2" stroke-linejoin="round"/>
             <ellipse cx="0" cy="-3" rx="13" ry="6.5" fill="#4c6e49" stroke="#314a2f" stroke-width="1.1"/>
             <circle cx="-4" cy="-5" r="4.5" fill="#5e875a"/>
-            <circle cx="5" cy="-4" r="4" fill="#709446" opacity="0.7"/>
+            <circle cx="5" cy="-4" r="4" fill="#95c778"/>
+            ${[[-8, -5, "#ffbfce"], [0, -8, "#ffd495"], [8, -5, "#f9f4e1"]].map(([x, y, color]) => `
+                <path d="M${x} ${y + 5}v-4" stroke="#527e53" stroke-width="1.2" stroke-linecap="round"/>
+                <g transform="translate(${x},${y})" fill="${color}">
+                    <circle cx="-1.6" cy="0" r="1.8"/><circle cx="1.6" cy="0" r="1.8"/>
+                    <circle cx="0" cy="-1.6" r="1.8"/><circle cx="0" cy="1.6" r="1.8"/>
+                    <circle r="1.1" fill="#d89555"/>
+                </g>`).join("")}
         </g>`;
     });
 
@@ -3348,7 +3363,7 @@ function renderGroundAndRoads() {
         <path d="${drawRoundedPolygon(polyPts([[-4.5, 5.35], [11.5, 5.35], [11.5, 5.85], [-4.5, 5.85]]), 3)}"
               fill="#cfc9c0" stroke="#857f77" stroke-width="1.2" stroke-linejoin="round"/>
         <path d="${drawRoundedPolygon(polyPts([[-4.5, 5.85], [11.5, 5.85], [11.5, 7.05], [-4.5, 7.05]]), 3)}"
-              fill="#363432" stroke="#22201f" stroke-width="1.4" stroke-linejoin="round" filter="url(#asphaltGrain)"/>
+              fill="#697481" stroke="#53606b" stroke-width="1.4" stroke-linejoin="round"/>
         <line x1="${isoToScreen(-4.5, 6.45).x}" y1="${isoToScreen(-4.5, 6.45).y}"
               x2="${isoToScreen(11.5, 6.45).x}" y2="${isoToScreen(11.5, 6.45).y}"
               stroke="#e0a33a" stroke-width="2.4" stroke-dasharray="18,14" stroke-linecap="round" opacity="0.86"/>
@@ -3454,8 +3469,8 @@ function renderBuildings() {
         luxury:   { roofHi: "#3d3a37", roofLo: "#262422", roofTrim: "#1a1817", wallLHi: "#f2efe9", wallLLo: "#ded9d0", wallRHi: "#dbd6cd", wallRLo: "#bfb9af", accent: "#d99b34", signBg: "#292624", signTxt: "#f2c968", label: "LUXURY SALON" }
     }[t] || { roofHi: "#4f72a8", roofLo: "#334f7a", roofTrim: "#283e61", wallLHi: "#f5f3ef", wallLLo: "#e3dfd8", wallRHi: "#dcd7ce", wallRLo: "#c2bcb2", accent: "#d99b34", signBg: "#292624", signTxt: "#f7f1d5", label: "ショールーム・商談" };
 
-    const R_BLD = 3.0;
-    const R_ROOF = 3.4;
+    const R_BLD = 5;
+    const R_ROOF = 8;
     const offZ = Math.round(offPt.y);
 
     // ---- 店舗ランク別の外観 ----
@@ -3514,8 +3529,8 @@ function renderBuildings() {
                         <feGaussianBlur stdDeviation="5.5"/>
                     </filter>
                     <linearGradient id="srRoofGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="${themePal.roofHi}"/>
-                        <stop offset="100%" stop-color="${themePal.roofLo}"/>
+                        <stop offset="0%" stop-color="${lightenHex(themePal.roofHi, 0.44)}"/>
+                        <stop offset="100%" stop-color="${lightenHex(themePal.roofLo, 0.23)}"/>
                     </linearGradient>
                     <linearGradient id="srWallLGrad" x1="0%" y1="0%" x2="0%" y2="100%">
                         <stop offset="0%" stop-color="${themePal.wallLHi}"/>
@@ -3528,9 +3543,8 @@ function renderBuildings() {
                     <pattern id="wallSiding" width="12" height="8" patternUnits="userSpaceOnUse">
                         <line x1="0" y1="4" x2="12" y2="4" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>
                     </pattern>
-                    <pattern id="roofRibs" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(26)">
-                        <line x1="0" y1="0" x2="0" y2="10" stroke="rgba(255,255,255,0.12)" stroke-width="1.4"/>
-                        <line x1="5" y1="0" x2="5" y2="10" stroke="rgba(0,0,0,0.12)" stroke-width="1.4"/>
+                    <pattern id="roofRibs" width="16" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(26)">
+                        <path d="M 1 0 V 10" stroke="#fff4df" stroke-opacity=".32" stroke-width="3"/>
                     </pattern>
                     <linearGradient id="archGlass" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.9"/>
@@ -3582,8 +3596,8 @@ function renderBuildings() {
                         <text x="120" y="54" text-anchor="middle" font-size="9" font-weight="800" fill="#f2c968">VIP LOUNGE</text>` : ""}
                     </g>` : ""}
                 ${officeFloorHtml}
-                <rect x="52" y="${hasUpper ? 54 : 26}" width="136" height="23" rx="7" fill="${themePal.signBg}" stroke="${themePal.accent}" stroke-width="1.4"/>
-                <text x="120" y="${hasUpper ? 69 : 41}" text-anchor="middle" font-size="10.5" font-weight="800" fill="${stg >= 4 ? "#f2c968" : themePal.signTxt}">${stg >= 4 ? "GLOBAL AUTO GROUP" : themePal.label}</text>
+                <rect x="52" y="${hasUpper ? 54 : 26}" width="136" height="23" rx="10" fill="#fff1d8" stroke="${themePal.accent}" stroke-width="1.4"/>
+                <text x="120" y="${hasUpper ? 69 : 41}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#3c4d60">${stg >= 4 ? "GLOBAL AUTO GROUP" : themePal.label}</text>
                 ${roofDecorHtml}
             </svg>
         </div>
@@ -3594,9 +3608,9 @@ function renderBuildings() {
             <svg viewBox="0 0 230 155" class="w-full overflow-visible">
                 <defs>
                     <linearGradient id="pitRoofGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#87a1bd"/>
-                        <stop offset="55%" stop-color="#6b86a3"/>
-                        <stop offset="100%" stop-color="#536c87"/>
+                        <stop offset="0%" stop-color="#ffc69b"/>
+                        <stop offset="55%" stop-color="#eaa783"/>
+                        <stop offset="100%" stop-color="#cb846c"/>
                     </linearGradient>
                     <linearGradient id="pitWallLGrad" x1="0%" y1="0%" x2="0%" y2="100%">
                         <stop offset="0%" stop-color="#f2f6fa"/>
@@ -3629,8 +3643,8 @@ function renderBuildings() {
                 <path d="${drawRoundedPolygon([[46,54], [115,21], [184,54], [115,87]], 3)}" fill="rgba(255,255,255,0.16)"/>
                 <line x1="34" y1="53" x2="115" y2="16" stroke="rgba(255,255,255,0.52)" stroke-width="1.6" stroke-linecap="round"/>
                 <line x1="115" y1="16" x2="196" y2="53" stroke="rgba(255,255,255,0.34)" stroke-width="1.4" stroke-linecap="round"/>
-                <rect x="46" y="25" width="138" height="23" rx="7" fill="#292624" stroke="#d99b34" stroke-width="1.4"/>
-                <text x="115" y="40" text-anchor="middle" font-size="10.2" font-weight="800" fill="#f7f1d5">認証整備・車検ピット</text>
+                <rect x="46" y="25" width="138" height="23" rx="10" fill="#fff1d8" stroke="#b46e58" stroke-width="1.4"/>
+                <text x="115" y="40" text-anchor="middle" font-size="10.2" font-weight="900" fill="#634334">認証整備・車検ピット</text>
             </svg>
         </div>
     `;
