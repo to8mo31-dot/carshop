@@ -1,0 +1,10 @@
+{
+  "description": "A setup-focused project bootstrap tool that prepares deployment and preview workflows for newly imported projects, helping teams verify they’re ready to launch.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
