@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+test -s site/index.html
+exec figma make deploy-preview --build-dir site
