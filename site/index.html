@@ -2514,7 +2514,7 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
         const p = P0(u, v, z);
         return [+p[0].toFixed(1), +p[1].toFixed(1)];
     };
-    const poly = (pts, r = 3) => drawRoundedPolygon(pts, r);
+    const poly = (pts, r = 3) => drawRoundedPolygon(pts, r * .65);
     const seg = (a, b, stroke, w, op = 1) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>`;
     // (u,z)平面やタイヤなど円形パーツ用のアフィン行列
     const planeMatrix = (u, v, z, scale = 1, axis = "u") => {
@@ -2578,6 +2578,8 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
             <circle r="0.62" fill="#23272c"/>
             <path d="M -0.42 -0.18 A 0.46 0.46 0 0 1 -0.18 -0.42" fill="none" stroke="${calipCol}" stroke-width="0.16" stroke-linecap="round"/>
             <g class="${spinClass}">${sp}</g>
+            <circle r=".12" fill="#dbe3eb"/>
+            ${Array.from({length: 16}, (_, i) => `<path d="M -.065 -.9 L .02 -.96" transform="rotate(${i * 22.5})" stroke="#737d88" stroke-width=".028" opacity=".7"/>`).join("")}
             <circle r="0.64" fill="none" stroke="${rimCol}" stroke-width="0.08"/>
             <circle r="0.16" fill="${rimCol}" stroke="${rimDark}" stroke-width="0.05"/>
             <path d="M -0.62 0.28 A 0.68 0.68 0 0 1 0.1 0.67" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="0.07" stroke-linecap="round"/>
@@ -2653,6 +2655,10 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
             <path d="${poly(hlL, 2)}" fill="#20252b" stroke="#0e1114" stroke-width="0.8" stroke-linejoin="round"/>
             <path d="${poly(hlR, 2)}" fill="#20252b" stroke="#0e1114" stroke-width="0.8" stroke-linejoin="round"/>
             ${seg(ledL[0], ledL[1], "#fffbea", 1.7)}${seg(ledR[0], ledR[1], "#fffbea", 1.7)}
+            ${[hlL, hlR].map(points => {
+                const [x, y] = points.reduce(([sx, sy], [px, py]) => [sx + px / 4, sy + py / 4], [0, 0]);
+                return `<circle cx="${x}" cy="${y + .5}" r="1.5" fill="#8198aa" stroke="#e2eaf2" stroke-width=".45"/><circle cx="${x - .3}" cy="${y + .2}" r=".45" fill="#fff"/>`;
+            }).join("")}
             <path d="${poly(plt, 1.4)}" fill="${plateCol}" stroke="${darkenHex(plateCol, 0.45)}" stroke-width="0.8" stroke-linejoin="round"/>
             ${seg(P(L + 0.024, W * 0.13, zB + 0.07), P(L + 0.024, -W * 0.13, zB + 0.07), "#2f6b3d", 0.9, 0.8)}
         `;
@@ -2885,6 +2891,7 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
                 <path d="${poly(sideBody, 6)}" fill="url(#${uid}_side)" stroke="${bodyStroke}" stroke-width="1.1" stroke-linejoin="round"/>
                 <path d="${poly(rocker, 1.5)}" fill="${darkenHex(c.dark, 0.3)}" opacity="0.9"/>
                 ${sideSkirt}
+                ${seg(P(-L * .90, W * 1.01, zB + .16), P(L * .84, W * 1.01, zB + .16), "#e3eeff", .75, .34)}
                 ${dirtHTML}
                 ${seg(P(L * 0.9, W * 1.004, zCL), P(-L * 0.92, W * 1.004, zCL + 0.01), "#ffffff", 0.9, 0.32)}
                 ${seg(P(L * 0.9, W * 1.004, zCL - 0.025), P(-L * 0.92, W * 1.004, zCL - 0.015), darkenHex(c.dark, 0.3), 0.8, 0.35)}
@@ -3119,16 +3126,26 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
         <ellipse cx="32" cy="82.6" rx="13" ry="4.2" fill="#0c0a09" opacity="0.4" filter="url(#${uidP}_blur)"/>
         <g ${flipAttr}>
             <g class="${idleClass}" transform="translate(0, ${bobY})">
-                ${hairBack}
                 ${leg(27, legLOff, legLX)}
                 ${leg(37, legROff, legRX)}
                 ${arm(20.6, 16.2, armLSwing)}
                 <path d="${torsoPath}" fill="url(#${uidP}_top)" stroke="${topLine}" stroke-width="${lw}" stroke-linejoin="round"/>
                 ${outfitDetailHTML}
+                ${isStaff ? `
+                    <path d="M32 40v20 M24 48h5v5h-5z M35 48h5v5h-5z" fill="none" stroke="#9aafc4" stroke-width=".65"/>
+                    <path d="M22 56h20" stroke="#b2c1cc" stroke-width="1" opacity=".55"/>
+                    <path d="M35 46h5" stroke="#ffbc60" stroke-width="1.2"/>
+                ` : os === 0 ? `
+                    <path d="M26 40l6 11 6-11-6 3z" fill="#e9edf2"/>
+                    <path d="M32 43l1.2 2.1L32 52l-1.2-6.9z" fill="#8d3945"/>
+                    <path d="M25 41l-1 6 7 6 M39 41l1 6-7 6" fill="none" stroke="${topLine}" stroke-width=".9"/>
+                ` : ""}
                 <path d="M 21.6 60.6 Q 32 62.4 42.4 60.6" fill="none" stroke="${topLine}" stroke-width="0.8" opacity="0.5"/>
                 ${bagHTML}
                 ${arm(43.4, 47.8, armRSwing)}
                 <path d="M 29.2 34.6 L 34.8 34.6 L 34.4 39.6 Q 32 41 29.6 39.6 Z" fill="${skinSh}"/>
+                <g transform="translate(8.96,10.5) scale(.72)">
+                ${hairBack}
                 <ellipse cx="18.4" cy="26.6" rx="2.6" ry="3.2" fill="${skin}" stroke="${skinLine}" stroke-width="0.9"/>
                 <ellipse cx="45.6" cy="26.6" rx="2.6" ry="3.2" fill="${skin}" stroke="${skinLine}" stroke-width="0.9"/>
                 <circle cx="32" cy="24.5" r="14" fill="url(#${uidP}_skin)" stroke="${skinLine}" stroke-width="${lw}"/>
@@ -3137,6 +3154,7 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
                 ${hairShine}
                 ${capHTML}
                 ${glassesHTML}
+                </g>
             </g>
         </g>
     </svg>`;
@@ -3329,7 +3347,7 @@ function renderGroundAndRoads() {
               fill="#363432" stroke="#22201f" stroke-width="1.4" stroke-linejoin="round" filter="url(#asphaltGrain)"/>
         <line x1="${isoToScreen(-4.5, 6.45).x}" y1="${isoToScreen(-4.5, 6.45).y}"
               x2="${isoToScreen(11.5, 6.45).x}" y2="${isoToScreen(11.5, 6.45).y}"
-              stroke="#e0a33a" stroke-width="2.4" stroke-dasharray="18,14" stroke-linecap="round" opacity="0.86"/>
+              stroke="#e0e2df" stroke-width="2.2" stroke-dasharray="19,15" stroke-linecap="butt" opacity="0.86"/>
         <path d="${drawRoundedPolygon(polyPts([[1.75, 5.25], [2.75, 5.25], [2.75, 5.92], [1.75, 5.92]]), 3)}"
               fill="#635e5a" stroke="#423e3b" stroke-width="1.2" stroke-linejoin="round"/>
     `;
@@ -3411,6 +3429,36 @@ function renderGroundAndRoads() {
         </g>`;
     }
 
+    // Road furniture is decorative; it shares the existing map projection.
+    const paintLine = (a, b, color, width) => {
+        const p = isoToScreen(...a), q = isoToScreen(...b);
+        return `<path d="M${p.x} ${p.y}L${q.x} ${q.y}" stroke="${color}" stroke-width="${width}" fill="none"/>`;
+    };
+    html += paintLine([-4.5, 5.91], [11.5, 5.91], "#c6cbd0", 1.1);
+    html += paintLine([-4.5, 6.99], [11.5, 6.99], "#c6cbd0", 1.1);
+    html += paintLine([1.79, 5.69], [2.71, 5.69], "#e8e6dd", 2.4);
+    const cover = isoToScreen(3.75, 6.73);
+    html += `<g transform="translate(${cover.x},${cover.y})">
+        <ellipse rx="11" ry="5.5" fill="#2e343a" stroke="#82888d" stroke-width="1"/>
+        <path d="M-7 -2H7 M-8 0H8 M-7 2H7 M-4 -3v6 M0 -4v8 M4 -3v6" stroke="#686e72" stroke-width=".65"/>
+    </g>`;
+    [-2.1, 7.2].forEach(gx => {
+        const p = isoToScreen(gx, 7.18);
+        html += `<g transform="translate(${p.x},${p.y})">
+            <ellipse cx="2" cy="2" rx="8" ry="3" fill="#20262b" opacity=".45"/>
+            <path d="M0 0v-50q0-8 8-8h10" fill="none" stroke="#313a44" stroke-width="3.2"/>
+            <path d="M-.5 -2v-48" stroke="#919fa8" stroke-width=".85"/>
+            <rect x="12" y="-60" width="12" height="4" rx="1" fill="#626c76"/>
+            <path d="M14-56h8" stroke="#ffdf96" stroke-width="1.25"/>
+            <circle class="night-glow" cx="18" cy="-55" r="6" fill="#ffda82" opacity=".45"/>
+        </g>`;
+    });
+    for (let i = 0; i < 5; i++) {
+        const p = isoToScreen(-4 + i * .45, 7.12);
+        html += `<path d="M${p.x} ${p.y}v-8" stroke="#626d77" stroke-width="2"/>`;
+    }
+    const railStart = isoToScreen(-4.12, 7.12), railEnd = isoToScreen(-2.05, 7.12);
+    html += `<path d="M${railStart.x} ${railStart.y-7}L${railEnd.x} ${railEnd.y-7}" stroke="#8e9aa2" stroke-width="3"/><path d="M${railStart.x} ${railStart.y-8}L${railEnd.x} ${railEnd.y-8}" stroke="#c3cbd0" stroke-width=".8"/>`;
     svg.innerHTML = html;
 }
 
@@ -3481,6 +3529,7 @@ function renderBuildings() {
             <circle class="night-glow" cx="148" cy="${roofBaseY + 34}" r="2.5" fill="#22c55e"/>`;
     }
     const pitZ = Math.round(pitPt.y);
+    const baySlats = Array.from({length: 5}, (_, i) => `<path d="M46 ${72+i*2} L103 ${100+i*2}" stroke="#7c8995" stroke-width="1.15"/><path d="M46 ${73+i*2} L103 ${101+i*2}" stroke="#20272e" stroke-width=".6"/>`).join("");
 
     layer.innerHTML = `
         <div id="showroom-bld" onpointerdown="event.stopPropagation()" onclick="switchMainView('office', event)"
@@ -3504,7 +3553,8 @@ function renderBuildings() {
                         <stop offset="100%" stop-color="${themePal.wallRLo}"/>
                     </linearGradient>
                     <pattern id="wallSiding" width="12" height="8" patternUnits="userSpaceOnUse">
-                        <line x1="0" y1="4" x2="12" y2="4" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>
+                        <path d="M0 2h12" stroke="#36424e" stroke-opacity=".38" stroke-width="1"/>
+                        <path d="M0 3h12" stroke="#fff" stroke-opacity=".26" stroke-width=".8"/>
                     </pattern>
                     <pattern id="roofRibs" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(26)">
                         <line x1="0" y1="0" x2="0" y2="10" stroke="rgba(255,255,255,0.12)" stroke-width="1.4"/>
@@ -3532,6 +3582,8 @@ function renderBuildings() {
 
                 <path d="${drawRoundedPolygon([[42,74], [112,108], [112,134], [42,100]], 2.5)}" fill="url(#archGlass)" stroke="#385778" stroke-width="1.2" stroke-linejoin="round"/>
                 <path d="${drawRoundedPolygon([[128,108], [198,74], [198,100], [128,134]], 2.5)}" fill="url(#archGlass)" stroke="#385778" stroke-width="1.2" stroke-linejoin="round"/>
+                <path d="M59 83v25 M77 91v25 M95 100v25 M145 100v25 M163 91v25 M181 82v26" stroke="#d1dae4" stroke-width="1.2" opacity=".8"/>
+                <path d="M45 90l65 31 M130 122l65-32" stroke="#e5f4ff" stroke-width="1.1" opacity=".42"/>
                 <path class="night-glow" d="${drawRoundedPolygon([[42,74], [112,108], [112,134], [42,100]], 2.5)}" fill="#fcd34d" fill-opacity="0.55"/>
                 <path class="night-glow" d="${drawRoundedPolygon([[128,108], [198,74], [198,100], [128,134]], 2.5)}" fill="#fcd34d" fill-opacity="0.5"/>
                 <path d="${drawRoundedPolygon([[56,96], [72,104], [72,110], [56,102]], 1.5)}" fill="${hasTables ? '#9c5a2b' : '#cfc9c0'}" opacity="0.9"/>
@@ -3599,6 +3651,11 @@ function renderBuildings() {
                 <rect x="84" y="94" width="4" height="24" rx="2" fill="#e0a33a"/>
                 <line x1="64" y1="97" x2="88" y2="109" stroke="#e0a33a" stroke-width="2.2" stroke-linecap="round"/>
                 <path d="${drawRoundedPolygon([[125,100], [186,70], [186,98], [125,128]], 2.5)}" fill="#384352" stroke="#5c6d80" stroke-width="1.2" stroke-linejoin="round"/>
+                ${baySlats}
+                <path d="M137 106l17-8v12l-17 9z" fill="#a33935" stroke="#242b34"/>
+                <path d="M139 110l13-6m-13 10 13-6" stroke="#e0a199" stroke-width=".8"/>
+                <path d="M162 93l16-8v12l-16 8z" fill="#151b23" stroke="#9daab4"/>
+                ${[0, 1, 2].map(i => `<ellipse cx="${165+i*5}" cy="${98-i*2.4}" rx="2.3" ry="3.8" fill="#252a31" stroke="#84929a" stroke-width=".65"/>`).join("")}
                 <path class="night-glow" d="${drawRoundedPolygon([[44,70], [105,100], [105,128], [44,98]], 2.5)}" fill="#fde68a" fill-opacity="0.45"/>
                 <path class="night-glow" d="${drawRoundedPolygon([[125,100], [186,70], [186,98], [125,128]], 2.5)}" fill="#fde68a" fill-opacity="0.4"/>
                 <path d="${drawRoundedPolygon([[26,55], [115,98], [204,55], [204,62], [115,105], [26,62]], R_BLD)}" fill="#465b73" stroke="#364759" stroke-width="1.2" stroke-linejoin="round"/>
