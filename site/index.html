@@ -1317,6 +1317,96 @@
             #game-shell > nav.v9-nav .ui-btn, #game-shell > nav.v9-nav .nego-orb-btn { min-height: 42px; height: 42px; }
             .v9-map-ctl { flex-direction: row; }
         }
+
+        /* =====================================================================
+           口コミSNS（X風タイムライン）
+           ===================================================================== */
+        .sns-dot { background: var(--amber-main); box-shadow: 0 0 6px var(--amber-main); }
+        .sns-hero { border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+        .sns-hero-label { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; color: var(--text-muted); }
+        .sns-hero-copy { font-size: 16px; font-weight: 900; color: var(--amber-bright); line-height: 1.35; margin: 2px 0 6px; }
+        .sns-hero-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+        .sns-chip { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 9999px; background: #141210; border: 1px solid var(--border-iron); color: var(--text-secondary); }
+        .sns-chip b { color: var(--amber-bright); }
+        .sns-feed { border-radius: 16px; overflow: hidden; border: 1px solid var(--border-iron); background: #171412; }
+        .sns-feed-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--border-iron); background: linear-gradient(180deg, #2a2623 0%, #1f1c19 100%); }
+        .sns-post { display: flex; gap: 10px; padding: 11px 12px; border-bottom: 1px solid #2e2a27; }
+        .sns-post:last-child { border-bottom: 0; }
+        .sns-post.is-viral { background: linear-gradient(90deg, rgba(245,158,11,0.12) 0%, rgba(245,158,11,0.02) 100%); box-shadow: inset 3px 0 0 var(--amber-main); }
+        .sns-post.is-bad { box-shadow: inset 3px 0 0 rgba(239,68,68,0.55); }
+        .sns-avatar { width: 38px; height: 38px; flex-shrink: 0; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; color: #1c1917; border: 1.5px solid rgba(255,255,255,0.25); }
+        .sns-body { min-width: 0; flex: 1; }
+        .sns-meta { display: flex; align-items: baseline; gap: 4px; font-size: 11px; min-width: 0; }
+        .sns-name { font-weight: 900; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 48%; }
+        .sns-handle, .sns-date { color: var(--text-muted); white-space: nowrap; }
+        .sns-handle { overflow: hidden; text-overflow: ellipsis; }
+        .sns-text { font-size: 12.5px; line-height: 1.6; color: var(--text-secondary); margin-top: 2px; white-space: pre-wrap; word-break: break-word; user-select: text; }
+        .sns-tags { margin-top: 3px; font-size: 11px; font-weight: 700; color: var(--amber-bright); display: flex; flex-wrap: wrap; gap: 0 6px; }
+        .sns-badge-viral { display: inline-block; font-size: 9px; font-weight: 900; padding: 1px 6px; border-radius: 9999px; background: var(--amber-main); color: #1c1917; margin-left: 2px; }
+        .sns-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--text-muted); }
+        .sns-actions .sns-stat { display: inline-flex; align-items: center; gap: 3px; }
+        .sns-like-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 10px; border-radius: 9999px; font-size: 11px; font-weight: 800; color: var(--text-secondary); background: #211e1b; border: 1px solid var(--border-iron); transition: transform 0.08s ease, background 0.15s ease, color 0.15s ease; }
+        .sns-like-btn:active:not(:disabled) { transform: scale(0.93); }
+        .sns-like-btn .sns-heart { font-size: 14px; line-height: 1; }
+        .sns-like-btn.is-liked { color: #f43f5e; border-color: rgba(244,63,94,0.55); background: rgba(244,63,94,0.12); cursor: default; }
+        .sns-like-btn.is-liked .sns-heart { animation: snsHeartPop 0.35s ease; }
+        @keyframes snsHeartPop { 0% { transform: scale(1); } 45% { transform: scale(1.45); } 100% { transform: scale(1); } }
+        .sns-empty { padding: 26px 14px; text-align: center; font-size: 12px; color: var(--text-muted); }
+
+        /* =====================================================================
+           v3：ターン制商談・再来店・履歴書カード
+           ===================================================================== */
+        .v3-turn-pips { display: inline-flex; gap: 3px; }
+        .v3-turn-pips i { width: 14px; height: 5px; border-radius: 9999px; background: #3a3531; display: block; }
+        .v3-turn-pips i.done { background: var(--amber-deep); }
+        .v3-turn-pips i.cur { background: var(--amber-bright); box-shadow: 0 0 6px var(--amber-main); }
+        .v3-objection { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; margin-bottom: 10px; border-radius: 14px; background: var(--tag-paper); color: var(--tag-ink); font-size: 12.5px; font-weight: 800; line-height: 1.5; border: 1.5px solid #ca8a04; position: relative; }
+        .v3-objection::before { content: ""; position: absolute; top: -7px; left: 26px; border: 7px solid transparent; border-top: 0; border-bottom-color: #ca8a04; }
+        .v3-objection.final { background: #fef3c7; }
+        .v3-obj-tag { font-size: 10px; font-weight: 900; color: var(--amber-deep); letter-spacing: 0.06em; }
+        .v3-eff { display: inline-block; font-size: 10px; font-weight: 900; padding: 0 5px; margin-left: 3px; border-radius: 6px; }
+        .v3-eff.up { color: var(--color-inc); background: var(--color-inc-soft); }
+        .v3-eff.down { color: var(--color-dec); background: var(--color-dec-soft); }
+        .v3-act { min-height: 50px; }
+        .v3-final-box { padding: 8px 10px; margin-bottom: 10px; border-radius: 12px; font-size: 11px; font-weight: 800; color: var(--amber-bright); background: var(--amber-soft); border: 1px dashed var(--amber-main); }
+        .v3-rt-badge { display: inline-block; font-size: 9px; font-weight: 900; padding: 1px 6px; border-radius: 9999px; background: var(--amber-main); color: #1c1917; vertical-align: middle; }
+        .v3-resume { padding: 10px; border-radius: 14px; background: linear-gradient(180deg, #faf5e8 0%, #efe6cf 100%); color: var(--tag-ink); border: 1.5px solid #d6c9a6; box-shadow: 0 3px 0 #141210, 0 5px 10px rgba(0,0,0,0.35); }
+        .v3-resume-head { display: flex; gap: 10px; align-items: flex-start; }
+        .v3-resume-face { width: 54px; height: 66px; flex-shrink: 0; border-radius: 10px; background: #e7dcc0; border: 1px solid #cbbd98; overflow: hidden; }
+        .v3-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 900; padding: 1px 7px; border-radius: 9999px; background: #1c1917; color: #fafaf9; }
+        .v3-tag.role { background: #44403c; }
+        .v3-tag.rank-rookie { background: #16a34a; }
+        .v3-tag.rank-mid { background: #2563eb; }
+        .v3-tag.rank-veteran { background: #b45309; }
+        .v3-trait { margin-top: 4px; font-size: 10.5px; line-height: 1.4; display: flex; flex-direction: column; }
+        .v3-trait b { color: #92400e; font-weight: 900; }
+        .v3-trait span { color: #57534e; font-weight: 700; }
+        .v3-pr { margin: 7px 0; font-size: 11px; font-weight: 700; line-height: 1.5; color: #44403c; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.55); border: 1px dashed #cbbd98; }
+        .v3-resume-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 7px; }
+        .v3-resume-foot div { display: flex; flex-direction: column; padding: 4px 8px; border-radius: 8px; background: #1c1917; color: #fafaf9; }
+        .v3-resume-foot span { font-size: 9px; font-weight: 800; color: #a8a29e; }
+        .v3-resume-foot b { font-size: 13px; font-weight: 900; color: var(--amber-bright); }
+        .v3-resume-foot em { font-style: normal; font-size: 9px; color: #a8a29e; }
+
+        /* =====================================================================
+           v4：独立ドラマ・忘れ物・里帰り
+           ===================================================================== */
+        .v4-indep-card { display: flex; gap: 10px; align-items: flex-start; padding: 10px; margin-bottom: 8px; border-radius: 14px; background: #141210; border: 1px solid var(--border-iron); color: var(--text-secondary); }
+        .v4-indep-face { width: 56px; height: 70px; flex-shrink: 0; border-radius: 10px; background: #262320; border: 1px solid #57534e; overflow: hidden; }
+        .v4-quote { padding: 8px 10px; margin-bottom: 8px; border-radius: 12px; background: var(--tag-paper); color: var(--tag-ink); font-size: 12px; font-weight: 800; line-height: 1.6; border-left: 4px solid var(--amber-main); }
+        .v4-score { text-align: center; font-size: 13px; font-weight: 900; padding: 8px; margin-bottom: 8px; border-radius: 12px; color: var(--text-primary); }
+        .v4-score b { font-size: 20px; }
+        .v4-score.win { background: var(--color-inc-soft); border: 1px solid var(--color-inc); }
+        .v4-score.lose { background: var(--amber-soft); border: 1px solid var(--amber-main); }
+        .v4-row { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 12px; background: #141210; border: 1px solid var(--border-iron); }
+        .v4-row.is-battle { border-color: var(--amber-main); box-shadow: 0 0 0 1px rgba(245,158,11,0.35) inset; }
+        .v4-row-face { width: 34px; height: 42px; flex-shrink: 0; }
+        .v4-found-card { display: flex; gap: 10px; align-items: center; padding: 10px 12px; margin-bottom: 10px; border-radius: 14px; background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); color: var(--tag-ink); border: 2px solid var(--amber-main); box-shadow: 0 0 18px rgba(245,158,11,0.45); animation: v4FoundPop 0.5s ease; }
+        .v4-found-icon { font-size: 28px; line-height: 1; }
+        @keyframes v4FoundPop { 0% { transform: scale(0.85); opacity: 0; } 60% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); } }
+        .v4-tag-story { background: #fde68a !important; color: #78350f !important; border-color: #f59e0b !important; }
+        .v4-tag-home { background: #bbf7d0 !important; color: #14532d !important; border-color: #22c55e !important; }
+        .v4-home-banner { display: flex; align-items: center; gap: 6px; padding: 6px 10px; margin-bottom: 8px; border-radius: 12px; font-size: 11px; font-weight: 800; background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.5); color: #bbf7d0; }
     </style>
 </head>
 <body class="v9-body">
@@ -1536,7 +1626,10 @@
         <!-- 【ビュー5】メニュー（社員・設備外観・支店・販促銀行・図鑑・実績＆社長室） -->
         <section id="view-office" class="hidden w-full h-full overflow-y-auto scroll-pane p-3 pb-16" style="background: var(--bg-workshop);">
             <div class="grid grid-cols-3 gap-1.5 mb-3 p-2 rounded-2xl steel-panel">
-                <button onclick="switchOfficeTab('staff', event)" id="otab-staff" class="ui-btn ui-btn-primary text-xs px-1">社員・自動</button>
+                <button onclick="switchOfficeTab('staff', event)" id="otab-staff" class="ui-btn ui-btn-primary relative text-xs px-1">
+                    <span>社員・自動</span>
+                    <span id="menu-staff-dot" class="hidden w-2 h-2 rounded-full sns-dot"></span>
+                </button>
                 <button onclick="switchOfficeTab('facility', event)" id="otab-facility" class="ui-btn ui-btn-ghost text-xs px-1">店舗改装</button>
                 <button onclick="switchOfficeTab('branch', event)" id="otab-branch" class="ui-btn ui-btn-ghost text-xs px-1">支店・店長</button>
                 <button onclick="switchOfficeTab('finance', event)" id="otab-finance" class="ui-btn ui-btn-ghost text-xs px-1">販促・銀行</button>
@@ -1549,6 +1642,10 @@
                 <button onclick="switchOfficeTab('ir', event)" id="otab-ir" class="ui-btn ui-btn-ghost relative text-xs px-1">
                     <span>株主・IR</span>
                     <span id="menu-ir-dot" class="hidden w-2 h-2 rounded-full bg-amber-400"></span>
+                </button>
+                <button onclick="switchOfficeTab('sns', event)" id="otab-sns" class="ui-btn ui-btn-ghost relative text-xs px-1 col-span-3">
+                    <span>口コミSNS（お客様のつぶやき）</span>
+                    <span id="menu-sns-dot" class="hidden w-2 h-2 rounded-full sns-dot"></span>
                 </button>
                 <button onclick="switchOfficeTab('leisure', event)" id="otab-leisure" class="ui-btn ui-btn-ghost relative text-xs px-1 col-span-3">
                     <span>社長の休日（食事・運動・遊び・夜の街・ギャンブル）</span>
@@ -2610,6 +2707,22 @@ function createInitialGameState() {
         gambleToday: null,
         leisureLog: {},
         hangover: false,
+        // 口コミSNS（X風タイムライン）：最大40件・未読数・いいね返し累計
+        snsPosts: [],
+        snsUnread: 0,
+        snsLikeTotal: 0,
+        // v3：再来店のお客様（最大10件）・求人の応募者
+        returningCustomers: [],
+        staffCandidates: [],
+        staffCandidateDay: 0,
+        // v4：エース社員の独立（提携店・ライバル店）と、売った車の記録（里帰り用）
+        franchiseShops: [],
+        formerStaffRivals: [],
+        staffIndependenceCooldown: 30,
+        staffRivalBattle: null,
+        staffRivalNextDay: 0,
+        franchiseRoyaltyTotal: 0,
+        soldCarHistory: [],
         // v8：プレイモード（relax=のんびり / pro=じっくり経営）と解放・広告の記録
         mode: "relax",
         v8: { unlockShown: {}, adRewardDay: null, interstitialCount: 0 },
@@ -2804,6 +2917,9 @@ function loadGame() {
 
         gameState = merged;
         v9MigrateLoaded();
+        snsEnsureState();  // 旧セーブ（snsPosts 未定義）でも口コミSNSを自動初期化
+        v3EnsureState();   // 旧セーブでも再来店・応募者データを自動初期化
+        v4EnsureState();   // 旧セーブでも独立ドラマ・販売記録データを自動初期化
 
         if (Array.isArray(gameState.inventory)) {
             let maxId = 99;
@@ -2882,7 +2998,7 @@ function generateCar(forceRank = null) {
     const accFactor = accident ? 0.72 : 1.0;
     const buyCost = Math.round((model.basePrice * yearFactor * kmFactor * accFactor) / 10000) * 10000;
 
-    return v9EnrichCar({
+    return v4MaybeAddLostItem(v9EnrichCar({
         id: nextCarUid++,
         modelId: model.id,
         name: `${model.name} ${trim}`,
@@ -2903,7 +3019,7 @@ function generateCar(forceRank = null) {
         buyCost,
         customPrice: null,
         tileId: null
-    }, true);
+    }, true));
 }
 
 /* 展示日数（listedDay が無い古いデータは今日から数える） */
@@ -2945,7 +3061,7 @@ function calculateSellValue(car) {
 
     const raw = (v9SellBase(car) * 1.36 * condMult * trendMult + customAdd) * (1 + facBonus) * themeObj.mult * stageObj.bonus * beautyBonus
         * getAgingMult(car) * getExtraPriceMult(car) * v9ValueMult(car);
-    return Math.round(raw / 10000) * 10000;
+    return Math.round((raw + v4LostItemBonus(car)) / 10000) * 10000;  // v4：忘れ物（物語）の分だけ価値アップ
 }
 
 /* 販売の記録（月次レポート・累計売上・最高額取引） */
@@ -2997,7 +3113,9 @@ const PERSONALITIES = [
     { id: "normal",   label: "ふつう",     weight: 50, baseAdj: 0,   hint: "" },
     { id: "haggler",  label: "値切り上手", weight: 20, baseAdj: -4,  hint: "値引きを期待しています" },
     { id: "decisive", label: "即決タイプ", weight: 18, baseAdj: 8,   hint: "気に入れば即決。ただし予算オーバーには厳しい" },
-    { id: "browser",  label: "ふつう",     weight: 12, baseAdj: -22, hint: "" } // 冷やかし客（性格は隠して表示）
+    { id: "browser",  label: "ふつう",     weight: 12, baseAdj: -22, hint: "" }, // 冷やかし客（性格は隠して表示）
+    { id: "cautious",   label: "慎重派",   weight: 12, baseAdj: -4, hint: "試乗や保証の説明で安心すると前向きに。強気の価格には厳しい" },
+    { id: "enthusiast", label: "車マニア", weight: 10, baseAdj: 0,  hint: "カスタム・希少性・整備の話に目がない。刺されば予算も上がる" }
 ];
 
 function pickPersonality() {
@@ -4845,13 +4963,19 @@ function spawnVisitor(forceType = null, customMeta = {}) {
     const freeParking = parkingTiles.find(t => !usedTileIds.includes(t.id));
     if (!freeParking) return null;
 
+    // v3：再来店予定日を過ぎたお客様を優先して来店させる
+    const returning = (!customMeta.person && (!forceType || forceType === "buy")) ? v3TakeDueReturning() : null;
     const types = ["buy", "buy", "appraise", "trouble"];
-    const type = forceType || types[Math.floor(Math.random() * types.length)];
-    const person = customMeta.person || generatePerson(false);
-    const visitorCar = generateCar();
+    const type = returning ? "buy" : (forceType || types[Math.floor(Math.random() * types.length)]);
+    // v4：半年以上前に売った車が「里帰り査定」で戻ってくることがある
+    const homecoming = (!returning && type === "appraise" && !customMeta.person) ? v4TakeHomecoming() : null;
+    const person = returning ? returning.person : homecoming ? homecoming.buyerPerson : (customMeta.person || generatePerson(false));
+    const visitorCar = homecoming ? v4BuildHomecomingCar(homecoming) : generateCar();
 
     let targetCarId = null;
-    if (type === "buy" && gameState.inventory.length > 0) {
+    if (returning && gameState.inventory.some(c => c.id === returning.prevCarId)) {
+        targetCarId = returning.prevCarId;
+    } else if (type === "buy" && gameState.inventory.length > 0) {
         const pick = v9PickWeightedCar();
         targetCarId = pick.id;
     }
@@ -4908,6 +5032,16 @@ function spawnVisitor(forceType = null, customMeta = {}) {
         visitor.destGy = 1.12;
     }
 
+    if (returning) {
+        visitor.returning = { reason: returning.reason, prevCarId: returning.prevCarId, prevCarName: returning.prevCarName, prevBodyType: returning.prevBodyType, leftDay: returning.leftDay };
+        visitor.maxWaitTicks = Math.round(visitor.maxWaitTicks * 1.3);
+        setTimeout(() => showToast(`以前ご来店の ${person.name} 様が再来店されました！`, "good"), 600);
+    }
+    if (homecoming) {
+        visitor.homecoming = { soldDay: homecoming.soldDay, soldPrice: homecoming.soldPrice, carName: homecoming.car.name };
+        visitor.maxWaitTicks = Math.round(visitor.maxWaitTicks * 1.3);
+        setTimeout(() => showToast(`${person.name} 様が、昔当店で買った ${homecoming.car.name} で来店されました！`, "good"), 600);
+    }
     activeVisitors.push(visitor);
     updateHUD();
     return visitor;
@@ -5246,7 +5380,7 @@ function renderMapLabels(force = true) {
                         class="pointer-events-auto cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-black whitespace-nowrap shadow-lg float-bob flex items-center gap-1 border active:scale-95 transition-transform"
                         style="background: ${badgeInfo.accent ? '#fef9c3' : '#1c1917'}; color: ${badgeInfo.accent ? '#1c1917' : '#fafaf9'}; border-color: ${badgeInfo.accent ? '#ca8a04' : '#f59e0b'}; min-height: 28px;">
                     <span style="color: ${badgeInfo.accent ? '#dc2626' : '#fbbf24'};">${svgIcon(badgeInfo.emo, 12)}</span>
-                    <span>${badgeInfo.text}</span>
+                    <span>${v.returning && v.type === "buy" ? "🔁 再来店！" : v.homecoming && v.type === "appraise" ? "🏠 里帰り査定！" : badgeInfo.text}</span>
                 </button>
                 ${patienceHtml}`
         });
@@ -5764,6 +5898,7 @@ function openCarDetailModal(carId, ev) {
             <span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">RANK ${car.rank}</span>
             <button onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">${svgIcon("x", 16)}</button>
         </div>
+        ${v4LostFoundCardHTML(car)}
         <div class="w-44 h-28 mx-auto my-1">${renderIsoCarSVG(car, "SW", false)}</div>
         <h3 class="text-base font-black text-center mb-1">${car.name}</h3>
         <p class="text-xs text-center mb-3 num-tabular" style="color: var(--text-secondary);">
@@ -5812,6 +5947,7 @@ function performCarAction(carId, kind) {
         car.washProgress = Math.min(100, car.washProgress + gain);
         playSound("pop");
         showToast("ボディを磨き上げました！", "good");
+        v4CheckLostItem(car);
     } else if (kind === "repair") {
         if (gameState.money < cost || car.repairProgress >= 100) return;
         gameState.money -= cost;
@@ -5919,6 +6055,7 @@ function completeServiceRequest(reqId) {
     gameState.reputation += 2;
     gameState.serviceDone += 1;
     recordCustomerSatisfaction(req.customerName, 88, null);
+    addSnsPost("service", { title: req.title, carName: req.carName });
 
     triggerJuiceByAmount(reward, { sound: "register" });
     showToast(`整備完了！報酬 ${fmtYen(reward)} を獲得`, "good");
@@ -5986,30 +6123,12 @@ function openVisitorModal(visitorId, ev) {
             return;
         }
 
-        const listPrice = calculateSellValue(car);
-        // 目当ての車が変わった・予算が未設定のときは、その車の店頭価格をもとに予算を決め直す
-        if (!v.budgetCarId || v.budgetCarId !== car.id) {
-            const budgetBase = listPrice * (0.92 + Math.random() * 0.20) * (v.referralFrom ? 1.05 : 1.0);
-            v.budget = Math.round(budgetBase / 10000) * 10000;
-            v.budgetCarId = car.id;
+        // v3：途中まで進めた交渉はモーダルを閉じても再開する
+        if (v.nego && typeof v.nego.turn === "number" && gameState.inventory.some(c => c.id === v.nego.carId)) {
+            negoSession = v.nego;
+        } else {
+            v3CreateBuySession(v, car);
         }
-        const pers = getPersonality(v.person);
-        negoSession = {
-            visitorId: v.id,
-            carId: car.id,
-            step: 1,
-            baseRate: 50 + Math.min(18, Math.floor(gameState.reputation * 0.3))
-                + (v.referralFrom ? 10 : 0) + (v.isLoyalRepeat ? 8 : 0) + pers.baseAdj + getPresidentNegoBonus(),
-            priceDelta: 0,
-            budget: v.budget,
-            servicePack: false,
-            tradeSupport: false,
-            discountAsked: false,
-            mood: "negotiate",
-            lastReply: v.referralFrom
-                ? `「${v.referralFrom}様からのご紹介で伺いました！この${car.name}が気になっていて…」`
-                : `「こんにちは！展示場の ${car.name} を拝見しました。詳しくお話を聞かせてください。」`
-        };
         renderBuyNegoModal(false);
     } else if (v.type === "appraise") {
         const appraiseCar = v.visitorCar;
@@ -6064,6 +6183,8 @@ function computeNegoState(v, car) {
     else rate -= (ratio - 1) * 260;
     if (pers.id === "haggler" && negoSession.discountAsked && negoSession.priceDelta >= 0) rate -= 15;
     if (pers.id === "decisive" && ratio > 1.06) rate -= 25;
+    if (pers.id === "cautious" && ratio > 1.02) rate -= (ratio - 1.02) * 220;          // 慎重派：強気価格に厳しい
+    if (pers.id === "enthusiast" && ratio > 1) rate += Math.min(8, (ratio - 1) * 80);  // 車マニア：多少の予算超えは許容
     // v9：満足度・こだわり・予算の厳しさを成約率へ反映
     const sat = v9NegoSat(v, car, ratio, pers);
     rate = v9AdjustNegoRate(rate, v, car, ratio, pers, sat);
@@ -6082,159 +6203,6 @@ function negoPriceReply(state) {
     return state.pers.id === "decisive"
         ? "「その金額だと、正直ほかのお店も見たくなりますね」"
         : "「さすがにその金額は予算オーバーです…」";
-}
-
-function renderBuyNegoModal(animate = true) {
-    if (!negoSession) return;
-    const v = activeVisitors.find(x => x.id === negoSession.visitorId);
-    const car = gameState.inventory.find(c => c.id === negoSession.carId);
-    if (!v || !car) { closeModal(); return; }
-
-    const st = computeNegoState(v, car);
-    negoSession.mood = negoSession.step === 3 ? st.mood : negoSession.mood;
-    const listPrice = calculateSellValue(car);
-    const gaugeColor = st.rate < 40 ? "var(--color-dec)" : (st.rate < 70 ? "var(--amber-bright)" : "var(--color-inc)");
-    const profit = st.price - car.buyCost - v9NegoServiceCost();
-
-    let stepChoicesHtml = "";
-    const autoBtn = isRelax() && negoSession.step < 3 ? `
-        <button onclick="v8AutoNegotiate()" class="ui-btn ui-btn-primary w-full text-xs mb-2.5">🤝 おまかせ（いちばん良さそうな対応を自動で選ぶ）</button>` : "";
-    if (negoSession.step === 1) {
-        stepChoicesHtml = `
-            <div class="text-xs font-extrabold mb-2" style="color: var(--amber-bright);">STEP 1：ヒアリング＆ファースト提案</div>
-            <div class="space-y-2">
-                <button onclick="advanceNegotiation('safety')" class="ui-btn ui-btn-secondary w-full justify-start px-3 text-xs text-left">
-                    1. 整備記録簿と保証内容の充実ぶりを丁寧に説明する
-                </button>
-                <button onclick="advanceNegotiation('style')" class="ui-btn ui-btn-secondary w-full justify-start px-3 text-xs text-left">
-                    2. 外装の美しさと人気グレードの魅力をアピールする
-                </button>
-                <button onclick="advanceNegotiation('price')" class="ui-btn ui-btn-secondary w-full justify-start px-3 text-xs text-left">
-                    3. 維持費の安さとコストパフォーマンスの良さを伝える
-                </button>
-            </div>
-        `;
-    } else if (negoSession.step === 2) {
-        stepChoicesHtml = `
-            <div class="text-xs font-extrabold mb-2" style="color: var(--amber-bright);">STEP 2：購入の決め手クロージング</div>
-            <div class="space-y-2">
-                <button onclick="advanceNegotiation('service_pack')" class="ui-btn ui-btn-secondary w-full flex-col items-start px-3 py-2 text-xs text-left">
-                    <span>1. 納車前コーティング＆オイル交換を無料サービス</span>
-                    <span class="text-[10px] font-bold" style="color: var(--text-muted);">成約率＋小 / 満足度＋大 / 成約時に経費 ¥30,000</span>
-                </button>
-                <button onclick="advanceNegotiation('trade_support')" class="ui-btn ui-btn-secondary w-full flex-col items-start px-3 py-2 text-xs text-left">
-                    <span>2. 今お乗りの車の下取り手続きをすべて代行</span>
-                    <span class="text-[10px] font-bold" style="color: var(--text-muted);">成約率＋大 / まれに下取り車が安く入庫（展示枠の空きが必要）</span>
-                </button>
-            </div>
-        `;
-    } else {
-        stepChoicesHtml = `
-            <div class="text-xs font-extrabold mb-2" style="color: var(--amber-bright);">STEP 3：最終提示価格の決定（何度でも調整できます）</div>
-            ${v9NegoCardsHTML(v, car, st)}
-            <div class="grid grid-cols-4 gap-1.5 mb-1.5">
-                <button onclick="adjustNegoPrice(-50000)" class="ui-btn ui-btn-ghost !min-h-[40px] text-xs num-tabular px-1">-5万</button>
-                <button onclick="adjustNegoPrice(-10000)" class="ui-btn ui-btn-ghost !min-h-[40px] text-xs num-tabular px-1">-1万</button>
-                <button onclick="adjustNegoPrice(10000)" class="ui-btn ui-btn-ghost !min-h-[40px] text-xs num-tabular px-1">+1万</button>
-                <button onclick="adjustNegoPrice(50000)" class="ui-btn ui-btn-ghost !min-h-[40px] text-xs num-tabular px-1">+5万</button>
-            </div>
-            <button onclick="adjustNegoPrice(0)" class="ui-btn ui-btn-ghost w-full !min-h-[36px] text-[11px] mb-2.5 num-tabular">店頭価格 ${fmtYen(listPrice)} に戻す</button>
-            <div class="flex justify-between text-[11px] font-bold mb-2 num-tabular px-1">
-                <span style="color: var(--text-secondary);">この価格での粗利</span>
-                <span style="color: ${profit >= 0 ? "var(--color-inc)" : "var(--color-dec)"};">${profit >= 0 ? "+" : ""}${fmtYen(profit)}${v9NegoServiceCost() > 0 ? "（サービス経費込み）" : ""}</span>
-            </div>
-            <button onclick="finalizeBuyDeal()" class="ui-btn ui-btn-primary w-full text-sm num-tabular">
-                ${fmtYen(st.price)} でご成約を申し込む
-            </button>
-        `;
-    }
-
-    const persLabel = st.pers.id === "browser" ? "ふつう" : st.pers.label;
-    const persHint = st.pers.hint ? `<div class="text-[10px] mt-0.5" style="color: var(--amber-bright);">${st.pers.hint}</div>` : "";
-
-    openModal(`
-        <div class="flex items-center justify-between mb-2">
-            <span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">商談 STEP ${negoSession.step} / 3</span>
-            <button onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">${svgIcon("x", 16)}</button>
-        </div>
-
-        <div class="flex items-center gap-3 p-3 rounded-2xl border mb-2.5" style="background: #141210; border-color: #44403c;">
-            <div class="w-14 h-18 shrink-0">${renderPersonSVG(v.person, false, 0, negoSession.mood, false)}</div>
-            <div class="min-w-0">
-                <div class="text-xs font-extrabold">${v.person.name} 様（${v.person.job} / ${v.person.trait}）</div>
-                <div class="text-[10px] font-bold" style="color: var(--text-muted);">性格：${persLabel}　／　車：${car.name.slice(0, 12)} ${v9GradeBadge(car)}</div>
-                ${persHint}
-                <p class="text-xs mt-1 leading-relaxed" style="color: var(--text-primary);">${negoSession.lastReply}</p>
-            </div>
-        </div>
-
-        <div class="p-2.5 rounded-2xl border mb-3 num-tabular" style="background: #141210; border-color: #44403c;">
-            <div class="flex justify-between items-end mb-1.5">
-                <div>
-                    <div class="text-[10px]" style="color: var(--text-muted);">提示販売価格</div>
-                    <div class="text-sm font-black" style="color: var(--amber-bright);">${fmtYen(st.price)}</div>
-                </div>
-                <div class="text-right">
-                    <div class="text-[10px]" style="color: var(--text-muted);">成約見込み</div>
-                    <div class="text-sm font-black" style="color: ${gaugeColor};">${st.rate}%</div>
-                </div>
-            </div>
-            <div class="h-2.5 rounded-full overflow-hidden" style="background: #262320; border: 1px solid #44403c;">
-                <div class="h-full rounded-full transition-all duration-300" style="width: ${st.rate}%; background: ${gaugeColor};"></div>
-            </div>
-        </div>
-
-        ${v9SatGaugeHTML(st)}
-        ${autoBtn}
-        ${stepChoicesHtml}
-    `, animate);
-}
-
-function advanceNegotiation(choice) {
-    if (!negoSession) return;
-    const v = activeVisitors.find(x => x.id === negoSession.visitorId);
-    if (!v) return;
-    playSound("tap");
-    const pers = getPersonality(v.person);
-
-    if (negoSession.step === 1) {
-        const matched = v.person.focus === choice;
-        negoSession.baseRate += matched ? 16 : 6;
-        negoSession.mood = matched ? "happy" : "negotiate";
-        negoSession.lastReply = matched
-            ? "「まさにそこが一番気になっていた点です！信頼できるお店ですね。」"
-            : "「なるほど、よく分かりました。購入後の条件についても伺えますか？」";
-        negoSession.step = 2;
-
-        // 冷やかし客は話を聞いたあと帰ってしまうことがある
-        if (pers.id === "browser" && Math.random() < 0.35) {
-            const name = v.person.name;
-            negoSession = null;
-            closeModal();
-            dismissVisitor(v.id, "normal");
-            playSound("error");
-            showToast(`${name} 様「今日は見に来ただけなので、また来ます！」`, "warn");
-            return;
-        }
-    } else if (negoSession.step === 2) {
-        if (choice === "service_pack") {
-            negoSession.baseRate += 10;
-            negoSession.servicePack = true;
-            negoSession.mood = "happy";
-            negoSession.lastReply = "「無料でそこまで！？ 気持ちよく乗れそうです。」";
-        } else {
-            negoSession.baseRate += 15;
-            negoSession.tradeSupport = true;
-            negoSession.mood = "negotiate";
-            negoSession.lastReply = "「面倒な手続きを任せられるのは助かります！」";
-        }
-        if (pers.id === "haggler") {
-            negoSession.discountAsked = true;
-            negoSession.lastReply += "「…ところで、もう少しお値段の相談はできますか？」";
-        }
-        negoSession.step = 3;
-    }
-    renderBuyNegoModal(false);
 }
 
 function adjustNegoPrice(delta) {
@@ -6287,6 +6255,8 @@ function finalizeBuyDeal() {
         satScore = v9FinalSat(satScore, st);
         v9OnCarSold(car);
         recordCustomerSatisfaction(v.person.name, satScore, v.person);
+        addSnsPost(v.returning ? "return" : "sale", { carName: car.name, satScore, ratio: st.ratio, washProgress: car.washProgress });
+        v4RecordSoldCar(car, v.person, finalPrice);  // v4：里帰り査定用の販売記録
 
         // 展示場ビューへ戻してSOLD札→歩行乗り込み→出庫の一連の演出を開始
         if (currentMainView !== "showroom") switchMainView("showroom");
@@ -6315,6 +6285,7 @@ function finalizeBuyDeal() {
             ? `${v.person.name} 様「予算を超えているので、今回はやめておきます」`
             : `${v.person.name} 様は今回は見送りとなりました`;
         showToast(msg, "warn");
+        v3OnBuyFailed(v, car, st);  // v3：一定確率で後日の再来店を記録
         dismissVisitor(v.id, "trouble");
     }
 
@@ -6325,91 +6296,11 @@ function finalizeBuyDeal() {
     updateHUD();
 }
 
-function renderAppraiseModal(animate = true) {
-    if (!negoSession) return;
-    const v = activeVisitors.find(x => x.id === negoSession.visitorId);
-    if (!v) { closeModal(); return; }
-    const car = negoSession.car;
-    const freeDisplay = getAvailableDisplayTiles()[0];
-
-    openModal(`
-        <div class="flex items-center justify-between mb-2">
-            <span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">愛車の買取査定</span>
-            <button onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">${svgIcon("x", 16)}</button>
-        </div>
-
-        <div class="flex items-center gap-3 p-2.5 rounded-2xl border mb-2" style="background: #141210; border-color: #44403c;">
-            <div class="w-12 h-16 shrink-0">${renderPersonSVG(v.person, false, 0, "negotiate", false)}</div>
-            <div class="text-xs">
-                <div class="font-extrabold">${v.person.name} 様</div>
-                <p style="color: var(--text-secondary);">「乗っていた愛車の売却を考えています。いくらで買い取ってもらえますか？」</p>
-            </div>
-        </div>
-
-        <div class="w-40 h-24 mx-auto">${renderIsoCarSVG(car, "SW", false)}</div>
-        <div class="text-center mb-2">
-            <div class="text-xs font-extrabold">${car.name}</div>
-            <div class="text-[11px] num-tabular" style="color: var(--text-secondary);">${car.year}年式 / ${car.mileage}万km / 業者相場 ${fmtYen(negoSession.marketBuy)}</div>
-        </div>
-
-        <div class="p-3 rounded-2xl border mb-3" style="background: #141210; border-color: #44403c;">
-            <div class="flex justify-between items-center mb-2 num-tabular">
-                <span class="text-xs" style="color: var(--text-secondary);">提示買取金額</span>
-                <span class="text-base font-black" style="color: var(--amber-bright);">${fmtYen(negoSession.offerAmount)}</span>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-                <button onclick="adjustAppraiseOffer(-40000)" class="ui-btn ui-btn-ghost !min-h-[38px] text-xs num-tabular">-4万円</button>
-                <button onclick="adjustAppraiseOffer(40000)" class="ui-btn ui-btn-ghost !min-h-[38px] text-xs num-tabular">+4万円</button>
-            </div>
-        </div>
-
-        ${!freeDisplay ? `<p class="text-xs text-center mb-2" style="color: var(--color-dec);">※展示枠に空きがないため買取できません</p>` : ""}
-        <button onclick="confirmAppraiseDeal()" class="ui-btn ui-btn-primary w-full text-xs num-tabular" ${!freeDisplay || gameState.money < negoSession.offerAmount ? "disabled" : ""}>
-            ${fmtYen(negoSession.offerAmount)} で買取を申し込む
-        </button>
-    `, animate);
-}
-
 function adjustAppraiseOffer(delta) {
     if (!negoSession) return;
     playSound("tap");
     negoSession.offerAmount = Math.max(100000, negoSession.offerAmount + delta);
     renderAppraiseModal(false);
-}
-
-function confirmAppraiseDeal() {
-    if (!negoSession) return;
-    const v = activeVisitors.find(x => x.id === negoSession.visitorId);
-    const freeDisplay = getAvailableDisplayTiles()[0];
-    if (!v || !freeDisplay || gameState.money < negoSession.offerAmount) return;
-
-    const ratio = negoSession.offerAmount / negoSession.marketBuy;
-    const acceptProb = Math.min(96, Math.max(20, (ratio - 0.72) * 280 + (presField("appraisal") ? 10 : 0)));
-
-    if (Math.random() * 100 <= acceptProb) {
-        gameState.money -= negoSession.offerAmount;
-        const car = negoSession.car;
-        car.buyCost = negoSession.offerAmount;
-        car.tileId = freeDisplay.id;
-        gameState.inventory.push(car);
-        registerDiscovery(car.modelId);
-        recordCustomerSatisfaction(v.person.name, ratio >= 0.9 ? 88 : 76, v.person);
-        advanceTutorialStep(0);
-
-        playSound("build");
-        spawnSFX(`-${fmtYen(negoSession.offerAmount)}`, "dec");
-        showToast(`${car.name} を買い取りました！`, "good");
-        dismissVisitor(v.id, "happy");
-    } else {
-        playSound("error");
-        showToast("査定額に納得いただけず買取不成立となりました", "warn");
-        dismissVisitor(v.id, "trouble");
-    }
-
-    negoSession = null;
-    closeModal();
-    renderTilesAndCars();
-    updateHUD();
 }
 
 function getTroubleType(v) {
@@ -8383,8 +8274,8 @@ function switchOfficeTab(tab, ev) {
     if (lockMsg) { playSound("error"); showToast(lockMsg, "info"); return; }
     playSound("tap");
     currentOfficeTab = tab;
-    const spans = { leisure: " col-span-3", companylife: " col-span-2" };
-    ["staff", "facility", "branch", "finance", "catalog", "achievements", "leisure", "companylife", "ir"].forEach(t => {
+    const spans = { leisure: " col-span-3", companylife: " col-span-2", sns: " col-span-3" };
+    ["staff", "facility", "branch", "finance", "catalog", "achievements", "leisure", "companylife", "ir", "sns"].forEach(t => {
         const b = document.getElementById(`otab-${t}`);
         if (b) b.className = `ui-btn ${t === tab ? "ui-btn-primary" : "ui-btn-ghost"} relative text-xs px-1${spans[t] || ""}`;
     });
@@ -8414,9 +8305,6 @@ function renderOfficeView() {
                 </div>
                 <p class="text-[11px] mb-2" style="color: var(--text-secondary);">${r.desc}（月給 ${fmtYen(salary)}/人）</p>
                 ${count > 0 ? `<p class="text-[10px] font-bold mb-2 num-tabular" style="color: var(--color-inc);">自動対応の成功率：${Math.round(getAutoChance(r.role, r.role === "mechanic" ? 0.45 : 0.35) * 100)}%（レベルが上がるほどアップ）</p>` : ""}
-                <button onclick="hireStaff('${r.role}')" class="ui-btn ui-btn-secondary w-full text-xs num-tabular" ${gameState.money < hireCost ? "disabled" : ""}>
-                    採用する（採用費 ${fmtYen(hireCost)}）
-                </button>
             </div>`;
         }).join("");
 
@@ -8440,8 +8328,11 @@ function renderOfficeView() {
             </div>`;
         }).join("");
 
+        const staffDot = document.getElementById("menu-staff-dot");
+        if (staffDot) staffDot.classList.add("hidden");
         box.innerHTML = `
             ${rolesHtml}
+            ${v3CandidatesHTML()}
             <div class="steel-panel rounded-2xl p-3">
                 <div class="text-xs font-extrabold mb-2" style="color: var(--amber-bright);">在籍スタッフ一覧</div>
                 <div class="grid grid-cols-2 gap-2">
@@ -8731,6 +8622,9 @@ function renderOfficeView() {
             </div>`;
     } else if (currentOfficeTab === "ir") {
         box.innerHTML = v7RenderIrTab();
+    } else if (currentOfficeTab === "sns") {
+        box.innerHTML = snsRenderTabHTML();
+        snsMarkRead();
     } else if (currentOfficeTab === "leisure") {
         box.innerHTML = buildLeisureHTML();
     } else if (currentOfficeTab === "achievements") {
@@ -9391,6 +9285,7 @@ function runMonthEnd() {
     const upkeep = v9InventoryUpkeep();   // v9：展示在庫の維持費（保険・駐車・保管）
     const totalExpense = Math.round((Math.round(rentBase * (1 - leadershipRentDiscount)) + staffCost + interest + extraCost + upkeep) * (isRelax() ? 0.8 : 1));
     gameState.money -= totalExpense;
+    v4CollectRoyalty();  // v4：フランチャイズ提携店からのロイヤリティ
 
     const reportYear = gameState.dateObj.getFullYear();
     const reportMonth = gameState.dateObj.getMonth() + 1;
@@ -10033,6 +9928,9 @@ function advanceDay() {
     rollWeather();
     updateWeatherFx();
     updateTimeAtmosphere();
+    snsDailyTick();
+    v3DailyTick();
+    v4DailyTick();
     updateHUD();
     saveGame();
     tryShowQueuedPopup();
@@ -10115,6 +10013,7 @@ function updateHUD() {
     if (menuDot) menuDot.classList.toggle("hidden", claimableMissions === 0);
     const irDot = document.getElementById("menu-ir-dot");
     if (irDot) irDot.classList.toggle("hidden", !irPending);
+    snsUpdateDot();
 
     v8UpdateLocksAndUnlocks();
     updateNextGoalBar();
@@ -11052,34 +10951,6 @@ function v8ShowUnlock(key) {
     `);
 }
 
-/* ---------- おまかせ商談 ---------- */
-function v8AutoNegotiate() {
-    if (!negoSession) return;
-    const v = activeVisitors.find(x => x.id === negoSession.visitorId);
-    const car = gameState.inventory.find(c => c.id === negoSession.carId);
-    if (!v || !car) return;
-    if (negoSession.step === 1) {
-        advanceNegotiation(v.person.focus || "price");
-        if (!negoSession) return; // 冷やかし客が帰った
-    }
-    if (negoSession.step === 2) advanceNegotiation("trade_support");
-    if (!negoSession || negoSession.step !== 3) return;
-    const list = calculateSellValue(car);
-    let pick = null, bestRate = -1, bestDelta = 0;
-    for (let d = 100000; d >= -300000; d -= 10000) {
-        if (list + d < 150000) continue;
-        negoSession.priceDelta = d;
-        const st = computeNegoState(v, car);
-        if (st.rate >= 75 && st.price >= car.buyCost) { pick = d; break; }
-        if (st.rate > bestRate) { bestRate = st.rate; bestDelta = d; }
-    }
-    negoSession.priceDelta = pick !== null ? pick : bestDelta;
-    const st = computeNegoState(v, car);
-    negoSession.mood = st.mood;
-    negoSession.lastReply = `<span class="text-[10px] font-black px-1.5 py-px rounded mr-1" style="background: var(--amber-main); color: #1c1917;">おまかせ</span>お客様に合わせて条件を整えました。${negoPriceReply(st)}`;
-    renderBuyNegoModal(false);
-}
-
 /* ---------- 用語ヘルプ ---------- */
 const V8_TERMS = {
     shareholders: ["株主構成", "会社の「持ち主の割合」です。株を多く持つ人ほど、株主総会での発言力が大きくなります。社長が50%以上を持っていれば、会社の大事なことを自分で決めやすくなります。"],
@@ -11661,7 +11532,7 @@ function v9PerformCarWork(carId, kind) {
     const before = v9CarGrade(car);
     gameState.money -= cost;
     v9ApplyWork(car, kind);
-    if (kind === "interior") car.intCond = "ルームクリーニング・消臭済み";
+    if (kind === "interior") { car.intCond = "ルームクリーニング・消臭済み"; v4CheckLostItem(car); }
     if (kind === "panel") car.extCond = "板金塗装仕上げ済み・色ムラなし";
     const after = v9CarGrade(car);
     playSound(kind === "panel" ? "build" : "pop");
@@ -11722,6 +11593,7 @@ function v9NegoServiceCost() {
     if (!negoSession) return 0;
     let c = negoSession.servicePack ? 30000 : 0;
     if (negoSession.v9Warranty) c += negoSession.servicePack ? 20000 : 35000;
+    if (negoSession.fullTank) c += 8000;
     return c;
 }
 function v9SatColor(s) { return s < 40 ? "var(--color-dec)" : s < 70 ? "var(--amber-bright)" : "var(--color-inc)"; }
@@ -12304,7 +12176,7 @@ function v9SkillAvg(key, role) {
     return list.reduce((t, s) => t + (v9EnsureSkills(s).skills[key] || 0), 0) / list.length;
 }
 function v9StaffSalary(s) {
-    return Math.round(180000 * (1 + 0.08 * (getStaffLevel(s) - 1)) * (presSkill("thrifty") ? 0.9 : 1));
+    return Math.round(180000 * (1 + 0.08 * (getStaffLevel(s) - 1)) * (presSkill("thrifty") ? 0.9 : 1) * (Number(s && s.salaryMult) || 1));
 }
 function v9TotalStaffCost() {
     return gameState.hiredStaff.reduce((t, s) => t + v9StaffSalary(s), 0);
@@ -13018,6 +12890,1722 @@ else v9InitLayout();
 window.addEventListener("load", bootGame);
 if (document.readyState === "complete" || document.readyState === "interactive") {
     setTimeout(bootGame, 0);
+}
+
+/* ============================================================================
+   口コミSNS（X風タイムライン）
+   - gameState.snsPosts（最大40件）/ snsUnread / snsLikeTotal
+   - addSnsPost(trigger, meta)：成約・整備・買取・日次ランダムから呼ばれる
+   ============================================================================ */
+const SNS_MAX_POSTS = 40;
+const SNS_VIRAL_CHANCE = 0.07;
+const SNS_SHOP_TAG = "#まちかどカーショップ";
+const SNS_PERSONAS = [
+    { name: "くるま好きのタカシ", handle: "takashi_car" },
+    { name: "ご近所ママ", handle: "kinjo_mama" },
+    { name: "週末ドライバー健", handle: "ken_weekend" },
+    { name: "通勤ちゃん", handle: "tsukin_chan" },
+    { name: "整備オタクのヨシ", handle: "yoshi_pit" },
+    { name: "新米パパ", handle: "shinmai_papa" },
+    { name: "旧車ラブ昭和男子", handle: "showa_kyusha" },
+    { name: "まちの大学生", handle: "machi_univ" },
+    { name: "軽自動車ひとすじ", handle: "kei_hitosuji" },
+    { name: "キャンプ好きのユミ", handle: "yumi_camp" },
+    { name: "定年後のんびり父さん", handle: "nonbiri_tousan" },
+    { name: "ラーメンとクルマ", handle: "ramen_kuruma" },
+    { name: "雨男のサトシ", handle: "ameotoko_sat" },
+    { name: "はじめてのマイカー", handle: "hajimete_mycar" },
+    { name: "洗車マニア", handle: "sensha_mania" },
+    { name: "となり町のOL", handle: "tonari_ol" }
+];
+
+function snsEsc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+function snsPick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function snsRand(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
+
+/* 旧セーブ・新規ゲームのどちらでも SNS データを安全な形に揃える */
+function snsEnsureState() {
+    if (!gameState) return;
+    if (!Array.isArray(gameState.snsPosts)) gameState.snsPosts = [];
+    gameState.snsPosts = gameState.snsPosts.filter(p => p && typeof p === "object" && typeof p.text === "string");
+    if (gameState.snsPosts.length > SNS_MAX_POSTS) gameState.snsPosts.length = SNS_MAX_POSTS;
+    if (typeof gameState.snsUnread !== "number" || !Number.isFinite(gameState.snsUnread) || gameState.snsUnread < 0) gameState.snsUnread = 0;
+    if (typeof gameState.snsLikeTotal !== "number" || !Number.isFinite(gameState.snsLikeTotal) || gameState.snsLikeTotal < 0) {
+        gameState.snsLikeTotal = gameState.snsPosts.filter(p => p.likedByShop).length;
+    }
+}
+
+function snsDateStr() {
+    const d = gameState.dateObj instanceof Date ? gameState.dateObj : new Date(2027, 0, 1);
+    return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+/* トリガーごとの口コミ本文を決める（tone / text / tags を返す） */
+function snsComposeContent(trigger, meta) {
+    meta = meta || {};
+    const car = meta.carName || "クルマ";
+    const facs = gameState.facilities || [];
+
+    if (trigger === "homecoming") {
+        return { tone: "good", tags: ["#里帰り", "#愛車"], text: snsPick([
+            `昔ここで買った車をまた同じ店に買い取ってもらった。愛車を大切にしてくれるいい店だ`,
+            `昔ここで買った${car}、最後もこの店に引き取ってもらえた。社長、覚えててくれて泣きそう`
+        ]) };
+    }
+    if (trigger === "indep_franchise") {
+        return { tone: "good", tags: ["#姉妹店", "#オープン"], text: snsPick([
+            `姉妹店がオープン！${meta.shopName || ""}、元エーススタッフの${meta.owner || ""}さんが店長だって`,
+            `元エーススタッフが独立したらしい！しかも本店とフランチャイズ提携。応援したい`
+        ]) };
+    }
+    if (trigger === "indep_rival") {
+        return { tone: "funny", tags: ["#独立", "#ライバル"], text: snsPick([
+            `元エーススタッフが独立したらしい！「${meta.shopName || ""}」って店で、社長に宣戦布告したとかｗ`,
+            `まちかどカーショップの元エースが${meta.shopName || "新しい店"}を開業。師弟対決、熱すぎる`
+        ]) };
+    }
+    if (trigger === "indep_stay") {
+        return { tone: "good", tags: ["#エース残留"], text: `あの店のエース、独立の噂があったけど社長に引き止められて残留したらしい！いい職場なんだな` };
+    }
+    if (trigger === "rival_win") {
+        return { tone: "good", tags: ["#師弟対決"], text: `${meta.shopName || "ライバル店"}との販売対決、今回はまちかどカーショップの勝ち！さすが本家` };
+    }
+    if (trigger === "rival_lose") {
+        return { tone: "funny", tags: ["#師弟対決"], text: `${meta.shopName || "ライバル店"}が本家に勝ったらしい！${meta.owner || "元弟子"}さん、社長と握手してたｗ いい関係` };
+    }
+    if (trigger === "return") {
+        return { tone: "good", tags: ["#再来店", "#納車"], text: snsPick([
+            `一度迷って帰ったけど、やっぱりここで買って大正解だった！${car}、最高です`,
+            `一度迷って帰ったけど、やっぱりここで買って大正解だった！社長、覚えててくれてありがとう`,
+            `他の店も回ったけど結局ここに戻ってきた。${car}、大事にします`
+        ]) };
+    }
+    if (trigger === "sale") {
+        const sat = Number(meta.satScore) || 0;
+        const ratio = Number(meta.ratio) || 1;
+        const wash = Number(meta.washProgress) || 0;
+        if (gameState.hangover === true) {
+            return { tone: "funny", tags: ["#社長", "#二日酔い"], text: snsPick([
+                `社長が二日酔いっぽかったけど、なぜか気前よく接客してくれたｗ ${car}、無事ゲット！`,
+                `商談中、社長がずっと水飲んでて「昨日ちょっと…」って言ってたｗ でも説明は丁寧で${car}買っちゃった`,
+                `顔色の悪い社長に「今日は特別に…」って言われて、気づいたら${car}のハンコ押してたｗｗ`
+            ]) };
+        }
+        if (ratio <= 0.96) {
+            return { tone: "good", tags: ["#コスパ最強", "#中古車"], text: snsPick([
+                `予算より安く${car}が買えた！この内容でこの値段はコスパ良すぎる`,
+                `${car}、ネットで相場見てから行ったけど明らかに安い。良心的なお店です`,
+                `値段交渉ほぼなしで予算内に収まった。${car}、大事に乗ります！`
+            ]) };
+        }
+        if (sat >= 85) {
+            const shine = wash >= 80
+                ? snsPick([`ボディがピカピカで新車かと思った✨`, `ツヤが段違い。洗車の腕すごい`, `納車の時のツヤに惚れた`])
+                : snsPick([`説明がていねいで安心できた`, `小さな質問にも全部答えてくれた`, `押し売り感ゼロで気持ちよかった`]);
+            return { tone: "good", tags: ["#納車", "#中古車"], text: snsPick([
+                `今日${car}を納車してもらった！${shine}`,
+                `${car}買いました。${shine}　また来ます！`,
+                `まちかどカーショップで${car}購入。${shine}`
+            ]) };
+        }
+        if (sat < 65 || ratio > 1.08) {
+            return { tone: "bad", tags: ["#中古車"], text: snsPick([
+                `${car}買ったけど、値段はちょっと強気だったかな…。車自体は気に入ってる`,
+                `悪くはないけど、もう少し値引きしてほしかった。${car}は良い車です`,
+                `${car}購入。説明がちょっと早口で分かりにくかったかも`
+            ]) };
+        }
+        return { tone: "good", tags: ["#中古車"], text: snsPick([
+            `${car}契約してきた。普通に良いお店でした`,
+            `${car}、試乗させてもらって即決。乗り心地いい`,
+            `車買い替え完了。${car}よろしくね`
+        ]) };
+    }
+
+    if (trigger === "service") {
+        const title = meta.title || "整備";
+        const target = meta.carName ? `${meta.carName}の` : "";
+        if (Math.random() < 0.15) {
+            return { tone: "funny", tags: ["#整備", "#ピット"], text: snsPick([
+                `${target}${title}お願いしたら、メカニックさんが車に話しかけながら作業してたｗ 直りました`,
+                `${title}待ちの間、ずっと工具の音がリズミカルで軽くライブ会場だったｗ`
+            ]) };
+        }
+        return { tone: "good", tags: ["#整備", "#車検"], text: snsPick([
+            `${target}${title}、ピットの対応が早くて助かった！`,
+            `${target}${title}をお願いしました。説明も分かりやすくて安心`,
+            `急な${title}でも嫌な顔せず受けてくれた。ここのピットは信頼できる`
+        ]) };
+    }
+
+    if (trigger === "appraise") {
+        const ratio = Number(meta.ratio) || 1;
+        if (ratio >= 0.95) {
+            return { tone: "good", tags: ["#買取", "#査定"], text: snsPick([
+                `${car}を売ってきた。他店より高く買い取ってくれた！`,
+                `一括査定より高い金額が出てびっくり。${car}、今までありがとう`,
+                `${car}の買取、思ってたより高値。手続きもスムーズでした`
+            ]) };
+        }
+        if (ratio < 0.8) {
+            return { tone: "bad", tags: ["#買取"], text: snsPick([
+                `${car}売却。ちょっと安かったかな…まぁ早く現金化できたので良しとする`,
+                `査定額は正直もう一声ほしかった。対応は普通でした`
+            ]) };
+        }
+        return { tone: "good", tags: ["#買取", "#査定"], text: snsPick([
+            `${car}の査定、細かいところまで丁寧に見てくれた`,
+            `査定の説明が丁寧で納得して${car}を手放せた`,
+            `思い出の${car}、大事に扱ってくれそうなお店で売れて良かった`
+        ]) };
+    }
+
+    // daily：通りすがりのつぶやき（美観・設備・天気）
+    const pool = [];
+    if (facs.includes("drink_bar")) pool.push({ tone: "good", tags: ["#カフェ"], text: snsPick([`車屋さんなのにドリンクバーのコーヒーが普通においしい☕`, `まちかどカーショップのカフェテラス、商談しなくても入りたいレベル`]) });
+    if (facs.includes("led_lightup")) pool.push({ tone: "good", tags: ["#夜景"], text: `夜に前を通ったらLEDで展示車がギラギラ光ってて、ちょっとした夜景スポットだった` });
+    if (facs.includes("mega_monitor")) pool.push({ tone: "funny", tags: ["#大型ビジョン"], text: `信号待ちで車屋さんの大型モニター見てたら、青信号に気づかずクラクション鳴らされたｗ` });
+    if (facs.includes("vip_lounge")) pool.push({ tone: "good", tags: ["#VIPラウンジ"], text: `2階のガラス張りラウンジ、ホテルみたい。中古車屋さんのイメージ変わった` });
+    if (facs.includes("sign_tower")) pool.push({ tone: "good", tags: ["#看板"], text: `あの大きい看板、遠くからでも見えるから待ち合わせの目印にしてる` });
+    if (facs.includes("flags_pro")) pool.push({ tone: "good", tags: ["#のぼり旗"], text: `のぼり旗がいっぱいで、通るたびにお祭り感ある🎌` });
+    if (gameState.weather === "rain") {
+        pool.push({ tone: facs.includes("canopy") ? "good" : "bad", tags: ["#雨"], text: facs.includes("canopy")
+            ? `雨の日でも屋根付きだから展示車ゆっくり見られた。ありがたい`
+            : `雨の中、展示車がびしょびしょ…見に行くのは晴れの日にしよう☔` });
+    } else {
+        pool.push({ tone: "good", tags: ["#晴れ"], text: snsPick([`いい天気☀ 展示車がピカピカに光ってて眩しい`, `散歩中に前を通ったら、スタッフさんが元気に挨拶してくれた`]) });
+    }
+    const beauty = Number(gameState.beauty) || 0;
+    if (beauty >= 60) pool.push({ tone: "good", tags: ["#おしゃれ"], text: `まちかどカーショップ、外観がどんどんおしゃれになってる。ついつい写真撮っちゃう📸` });
+    else if (beauty < 20) pool.push({ tone: "bad", tags: ["#通りすがり"], text: `近所の車屋さん、もうちょっと外観きれいだと入りやすいんだけどな…` });
+    if (gameState.hangover === true) pool.push({ tone: "funny", tags: ["#社長"], text: `朝、車屋の社長がサングラスで缶コーヒー握りしめてたｗ 昨日なにがあった` });
+    return snsPick(pool);
+}
+
+function addSnsPost(trigger, meta) {
+    try {
+        snsEnsureState();
+        const content = snsComposeContent(trigger, meta);
+        if (!content || !content.text) return null;
+
+        let tone = content.tone;
+        const canViral = tone === "good" || tone === "funny";
+        if (canViral && Math.random() < SNS_VIRAL_CHANCE) tone = "viral";
+
+        const persona = snsPick(SNS_PERSONAS);
+        const tags = [SNS_SHOP_TAG, ...(content.tags || [])];
+        if (tone === "viral") tags.push("#話題");
+        const post = {
+            id: `sns-${Date.now()}-${Math.floor(Math.random() * 99999)}`,
+            name: persona.name,
+            handle: `@${persona.handle}${snsRand(10, 99)}`,
+            text: content.text,
+            tags: Array.from(new Set(tags)),
+            likes: tone === "viral" ? snsRand(50, 300) : tone === "bad" ? snsRand(2, 12) : snsRand(2, 30),
+            day: gameState.day,
+            dateStr: snsDateStr(),
+            tone,
+            likedByShop: false
+        };
+
+        gameState.snsPosts.unshift(post);
+        if (gameState.snsPosts.length > SNS_MAX_POSTS) gameState.snsPosts.length = SNS_MAX_POSTS;
+
+        const viewingFeed = currentMainView === "office" && currentOfficeTab === "sns";
+        if (viewingFeed) {
+            gameState.snsUnread = 0;
+        } else {
+            gameState.snsUnread = Math.min(gameState.snsPosts.length, (gameState.snsUnread || 0) + 1);
+        }
+
+        if (tone === "viral") {
+            gameState.reputation += 2;
+            setTimeout(() => showToast("SNSで当店の口コミが話題になっています！（名声+2）", "good"), 1200);
+        }
+        snsUpdateDot();
+        if (viewingFeed) renderOfficeView();
+        return post;
+    } catch (e) {
+        console.error(e);
+        return null;
+    }
+}
+
+/* 1日経過時：低確率で通りすがりのつぶやき */
+function snsDailyTick() {
+    const chance = 0.1 + Math.min(0.08, (Number(gameState.beauty) || 0) / 1000) + ((gameState.facilities || []).length * 0.005);
+    if (Math.random() < chance) addSnsPost("daily", {});
+}
+
+function snsUpdateDot() {
+    const dot = document.getElementById("menu-sns-dot");
+    if (dot) dot.classList.toggle("hidden", !(gameState && gameState.snsUnread > 0));
+}
+
+function snsMarkRead() {
+    snsEnsureState();
+    if (gameState.snsUnread !== 0) {
+        gameState.snsUnread = 0;
+        scheduleSave();
+    }
+    snsUpdateDot();
+}
+
+/* 名声と投稿傾向から「お店の評判タグ」を決める */
+function snsCatchphrase() {
+    const posts = (gameState.snsPosts || []).slice(0, 20);
+    const rep = Number(gameState.reputation) || 0;
+    const count = t => posts.filter(p => p.tone === t).length;
+    if (posts.length === 0) return { copy: "まだ噂になっていない、街の新しい車屋さん", sub: "お客様に喜ばれると口コミが増えていきます" };
+    if (count("viral") >= 2) return { copy: "タイムラインを賑わす 話題のバズ店", sub: "最近バズった口コミがいくつもあります" };
+    if (posts.length >= 5 && count("bad") / posts.length >= 0.35) return { copy: "好みが分かれる こだわりの店", sub: "辛口の声もちらほら。接客と価格を見直してみましょう" };
+    if (count("funny") >= 3) return { copy: "社長がおもしろい 名物カーショップ", sub: "ネタ投稿が多めです" };
+    if (rep >= 300) return { copy: "街じゅうが知っている 信頼の一軒", sub: "名声も口コミも申し分なし" };
+    if (rep >= 120) return { copy: "口コミで選ばれる 評判のお店", sub: "好意的な声が集まっています" };
+    if (rep >= 40) return { copy: "親切な 街の車屋さん", sub: "じわじわと評判が広がっています" };
+    return { copy: "知る人ぞ知る まちかどの車屋さん", sub: "常連さんがつき始めています" };
+}
+
+function snsAvatarColor(seed) {
+    const palette = ["#fbbf24", "#fb923c", "#34d399", "#60a5fa", "#f472b6", "#a78bfa", "#facc15", "#2dd4bf"];
+    let h = 0;
+    String(seed).split("").forEach(ch => { h = (h * 31 + ch.charCodeAt(0)) >>> 0; });
+    return palette[h % palette.length];
+}
+
+function snsFmtCount(n) {
+    n = Number(n) || 0;
+    return n >= 1000 ? (n / 1000).toFixed(1) + "K" : String(n);
+}
+
+function snsPostHTML(p) {
+    const liked = !!p.likedByShop;
+    const cls = p.tone === "viral" ? " is-viral" : p.tone === "bad" ? " is-bad" : "";
+    const replies = Math.max(0, Math.round((Number(p.likes) || 0) / 9));
+    const reposts = Math.max(0, Math.round((Number(p.likes) || 0) / 4));
+    const tags = Array.isArray(p.tags) ? p.tags : [];
+    return `
+        <div class="sns-post${cls}">
+            <div class="sns-avatar" style="background:${snsAvatarColor(p.handle || p.name)};">${snsEsc(String(p.name || "?").charAt(0))}</div>
+            <div class="sns-body">
+                <div class="sns-meta">
+                    <span class="sns-name">${snsEsc(p.name)}</span>
+                    <span class="sns-handle">${snsEsc(p.handle)}</span>
+                    <span class="sns-date">· ${snsEsc(p.dateStr)}</span>
+                    ${p.tone === "viral" ? `<span class="sns-badge-viral">🔥バズ</span>` : ""}
+                </div>
+                <div class="sns-text">${snsEsc(p.text)}</div>
+                ${tags.length ? `<div class="sns-tags">${tags.map(t => `<span>${snsEsc(t)}</span>`).join("")}</div>` : ""}
+                <div class="sns-actions">
+                    <span class="sns-stat">💬 ${snsFmtCount(replies)}</span>
+                    <span class="sns-stat">🔁 ${snsFmtCount(reposts)}</span>
+                    <span class="sns-stat num-tabular">♡ ${snsFmtCount(p.likes)}</span>
+                    <button onclick="snsLikeBack('${snsEsc(p.id)}', event)" class="sns-like-btn${liked ? " is-liked" : ""}" ${liked ? "disabled" : ""} aria-label="いいね返し">
+                        <span class="sns-heart">${liked ? "♥" : "♡"}</span>
+                        <span>${liked ? "いいね済み" : "いいね返し"}</span>
+                    </button>
+                </div>
+            </div>
+        </div>`;
+}
+
+function snsRenderTabHTML() {
+    snsEnsureState();
+    const posts = gameState.snsPosts;
+    const cp = snsCatchphrase();
+    const goodCount = posts.filter(p => p.tone === "good" || p.tone === "viral").length;
+    const nextBonus = 5 - (gameState.snsLikeTotal % 5);
+    return `
+        <div class="steel-panel sns-hero">
+            <div class="sns-hero-label">お店の評判タグ</div>
+            <div class="sns-hero-copy">「${snsEsc(cp.copy)}」</div>
+            <p class="text-[11px] mb-2" style="color: var(--text-secondary);">${snsEsc(cp.sub)}</p>
+            <div class="sns-hero-stats num-tabular">
+                <span class="sns-chip">名声 <b>${Math.round(gameState.reputation || 0)}</b></span>
+                <span class="sns-chip">口コミ <b>${posts.length}</b>件</span>
+                <span class="sns-chip">好評 <b>${goodCount}</b>件</span>
+                <span class="sns-chip">いいね返し <b>${gameState.snsLikeTotal}</b>回（あと${nextBonus}回で名声+1）</span>
+            </div>
+        </div>
+        <div class="sns-feed">
+            <div class="sns-feed-head">
+                <span class="text-xs font-black" style="color: var(--text-primary);">タイムライン</span>
+                <span class="text-[10px] font-bold" style="color: var(--text-muted);">${snsEsc(SNS_SHOP_TAG)} の最新${SNS_MAX_POSTS}件</span>
+            </div>
+            ${posts.length ? posts.map(snsPostHTML).join("") : `<div class="sns-empty">まだ口コミはありません。<br>車を売ったり、整備や買取をするとお客様がつぶやいてくれます。</div>`}
+        </div>
+    `;
+}
+
+/* 店側からの「いいね返し」：1投稿1回、5回ごとに名声+1 */
+function snsLikeBack(postId, ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    snsEnsureState();
+    const p = gameState.snsPosts.find(x => x.id === postId);
+    if (!p || p.likedByShop) return;
+    p.likedByShop = true;
+    p.likes = (Number(p.likes) || 0) + 1;
+    gameState.snsLikeTotal += 1;
+    playSound("tap");
+    if (gameState.snsLikeTotal % 5 === 0) {
+        gameState.reputation += 1;
+        showToast("いいね返しでお客様との距離が縮まりました（名声+1）", "good");
+    }
+    const btn = ev && ev.currentTarget;
+    if (btn && btn.classList) {
+        btn.classList.add("is-liked");
+        btn.disabled = true;
+        btn.innerHTML = `<span class="sns-heart">♥</span><span>いいね済み</span>`;
+        const stat = btn.parentElement && btn.parentElement.querySelectorAll(".sns-stat")[2];
+        if (stat) stat.textContent = `♡ ${snsFmtCount(p.likes)}`;
+        const chip = document.querySelectorAll("#office-tab-content .sns-chip");
+        if (chip[3]) chip[3].innerHTML = `いいね返し <b>${gameState.snsLikeTotal}</b>回（あと${5 - (gameState.snsLikeTotal % 5)}回で名声+1）`;
+        if (chip[0]) chip[0].innerHTML = `名声 <b>${Math.round(gameState.reputation || 0)}</b>`;
+    } else {
+        renderOfficeView();
+    }
+    updateHUD();
+}
+
+/* ============================================================================
+   v3拡張：動的交渉（最大5ターン）・査定トーク・再来店・応募者から選ぶ採用
+   ============================================================================ */
+function v3Esc(s) { return snsEsc(s); }
+function v3Shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* 旧セーブ・新規ゲームのどちらでも v3 データを安全な形に揃える */
+function v3EnsureState() {
+    if (!gameState) return;
+    if (!Array.isArray(gameState.returningCustomers)) gameState.returningCustomers = [];
+    gameState.returningCustomers = gameState.returningCustomers.filter(r => r && r.person && typeof r.person === "object" && r.person.name);
+    if (gameState.returningCustomers.length > 10) gameState.returningCustomers = gameState.returningCustomers.slice(-10);
+    if (!Array.isArray(gameState.staffCandidates)) gameState.staffCandidates = [];
+    gameState.staffCandidates = gameState.staffCandidates.filter(c => c && c.person && c.role && STAFF_ROLES.some(r => r.role === c.role));
+    if (typeof gameState.staffCandidateDay !== "number" || !Number.isFinite(gameState.staffCandidateDay)) gameState.staffCandidateDay = 0;
+}
+
+function v3DailyTick() {
+    try {
+        v3EnsureState();
+        v3RefreshCandidatesIfNeeded();
+        // 再来店予定日を過ぎたお客様がいれば、優先して来店させる
+        if (v3HasDueReturning() && activeVisitors.filter(x => x.phase !== "driving_out").length < 4 && Math.random() < 0.6) {
+            spawnVisitor("buy");
+        }
+    } catch (e) { console.error(e); }
+}
+
+/* ---------------------------------------------------------------------------
+   実装1：動的交渉（最大5ターン）
+   --------------------------------------------------------------------------- */
+const V3_MAX_TURNS = 5;
+
+// お客様の迷い・反論・要望（type でアクションとの相性が決まる）
+const V3_OBJECTIONS = [
+    { id: "other_shop", type: "price",    text: "他店ではもう少し安かったんですよね…", w: { haggler: 3, budget: 3 } },
+    { id: "budget_tight", type: "price",  text: "予算的にあと一歩なんですけど…", w: { budget: 3, haggler: 2 } },
+    { id: "family",    type: "family",   text: "家族の反対が心配で…。妻（夫）にどう説明しよう", w: { cautious: 2 } },
+    { id: "upkeep",    type: "upkeep",   text: "維持費が気になります。税金とかガソリン代とか…", w: { budget: 2, cautious: 1 } },
+    { id: "extra",     type: "extra",    text: "もう少しおまけが欲しいなぁ…なんて", w: { haggler: 3 } },
+    { id: "breakdown", type: "trust",    text: "この年式だと、買ってすぐ故障しないか不安で…", w: { cautious: 3, maniac: 1 } },
+    { id: "history",   type: "trust",    text: "前のオーナーの乗り方って分かりますか？", w: { cautious: 2, enthusiast: 2, maniac: 2 } },
+    { id: "drive",     type: "drive",    text: "実際に運転してみないと決められなくて", w: { cautious: 3, decisive: 1 } },
+    { id: "charm",     type: "passion",  text: "この車ならではの魅力って、どこだと思います？", w: { enthusiast: 4, maniac: 3, decisive: 1 } },
+    { id: "custom",    type: "passion",  text: "ノーマルのままか、いじってあるのか気になります", w: { enthusiast: 4, maniac: 2 } },
+    { id: "hesitate",  type: "hesitate", text: "今日決めなきゃダメですか？もう少し考えたくて…", w: { cautious: 3, browser: 3 } },
+    { id: "tradein",   type: "tradein",  text: "今乗ってる車の処分が面倒で…", w: { decisive: 1 } }
+];
+
+// 交渉アクション（types：相性の良い反論タイプ / pers：性格ごとの追加補正 [成約率, 満足度]）
+const V3_ACTIONS = {
+    test_drive:   { label: "試乗にご案内する", sub: "乗って確かめてもらう", types: ["drive", "family", "hesitate"],
+                    pers: { cautious: [7, 5], decisive: [3, 2], enthusiast: [3, 3] } },
+    records:      { label: "整備記録簿と保証内容を説明", sub: "整備度が高いほど効果大", types: ["trust", "upkeep"],
+                    pers: { cautious: [7, 5], enthusiast: [5, 4], maniac: [4, 3] } },
+    long_warranty:{ label: "長期保証を無料で付帯", sub: "定価に戻す・経費 ¥20,000〜35,000", types: ["trust", "family", "extra"], v9card: "warranty",
+                    pers: {} },
+    full_tank:    { label: "ガソリン満タンで納車", sub: "経費 ¥8,000", types: ["extra", "upkeep"],
+                    pers: { haggler: [3, 3], budget: [2, 2] } },
+    service_pack: { label: "コーティング＆オイル交換を無料に", sub: "満足度＋大・経費 ¥30,000", types: ["extra", "passion"],
+                    pers: { maniac: [2, 4], decisive: [2, 2] } },
+    trade_support:{ label: "今の車の下取り手続きを代行", sub: "成約率＋・まれに下取り車が入庫", types: ["tradein", "hesitate"],
+                    pers: { decisive: [4, 2] } },
+    rarity_push:  { label: "あえて強気に希少性を推す", sub: "価格+3%・刺さる人には刺さる", types: ["passion"],
+                    pers: { enthusiast: [9, 7], maniac: [7, 5], decisive: [2, 0], cautious: [-9, -7], budget: [-10, -8], haggler: [-8, -6] } },
+    custom_appeal:{ label: "こだわりの装備・カスタムを紹介", sub: "マニア向け・予算UPの可能性", types: ["passion"],
+                    pers: { enthusiast: [8, 7], maniac: [5, 4] } },
+    upkeep_sim:   { label: "維持費シミュレーションを見せる", sub: "税金・燃費・保険を一覧に", types: ["upkeep", "family", "price"],
+                    pers: { budget: [5, 4], cautious: [4, 3] } },
+    family_doc:   { label: "安全装備の資料をご家族向けに渡す", sub: "家族の説得材料に", types: ["family", "trust"],
+                    pers: { cautious: [4, 4] } },
+    wait_ok:      { label: "「ゆっくり考えて大丈夫です」と引く", sub: "押さない接客", types: ["hesitate"],
+                    pers: { cautious: [6, 6], decisive: [-6, -3], browser: [2, 2] } },
+    discount:     { label: "値引きに応じる", sub: "店頭価格の約5%引き", types: ["price", "extra"], v9card: "discount",
+                    pers: {} },
+    swap:         { label: "別の在庫車を提案する", sub: "予算や好みに合う1台へ", types: ["price", "passion"], v9card: "swap",
+                    pers: {} }
+};
+
+function v3IsSpecialCar(car) {
+    const g = v9GradeIdx(v9CarGrade(car));
+    return !!car.classic || (car.popularity || 3) >= 4 || g >= 3;
+}
+function v3IsCustomCar(car) {
+    const last = String(car.name || "").split(" ").pop();
+    return ["RS", "Type R", "カスタム", "GT", "GT-R", "ターボ", "アニバーサリー"].includes(last) || !!car.classic;
+}
+function v3ActionAvailable(id, v, car) {
+    const s = negoSession;
+    const used = s.usedActions || {};
+    if (used[id]) return false;
+    const v9used = s.v9Used || {};
+    const a = V3_ACTIONS[id];
+    if (a.v9card && v9used[a.v9card]) return false;
+    if (id === "swap") return !!v9SwapCandidate(v, car);
+    if (id === "service_pack") return !s.servicePack;
+    if (id === "trade_support") return !s.tradeSupport;
+    if (id === "rarity_push") return v3IsSpecialCar(car);
+    if (id === "custom_appeal") return v3IsCustomCar(car);
+    if (id === "family_doc") return ["minivan", "suv", "compact", "kei", "camper", "sedan"].includes(car.bodyType);
+    return true;
+}
+
+function v3PickObjection(v) {
+    const pers = getPersonality(v.person).id;
+    const usedIds = negoSession.usedObjections || [];
+    let pool = V3_OBJECTIONS.filter(o => !usedIds.includes(o.id));
+    if (!pool.length) pool = V3_OBJECTIONS.slice();
+    // 1ターン目はお客様の重視点（focus）に寄せる
+    const focusType = { safety: "trust", style: "passion", price: "upkeep" }[v.person.focus];
+    const weightOf = o => 1 + ((o.w && o.w[pers]) || 0) + (negoSession.turn === 1 && o.type === focusType ? 4 : 0);
+    let r = Math.random() * pool.reduce((t, o) => t + weightOf(o), 0);
+    const pick = pool.find(o => (r -= weightOf(o)) < 0) || pool[0];
+    negoSession.usedObjections = [...usedIds, pick.id];
+    if (pick.type === "price" && pers === "haggler") negoSession.discountAsked = true;
+    return pick;
+}
+
+function v3BuildOffer(v, car) {
+    const avail = Object.keys(V3_ACTIONS).filter(id => v3ActionAvailable(id, v, car));
+    const type = negoSession.objection ? negoSession.objection.type : "";
+    const matches = v3Shuffle(avail.filter(id => V3_ACTIONS[id].types.includes(type)));
+    const others = v3Shuffle(avail.filter(id => !V3_ACTIONS[id].types.includes(type)));
+    const total = Math.min(avail.length, Math.random() < 0.5 ? 3 : 4);
+    const nMatch = Math.min(matches.length, total >= 4 ? 2 : 1 + (Math.random() < 0.3 ? 1 : 0));
+    const offer = [...matches.slice(0, nMatch), ...others.slice(0, total - nMatch)];
+    if (offer.length < total) offer.push(...matches.slice(nMatch, nMatch + (total - offer.length)));
+    negoSession.offer = v3Shuffle(offer);
+}
+
+function v3StartTurn(v, car) {
+    if (negoSession.turn > negoSession.maxTurns) {
+        negoSession.objection = { id: "final", type: "final", text: "…よし、最後に条件を聞かせてください。" };
+        negoSession.offer = [];
+        return;
+    }
+    negoSession.objection = v3PickObjection(v);
+    v3BuildOffer(v, car);
+}
+
+/* 購入商談セッションの作成（openVisitorModal から呼ぶ） */
+function v3CreateBuySession(v, car) {
+    const pers = getPersonality(v.person);
+    const listPrice = calculateSellValue(car);
+    if (!v.budgetCarId || v.budgetCarId !== car.id) {
+        const budgetBase = listPrice * (0.92 + Math.random() * 0.20) * (v.referralFrom ? 1.05 : 1.0) * (pers.id === "enthusiast" ? 1.05 : 1.0);
+        v.budget = Math.round(budgetBase / 10000) * 10000;
+        v.budgetCarId = car.id;
+    }
+    let baseRate = 50 + Math.min(18, Math.floor(gameState.reputation * 0.3))
+        + (v.referralFrom ? 10 : 0) + (v.isLoyalRepeat ? 8 : 0) + pers.baseAdj + getPresidentNegoBonus();
+    let opening = v.referralFrom
+        ? `「${v.referralFrom}様からのご紹介で伺いました！この${car.name}が気になっていて…」`
+        : `「こんにちは！展示場の ${car.name} を拝見しました。詳しくお話を聞かせてください。」`;
+
+    // 実装2：再来店のお客様は専用セリフとボーナス
+    const rt = v.returning;
+    if (rt) {
+        if (!rt.caseDecided) {
+            rt.caseDecided = true;
+            if (rt.prevCarId === car.id) {
+                rt.case = Math.random() < 0.5 ? "A1" : "A2";
+                if (rt.case === "A1") { v.budget = Math.round(v.budget * 1.10 / 10000) * 10000; }
+            } else {
+                rt.case = "B";
+            }
+        }
+        if (rt.case === "A1") {
+            baseRate += 15;
+            opening = `「先日見送った${rt.prevCarName}がどうしても忘れられなくて…！家族を説得して予算を増やしてきました！」`;
+        } else if (rt.case === "A2") {
+            baseRate += 20;
+            opening = `「他のお店も回りましたが、やっぱりここの社長が一番親切でした！${rt.prevCarName}、まだありますよね？」`;
+        } else {
+            baseRate += 10;
+            opening = `「ああっ、先日見た${rt.prevCarName}、売れちゃったんですね…！でも、社長がおすすめしてくれる別の車なら前向きに検討したいです！」`;
+        }
+    }
+
+    negoSession = {
+        visitorId: v.id,
+        carId: car.id,
+        turn: 1,
+        maxTurns: V3_MAX_TURNS,
+        baseRate,
+        priceDelta: 0,
+        budget: v.budget,
+        budget0: v.budget,
+        servicePack: false,
+        tradeSupport: false,
+        fullTank: false,
+        discountAsked: false,
+        usedActions: {},
+        usedObjections: [],
+        history: [],
+        mood: rt ? "happy" : "negotiate",
+        lastReply: opening,
+        objection: null,
+        offer: []
+    };
+    v9NegoInit(v, car);
+    v3StartTurn(v, car);
+    v.nego = negoSession; // モーダルを閉じても途中から再開できるように保持
+}
+
+/* アクション選択：1ターン進める */
+function advanceNegotiation(choice) {
+    if (!negoSession) return;
+    const v = activeVisitors.find(x => x.id === negoSession.visitorId);
+    let car = gameState.inventory.find(c => c.id === negoSession.carId);
+    if (!v || !car) return;
+    if (negoSession.turn > negoSession.maxTurns) return;
+    const a = V3_ACTIONS[choice];
+    if (!a || !(negoSession.offer || []).includes(choice)) return;
+    v9NegoInit(v, car);
+    const pers = getPersonality(v.person);
+    const obj = negoSession.objection || { type: "" };
+    const match = a.types.includes(obj.type);
+
+    // 冷やかし客は1ターン目で帰ってしまうことがある（従来どおり）
+    if (pers.id === "browser" && negoSession.turn === 1 && Math.random() < 0.35) {
+        const name = v.person.name;
+        negoSession = null;
+        v.nego = null;
+        closeModal();
+        dismissVisitor(v.id, "normal");
+        playSound("error");
+        showToast(`${name} 様「今日は見に来ただけなので、また来ます！」`, "warn");
+        return;
+    }
+
+    // 既存の v9 決め手カード（値引き・保証・別車提案）の効果をそのまま使う
+    if (a.v9card) {
+        v9NegoCard(a.v9card);
+        if (!negoSession) return;
+        car = gameState.inventory.find(c => c.id === negoSession.carId) || car;
+    } else {
+        playSound("tap");
+    }
+
+    let dRate = match ? 6 : 1;
+    let dSat = match ? 5 : -2;
+    const pm = a.pers[pers.id];
+    if (pm) { dRate += pm[0]; dSat += pm[1]; }
+    let reply = "";
+
+    if (choice === "records") {
+        const rp = Number(car.repairProgress) || 0;
+        if (rp >= 70) { dRate += 3; dSat += 2; reply = "「記録簿もしっかり残っていて安心しました。」"; }
+        else if (rp < 40) { dRate -= 3; dSat -= 3; reply = "「整備はこれから…なんですね。ちょっと気になるかな。」"; }
+    } else if (choice === "test_drive") {
+        const wash = Number(car.washProgress) || 0;
+        if (wash >= 80) dSat += 2;
+        reply = match ? "「運転しやすい！これなら家族も乗せられそう。」" : "「乗り心地はいいですね。」";
+    } else if (choice === "full_tank") {
+        negoSession.fullTank = true;
+        reply = "「満タン納車！地味にうれしいです。」";
+    } else if (choice === "service_pack") {
+        negoSession.servicePack = true;
+        dSat += 3;
+        reply = "「無料でそこまで！？ 気持ちよく乗れそうです。」";
+    } else if (choice === "trade_support") {
+        negoSession.tradeSupport = true;
+        dRate += 3;
+        reply = "「面倒な手続きを任せられるのは助かります！」";
+    } else if (choice === "rarity_push") {
+        const listPrice = calculateSellValue(car);
+        const up = Math.max(10000, v9Man(listPrice * 0.03));
+        negoSession.priceDelta += up;
+        const fan = pers.id === "enthusiast" || pers.id === "maniac";
+        if (!fan && !match) { dRate -= 4; dSat -= 3; }
+        reply = fan ? "「わかってますね…！この個体は確かに貴重だ。」" : (match ? "「なるほど、そういう価値があるんですね。」" : "「…ちょっと強気すぎませんか？」");
+    } else if (choice === "custom_appeal") {
+        reply = pers.id === "enthusiast" ? "「そのパーツ、狙ってたやつです！」" : "「へえ、細かいところまでこだわってるんですね。」";
+    } else if (choice === "upkeep_sim") {
+        reply = match ? "「数字で見ると安心できますね。」" : "「ふむふむ、参考になります。」";
+    } else if (choice === "family_doc") {
+        reply = match ? "「これなら家族も納得してくれそうです！」" : "「資料、もらっておきますね。」";
+    } else if (choice === "wait_ok") {
+        reply = pers.id === "decisive" ? "「いや、今日決めたいんですけど…」" : "「押し売りしないところ、好感が持てます。」";
+    }
+    // 車マニアは「刺さる」アピールで予算の上限が上がる（最大+15%）
+    if (pers.id === "enthusiast" && ["rarity_push", "custom_appeal", "records"].includes(choice)) {
+        negoSession.budget = Math.min(Math.round(negoSession.budget0 * 1.15), Math.round(negoSession.budget * 1.05 / 10000) * 10000);
+        if (!reply.includes("予算")) reply += "（予算を少し上げてくれそうだ）";
+    }
+    if (!a.v9card) {
+        if (!reply) reply = match ? "「それなら安心です！」" : "「うーん、聞きたいのはそこじゃないんだけどな…」";
+        negoSession.lastReply = reply;
+    } else if (!match) {
+        dRate -= 1;
+    }
+
+    negoSession.v9RateAdj = (negoSession.v9RateAdj || 0) + dRate;
+    negoSession.v9Sat = v9Clamp((negoSession.v9Sat || 50) + dSat, 0, 100);
+    negoSession.mood = dSat >= 4 ? "happy" : dSat >= 0 ? "negotiate" : "trouble";
+    negoSession.usedActions[choice] = true;
+    negoSession.history.push({ turn: negoSession.turn, objection: obj.text, action: a.label, match, dRate, dSat });
+    negoSession.lastEffect = { dRate, dSat };
+    negoSession.turn += 1;
+    v3StartTurn(v, car);
+    renderBuyNegoModal(false);
+}
+
+function renderBuyNegoModal(animate = true) {
+    if (!negoSession) return;
+    const v = activeVisitors.find(x => x.id === negoSession.visitorId);
+    const car = gameState.inventory.find(c => c.id === negoSession.carId);
+    if (!v || !car) { closeModal(); return; }
+    if (typeof negoSession.turn !== "number") { v3CreateBuySession(v, car); }
+
+    const st = computeNegoState(v, car);
+    const listPrice = calculateSellValue(car);
+    const gaugeColor = st.rate < 40 ? "var(--color-dec)" : (st.rate < 70 ? "var(--amber-bright)" : "var(--color-inc)");
+    const profit = st.price - car.buyCost - v9NegoServiceCost();
+    const isFinal = negoSession.turn > negoSession.maxTurns;
+    const turnShown = Math.min(negoSession.turn, negoSession.maxTurns);
+
+    const pips = Array.from({ length: negoSession.maxTurns }, (_, i) => {
+        const done = i < negoSession.turn - 1;
+        const cur = i === negoSession.turn - 1;
+        return `<i class="${done ? "done" : cur ? "cur" : ""}"></i>`;
+    }).join("");
+
+    const eff = negoSession.lastEffect;
+    const effHtml = eff ? `<span class="v3-eff ${eff.dRate >= 0 ? "up" : "down"}">成約率 ${eff.dRate >= 0 ? "+" : ""}${eff.dRate}</span><span class="v3-eff ${eff.dSat >= 0 ? "up" : "down"}">満足度 ${eff.dSat >= 0 ? "+" : ""}${eff.dSat}</span>` : "";
+
+    const actionsHtml = isFinal ? `
+        <div class="v3-final-box">5ターンの駆け引きが終わりました。価格を決めて、最終条件で申し込みましょう。</div>` : `
+        <div class="text-[11px] font-extrabold mb-1.5" style="color: var(--text-secondary);">どう応える？（1つ選ぶとターンが進みます）</div>
+        <div class="grid grid-cols-2 gap-1.5 mb-2.5">
+            ${(negoSession.offer || []).map(id => {
+                const a = V3_ACTIONS[id];
+                return `<button onclick="advanceNegotiation('${id}')" class="ui-btn ui-btn-secondary v3-act flex-col items-start px-2.5 py-1.5 text-left">
+                    <span class="text-[12px] font-extrabold leading-snug">${a.label}</span>
+                    <span class="text-[10px] font-bold" style="color: var(--text-muted);">${a.sub}</span>
+                </button>`;
+            }).join("")}
+        </div>`;
+
+    const autoBtn = isRelax() && !isFinal ? `
+        <button onclick="v8AutoNegotiate()" class="ui-btn ui-btn-ghost w-full text-xs mb-2">🤝 おまかせ（残りのターンを自動で進める）</button>` : "";
+
+    const persLabel = st.pers.id === "browser" ? "ふつう" : st.pers.label;
+    const persHint = st.pers.hint ? `<div class="text-[10px] mt-0.5" style="color: var(--amber-bright);">${st.pers.hint}</div>` : "";
+    const rtBadge = v.returning ? `<span class="v3-rt-badge">🔁 再来店</span>` : "";
+
+    openModal(`
+        <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+                <span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded num-tabular">${isFinal ? "最終決断" : `商談 TURN ${turnShown} / ${negoSession.maxTurns}`}</span>
+                <span class="v3-turn-pips">${pips}</span>
+            </div>
+            <button onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">${svgIcon("x", 16)}</button>
+        </div>
+
+        <div class="flex items-center gap-3 p-3 rounded-2xl border mb-2" style="background: #141210; border-color: #44403c;">
+            <div class="w-14 h-18 shrink-0">${renderPersonSVG(v.person, false, 0, negoSession.mood, false)}</div>
+            <div class="min-w-0">
+                <div class="text-xs font-extrabold">${v.person.name} 様 ${rtBadge}</div>
+                <div class="text-[10px] font-bold" style="color: var(--text-muted);">${v.person.job} / 性格：${persLabel}　／　${car.name.slice(0, 12)} ${v9GradeBadge(car)}</div>
+                ${persHint}
+                <p class="text-[11px] mt-1 leading-relaxed" style="color: var(--text-secondary);">${negoSession.lastReply || ""} ${effHtml}</p>
+            </div>
+        </div>
+        <div class="v3-objection ${isFinal ? "final" : ""}">
+            <span class="v3-obj-tag">${isFinal ? "最後のひとこと" : "お客様の気がかり"}</span>
+            <span>「${negoSession.objection ? negoSession.objection.text : ""}」</span>
+        </div>
+
+        <div class="p-2.5 rounded-2xl border mb-3 num-tabular" style="background: #141210; border-color: #44403c;">
+            <div class="flex justify-between items-end mb-1.5">
+                <div>
+                    <div class="text-[10px]" style="color: var(--text-muted);">提示販売価格（予算の目安 ${fmtYen(negoSession.budget)}）</div>
+                    <div class="text-sm font-black" style="color: var(--amber-bright);">${fmtYen(st.price)}</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-[10px]" style="color: var(--text-muted);">成約見込み</div>
+                    <div class="text-sm font-black" style="color: ${gaugeColor};">${st.rate}%</div>
+                </div>
+            </div>
+            <div class="h-2.5 rounded-full overflow-hidden" style="background: #262320; border: 1px solid #44403c;">
+                <div class="h-full rounded-full transition-all duration-300" style="width: ${st.rate}%; background: ${gaugeColor};"></div>
+            </div>
+        </div>
+
+        ${v9SatGaugeHTML(st)}
+        ${actionsHtml}
+        ${autoBtn}
+
+        <div class="text-[11px] font-extrabold mb-1" style="color: var(--text-secondary);">価格調整（ターンは消費しません）</div>
+        <div class="grid grid-cols-4 gap-1.5 mb-1.5">
+            <button onclick="adjustNegoPrice(-50000)" class="ui-btn ui-btn-ghost !min-h-[36px] text-xs num-tabular px-1">-5万</button>
+            <button onclick="adjustNegoPrice(-10000)" class="ui-btn ui-btn-ghost !min-h-[36px] text-xs num-tabular px-1">-1万</button>
+            <button onclick="adjustNegoPrice(10000)" class="ui-btn ui-btn-ghost !min-h-[36px] text-xs num-tabular px-1">+1万</button>
+            <button onclick="adjustNegoPrice(50000)" class="ui-btn ui-btn-ghost !min-h-[36px] text-xs num-tabular px-1">+5万</button>
+        </div>
+        <button onclick="adjustNegoPrice(0)" class="ui-btn ui-btn-ghost w-full !min-h-[32px] text-[11px] mb-2 num-tabular">店頭価格 ${fmtYen(listPrice)} に戻す</button>
+        <div class="flex justify-between text-[11px] font-bold mb-2 num-tabular px-1">
+            <span style="color: var(--text-secondary);">この価格での粗利</span>
+            <span style="color: ${profit >= 0 ? "var(--color-inc)" : "var(--color-dec)"};">${profit >= 0 ? "+" : ""}${fmtYen(profit)}${v9NegoServiceCost() > 0 ? "（サービス経費込み）" : ""}</span>
+        </div>
+        <button onclick="finalizeBuyDeal()" class="ui-btn ui-btn-primary w-full text-sm num-tabular mb-1.5">
+            ${fmtYen(st.price)} ${isFinal ? "の最終条件で申し込む" : "この条件で成約を申し込む"}
+        </button>
+        ${st.rate < 35 ? `<p class="text-[10px] text-center mb-1.5" style="color: var(--color-dec);">※成約見込みが低いまま申し込むと、断られる可能性が高いです</p>` : ""}
+        <button onclick="v3NegoGiveUp()" class="ui-btn ui-btn-ghost w-full !min-h-[32px] text-[11px]">今回は見送ってもらう</button>
+    `, animate);
+}
+
+/* おまかせ商談（ターン制版）：相性の良いアクションを選び、最後に価格を整える */
+function v8AutoNegotiate() {
+    if (!negoSession) return;
+    let guard = 0;
+    while (negoSession && negoSession.turn <= negoSession.maxTurns && guard++ < 8) {
+        const v = activeVisitors.find(x => x.id === negoSession.visitorId);
+        const car = gameState.inventory.find(c => c.id === negoSession.carId);
+        if (!v || !car) return;
+        const pers = getPersonality(v.person).id;
+        const type = negoSession.objection ? negoSession.objection.type : "";
+        const score = id => {
+            const a = V3_ACTIONS[id];
+            const pm = a.pers[pers] || [0, 0];
+            return (a.types.includes(type) ? 10 : 0) + pm[0] + pm[1] - (id === "swap" ? 6 : 0) - (id === "rarity_push" ? 3 : 0);
+        };
+        const best = (negoSession.offer || []).slice().sort((x, y) => score(y) - score(x))[0];
+        if (!best) break;
+        advanceNegotiation(best);
+    }
+    if (!negoSession) return;
+    const v = activeVisitors.find(x => x.id === negoSession.visitorId);
+    const car = gameState.inventory.find(c => c.id === negoSession.carId);
+    if (!v || !car) return;
+    const list = calculateSellValue(car);
+    let pick = null, bestRate = -1, bestDelta = 0;
+    for (let d = 100000; d >= -300000; d -= 10000) {
+        if (list + d < 150000) continue;
+        negoSession.priceDelta = d;
+        const st = computeNegoState(v, car);
+        if (st.rate >= 75 && st.price >= car.buyCost) { pick = d; break; }
+        if (st.rate > bestRate) { bestRate = st.rate; bestDelta = d; }
+    }
+    negoSession.priceDelta = pick !== null ? pick : bestDelta;
+    const st = computeNegoState(v, car);
+    negoSession.mood = st.mood;
+    negoSession.lastEffect = null;
+    negoSession.lastReply = `<span class="text-[10px] font-black px-1.5 py-px rounded mr-1" style="background: var(--amber-main); color: #1c1917;">おまかせ</span>お客様に合わせて条件を整えました。${negoPriceReply(st)}`;
+    renderBuyNegoModal(false);
+}
+
+/* 不成立（申し込み失敗・見送り）の共通処理：再来店の記録 */
+function v3OnBuyFailed(v, car, st) {
+    if (v) v.nego = null;
+    if (!v || !v.person) return;
+    const pers = getPersonality(v.person);
+    if (Math.random() >= 0.5) return;
+    let reason = "hesitate";
+    if (st && st.ratio > 1.03) reason = "budget";
+    else if (st && typeof st.sat === "number" && st.sat < 50) reason = "other_shop";
+    if (pers.id === "browser" && reason === "hesitate") reason = "other_shop";
+    v3EnsureState();
+    gameState.returningCustomers = gameState.returningCustomers.filter(r => r.person.name !== v.person.name);
+    gameState.returningCustomers.push({
+        id: `rc-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+        person: v.person,
+        prevCarId: car ? car.id : null,
+        prevCarName: car ? car.name : "あの車",
+        prevBodyType: car ? car.bodyType : "",
+        reason,
+        leftDay: gameState.day,
+        returnAfterDays: 3 + Math.floor(Math.random() * 12)
+    });
+    if (gameState.returningCustomers.length > 10) gameState.returningCustomers.shift();
+}
+
+function v3NegoGiveUp() {
+    if (!negoSession) return;
+    const v = activeVisitors.find(x => x.id === negoSession.visitorId);
+    const car = gameState.inventory.find(c => c.id === negoSession.carId);
+    const st = v && car ? computeNegoState(v, car) : null;
+    playSound("tap");
+    if (v) {
+        showToast(`${v.person.name} 様「今日は一度持ち帰って考えます」`, "info");
+        v3OnBuyFailed(v, car, st);
+        dismissVisitor(v.id, "normal");
+    }
+    negoSession = null;
+    closeModal();
+    renderMapLabels();
+    updateHUD();
+}
+
+/* ---------------------------------------------------------------------------
+   実装1-3：買取査定トーク（最大2回）
+   --------------------------------------------------------------------------- */
+const V3_APPRAISE_TALKS = {
+    praise:  { label: "愛車の良さを褒めて信頼を得る", sub: "成立率+10%・満足度UP", bonus: 10, sat: 8,
+               reply: "「そう言ってもらえると、大事に乗ってきた甲斐があります…！」" },
+    data:    { label: "相場データを見せて冷静に交渉する", sub: "安めでも成立率+12%", bonus: 12, sat: 0,
+               reply: "「なるほど、相場ってこのくらいなんですね。納得しました。」" },
+    nextcar: { label: "次の乗り換え車も当店で提案する", sub: "成立率+8%・リピート率UP", bonus: 8, sat: 4, repeat: true,
+               reply: "「次の車もここで相談できるなら安心です！」" }
+};
+function v3AppraiseAcceptProb() {
+    if (!negoSession) return 0;
+    const ratio = negoSession.offerAmount / negoSession.marketBuy;
+    const talk = negoSession.talkBonus || 0;
+    return Math.min(96, Math.max(20, (ratio - 0.72) * 280 + (presField("appraisal") ? 10 : 0) + talk));
+}
+function v3AppraiseTalk(key) {
+    if (!negoSession) return;
+    const t = V3_APPRAISE_TALKS[key];
+    if (!t) return;
+    negoSession.talkUsed = negoSession.talkUsed || {};
+    if (negoSession.talkUsed[key] || (negoSession.talkCount || 0) >= 2) return;
+    playSound("tap");
+    negoSession.talkUsed[key] = true;
+    negoSession.talkCount = (negoSession.talkCount || 0) + 1;
+    negoSession.talkBonus = (negoSession.talkBonus || 0) + t.bonus;
+    negoSession.talkSat = (negoSession.talkSat || 0) + t.sat;
+    if (t.repeat) negoSession.repeatUp = true;
+    negoSession.appraiseReply = t.reply;
+    renderAppraiseModal(false);
+}
+
+function renderAppraiseModal(animate = true) {
+    if (!negoSession) return;
+    const v = activeVisitors.find(x => x.id === negoSession.visitorId);
+    if (!v) { closeModal(); return; }
+    const car = negoSession.car;
+    const freeDisplay = getAvailableDisplayTiles()[0];
+    const prob = Math.round(v3AppraiseAcceptProb());
+    const gaugeColor = prob < 40 ? "var(--color-dec)" : (prob < 70 ? "var(--amber-bright)" : "var(--color-inc)");
+    const used = negoSession.talkUsed || {};
+    const count = negoSession.talkCount || 0;
+    const talkBtns = Object.keys(V3_APPRAISE_TALKS).map(k => {
+        const t = V3_APPRAISE_TALKS[k];
+        const dis = used[k] || count >= 2;
+        return `<button onclick="v3AppraiseTalk('${k}')" class="ui-btn ${used[k] ? "ui-btn-ghost" : "ui-btn-secondary"} w-full flex-col items-start px-3 py-1.5 text-left" ${dis ? "disabled" : ""}>
+            <span class="text-[12px] font-extrabold">${t.label}${used[k] ? "（済）" : ""}</span>
+            <span class="text-[10px] font-bold" style="color: var(--text-muted);">${t.sub}</span>
+        </button>`;
+    }).join("");
+
+    openModal(`
+        <div class="flex items-center justify-between mb-2">
+            <span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">愛車の買取査定</span>
+            <button onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">${svgIcon("x", 16)}</button>
+        </div>
+
+        <div class="flex items-center gap-3 p-2.5 rounded-2xl border mb-2" style="background: #141210; border-color: #44403c;">
+            <div class="w-12 h-16 shrink-0">${renderPersonSVG(v.person, false, 0, negoSession.appraiseReply ? "happy" : "negotiate", false)}</div>
+            <div class="text-xs">
+                <div class="font-extrabold">${v.person.name} 様</div>
+                <p style="color: var(--text-secondary);">${negoSession.appraiseReply || v4AppraiseOpening(v, car)}</p>
+            </div>
+        </div>
+
+        ${v4HomecomingBannerHTML(v, car)}
+        <div class="w-40 h-24 mx-auto">${renderIsoCarSVG(car, "SW", false)}</div>
+        <div class="text-center mb-2">
+            <div class="text-xs font-extrabold">${car.name}</div>
+            <div class="text-[11px] num-tabular" style="color: var(--text-secondary);">${car.year}年式 / ${car.mileage}万km / 業者相場 ${fmtYen(negoSession.marketBuy)}</div>
+        </div>
+
+        <div class="p-3 rounded-2xl border mb-2.5" style="background: #141210; border-color: #44403c;">
+            <div class="flex justify-between items-center mb-2 num-tabular">
+                <span class="text-xs" style="color: var(--text-secondary);">提示買取金額</span>
+                <span class="text-base font-black" style="color: var(--amber-bright);">${fmtYen(negoSession.offerAmount)}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mb-2">
+                <button onclick="adjustAppraiseOffer(-40000)" class="ui-btn ui-btn-ghost !min-h-[38px] text-xs num-tabular">-4万円</button>
+                <button onclick="adjustAppraiseOffer(40000)" class="ui-btn ui-btn-ghost !min-h-[38px] text-xs num-tabular">+4万円</button>
+            </div>
+            <div class="flex justify-between text-[10px] num-tabular mb-1" style="color: var(--text-muted);">
+                <span>成立見込み</span><span class="font-black" style="color: ${gaugeColor};">${prob}%</span>
+            </div>
+            <div class="h-2 rounded-full overflow-hidden" style="background: #262320; border: 1px solid #44403c;">
+                <div class="h-full rounded-full transition-all duration-300" style="width: ${prob}%; background: ${gaugeColor};"></div>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-extrabold" style="color: var(--text-secondary);">査定トーク（申し込み前に最大2回）</span>
+            <span class="text-[10px] font-black num-tabular" style="color: var(--amber-bright);">残り ${Math.max(0, 2 - count)} 回</span>
+        </div>
+        <div class="space-y-1.5 mb-3">${talkBtns}</div>
+
+        ${!freeDisplay ? `<p class="text-xs text-center mb-2" style="color: var(--color-dec);">※展示枠に空きがないため買取できません</p>` : ""}
+        <button onclick="confirmAppraiseDeal()" class="ui-btn ui-btn-primary w-full text-xs num-tabular" ${!freeDisplay || gameState.money < negoSession.offerAmount ? "disabled" : ""}>
+            ${fmtYen(negoSession.offerAmount)} で買取を申し込む
+        </button>
+    `, animate);
+}
+
+function confirmAppraiseDeal() {
+    if (!negoSession) return;
+    const v = activeVisitors.find(x => x.id === negoSession.visitorId);
+    const freeDisplay = getAvailableDisplayTiles()[0];
+    if (!v || !freeDisplay || gameState.money < negoSession.offerAmount) return;
+
+    const ratio = negoSession.offerAmount / negoSession.marketBuy;
+    const acceptProb = v3AppraiseAcceptProb();
+
+    if (Math.random() * 100 <= acceptProb) {
+        gameState.money -= negoSession.offerAmount;
+        const car = negoSession.car;
+        car.buyCost = negoSession.offerAmount;
+        car.tileId = freeDisplay.id;
+        gameState.inventory.push(car);
+        registerDiscovery(car.modelId);
+        const sat = Math.min(100, (ratio >= 0.9 ? 88 : 76) + (negoSession.talkSat || 0) + (negoSession.repeatUp ? 6 : 0));
+        recordCustomerSatisfaction(v.person.name, sat, v.person);
+        // 「次の乗り換えも当店で」：お得意様として紹介・再来店が起きやすくなる
+        if (negoSession.repeatUp) {
+            const lc = gameState.loyalCustomers.find(c => c.name === v.person.name);
+            if (lc) lc.satisfaction = Math.min(100, Math.max(lc.satisfaction, 86));
+        }
+        if (v.homecoming) {
+            car.homecoming = true;  // v4：当店販売・里帰り車
+            addSnsPost("homecoming", { carName: car.name });
+        } else {
+            addSnsPost("appraise", { carName: car.name, ratio });
+        }
+        advanceTutorialStep(0);
+
+        playSound("build");
+        spawnSFX(`-${fmtYen(negoSession.offerAmount)}`, "dec");
+        showToast(`${car.name} を買い取りました！`, "good");
+        dismissVisitor(v.id, "happy");
+    } else {
+        playSound("error");
+        showToast("査定額に納得いただけず買取不成立となりました", "warn");
+        dismissVisitor(v.id, "trouble");
+    }
+
+    negoSession = null;
+    closeModal();
+    renderTilesAndCars();
+    updateHUD();
+}
+
+/* ---------------------------------------------------------------------------
+   実装2：再来店
+   --------------------------------------------------------------------------- */
+function v3HasDueReturning() {
+    const list = (gameState && gameState.returningCustomers) || [];
+    return list.some(r => gameState.day >= (r.leftDay || 0) + (r.returnAfterDays || 0)
+        && !activeVisitors.some(x => x.person && x.person.name === r.person.name));
+}
+function v3TakeDueReturning() {
+    v3EnsureState();
+    const list = gameState.returningCustomers;
+    const idx = list.findIndex(r => gameState.day >= (r.leftDay || 0) + (r.returnAfterDays || 0)
+        && !activeVisitors.some(x => x.person && x.person.name === r.person.name));
+    if (idx === -1) return null;
+    return list.splice(idx, 1)[0];
+}
+
+/* ---------------------------------------------------------------------------
+   実装3：応募者から選んで採用
+   --------------------------------------------------------------------------- */
+const V3_RANKS = [
+    { id: "rookie",  label: "新人",     exp: 0,   costMult: 0.8, weight: 45 },
+    { id: "mid",     label: "中堅",     exp: 60,  costMult: 1.15, weight: 38 },
+    { id: "veteran", label: "ベテラン", exp: 150, costMult: 1.6, weight: 17 }
+];
+const V3_TRAITS = [
+    { id: "smile",     label: "笑顔の接客",   roles: ["sales"],    desc: "接客力+1（商談の満足度が高く始まる）" },
+    { id: "eye",       label: "目利き",       roles: ["buyer"],    desc: "査定眼+1（仕入れ・買取が有利に）" },
+    { id: "ace_mech",  label: "敏腕整備士",   roles: ["mechanic"], desc: "整備スピード+1（自動整備が速い）" },
+    { id: "moodmaker", label: "ムードメーカー", roles: ["sales", "buyer", "mechanic"], desc: "採用時 名声+2・先輩スタッフに経験値+15" },
+    { id: "cospa",     label: "コスパ人材",   roles: ["sales", "buyer", "mechanic"], desc: "採用費-25%・給与-20%" },
+    { id: "allround",  label: "なんでも屋",   roles: ["sales", "buyer", "mechanic"], desc: "担当外のスキルも全部+1" }
+];
+const V3_PR = {
+    sales:    ["人と話すのが大好きです！お客様の笑顔のために頑張ります。", "前職はホテルのフロント。おもてなしには自信があります。", "クルマ選びの相談相手になれる営業を目指してます！"],
+    buyer:    ["相場チェックが趣味です。1円単位で見極めます。", "前職は中古部品の買い付け。傷の見落としはしません。", "オークションの空気感が好きです！"],
+    mechanic: ["工具を握れば無口になりますが、腕は確かです。", "国家二級整備士です。旧車もいじれます！", "オイルの匂いで目が覚めるタイプです。"]
+};
+const V3_TRAIT_PR = {
+    smile: "笑顔だけは誰にも負けません！", eye: "わずかな板金跡も見逃しません。", ace_mech: "前の工場では作業スピード1位でした。",
+    moodmaker: "職場を明るくするのが得意です！", cospa: "給料は控えめで大丈夫です、経験を積ませてください。", allround: "どの仕事でもひととおりこなせます。"
+};
+
+function v3MakeCandidate(taken) {
+    taken = taken || { names: new Set(), prs: new Set() };
+    const roleObj = STAFF_ROLES[Math.floor(Math.random() * STAFF_ROLES.length)];
+    let r = Math.random() * V3_RANKS.reduce((t, x) => t + x.weight, 0);
+    const rank = V3_RANKS.find(x => (r -= x.weight) < 0) || V3_RANKS[0];
+    const traits = V3_TRAITS.filter(t => t.roles.includes(roleObj.role));
+    const trait = traits[Math.floor(Math.random() * traits.length)];
+    let person = generatePerson(true);
+    for (let g = 0; g < 12 && taken.names.has(person.name); g++) person = generatePerson(true);
+    taken.names.add(person.name);
+    // 応募者ごとに私服っぽい差をつけて見分けやすくする
+    person.outfitCol = OUTFIT_COLS[Math.floor(Math.random() * OUTFIT_COLS.length)];
+    person.hasGlasses = Math.random() < 0.25;
+    return {
+        id: `cand-${Date.now()}-${Math.floor(Math.random() * 99999)}`,
+        role: roleObj.role,
+        rank: rank.id,
+        trait: trait.id,
+        person,
+        pr: (() => {
+            const opts = V3_PR[roleObj.role].filter(t => !taken.prs.has(t));
+            const base = (opts.length ? opts : V3_PR[roleObj.role])[Math.floor(Math.random() * (opts.length || V3_PR[roleObj.role].length))];
+            taken.prs.add(base);
+            return `${base}${Math.random() < 0.5 ? V3_TRAIT_PR[trait.id] : ""}`;
+        })(),
+        costJitter: 0.92 + Math.random() * 0.16
+    };
+}
+function v3GenerateCandidates() {
+    const n = 3 + (Math.random() < 0.5 ? 1 : 0);
+    const list = [];
+    const taken = { names: new Set(gameState.hiredStaff.map(x => x.person && x.person.name)), prs: new Set() };
+    for (let i = 0; i < n; i++) list.push(v3MakeCandidate(taken));
+    // 同じ職種ばかりにならないよう、最低2職種は混ぜる
+    if (new Set(list.map(c => c.role)).size < 2 && list.length > 1) {
+        const other = STAFF_ROLES.find(r => r.role !== list[0].role);
+        let c = v3MakeCandidate(taken); let g = 0;
+        while (c.role === list[0].role && g++ < 10) c = v3MakeCandidate(taken);
+        if (other) list[list.length - 1] = c;
+    }
+    gameState.staffCandidates = list;
+    gameState.staffCandidateDay = gameState.day;
+}
+function v3RefreshCandidatesIfNeeded() {
+    v3EnsureState();
+    if (gameState.staffCandidates.length === 0 || gameState.day - (gameState.staffCandidateDay || 0) >= 7) {
+        const hadOld = gameState.staffCandidates.length > 0 && gameState.staffCandidateDay > 0;
+        v3GenerateCandidates();
+        if (hadOld && gameStarted) {
+            const dot = document.getElementById("menu-staff-dot");
+            if (dot) dot.classList.remove("hidden");
+        }
+    }
+}
+function v3CandRank(c) { return V3_RANKS.find(x => x.id === c.rank) || V3_RANKS[0]; }
+function v3CandTrait(c) { return V3_TRAITS.find(x => x.id === c.trait) || V3_TRAITS[3]; }
+function v3CandHireCost(c) {
+    const count = gameState.hiredStaff.filter(s => s.role === c.role).length;
+    const base = 450000 + count * 350000;
+    return Math.round(base * v3CandRank(c).costMult * (c.trait === "cospa" ? 0.75 : 1) * (c.costJitter || 1) / 10000) * 10000;
+}
+function v3CandSalaryMult(c) { return c.trait === "cospa" ? 0.8 : 1; }
+function v3CandMonthly(c) {
+    const lv = getStaffLevel({ exp: v3CandRank(c).exp });
+    return Math.round(180000 * (1 + 0.08 * (lv - 1)) * (presSkill("thrifty") ? 0.9 : 1) * v3CandSalaryMult(c));
+}
+
+function v3CandidatesHTML() {
+    v3RefreshCandidatesIfNeeded();
+    const cap = v9StaffCap();
+    const full = gameState.hiredStaff.length >= cap;
+    const daysLeft = Math.max(0, 7 - (gameState.day - (gameState.staffCandidateDay || 0)));
+    const cards = gameState.staffCandidates.map(c => {
+        const roleObj = STAFF_ROLES.find(r => r.role === c.role);
+        const rank = v3CandRank(c);
+        const trait = v3CandTrait(c);
+        const cost = v3CandHireCost(c);
+        const monthly = v3CandMonthly(c);
+        const daily = Math.round(monthly / 30 / 10) * 10;
+        const lv = getStaffLevel({ exp: rank.exp });
+        return `
+        <div class="v3-resume">
+            <div class="v3-resume-head">
+                <div class="v3-resume-face">${renderPersonSVG(c.person, false, 0, "happy", false)}</div>
+                <div class="min-w-0 flex-1">
+                    <div class="text-[13px] font-black truncate">${v3Esc(c.person.name)}</div>
+                    <div class="flex flex-wrap gap-1 mt-0.5">
+                        <span class="v3-tag role">${svgIcon(roleObj.iconName, 11)} ${roleObj.label}</span>
+                        <span class="v3-tag rank-${rank.id}">${rank.label}（Lv.${lv}）</span>
+                    </div>
+                    <div class="v3-trait"><b>★ ${trait.label}</b><span>${trait.desc}</span></div>
+                </div>
+            </div>
+            <div class="v3-pr">「${v3Esc(c.pr)}」</div>
+            <div class="v3-resume-foot num-tabular">
+                <div><span>採用費</span><b>${fmtYen(cost)}</b></div>
+                <div><span>日給</span><b>${fmtYen(daily)}</b><em>月給 ${fmtYen(monthly)}〜</em></div>
+            </div>
+            <button onclick="v3HireCandidate('${c.id}')" class="ui-btn ui-btn-primary w-full text-xs num-tabular !min-h-[38px]" ${full || gameState.money < cost ? "disabled" : ""}>
+                ${full ? `スタッフ枠がいっぱい（${cap}名）` : "この人を採用する"}
+            </button>
+        </div>`;
+    }).join("");
+    return `
+        <div class="steel-panel rounded-2xl p-3 mb-3">
+            <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-extrabold" style="color: var(--amber-bright);">求人の応募者（履歴書）</span>
+                <span class="text-[10px] font-bold num-tabular" style="color: var(--text-muted);">あと${daysLeft}日で入れ替わり</span>
+            </div>
+            <div class="text-[11px] mb-2" style="color: var(--text-secondary);">職種・ランク・個性を見比べて、気に入った人を採用しましょう。</div>
+            <div class="grid grid-cols-1 gap-2 mb-2">${cards || `<div class="text-xs" style="color: var(--text-muted);">応募者はいません。</div>`}</div>
+            <button onclick="v3RepostJob()" class="ui-btn ui-btn-secondary w-full text-xs num-tabular" ${gameState.money < 50000 ? "disabled" : ""}>求人を出し直す（費用 ${fmtYen(50000)}）</button>
+        </div>`;
+}
+
+function v3RepostJob() {
+    if (gameState.money < 50000) { playSound("error"); return; }
+    gameState.money -= 50000;
+    gameState.monthlyProfit -= 50000;
+    v3GenerateCandidates();
+    playSound("pop");
+    showToast("求人を出し直しました。新しい応募者が集まりました！", "good");
+    updateHUD();
+    renderOfficeView();
+}
+
+function v3HireCandidate(cid) {
+    v3EnsureState();
+    const c = gameState.staffCandidates.find(x => x.id === cid);
+    if (!c) return;
+    if (gameState.hiredStaff.length >= v9StaffCap()) {
+        playSound("error");
+        showToast(`スタッフ枠がいっぱいです（${v9StaffCap()}名）。店舗ランクを上げると増えます`, "warn");
+        return;
+    }
+    const cost = v3CandHireCost(c);
+    if (gameState.money < cost) { playSound("error"); return; }
+    const rObj = STAFF_ROLES.find(x => x.role === c.role);
+    const rank = v3CandRank(c);
+    const trait = v3CandTrait(c);
+    gameState.money -= cost;
+    const s = {
+        id: `st-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+        role: c.role,
+        roleLabel: rObj.label,
+        person: c.person,
+        exp: rank.exp,
+        trait: trait.id,
+        traitLabel: trait.label,
+        salaryMult: v3CandSalaryMult(c)
+    };
+    s.person.outfitCol = "#1e293b"; // 入社したら制服に着替える
+    const primary = (V9_SKILLS.find(k => k.role === c.role) || {}).key;
+    const lv = getStaffLevel(s);
+    s.skills = {};
+    V9_SKILLS.forEach(k => { s.skills[k.key] = k.key === primary ? v9Clamp(1 + lv + (Math.random() < 0.5 ? 1 : 0), 1, 5) : v9RandInt(1, 2); });
+    if (trait.id === "smile") s.skills.service = Math.min(5, s.skills.service + 1);
+    if (trait.id === "eye") s.skills.eye = Math.min(5, s.skills.eye + 1);
+    if (trait.id === "ace_mech") s.skills.speed = Math.min(5, s.skills.speed + 1);
+    if (trait.id === "allround") V9_SKILLS.forEach(k => { if (k.key !== primary) s.skills[k.key] = Math.min(5, s.skills[primary], s.skills[k.key] + 1); });
+    const seniors = gameState.hiredStaff.slice();
+    gameState.hiredStaff.push(s);
+    if (trait.id === "moodmaker") {
+        gameState.reputation += 2;
+        seniors.forEach(x => addStaffExp(x, 15));
+    }
+    gameState.staffCandidates = gameState.staffCandidates.filter(x => x.id !== cid);
+    syncStaffWalkers();
+    playSound("fanfare");
+    showToast(`${c.person.name}（${rObj.label}・${rank.label}）を採用しました！`, "good");
+    updateHUD();
+    renderOfficeView();
+}
+
+/* ============================================================================
+   v4拡張：エース社員の独立ドラマ ／ クルマの里帰り＆忘れ物ストーリー
+   ============================================================================ */
+function v4EnsureState() {
+    if (!gameState) return;
+    if (!Array.isArray(gameState.franchiseShops)) gameState.franchiseShops = [];
+    gameState.franchiseShops = gameState.franchiseShops.filter(f => f && typeof f === "object" && f.ownerName);
+    if (!Array.isArray(gameState.formerStaffRivals)) gameState.formerStaffRivals = [];
+    gameState.formerStaffRivals = gameState.formerStaffRivals.filter(r => r && typeof r === "object" && r.ownerName);
+    gameState.formerStaffRivals.forEach(r => { r.wins = Number(r.wins) || 0; r.losses = Number(r.losses) || 0; });
+    if (typeof gameState.staffIndependenceCooldown !== "number" || !Number.isFinite(gameState.staffIndependenceCooldown)) gameState.staffIndependenceCooldown = 30;
+    if (!Array.isArray(gameState.soldCarHistory)) gameState.soldCarHistory = [];
+    gameState.soldCarHistory = gameState.soldCarHistory.filter(h => h && h.car && h.buyerPerson);
+    if (gameState.soldCarHistory.length > 20) gameState.soldCarHistory = gameState.soldCarHistory.slice(-20);
+    if (typeof gameState.franchiseRoyaltyTotal !== "number" || !Number.isFinite(gameState.franchiseRoyaltyTotal)) gameState.franchiseRoyaltyTotal = 0;
+    if (typeof gameState.staffRivalNextDay !== "number" || !Number.isFinite(gameState.staffRivalNextDay)) gameState.staffRivalNextDay = 0;
+    if (gameState.staffRivalBattle && (typeof gameState.staffRivalBattle !== "object" || !gameState.formerStaffRivals.some(r => r.id === gameState.staffRivalBattle.rivalId))) gameState.staffRivalBattle = null;
+    if (gameState.staffRivalBattle === undefined) gameState.staffRivalBattle = null;
+}
+function v4Rand(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+function v4Surname(person) { return String((person && person.name) || "").split(" ")[0] || "元社員"; }
+
+/* ---------------------------------------------------------------------------
+   実装1：エース社員の独立
+   --------------------------------------------------------------------------- */
+let v4IndependencePending = false;
+
+function v4DailyTick() {
+    try {
+        v4EnsureState();
+        // 独立の申し出
+        if (!v4IndependencePending && gameState.day >= (gameState.staffIndependenceCooldown || 30)) {
+            const aces = gameState.hiredStaff.filter(s => getStaffLevel(s) >= 3 && !s.loyalStay);
+            if (aces.length && Math.random() < 0.05) {
+                const s = aces.sort((a, b) => (b.exp || 0) - (a.exp || 0))[0];
+                v4IndependencePending = true;
+                gameState.staffIndependenceCooldown = gameState.day + 60 + v4Rand(0, 30);
+                queuePopup(() => v4ShowIndependence(s.id));
+            }
+        }
+        v4RivalBattleTick();
+    } catch (e) { console.error(e); }
+}
+
+function v4StaffAchievements(s) {
+    const lv = getStaffLevel(s);
+    v9EnsureSkills(s);
+    const isMgr = gameState.branches.find(b => b.managerId === s.id);
+    const skills = V9_SKILLS.map(k => `<div class="flex items-center justify-between text-[11px]"><span>${k.label}</span>${v9SkillPips(s.skills[k.key])}</div>`).join("");
+    return `
+        <div class="v4-indep-card">
+            <div class="v4-indep-face">${renderPersonSVG(s.person, false, 0, "happy", false)}</div>
+            <div class="min-w-0 flex-1">
+                <div class="text-sm font-black" style="color: var(--text-primary);">${snsEsc(s.person.name)}</div>
+                <div class="text-[11px] font-bold" style="color: var(--amber-bright);">${s.roleLabel} / Lv.${lv}${s.traitLabel ? `・${snsEsc(s.traitLabel)}` : ""}</div>
+                <div class="text-[10px] mb-1" style="color: var(--text-muted);">経験値 ${s.exp || 0}${isMgr ? `・${snsEsc(isMgr.name)} 店長` : ""}</div>
+                ${skills}
+            </div>
+        </div>`;
+}
+
+function v4ShowIndependence(staffId) {
+    v4IndependencePending = false;
+    const s = gameState.hiredStaff.find(x => x.id === staffId);
+    if (!s) return;
+    playSound("fanfare");
+    const sur = v4Surname(s.person);
+    const canSupport = gameState.money >= 500000;
+    const canBonus = gameState.money >= 400000;
+    eventModal("エース社員からの申し出", `
+        ${v4StaffAchievements(s)}
+        <div class="v4-quote">「社長…お話があります。社長のもとで学び、自分も店を持ちたくなりました！ 一から自分の力で、お客様に喜ばれる車屋をやってみたいんです！」</div>
+        <p class="text-[11px]" style="color: var(--text-muted);">どう応えますか？（選んだ内容は街の噂にもなります）</p>
+    `, [
+        { label: "快く送り出してフランチャイズ提携する", sub: `支援金 ${fmtYen(500000)}・毎月ロイヤリティ収入＆名声+5${canSupport ? "" : "（資金不足）"}`, disabled: !canSupport,
+          run: () => v4ResolveIndependence(staffId, "franchise") },
+        { label: "昇給＆特別ボーナスで引き止める", sub: `ボーナス ${fmtYen(400000)}・給与1.3倍・能力がさらに強化${canBonus ? "" : "（資金不足）"}`, disabled: !canBonus,
+          run: () => v4ResolveIndependence(staffId, "stay") },
+        { label: "「良きライバルとして勝負しよう！」と送り出す", sub: `費用 ¥0・「${sur}オート」が開業し、定期的に販売対決`,
+          run: () => v4ResolveIndependence(staffId, "rival") }
+    ]);
+}
+
+function v4RemoveStaff(s) {
+    gameState.branches.forEach(b => { if (b.managerId === s.id) b.managerId = null; });
+    gameState.hiredStaff = gameState.hiredStaff.filter(x => x.id !== s.id);
+    try { syncStaffWalkers(); } catch (e) {}
+}
+
+function v4FranchiseRoyalty() {
+    return Math.round(v9Clamp(180000 + (Number(gameState.reputation) || 0) * 400, 180000, 300000) / 10000) * 10000;
+}
+
+function v4ResolveIndependence(staffId, choice) {
+    const s = gameState.hiredStaff.find(x => x.id === staffId);
+    if (!s) return;
+    const sur = v4Surname(s.person);
+    if (choice === "franchise") {
+        if (gameState.money < 500000) return;
+        gameState.money -= 500000;
+        v4RemoveStaff(s);
+        const shop = {
+            id: `fc-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+            ownerName: s.person.name,
+            person: s.person,
+            shopName: `まちかどカーショップ ${sur}店`,
+            startedDay: gameState.day,
+            monthlyRoyalty: v4FranchiseRoyalty(),
+            totalRoyalty: 0,
+            role: s.roleLabel
+        };
+        gameState.franchiseShops.push(shop);
+        playSound("cheers");
+        showToast(`${s.person.name} が「${shop.shopName}」をオープン！フランチャイズ提携を結びました`, "good");
+        addSnsPost("indep_franchise", { owner: s.person.name, shopName: shop.shopName });
+    } else if (choice === "stay") {
+        if (gameState.money < 400000) return;
+        gameState.money -= 400000;
+        s.salaryMult = Math.round((Number(s.salaryMult) || 1) * 1.3 * 100) / 100;
+        s.loyalStay = true;
+        v9EnsureSkills(s);
+        const primary = (V9_SKILLS.find(k => k.role === s.role) || {}).key;
+        V9_SKILLS.forEach(k => { s.skills[k.key] = Math.min(5, s.skills[k.key] + 1 + (k.key === primary ? 1 : 0)); });
+        playSound("fanfare");
+        showToast(`${s.person.name}「社長がそこまで言ってくれるなら…この店で一番を目指します！」（能力アップ）`, "good");
+        addSnsPost("indep_stay", { owner: s.person.name });
+    } else {
+        v4RemoveStaff(s);
+        const rival = {
+            id: `rv-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+            ownerName: s.person.name,
+            person: s.person,
+            shopName: `${sur}オート`,
+            startedDay: gameState.day,
+            wins: 0,
+            losses: 0,
+            power: getStaffLevel(s),
+            role: s.roleLabel
+        };
+        gameState.formerStaffRivals.push(rival);
+        if (!gameState.staffRivalNextDay || gameState.staffRivalNextDay < gameState.day) gameState.staffRivalNextDay = gameState.day + v4Rand(45, 60);
+        playSound("engine");
+        showToast(`${s.person.name}「いつか社長を超えてみせます！」── 「${rival.shopName}」が開業しました`, "info");
+        addSnsPost("indep_rival", { owner: s.person.name, shopName: rival.shopName });
+    }
+    updateHUD();
+    if (currentMainView === "office") renderOfficeView();
+    scheduleSave();
+}
+
+/* 月末：フランチャイズ提携店からのロイヤリティ（runMonthEnd から呼ぶ） */
+function v4CollectRoyalty() {
+    try {
+        v4EnsureState();
+        if (!gameState.franchiseShops.length) return 0;
+        let total = 0;
+        gameState.franchiseShops.forEach(f => {
+            f.monthlyRoyalty = v4FranchiseRoyalty();
+            f.totalRoyalty = (Number(f.totalRoyalty) || 0) + f.monthlyRoyalty;
+            total += f.monthlyRoyalty;
+        });
+        gameState.money += total;
+        gameState.franchiseRoyaltyTotal += total;
+        gameState.reputation += 5 * gameState.franchiseShops.length;
+        setTimeout(() => showToast(`フランチャイズ提携店からロイヤリティ +${fmtYen(total)}（名声+${5 * gameState.franchiseShops.length}）`, "good"), 900);
+        return total;
+    } catch (e) { console.error(e); return 0; }
+}
+
+/* 元社員ライバル店との「7日間 販売・評判対決」 */
+function v4RivalBattleTick() {
+    const rivals = gameState.formerStaffRivals;
+    if (!rivals.length) return;
+    const b = gameState.staffRivalBattle;
+    if (!b) {
+        if (gameState.day >= (gameState.staffRivalNextDay || 0) && gameState.staffRivalNextDay > 0) {
+            const rival = rivals[Math.floor(Math.random() * rivals.length)];
+            const strength = 1.2 + (rival.power || 3) * 0.45 + rival.wins * 0.3 + rival.losses * 0.35 + Math.min(1.5, (gameState.day - rival.startedDay) / 200);
+            gameState.staffRivalBattle = {
+                rivalId: rival.id,
+                startDay: gameState.day,
+                endDay: gameState.day + 7,
+                sold0: gameState.soldCount || 0,
+                rep0: Number(gameState.reputation) || 0,
+                rivalSales: Math.max(1, Math.round(strength * (0.7 + Math.random() * 0.6))),
+                rivalRep: v4Rand(4, 12)
+            };
+            playSound("engine");
+            queuePopup(() => v4ShowBattleStart());
+        }
+        return;
+    }
+    if (gameState.day >= b.endDay) {
+        gameState.staffRivalBattle = null;
+        gameState.staffRivalNextDay = gameState.day + v4Rand(45, 60);
+        queuePopup(() => v4ShowBattleResult(b));
+    }
+}
+function v4BattleProgress(b) {
+    return {
+        mySales: Math.max(0, (gameState.soldCount || 0) - b.sold0),
+        myRep: Math.round((Number(gameState.reputation) || 0) - b.rep0)
+    };
+}
+function v4ShowBattleStart() {
+    const b = gameState.staffRivalBattle;
+    if (!b) return;
+    const r = gameState.formerStaffRivals.find(x => x.id === b.rivalId);
+    if (!r) return;
+    eventModal(`「${r.shopName}」との対決が始まる！`, `
+        <div class="v4-indep-card">
+            <div class="v4-indep-face">${renderPersonSVG(r.person, false, 0, "negotiate", false)}</div>
+            <div class="min-w-0 flex-1">
+                <div class="text-sm font-black" style="color: var(--text-primary);">${snsEsc(r.ownerName)}（${snsEsc(r.shopName)} 代表）</div>
+                <div class="text-[11px]" style="color: var(--text-muted);">元${snsEsc(r.role || "社員")}・これまでの対決 ${r.losses}勝${r.wins}敗（当店から見て）</div>
+            </div>
+        </div>
+        <div class="v4-quote">「社長、お久しぶりです。今月は駅前で大型フェアを打ちます。……今度こそ、負けませんよ！」</div>
+        <p class="text-[11px]" style="color: var(--text-secondary);">これから7日間の<strong>販売台数</strong>で勝負！ 同数なら<strong>名声の伸び</strong>で決着します。進み具合は「支店・店長」タブで確認できます。</p>
+    `, [{ label: "受けて立つ！", sub: "7日間の販売・評判対決スタート", run: () => { showToast(`「${r.shopName}」との7日間対決スタート！`, "info"); } }]);
+}
+function v4ShowBattleResult(b) {
+    const r = gameState.formerStaffRivals.find(x => x.id === b.rivalId);
+    if (!r) return;
+    const p = v4BattleProgress(b);
+    const win = p.mySales > b.rivalSales || (p.mySales === b.rivalSales && p.myRep >= b.rivalRep);
+    const prize = 300000 + r.losses * 100000;
+    let body;
+    if (win) {
+        r.losses += 1;
+        gameState.reputation += 8;
+        gameState.money += prize;
+        playSound("fanfare");
+        body = `<div class="v4-score win">当店 <b>${p.mySales}台</b> ／ ${snsEsc(r.shopName)} <b>${b.rivalSales}台</b></div>
+            <div class="v4-quote">「くっ…やっぱり社長は強いや。でも、次は絶対に負けません！」</div>
+            <p class="text-[11px]" style="color: var(--color-inc);">勝利！ 名声+8・特別報奨金 ${fmtYen(prize)}</p>`;
+        addSnsPost("rival_win", { shopName: r.shopName });
+    } else {
+        r.wins += 1;
+        addStress(-12);
+        playSound("cheers");
+        body = `<div class="v4-score lose">当店 <b>${p.mySales}台</b> ／ ${snsEsc(r.shopName)} <b>${b.rivalSales}台</b></div>
+            <div class="v4-quote">社長「……あいつも成長したな…」<br>${snsEsc(r.ownerName)}「社長に教わったことを、全部ぶつけました！」</div>
+            <p class="text-[11px]" style="color: var(--amber-bright);">惜敗…でも、教え子の成長が誇らしい（社長のストレス-12）</p>`;
+        addSnsPost("rival_lose", { shopName: r.shopName, owner: r.ownerName });
+    }
+    eventModal(win ? "対決に勝利！" : "対決に惜敗…", `
+        <div class="v4-indep-card">
+            <div class="v4-indep-face">${renderPersonSVG(r.person, false, 0, win ? "trouble" : "happy", false)}</div>
+            <div class="min-w-0 flex-1">
+                <div class="text-sm font-black" style="color: var(--text-primary);">${snsEsc(r.shopName)}</div>
+                <div class="text-[11px]" style="color: var(--text-muted);">通算 当店${r.losses}勝・${r.wins}敗</div>
+            </div>
+        </div>
+        ${body}`, [{ label: "次も負けないぞ", run: () => {} }], win ? "amber" : "amber");
+    updateHUD();
+}
+
+/* 支店・店長タブ：のれん分け＆独立ライバル一覧 */
+function v4FranchiseHTML() {
+    v4EnsureState();
+    const fcs = gameState.franchiseShops;
+    const rvs = gameState.formerStaffRivals;
+    const b = gameState.staffRivalBattle;
+    const fcRows = fcs.map(f => `
+        <div class="v4-row">
+            <div class="v4-row-face">${renderPersonSVG(f.person, false, 0, "happy", false)}</div>
+            <div class="min-w-0 flex-1">
+                <div class="text-xs font-extrabold truncate">${snsEsc(f.shopName)}</div>
+                <div class="text-[10px]" style="color: var(--text-muted);">代表 ${snsEsc(f.ownerName)}・提携${Math.max(0, gameState.day - f.startedDay)}日目</div>
+                <div class="text-[10px] font-bold num-tabular" style="color: var(--color-inc);">月 ${fmtYen(f.monthlyRoyalty)}・累計 ${fmtYen(f.totalRoyalty || 0)}</div>
+            </div>
+        </div>`).join("");
+    const rvRows = rvs.map(r => {
+        const inBattle = b && b.rivalId === r.id;
+        const p = inBattle ? v4BattleProgress(b) : null;
+        const news = inBattle ? `対決中！ 当店 ${p.mySales}台 vs ${b.rivalSales}台（残り${Math.max(0, b.endDay - gameState.day)}日）`
+            : r.wins > r.losses ? "最近は評判も上々で、勢いに乗っているらしい"
+            : r.losses > r.wins ? "「次こそ社長に勝つ」と燃えているらしい"
+            : "地元で少しずつ常連客をつかんでいるらしい";
+        return `
+        <div class="v4-row ${inBattle ? "is-battle" : ""}">
+            <div class="v4-row-face">${renderPersonSVG(r.person, false, 0, inBattle ? "negotiate" : "normal", false)}</div>
+            <div class="min-w-0 flex-1">
+                <div class="text-xs font-extrabold truncate">${snsEsc(r.shopName)} <span class="text-[10px] font-bold num-tabular" style="color: var(--amber-bright);">当店${r.losses}勝${r.wins}敗</span></div>
+                <div class="text-[10px]" style="color: var(--text-muted);">代表 ${snsEsc(r.ownerName)}・開業${Math.max(0, gameState.day - r.startedDay)}日目</div>
+                <div class="text-[10px] font-bold" style="color: ${inBattle ? "var(--amber-bright)" : "var(--text-secondary)"};">${news}</div>
+            </div>
+        </div>`;
+    }).join("");
+    const next = !b && rvs.length && gameState.staffRivalNextDay > gameState.day ? `<p class="text-[10px] mt-1" style="color: var(--text-muted);">次の対決まで あと約${gameState.staffRivalNextDay - gameState.day}日</p>` : "";
+    return `
+        <div class="steel-panel rounded-2xl p-3 mb-2.5 mt-1">
+            <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-extrabold" style="color: var(--amber-bright);">のれん分け（フランチャイズ）＆独立ライバル一覧</span>
+                <span class="text-[10px] font-black num-tabular" style="color: var(--color-inc);">累計 ${fmtYen(gameState.franchiseRoyaltyTotal || 0)}</span>
+            </div>
+            <p class="text-[11px] mb-2" style="color: var(--text-secondary);">Lv.3以上に育ったスタッフは、いつか独立を申し出ることがあります。</p>
+            <div class="text-[11px] font-extrabold mb-1" style="color: var(--text-primary);">提携店（毎月ロイヤリティ）</div>
+            <div class="space-y-1.5 mb-2">${fcRows || `<p class="text-[11px]" style="color: var(--text-muted);">まだ提携店はありません。</p>`}</div>
+            <div class="text-[11px] font-extrabold mb-1" style="color: var(--text-primary);">元社員のライバル店</div>
+            <div class="space-y-1.5">${rvRows || `<p class="text-[11px]" style="color: var(--text-muted);">まだライバル店はありません。</p>`}</div>
+            ${next}
+        </div>`;
+}
+
+/* ---------------------------------------------------------------------------
+   実装2：忘れ物 ＆ クルマの里帰り
+   --------------------------------------------------------------------------- */
+const V4_LOST_ITEMS = [
+    { name: "80年代の洋楽カセットテープ", where: "ダッシュボードの奥" },
+    { name: "家族旅行の古い絵葉書", where: "サンバイザーの裏" },
+    { name: "手書きの丁寧な整備メモ", where: "グローブボックスの底" },
+    { name: "ご当地神社の交通安全お守り", where: "ルームミラーの裏" },
+    { name: "限定オーナーズクラブのバッジ", where: "シートの隙間" },
+    { name: "子どもが描いた『パパの車』の絵", where: "後部座席のポケット" },
+    { name: "初デートの映画の半券", where: "シートの隙間" },
+    { name: "昭和の名所ドライブマップ", where: "ドアポケット" },
+    { name: "オーナー手作りの木製シフトノブ", where: "トランクの工具箱" },
+    { name: "全国の道の駅スタンプ帳", where: "センターコンソール" }
+];
+function v4MaybeAddLostItem(car) {
+    if (!car || car.lostItem || Math.random() >= 0.35) return car;
+    const it = V4_LOST_ITEMS[Math.floor(Math.random() * V4_LOST_ITEMS.length)];
+    car.lostItem = { name: it.name, where: it.where, found: false, valueAdd: v4Rand(8, 15) * 10000 };
+    return car;
+}
+function v4LostItemBonus(car) {
+    return car && car.lostItem && car.lostItem.found ? (Number(car.lostItem.valueAdd) || 0) : 0;
+}
+/* 洗車・内装クリーニング時に呼ぶ：未発見の忘れ物があれば発見する */
+function v4CheckLostItem(car) {
+    if (!car || !car.lostItem || car.lostItem.found) return false;
+    car.lostItem.found = true;
+    car.lostItem.foundDay = gameState.day;
+    if (car.customPrice) car.customPrice += car.lostItem.valueAdd;
+    car._lostJustFound = true;
+    setTimeout(() => {
+        playSound("fanfare");
+        showToast(`忘れ物発見！『${car.lostItem.name}』（店頭価値 +${fmtYen(car.lostItem.valueAdd)}）`, "good");
+    }, 250);
+    return true;
+}
+function v4LostFoundCardHTML(car) {
+    if (!car || !car._lostJustFound || !car.lostItem) return "";
+    car._lostJustFound = false;
+    return `
+        <div class="v4-found-card">
+            <div class="v4-found-icon">🔎</div>
+            <div class="min-w-0">
+                <div class="text-[10px] font-black" style="color: var(--amber-deep); letter-spacing: 0.08em;">前オーナーの忘れ物を発見！</div>
+                <div class="text-[13px] font-black leading-snug">${snsEsc(car.lostItem.where)}から『${snsEsc(car.lostItem.name)}』が見つかった！</div>
+                <div class="text-[11px] font-bold" style="color: #57534e;">この車の物語が、次のオーナーの心をつかみそうだ。店頭価値 <b style="color: #15803d;">+${fmtYen(car.lostItem.valueAdd)}</b></div>
+            </div>
+        </div>`;
+}
+
+/* 成約時に販売記録を残す（finalizeBuyDeal から呼ぶ） */
+function v4RecordSoldCar(car, person, price) {
+    try {
+        v4EnsureState();
+        gameState.soldCarHistory.push({
+            id: `sold-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+            car: {
+                name: car.name, modelId: car.modelId, bodyType: car.bodyType, rank: car.rank,
+                color: car.color, year: car.year, customs: (car.customs || []).slice(), mileage: car.mileage,
+                classic: !!car.classic, popularity: car.popularity
+            },
+            buyerPerson: person,
+            soldDay: gameState.day,
+            soldPrice: price,
+            returned: false
+        });
+        if (gameState.soldCarHistory.length > 20) gameState.soldCarHistory.shift();
+    } catch (e) { console.error(e); }
+}
+
+/* 里帰り査定の候補（半年以上前に売った、まだ戻っていない車） */
+function v4TakeHomecoming() {
+    v4EnsureState();
+    const list = gameState.soldCarHistory.filter(h => !h.returned && gameState.day - h.soldDay >= 180
+        && !activeVisitors.some(x => x.person && x.person.name === h.buyerPerson.name));
+    if (!list.length || Math.random() >= 0.35) return null;
+    const h = list[Math.floor(Math.random() * list.length)];
+    h.returned = true;
+    return h;
+}
+function v4BuildHomecomingCar(h) {
+    const car = generateCar();
+    const model = CAR_MODELS.find(m => m.id === h.car.modelId);
+    Object.assign(car, {
+        modelId: h.car.modelId, name: h.car.name, bodyType: h.car.bodyType, rank: h.car.rank,
+        color: h.car.color || car.color, year: h.car.year, customs: (h.car.customs || []).slice(),
+        classic: !!h.car.classic, popularity: h.car.popularity || car.popularity
+    });
+    const addKm = v4Rand(20, 50) / 10;
+    car.mileage = +((Number(h.car.mileage) || 3) + addKm).toFixed(1);
+    car.washProgress = v4Rand(45, 65);
+    car.repairProgress = v4Rand(55, 72);
+    car.interiorProgress = v4Rand(48, 68);
+    car.accident = false; car.panelDone = false; car.oneOwner = true;
+    car.extCond = "年式相応の小傷あり・大切に乗られた雰囲気";
+    car.intCond = "家族の思い出が詰まった室内（要クリーニング）";
+    car.lostItem = null;
+    car.v9Deal = null;
+    if (model) {
+        const yf = 1 + (car.year - 2019) * 0.04;
+        const kf = Math.max(0.68, 1.12 - car.mileage * 0.032);
+        const base = Math.max(100000, v9Man(model.basePrice * yf * kf * v9PopBuyMult(car.popularity)));
+        car.v9Base = base;
+        car.buyCost = base;
+    }
+    car.homecomingFrom = { soldDay: h.soldDay, soldPrice: h.soldPrice, prevMileage: h.car.mileage, buyerName: h.buyerPerson.name };
+    return car;
+}
+function v4YearsAgoText(soldDay) {
+    const d = Math.max(0, gameState.day - soldDay);
+    if (d >= 365) return `${Math.floor(d / 365)}年`;
+    return `${Math.max(1, Math.round(d / 30))}ヶ月`;
+}
+
+/* 販売タグ・状態タグへの追加 */
+function v4ExtraTags(car) {
+    const t = [];
+    if (car && car.lostItem && car.lostItem.found) t.push(`<span class="v9-tag v4-tag-story" title="${snsEsc(car.lostItem.name)}">物語あり（忘れ物発見）</span>`);
+    if (car && car.homecoming) t.push(`<span class="v9-tag v4-tag-home">当店販売・里帰り車</span>`);
+    return t.join("");
+}
+
+/* 既存関数への組み込み（ラップ） */
+(function v4Install() {
+    if (window._v4Installed) return;
+    window._v4Installed = true;
+    // 支店・店長タブに一覧を追加
+    const _office = renderOfficeView;
+    renderOfficeView = function () {
+        _office.apply(this, arguments);
+        if (currentOfficeTab === "branch") {
+            const box = document.getElementById("office-tab-content");
+            if (box) { try { box.insertAdjacentHTML("beforeend", v4FranchiseHTML()); } catch (e) { console.error(e); } }
+        }
+    };
+    // 車両タグ
+    const _tags = v9CarTags;
+    v9CarTags = function (car) {
+        const base = _tags.apply(this, arguments);
+        const extra = v4ExtraTags(car);
+        if (!extra) return base;
+        return base ? base.replace(/<\/span>$/, `${extra}</span>`) : `<span class="v9-tags">${extra}</span>`;
+    };
+    // 里帰り車・物語のある車の再販ボーナス（商談開始時の満足度・成約率）
+    const _negoInit = v9NegoInit;
+    v9NegoInit = function (v, car) {
+        const was = negoSession && negoSession.v9Init;
+        _negoInit.apply(this, arguments);
+        if (!was && negoSession && negoSession.v9Init && car) {
+            if (car.homecoming) {
+                const finished = car.washProgress >= 80 && car.repairProgress >= 80;
+                negoSession.v9Sat = v9Clamp(negoSession.v9Sat + (finished ? 14 : 5), 0, 100);
+                negoSession.v9RateAdj = (negoSession.v9RateAdj || 0) + (finished ? 12 : 4);
+            }
+            if (car.lostItem && car.lostItem.found) {
+                negoSession.v9Sat = v9Clamp(negoSession.v9Sat + 4, 0, 100);
+            }
+        }
+    };
+})();
+
+function v4AppraiseOpening(v, car) {
+    if (v && v.homecoming) {
+        return `「社長、お久しぶりです！${v4YearsAgoText(v.homecoming.soldDay)}前にここで買った『${snsEsc(car.name)}』、家族と色んな場所へ出かけました。乗り換えを考えていますが、またこのお店に引き取ってもらいたくて…！」`;
+    }
+    return "「乗っていた愛車の売却を考えています。いくらで買い取ってもらえますか？」";
+}
+function v4HomecomingBannerHTML(v, car) {
+    if (!v || !v.homecoming || !car) return "";
+    const hf = car.homecomingFrom || {};
+    return `<div class="v4-home-banner">🏠 当店で${v4YearsAgoText(v.homecoming.soldDay)}前に販売した車です（販売時 ${hf.prevMileage ?? "?"}万km → 現在 ${car.mileage}万km・当時の販売価格 ${fmtYen(v.homecoming.soldPrice || 0)}）</div>`;
 }
 </script>
 <style id="p2-style">
