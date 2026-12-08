@@ -373,7 +373,7 @@
 
         @keyframes carBounce {
             0%, 100% { transform: translateY(0px); }
-            50%      { transform: translateY(-2.2px); }
+            50%      { transform: translateY(-1.2px); }
         }
         .car-bounce {
             transform-box: fill-box;
@@ -905,6 +905,7 @@
         html, body { height: 100%; height: 100vh; height: 100dvh; }
         body.v9-body {
             width: 100%;
+            min-width: 0;
             height: 100vh;
             height: 100dvh;
             display: flex;
@@ -923,6 +924,7 @@
             flex-direction: column;
         }
         #game-shell > main { flex: 1 1 auto; min-height: 0; }
+        #game-shell > main > section { min-height: 0; }
 
         /* ---------- ヘッダー（常時表示は最重要項目のみ） ---------- */
         .v9-hud {
@@ -1180,6 +1182,7 @@
             font-size: clamp(10px, 2.9vw, 12px) !important;
             white-space: nowrap;
             overflow: hidden;
+            text-overflow: ellipsis;
         }
         #game-shell > nav.v9-nav .nego-orb-btn {
             width: min(64px, 100%);
@@ -1316,6 +1319,26 @@
             :root { --v9-ctl: 36px; }
             #game-shell > nav.v9-nav .ui-btn, #game-shell > nav.v9-nav .nego-orb-btn { min-height: 42px; height: 42px; }
             .v9-map-ctl { flex-direction: row; }
+        }
+        @media (max-width: 359px) {
+            .v9-hud { padding-inline: 5px; }
+            .v9-hud-row1, .v9-hud-row2 { gap: 4px; }
+            .v9-hud-row2 { grid-template-columns: 36px 46px minmax(0, 1fr) 36px; }
+            #v9-hud .v9-ctl { min-width: 36px !important; width: 36px; padding-inline: 3px; }
+            #v9-hud .v9-ctl-speed { width: 46px; }
+            .v9-ticker { padding-inline: 5px; gap: 4px; }
+            .v9-ticker-tag, .v9-ticker-days { display: none; }
+            #game-shell > nav.v9-nav { gap: 2px; padding-inline: 3px; }
+            #game-shell > nav.v9-nav .ui-btn,
+            #game-shell > nav.v9-nav .nego-orb-btn { font-size: 9px !important; }
+        }
+        @media (max-height: 390px) and (orientation: landscape) {
+            .v9-hud-row1 { display: none; }
+            .v9-map-btn-label { display: none; }
+            #game-shell :is(main) .v9-map-btn { width: 42px; min-width: 42px; min-height: 38px; }
+            #game-shell > nav.v9-nav { padding-top: 3px; }
+            #game-shell > nav.v9-nav .ui-btn,
+            #game-shell > nav.v9-nav .nego-orb-btn { min-height: 38px; height: 38px; }
         }
     </style>
 </head>
@@ -2197,133 +2220,31 @@ function showToast(msg, tone = "info") {
 /* ============================================================================
    2. マスターデータ定義
    ============================================================================ */
+/* IDは旧セーブ・図鑑互換のため固定。車名／グレード／年代／車型はモデル単位で必ず一致させる。 */
 const CAR_MODELS = [
-    { id: "k_box", name: "M-BOX", bodyType: "kei", basePrice: 580000, rank: "C" },
-    { id: "k_retro", name: "ラパンセ", bodyType: "kei", basePrice: 520000, rank: "C" },
-    { id: "k_daft", name: "ダフト", bodyType: "kei", basePrice: 620000, rank: "C" },
-    { id: "k_jim", name: "ジムリー", bodyType: "kei", basePrice: 980000, rank: "B" },
-    { id: "comp_hyb", name: "エコリス", bodyType: "compact", basePrice: 780000, rank: "C" },
-    { id: "comp_hot", name: "スイフトン", bodyType: "compact", basePrice: 960000, rank: "B" },
-    { id: "comp_civ", name: "シビッツ", bodyType: "compact", basePrice: 1250000, rank: "B" },
-    { id: "sed_std", name: "マークX2", bodyType: "sedan", basePrice: 880000, rank: "C" },
-    { id: "sed_lux", name: "クラオン", bodyType: "sedan", basePrice: 1850000, rank: "A" },
-    { id: "sed_sky", name: "スカイマイン", bodyType: "sedan", basePrice: 1350000, rank: "B" },
-    { id: "mini_fam", name: "ヴォクサー", bodyType: "minivan", basePrice: 1450000, rank: "B" },
-    { id: "mini_vip", name: "アルフォード", bodyType: "minivan", basePrice: 2850000, rank: "A" },
-    { id: "mini_hi", name: "ハイエイス", bodyType: "minivan", basePrice: 1750000, rank: "B" },
-    { id: "suv_off", name: "バジェロ", bodyType: "suv", basePrice: 1180000, rank: "B" },
-    { id: "suv_urb", name: "ハリアーノ", bodyType: "suv", basePrice: 1980000, rank: "A" },
-    { id: "suv_king", name: "ランクルーズ", bodyType: "suv", basePrice: 3400000, rank: "S" },
-    { id: "spt_86", name: "ハチロク FR", bodyType: "sports", basePrice: 1680000, rank: "B" },
-    { id: "spt_gtr", name: "スカイマイン GT-R", bodyType: "sports", basePrice: 4600000, rank: "S" },
-    { id: "spt_supra", name: "スーブラ", bodyType: "sports", basePrice: 3200000, rank: "A" },
-    { id: "spt_rs", name: "ロードスラー", bodyType: "sports", basePrice: 1600000, rank: "B" },
-    { id: "sup_ital", name: "ロッソフィアンマ V12", bodyType: "supercar", basePrice: 8200000, rank: "S" },
-    { id: "sup_ger", name: "シルバーアロー GT", bodyType: "supercar", basePrice: 6400000, rank: "S" },
-    { id: "sp_camper", name: "カムロッド キャンパー", bodyType: "camper", basePrice: 3200000, rank: "A" },
-    { id: "sp_pickup", name: "ハイラックル", bodyType: "pickup", basePrice: 2450000, rank: "A" },
-    { id: "sp_roadster", name: "コペーン", bodyType: "roadster", basePrice: 1750000, rank: "B" },
-    { id: "sp_vwbus", name: "ワーゲルバス", bodyType: "retrovan", basePrice: 2150000, rank: "A" },
-    { id: "x_kei0", name: "ワゴンヤール", bodyType: "kei", basePrice: 550000, rank: "C", from: 1993, to: 2026 },
-    { id: "x_kei1", name: "ムーブン", bodyType: "kei", basePrice: 520000, rank: "C", from: 1995, to: 2026 },
-    { id: "x_kei2", name: "タントン", bodyType: "kei", basePrice: 700000, rank: "C", from: 2003, to: 2026 },
-    { id: "x_kei3", name: "ミランイース", bodyType: "kei", basePrice: 450000, rank: "C", from: 2011, to: 2026 },
-    { id: "x_kei4", name: "アルトン", bodyType: "kei", basePrice: 380000, rank: "C", from: 1979, to: 2026 },
-    { id: "x_kei5", name: "アルトン ワークス", bodyType: "kei", basePrice: 980000, rank: "B", from: 1987, to: 2026 },
-    { id: "x_kei6", name: "スペーシオ", bodyType: "kei", basePrice: 750000, rank: "C", from: 2013, to: 2026 },
-    { id: "x_kei7", name: "デイジー", bodyType: "kei", basePrice: 620000, rank: "C", from: 2013, to: 2026 },
-    { id: "x_kei8", name: "eQワゴン", bodyType: "kei", basePrice: 500000, rank: "C", from: 2001, to: 2026 },
-    { id: "x_kei9", name: "ハスラン", bodyType: "kei", basePrice: 920000, rank: "B", from: 2014, to: 2026 },
-    { id: "x_kei10", name: "ビーツ", bodyType: "kei", basePrice: 1300000, rank: "A", from: 1991, to: 1996 },
-    { id: "x_kei11", name: "カプチーナ", bodyType: "kei", basePrice: 1450000, rank: "A", from: 1991, to: 1998 },
-    { id: "x_kei12", name: "てんとう360", bodyType: "kei", basePrice: 1900000, rank: "S", from: 1978, to: 1979 },
-    { id: "x_kei13", name: "フロンテン", bodyType: "kei", basePrice: 880000, rank: "A", from: 1978, to: 1989 },
-    { id: "x_compact0", name: "フィッツ", bodyType: "compact", basePrice: 720000, rank: "C", from: 2001, to: 2026 },
-    { id: "x_compact1", name: "ノートン", bodyType: "compact", basePrice: 780000, rank: "C", from: 2005, to: 2026 },
-    { id: "x_compact2", name: "アクアン", bodyType: "compact", basePrice: 850000, rank: "C", from: 2011, to: 2026 },
-    { id: "x_compact3", name: "マーチン", bodyType: "compact", basePrice: 480000, rank: "C", from: 1982, to: 2022 },
-    { id: "x_compact4", name: "ビッツ", bodyType: "compact", basePrice: 500000, rank: "C", from: 1999, to: 2019 },
-    { id: "x_compact5", name: "デミオン", bodyType: "compact", basePrice: 680000, rank: "C", from: 1996, to: 2019 },
-    { id: "x_compact6", name: "パッソン", bodyType: "compact", basePrice: 550000, rank: "C", from: 2004, to: 2023 },
-    { id: "x_compact7", name: "ソリオン", bodyType: "compact", basePrice: 980000, rank: "B", from: 2011, to: 2026 },
-    { id: "x_compact8", name: "ルーミン", bodyType: "compact", basePrice: 1100000, rank: "B", from: 2016, to: 2026 },
-    { id: "x_compact9", name: "スターレッド", bodyType: "compact", basePrice: 1150000, rank: "B", from: 1978, to: 1999 },
-    { id: "x_compact10", name: "ミラージョ", bodyType: "compact", basePrice: 600000, rank: "C", from: 1978, to: 2026 },
-    { id: "x_compact11", name: "シティック", bodyType: "compact", basePrice: 1250000, rank: "A", from: 1981, to: 1994 },
-    { id: "x_compact12", name: "プリウズ", bodyType: "compact", basePrice: 1350000, rank: "B", from: 1997, to: 2026 },
-    { id: "x_sedan0", name: "セドリッチ", bodyType: "sedan", basePrice: 1500000, rank: "A", from: 1978, to: 2004 },
-    { id: "x_sedan1", name: "グロリオ", bodyType: "sedan", basePrice: 1450000, rank: "A", from: 1978, to: 2004 },
-    { id: "x_sedan2", name: "セルシア", bodyType: "sedan", basePrice: 2100000, rank: "A", from: 1989, to: 2006 },
-    { id: "x_sedan3", name: "マジェスト", bodyType: "sedan", basePrice: 2300000, rank: "A", from: 1991, to: 2022 },
-    { id: "x_sedan4", name: "カローレ", bodyType: "sedan", basePrice: 700000, rank: "C", from: 1978, to: 2026 },
-    { id: "x_sedan5", name: "サニィ", bodyType: "sedan", basePrice: 450000, rank: "C", from: 1978, to: 2004 },
-    { id: "x_sedan6", name: "ブルーバーズ", bodyType: "sedan", basePrice: 650000, rank: "B", from: 1978, to: 2001 },
-    { id: "x_sedan7", name: "アコーディ", bodyType: "sedan", basePrice: 950000, rank: "C", from: 1978, to: 2022 },
-    { id: "x_sedan8", name: "レガシア B4", bodyType: "sedan", basePrice: 1200000, rank: "B", from: 1998, to: 2020 },
-    { id: "x_sedan9", name: "シーマー", bodyType: "sedan", basePrice: 1750000, rank: "A", from: 1988, to: 2022 },
-    { id: "x_sedan10", name: "フーガン", bodyType: "sedan", basePrice: 1900000, rank: "A", from: 2004, to: 2022 },
-    { id: "x_sedan11", name: "カムリン", bodyType: "sedan", basePrice: 1600000, rank: "B", from: 1980, to: 2026 },
-    { id: "x_sedan12", name: "センチュリオ", bodyType: "sedan", basePrice: 6200000, rank: "S", from: 1978, to: 2026 },
-    { id: "x_minivan0", name: "エルグランデ", bodyType: "minivan", basePrice: 2200000, rank: "A", from: 1997, to: 2026 },
-    { id: "x_minivan1", name: "ノアール", bodyType: "minivan", basePrice: 1650000, rank: "B", from: 2001, to: 2026 },
-    { id: "x_minivan2", name: "セレーネ", bodyType: "minivan", basePrice: 1550000, rank: "B", from: 1991, to: 2026 },
-    { id: "x_minivan3", name: "ステップワゴ", bodyType: "minivan", basePrice: 1400000, rank: "B", from: 1996, to: 2026 },
-    { id: "x_minivan4", name: "オデッセン", bodyType: "minivan", basePrice: 1250000, rank: "B", from: 1994, to: 2021 },
-    { id: "x_minivan5", name: "エスティーマ", bodyType: "minivan", basePrice: 1350000, rank: "B", from: 1990, to: 2019 },
-    { id: "x_minivan6", name: "デリカン", bodyType: "minivan", basePrice: 2400000, rank: "A", from: 1979, to: 2026 },
-    { id: "x_minivan7", name: "シエンテ", bodyType: "minivan", basePrice: 1150000, rank: "C", from: 2003, to: 2026 },
-    { id: "x_minivan8", name: "フリーダ", bodyType: "minivan", basePrice: 1200000, rank: "C", from: 2008, to: 2026 },
-    { id: "x_suv0", name: "エクストレック", bodyType: "suv", basePrice: 1600000, rank: "B", from: 2000, to: 2026 },
-    { id: "x_suv1", name: "CR-W", bodyType: "suv", basePrice: 1500000, rank: "B", from: 1995, to: 2026 },
-    { id: "x_suv2", name: "RAV5", bodyType: "suv", basePrice: 1750000, rank: "B", from: 1994, to: 2026 },
-    { id: "x_suv3", name: "ヴェゼロ", bodyType: "suv", basePrice: 1850000, rank: "B", from: 2013, to: 2026 },
-    { id: "x_suv4", name: "CX-55", bodyType: "suv", basePrice: 1900000, rank: "B", from: 2012, to: 2026 },
-    { id: "x_suv5", name: "フォレスタ", bodyType: "suv", basePrice: 1700000, rank: "B", from: 1997, to: 2026 },
-    { id: "x_suv6", name: "サーフライド", bodyType: "suv", basePrice: 1550000, rank: "B", from: 1983, to: 2009 },
-    { id: "x_suv7", name: "プラード", bodyType: "suv", basePrice: 3100000, rank: "A", from: 1990, to: 2026 },
-    { id: "x_suv8", name: "テラーノ", bodyType: "suv", basePrice: 1300000, rank: "B", from: 1986, to: 2002 },
-    { id: "x_suv9", name: "ビッグホルン", bodyType: "suv", basePrice: 1450000, rank: "A", from: 1981, to: 2002 },
-    { id: "x_suv10", name: "ライザー", bodyType: "suv", basePrice: 1250000, rank: "C", from: 2019, to: 2026 },
-    { id: "x_suv11", name: "サファーリ", bodyType: "suv", basePrice: 2800000, rank: "A", from: 1980, to: 2007 },
-    { id: "x_suv12", name: "エスクーダ", bodyType: "suv", basePrice: 950000, rank: "C", from: 1988, to: 2024 },
-    { id: "x_sports0", name: "フェアリーゼット", bodyType: "sports", basePrice: 2600000, rank: "A", from: 1978, to: 2026 },
-    { id: "x_sports1", name: "シルビィ", bodyType: "sports", basePrice: 1800000, rank: "B", from: 1978, to: 2002 },
-    { id: "x_sports2", name: "180SZ", bodyType: "sports", basePrice: 1950000, rank: "B", from: 1989, to: 1998 },
-    { id: "x_sports3", name: "RX-ナナ", bodyType: "sports", basePrice: 3500000, rank: "A", from: 1978, to: 2002 },
-    { id: "x_sports4", name: "NSZ", bodyType: "sports", basePrice: 9800000, rank: "S", from: 1990, to: 2022 },
-    { id: "x_sports5", name: "インテグレ", bodyType: "sports", basePrice: 2100000, rank: "A", from: 1985, to: 2006 },
-    { id: "x_sports6", name: "ランエボリ", bodyType: "sports", basePrice: 3800000, rank: "S", from: 1992, to: 2016 },
-    { id: "x_sports7", name: "インプレッソ WRZ", bodyType: "sports", basePrice: 2300000, rank: "A", from: 1992, to: 2026 },
-    { id: "x_sports8", name: "MR-ツー", bodyType: "sports", basePrice: 1700000, rank: "B", from: 1984, to: 1999 },
-    { id: "x_sports9", name: "セリカン", bodyType: "sports", basePrice: 1100000, rank: "B", from: 1978, to: 2006 },
-    { id: "x_sports10", name: "ソアラン", bodyType: "sports", basePrice: 1850000, rank: "A", from: 1981, to: 2005 },
-    { id: "x_sports11", name: "ギャラン GTX", bodyType: "sports", basePrice: 1600000, rank: "B", from: 1978, to: 1989 },
-    { id: "x_sports12", name: "ハコマイン", bodyType: "sports", basePrice: 7200000, rank: "S", from: 1978, to: 1979 },
-    { id: "x_sports13", name: "トレーノ AE", bodyType: "sports", basePrice: 2900000, rank: "A", from: 1983, to: 1987 },
-    { id: "x_supercar0", name: "ブルファイター LP", bodyType: "supercar", basePrice: 9900000, rank: "S", from: 2000, to: 2026 },
-    { id: "x_supercar1", name: "カウンタックル", bodyType: "supercar", basePrice: 22000000, rank: "S", from: 1978, to: 1990 },
-    { id: "x_supercar2", name: "ポルシャ 911", bodyType: "supercar", basePrice: 8900000, rank: "S", from: 1978, to: 2026 },
-    { id: "x_supercar3", name: "マクラーレ 720", bodyType: "supercar", basePrice: 19000000, rank: "S", from: 2017, to: 2023 },
-    { id: "x_supercar4", name: "アストン マーチス", bodyType: "supercar", basePrice: 11000000, rank: "S", from: 2005, to: 2026 },
-    { id: "x_supercar5", name: "LF-エース", bodyType: "supercar", basePrice: 35000000, rank: "S", from: 2010, to: 2012 },
-    { id: "x_camper0", name: "ボンゴリ フレンディ", bodyType: "camper", basePrice: 1800000, rank: "B", from: 1995, to: 2005 },
-    { id: "x_pickup0", name: "ダットサイ トラック", bodyType: "pickup", basePrice: 1400000, rank: "B", from: 1978, to: 2002 },
-    { id: "x_roadster0", name: "S2100", bodyType: "roadster", basePrice: 3300000, rank: "A", from: 1999, to: 2009 },
-    { id: "x_retrovan0", name: "サンバル クラシック", bodyType: "retrovan", basePrice: 1100000, rank: "B", from: 1978, to: 1999 }
+    { id: "k_box",       name: "M-BOX",        bodyType: "kei",        basePrice: 780000,  rank: "C", era: "reiwa",   years: [2019, 2025], trims: ["G", "カスタム", "カスタム ターボ"] },
+    { id: "k_retro",     name: "ダフト",       bodyType: "kei",        basePrice: 720000,  rank: "C", era: "reiwa",   years: [2020, 2025], trims: ["G", "ターボ", "4WD"] },
+    { id: "comp_hyb",    name: "プリオス",     bodyType: "compact",    basePrice: 1280000, rank: "C", era: "reiwa",   years: [2016, 2024], trims: ["S", "G", "Z"] },
+    { id: "comp_hot",    name: "シビッツ",     bodyType: "compact",    basePrice: 1560000, rank: "B", era: "heisei",  years: [1997, 2015], trims: ["SiR", "RS", "Type R"] },
+    { id: "sed_std",     name: "カローナ",     bodyType: "sedan",      basePrice: 1180000, rank: "C", era: "heisei",  years: [1995, 2018], trims: ["G", "SE", "GT"] },
+    { id: "sed_lux",     name: "クラオン",     bodyType: "sedan",      basePrice: 2350000, rank: "A", era: "showa",   years: [1979, 1991], trims: ["ロイヤルサルーン", "RS", "G"] },
+    { id: "mini_fam",    name: "ボクシー",     bodyType: "minivan",    basePrice: 1750000, rank: "B", era: "heisei",  years: [2007, 2021], trims: ["X", "ZS", "ハイブリッド ZS"] },
+    { id: "mini_vip",    name: "アルフォード", bodyType: "minivan",    basePrice: 3450000, rank: "A", era: "reiwa",   years: [2018, 2025], trims: ["G", "Z", "Executive Lounge"] },
+    { id: "suv_off",     name: "ジムリー",     bodyType: "suv",        basePrice: 1380000, rank: "B", era: "showa",   years: [1981, 1998], trims: ["XC", "ワイルドウインド", "4WD"] },
+    { id: "suv_urb",     name: "ハリヤー",     bodyType: "suv",        basePrice: 2480000, rank: "A", era: "heisei",  years: [1998, 2020], trims: ["G", "Z", "4WD"] },
+    { id: "suv_king",    name: "バジェロ",     bodyType: "suv",        basePrice: 3200000, rank: "S", era: "heisei",  years: [1991, 2006], trims: ["EXCEED", "SUPER EXCEED", "4WD"] },
+    { id: "spt_86",      name: "ハチロック",   bodyType: "sports",     basePrice: 1980000, rank: "B", era: "heisei",  years: [2012, 2021], trims: ["GT", "GT Limited", "GR SPORT"] },
+    { id: "spt_gtr",     name: "スカイマイン", bodyType: "sports",     basePrice: 5600000, rank: "S", era: "showa",   years: [1970, 1999], trims: ["GT", "GT-R", "RS"] },
+    { id: "sup_ital",    name: "MSX",          bodyType: "sports",     basePrice: 7200000, rank: "S", era: "heisei",  years: [1990, 2005], trims: ["Type S", "Type R", "T"] },
+    { id: "sup_ger",     name: "スーブラ",     bodyType: "sports",     basePrice: 6200000, rank: "S", era: "heisei",  years: [1993, 2002], trims: ["SZ", "RZ", "GT"] },
+    { id: "sp_camper",   name: "ハイエイス",   bodyType: "commercial", visualType: "commercial", basePrice: 2850000, rank: "A", era: "reiwa",  years: [2015, 2025], trims: ["DX", "スーパーGL", "4WD"] },
+    { id: "sp_pickup",   name: "ハイラックス", bodyType: "commercial", visualType: "pickup",     basePrice: 2650000, rank: "A", era: "heisei", years: [1997, 2023], trims: ["Z", "GR SPORT", "4WD"] },
+    { id: "sp_roadster", name: "ロードスラー", bodyType: "sports",     basePrice: 2050000, rank: "B", era: "heisei",  years: [1989, 2015], trims: ["S", "RS", "NR-A"] },
+    { id: "sp_vwbus",    name: "サンバーン",   bodyType: "commercial", visualType: "retrovan",   basePrice: 1180000, rank: "A", era: "showa",  years: [1973, 1998], trims: ["トランスポーター", "ディアス", "4WD"] }
 ];
-// 初期26車種の販売年代（指定のないものは1978〜2026）
-Object.entries({ k_box: 2011, k_retro: 2002, k_daft: 2020, comp_hyb: 1999, comp_hot: 2000, mini_fam: 2001, mini_vip: 2002, suv_urb: 1997, spt_supra: 1986, spt_rs: 1989, spt_86: 1983 })
-    .forEach(([id, from]) => { CAR_MODELS.find(m => m.id === id).from = from; });
-const V11_CATALOG_GOAL = 60;
-/* 車種ごとの個性：全長・車高・ノーズ・グリル・2トーンをIDから固定で決める */
-function v11Look(id) {
-    let h = 7;
-    for (const ch of String(id || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    return { len: [0.9, 0.95, 1, 1.04, 1.08][h % 5], hgt: [0.9, 0.95, 1, 1.07, 1.14][(h >>> 3) % 5], nose: [-0.035, 0, 0.04][(h >>> 6) % 3], grille: (h >>> 8) % 4, tone: [null, null, null, "#f8fafc", "#1f2937"][(h >>> 11) % 5], rail: (h >>> 14) % 3 === 0 };
-}
 
-const CAR_TRIMS = ["G", "Z", "RS", "GT", "GT-R", "Type R", "カスタム", "ターボ", "4WD", "アニバーサリー"
-];
+const CAR_MODEL_BY_ID = Object.fromEntries(CAR_MODELS.map(model => [model.id, model]));
+const CAR_TRIMS = ["G", "Z", "RS", "GT", "4WD"];
 
 const CAR_COLORS = [
     { name: "パールホワイト",       hex: "#f1f5f9", mid: "#cbd5e1", dark: "#94a3b8" },
@@ -2346,10 +2267,10 @@ const CUSTOM_PARTS = [
 
 const MARKET_TRENDS = [
     { text: "新生活シーズン到来！軽自動車・コンパクトが好調（+15%）", cats: ["kei", "compact"], mult: 1.15 },
-    { text: "アウトドア＆キャンプブーム！SUV・キャンピングカー急騰（+22%）", cats: ["suv", "camper", "pickup"], mult: 1.22 },
+    { text: "アウトドア＆キャンプブーム！SUV・商用4WDが急騰（+22%）", cats: ["suv", "commercial"], mult: 1.22 },
     { text: "ファミリー連休需要！ミニバン・セダンの引き合い増加（+16%）", cats: ["minivan", "sedan"], mult: 1.16 },
-    { text: "名車・スポーツカー投資熱！スポーツ・オープン・スーパーカー高騰（+24%）", cats: ["sports", "supercar", "roadster", "retrovan"], mult: 1.24 },
-    { text: "ボーナス商戦到来！全車種まんべんなく好調（+10%）", cats: ["kei","compact","sedan","minivan","suv","sports","supercar","camper","pickup","roadster","retrovan"], mult: 1.10 }
+    { text: "名車・スポーツカー投資熱！スポーツカー高騰（+24%）", cats: ["sports"], mult: 1.24 },
+    { text: "ボーナス商戦到来！全車種まんべんなく好調（+10%）", cats: ["kei","compact","sedan","minivan","suv","sports","commercial"], mult: 1.10 }
 ];
 
 const LAND_PARCELS = [
@@ -2454,7 +2375,7 @@ const MISSIONS = [
     // 第4章：グローバル
     { id: "stage_4",   chapter: 4, title: "グローバル自動車グループ", desc: "店舗ランクを RANK S に上げる",     reward: 6000000, check: () => gameState.stage >= 4 },
     { id: "branch_all",chapter: 4, title: "全国制覇",               desc: "4つの支店すべてに店長を配置する",    reward: 5000000, check: () => BRANCH_TEMPLATES.every(bt => gameState.branches.some(b => b.id === bt.id && b.managerId)) },
-    { id: "disc_all",  chapter: 4, title: "車種図鑑コンプリート",   desc: "図鑑に60車種を登録する",            reward: 4000000, check: () => gameState.discoveredIds.length >= V11_CATALOG_GOAL },
+    { id: "disc_all",  chapter: 4, title: "車種図鑑コンプリート",   desc: "全車種を図鑑に登録する",            reward: 4000000, check: () => gameState.discoveredIds.length >= CAR_MODELS.length },
     { id: "sell_100",  chapter: 4, title: "販売台数100台の大台",    desc: "中古車を累計100台販売する",          reward: 5000000, check: () => gameState.soldCount >= 100 },
     { id: "car_1",     chapter: 4, title: "社長の愛車",             desc: "社長室で愛車をアップグレードする",   reward: 1500000, check: () => gameState.ownedCar >= 1 },
     { id: "rep_200",   chapter: 4, title: "業界のカリスマ",         desc: "名声を200以上にする",               reward: 4000000, check: () => gameState.reputation >= 200 }
@@ -2526,7 +2447,7 @@ function getGrandGoalParts() {
     return [
         { label: "店舗ランク RANK S", cur: gameState.stage, max: 4 },
         { label: "店長がいる支店", cur: branchesDone, max: BRANCH_TEMPLATES.length },
-        { label: "車種図鑑", cur: Math.min(gameState.discoveredIds.length, V11_CATALOG_GOAL), max: V11_CATALOG_GOAL }
+        { label: "車種図鑑", cur: gameState.discoveredIds.length, max: CAR_MODELS.length }
     ];
 }
 function isGrandGoalDone() {
@@ -2632,24 +2553,19 @@ function createInitialGameState() {
     };
 }
 
-const V8_OLD_CAR_NAMES = {"N-BOX風 トール軽": "M-BOX", "ラパン風 レトロ軽": "ラパンセ", "ヤリス風 ハイブリッド": "エコリス", "スイフト風 ターボRS": "スイフトン", "カローラ風 セダン": "マークX2", "クラウン風 プレミアム": "クラオン", "ヴォクシー風 ファミリー": "ヴォクサー", "アルファード風 VIPラウンジ": "アルフォード", "ジムニー風 オフロード4WD": "バジェロ", "ハリアー風 アーバンSUV": "ハリアーノ", "ランクル風 キング4WD": "ランクルーズ", "86風 ライトウェイトFR": "ハチロク FR", "GT-R風 4WDモンスター": "スカイマイン GT-R", "イタリアン V12ベルリネッタ": "ロッソフィアンマ V12", "ジャーマン フラット6クーペ": "シルバーアロー GT", "キャブコン・キャンピングカー": "カムロッド キャンパー", "アメリカン・ピックアップ": "ハイラックル", "ロードスター風 オープン": "コペーン", "レトロワーゲン・キッチンバン": "ワーゲルバス", "ハコポッケ トール軽": "M-BOX", "ミルクティー レトロ軽": "ラパンセ", "エコプチ ハイブリッド": "エコリス", "ツバメ ターボRS": "スイフトン", "シティライン セダン": "マークX2", "ノーブルサルーン プレミアム": "クラオン", "なかよしボックス ファミリー": "ヴォクサー", "グランラウンジ VIPミニバン": "アルフォード", "マウンテンリス オフロード4WD": "バジェロ", "アーバンフォックス SUV": "ハリアーノ", "キングベア 4WD": "ランクルーズ", "ライトウィング FRクーペ": "ハチロク FR", "サンダーボルト 4WDモンスター": "スカイマイン GT-R", "シルバーアロー 6気筒クーペ": "シルバーアロー GT", "たびくま キャンピングカー": "カムロッド キャンパー", "カントリーボス ピックアップ": "ハイラックル", "そよかぜ オープン2シーター": "コペーン", "ポポ レトロキッチンバン": "ワーゲルバス"};
-const V10_OLD_TRIMS = {"ベースグレード": "G", "カスタムG": "カスタム", "Sパッケージ": "Z", "ターボRS": "ターボ", "4WD寒冷地仕様": "4WD", "レザーエディション": "GT", "ハイブリッドZ": "Z", "アニバーサリー限定車": "アニバーサリー", "希少MT仕様": "Type R", "スポーツチューン": "RS", "GRスポーツ風": "RS"};
-function v10RenameCars(x) {
-    if (typeof x === "string") {
-        let t = x;
-        Object.entries(V8_OLD_CAR_NAMES).forEach(([o, n]) => { t = t.split(o).join(n); });
-        if (CAR_MODELS.some(m => t.startsWith(m.name + " "))) Object.entries(V10_OLD_TRIMS).forEach(([o, n]) => { if (t.endsWith(" " + o)) t = t.slice(0, -o.length) + n; });
-        return t;
-    }
-    if (x && typeof x === "object") Object.keys(x).forEach(k => { x[k] = v10RenameCars(x[k]); });
-    return x;
-}
-/* 年式でシルエットを変える（昭和=角張り／令和=低いノーズの流線形） */
-function v10EraSpec(sp, year) {
-    const o = { ...sp };
-    if (year < 1990) { o.noseZ = o.tailZ = (sp.noseZ + sp.tailZ) / 2 + 0.02; o.uRF = o.uCF - 0.08; o.uRR = o.uCR + 0.05; }
-    else if (year >= 2019) { o.noseZ = sp.noseZ - 0.05; o.uCF = sp.uCF + 0.07; o.uRF = sp.uRF - 0.06; o.uRR = sp.uRR + 0.08; }
-    return o;
+function normalizeCarModelData(car) {
+    if (!car || typeof car !== "object") return car;
+    const model = CAR_MODEL_BY_ID[car.modelId];
+    if (!model) return car;
+    const previousName = String(car.name || "");
+    const trim = [...model.trims].sort((a, b) => b.length - a.length).find(t => previousName.includes(t)) || car.trim || model.trims[0];
+    car.bodyType = model.bodyType;
+    car.visualType = model.visualType || model.bodyType;
+    car.rank = model.rank;
+    car.era = model.era;
+    car.trim = model.trims.includes(trim) ? trim : model.trims[0];
+    car.name = `${model.name} ${car.trim}`;
+    return car;
 }
 function isRelax() { return !gameState || gameState.mode !== "pro"; }
 let gameState = createInitialGameState();
@@ -2718,8 +2634,8 @@ function loadGame() {
         if (!parsed.mode) parsed.mode = "pro";
         if (!parsed.v8 || typeof parsed.v8 !== "object") parsed.v8 = { unlockShown: {}, adRewardDay: null, interstitialCount: 0 };
         if (!parsed.v8.unlockShown) parsed.v8.unlockShown = {};
-        // 旧車名（実在車をもじった名前）をオリジナル名に置き換える
-        v10RenameCars(parsed);
+        // 旧在庫はmodelIdを正として車名・グレード・車型を正規化（価格や整備状態は保持）
+        (parsed.inventory || []).forEach(normalizeCarModelData);
 
         const defaults = createInitialGameState();
         const hadTutorialStep = Object.prototype.hasOwnProperty.call(parsed, "tutorialStep");
@@ -2746,6 +2662,7 @@ function loadGame() {
         // v9：旧セーブの1.5x/3xは2x/4xへ寄せる。停止状態で保存されていた場合は1xで再開
         merged.speed = v9NormalizeSpeed(merged.speed) || 1;
         (merged.inventory || []).forEach(c => {
+            normalizeCarModelData(c);
             if (c && typeof c.listedDay !== "number") c.listedDay = merged.day || 1;
         });
         delete merged.saveVersion;
@@ -2779,6 +2696,16 @@ const ISO_ORIGIN_X = 470;
 const ISO_ORIGIN_Y = 175;
 const TILE_W = 104;
 const TILE_H = 52;
+/* 店舗は道路の北側。日本式左側通行では店舗側車線が東→西、反対車線が西→東。 */
+const JAPAN_ROAD = Object.freeze({
+    nearLaneGy: 6.15,
+    farLaneGy: 6.75,
+    nearDir: -1,
+    farDir: 1,
+    drivewayGx: 2.25,
+    leftExitGx: -4.8,
+    rightEntryGx: 11.2
+});
 
 function isoToScreen(gx, gy) {
     return {
@@ -2798,24 +2725,20 @@ function generateCar(forceRank = null) {
         const filtered = CAR_MODELS.filter(m => m.rank === forceRank);
         if (filtered.length > 0) pool = filtered;
     }
-    const weight = m => ({ C: 10, B: 6, A: 3, S: 1 })[m.rank] || 3;
-    let roll = Math.random() * pool.reduce((sum, m) => sum + weight(m), 0);
-    const model = pool.find(m => (roll -= weight(m)) < 0) || pool[0];
-    const trims = CAR_TRIMS.filter(t => !(model.name.includes("GT") && t.startsWith("GT")) && !(model.name === "スカイマイン" && t === "GT-R"));
-    const trim = trims[Math.floor(Math.random() * trims.length)];
+    const model = pool[Math.floor(Math.random() * pool.length)];
+    const trim = model.trims[Math.floor(Math.random() * model.trims.length)];
     const color = CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
-    const era = Math.random();   // 昭和15%・平成45%・令和40%
-    const [yFrom, yTo] = era < 0.15 ? [1978, 1989] : era < 0.6 ? [1990, 2018] : [2019, 2026];
-    let year = yFrom + Math.floor(Math.random() * (yTo - yFrom + 1));
-    const mFrom = model.from || 1978, mTo = model.to || 2026;
-    if (year < mFrom || year > mTo) year = mFrom + Math.floor(Math.random() * (mTo - mFrom + 1));
+    const year = model.years[0] + Math.floor(Math.random() * (model.years[1] - model.years[0] + 1));
     const mileage = +(0.8 + Math.random() * 10.5).toFixed(1);
     const accident = Math.random() < 0.14;
     const oneOwner = !accident && Math.random() < 0.45;
     const repairProgress = accident ? 55 + Math.floor(Math.random() * 20) : 72 + Math.floor(Math.random() * 25);
     const washProgress = 55 + Math.floor(Math.random() * 35);
 
-    const yearFactor = 1 + (year - 2019) * 0.04;
+    const vehicleAge = Math.max(0, 2026 - year);
+    const yearFactor = model.era === "showa"
+        ? 1.12 + ((year - model.years[0]) / Math.max(1, model.years[1] - model.years[0])) * 0.18
+        : Math.max(model.era === "heisei" ? 0.58 : 0.78, 1.08 - vehicleAge * 0.025);
     const kmFactor = Math.max(0.68, 1.12 - mileage * 0.032);
     const accFactor = accident ? 0.72 : 1.0;
     const buyCost = Math.round((model.basePrice * yearFactor * kmFactor * accFactor) / 10000) * 10000;
@@ -2825,7 +2748,10 @@ function generateCar(forceRank = null) {
         modelId: model.id,
         name: `${model.name} ${trim}`,
         bodyType: model.bodyType,
+        visualType: model.visualType || model.bodyType,
         rank: model.rank,
+        era: model.era,
+        trim,
         color,
         year,
         mileage,
@@ -2898,8 +2824,7 @@ function recordSale(price, carName) {
 
 const BODY_TYPE_LABELS = {
     kei: "軽自動車", compact: "コンパクト", sedan: "セダン", minivan: "ミニバン", suv: "SUV",
-    sports: "スポーツ", supercar: "スーパーカー", camper: "キャンピングカー", pickup: "ピックアップ",
-    roadster: "オープンカー", retrovan: "レトロバン"
+    sports: "スポーツカー", commercial: "商用バン・軽トラ"
 };
 
 /* 図鑑特典：そのボディタイプを全車種発見すると相場 +3% */
@@ -2908,11 +2833,8 @@ function isBodyTypeComplete(bodyType) {
     return models.length > 0 && models.every(m => gameState.discoveredIds.includes(m.id));
 }
 function getCatalogBonus(bodyType) {
-    const models = CAR_MODELS.filter(m => m.bodyType === bodyType);
-    const rate = models.filter(m => gameState.discoveredIds.includes(m.id)).length / (models.length || 1);
-    return rate >= 1 ? 0.03 : rate >= 0.6 ? 0.02 : rate >= 0.3 ? 0.01 : 0;
+    return isBodyTypeComplete(bodyType) ? 0.03 : 0;
 }
-let v11CatTab = "kei";
 
 function registerDiscovery(modelId) {
     if (!gameState.discoveredIds.includes(modelId)) {
@@ -3049,7 +2971,7 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
     const isShiny = wash >= 85 || hasCoat;
     const showSparkle = hasCoat || wash >= 96;
     const isDirty = wash < 45;
-    const bt = car.bodyType || "sedan";
+    const bt = car.visualType || car.bodyType || "sedan";
 
     const isRearView = (dir === "NW" || dir === "NE");
     const mirrorX = (dir === "SW" || dir === "NE");
@@ -3068,13 +2990,10 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
         camper:   { L: 1.12, W: 0.58, zB: 0.17, noseZ: 0.48, tailZ: 0.52, zR: 1.06, uCF: 0.62, uCR: -1.06, uRF: 0.72, uRR: -1.02, wR: 1.02, isSport: false },
         pickup:   { L: 1.10, W: 0.56, zB: 0.20, noseZ: 0.52, tailZ: 0.54, zR: 0.86, uCF: 0.44, uCR: -0.22, uRF: 0.20, uRR: -0.18, wR: 1.12, isSport: false },
         roadster: { L: 0.98, W: 0.52, zB: 0.11, noseZ: 0.33, tailZ: 0.37, zR: 0.58, uCF: 0.30, uCR: -0.56, uRF: 0.14, uRR: -0.50, wR: 0.95, isSport: true },
-        retrovan: { L: 1.02, W: 0.54, zB: 0.15, noseZ: 0.50, tailZ: 0.52, zR: 0.90, uCF: 0.88, uCR: -0.96, uRF: 0.74, uRR: -0.90, wR: 0.94, isSport: false }
+        retrovan: { L: 1.02, W: 0.54, zB: 0.15, noseZ: 0.50, tailZ: 0.52, zR: 0.90, uCF: 0.88, uCR: -0.96, uRF: 0.74, uRR: -0.90, wR: 0.94, isSport: false },
+        commercial:{ L: 1.12, W: 0.56, zB: 0.18, noseZ: 0.50, tailZ: 0.53, zR: 0.98, uCF: 0.68, uCR: -1.02, uRF: 0.54, uRR: -0.96, wR: 1.04, isSport: false }
     };
-    const spec = v10EraSpec(specs[bt] || specs.sedan, car.year || 2015);
-    const look = v11Look(car.modelId);
-    ["L", "uCF", "uCR", "uRF", "uRR"].forEach(k => { spec[k] *= look.len; });
-    spec.zR = spec.noseZ + (spec.zR - spec.noseZ) * look.hgt;
-    spec.noseZ += look.nose; spec.tailZ += look.nose / 2;
+    const spec = specs[bt] || specs.sedan;
     const { L, W, zB, noseZ, tailZ, zR, uCF, uCR, uRF, uRR } = spec;
     const zM = (noseZ + tailZ) * 0.5;
     const wR = W * 0.80;
@@ -3089,7 +3008,7 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
         const p = P0(u, v, z);
         return [+p[0].toFixed(1), +p[1].toFixed(1)];
     };
-    const poly = (pts, r = 3) => drawRoundedPolygon(pts, r * ((car.year || 2015) < 1990 ? .08 : car.year >= 2019 ? 1.5 : .65));
+    const poly = (pts, r = 3) => drawRoundedPolygon(pts, r * .65);
     const seg = (a, b, stroke, w, op = 1) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>`;
     // (u,z)平面やタイヤなど円形パーツ用のアフィン行列
     const planeMatrix = (u, v, z, scale = 1, axis = "u") => {
@@ -3301,7 +3220,7 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
     const roofTop = () => {
         const roof = [P(uRF, wR, zR), P(uRR, wR, zR), P(uRR, -wR, zR), P(uRF, -wR, zR)];
         let extra = "";
-        if (bt === "suv" || bt === "minivan" || bt === "camper") {
+        if (bt === "suv" || bt === "minivan" || bt === "camper" || bt === "commercial") {
             [wR * 0.78, -wR * 0.78].forEach(vv => {
                 extra += seg(P(uRF - 0.05, vv, zR + 0.045), P(uRR + 0.05, vv, zR + 0.045), "#1f2328", 2.2);
                 extra += seg(P(uRF - 0.05, vv, zR + 0.06), P(uRR + 0.05, vv, zR + 0.06), "#9aa3ad", 0.7, 0.8);
@@ -3375,7 +3294,7 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
             <path d="${poly([P(-0.4, wR * 0.5, zR + 0.02), P(-0.7, wR * 0.5, zR + 0.02), P(-0.7, -wR * 0.2, zR + 0.02), P(-0.4, -wR * 0.2, zR + 0.02)], 2)}" fill="#e5e7eb" stroke="#9ca3af" stroke-width="0.8"/>
         `;
     } else {
-        const isVan = bt === "minivan" || bt === "retrovan" || bt === "kei";
+        const isVan = bt === "minivan" || bt === "retrovan" || bt === "kei" || bt === "commercial";
         const winA = uCF * 0.88, winB = uCR * 0.93;
         cabinHTML = `
             ${cabinSide(uCF, uCR, uRF, uRR)}
@@ -3484,11 +3403,6 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
                 ${isRearView ? wingHTML : ""}
                 ${!isRearView ? seg(hoodRefA, hoodRefB, "#ffffff", 1.5, 0.5) : ""}
                 ${!isRearView ? mirrorHTML : ""}
-                ${look.tone && bt !== "roadster" ? `<path d="${poly([P(uRF, wR, zR), P(uRF, -wR, zR), P(uRR, -wR, zR), P(uRR, wR, zR)], 4)}" fill="${look.tone}"/>` : ""}
-                ${look.rail && bt !== "roadster" ? [1, -1].map(k => seg(P(uRF, wR * k * .85, zR + .05), P(uRR, wR * k * .85, zR + .05), "#374151", 2)).join("") : ""}
-                ${isRearView ? "" : look.grille === 1 ? [-.3, -.1, .1, .3].map(k => seg(P(L + .025, W * k, noseZ - .05), P(L + .025, W * k, zB + .09), "#e5e7eb", 1.3)).join("")
-                    : look.grille === 2 ? `<path d="${poly([P(L + .025, W * .5, noseZ - .03), P(L + .025, -W * .5, noseZ - .03), P(L + .025, 0, zB + .07)], 2)}" fill="#0b0d10" stroke="#e5e7eb" stroke-width="1.4"/>`
-                    : look.grille === 3 ? seg(P(L + .025, W * .55, noseZ - .09), P(L + .025, -W * .55, noseZ - .09), "#f8fafc", 3) : ""}
                 ${sparkle}
             </g>
             ${renderWheel(axR, true)}
@@ -3529,13 +3443,13 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
     const lw = 1.1;
 
     const step = isWalking ? (Math.floor(walkPhase) % 4) : 1;
-    const legLOff = step === 0 ? -5 : step === 2 ? 3.4 : 0;
-    const legROff = step === 2 ? -5 : step === 0 ? 3.4 : 0;
+    const legLOff = step === 0 ? -3.2 : step === 2 ? 2.6 : 0;
+    const legROff = step === 2 ? -3.2 : step === 0 ? 2.6 : 0;
     const legLX = step === 0 ? 1.6 : step === 2 ? -1.2 : 0;
     const legRX = step === 2 ? 1.6 : step === 0 ? -1.2 : 0;
-    const armLSwing = step === 2 ? -7 : step === 0 ? 5.5 : 0;
-    const armRSwing = step === 0 ? -7 : step === 2 ? 5.5 : 0;
-    const bobY = isWalking ? ((step === 0 || step === 2) ? -2.4 : 0) : 0;
+    const armLSwing = step === 2 ? -3.0 : step === 0 ? 2.6 : 0;
+    const armRSwing = step === 0 ? -3.0 : step === 2 ? 2.6 : 0;
+    const bobY = isWalking ? ((step === 0 || step === 2) ? -1.4 : 0) : 0;
     const idleClass = isWalking ? "" : "person-breathe";
     const flipAttr = facingLeft ? `transform="translate(64, 0) scale(-1, 1)"` : "";
 
@@ -3931,6 +3845,23 @@ function renderGroundAndRoads() {
         <path d="${drawRoundedPolygon(polyPts([[1.75, 5.25], [2.75, 5.25], [2.75, 5.92], [1.75, 5.92]]), 3)}"
               fill="#635e5a" stroke="#423e3b" stroke-width="1.2" stroke-linejoin="round"/>
     `;
+
+    // 日本式左側通行の進行矢印。店舗側は東→西、反対側は西→東。
+    const roadArrow = (gx, gy, dir) => {
+        const tip = gx + dir * 0.46;
+        const tail = gx - dir * 0.34;
+        const pts = polyPts([
+            [tip, gy], [gx + dir * 0.08, gy - 0.17], [gx + dir * 0.08, gy - 0.07],
+            [tail, gy - 0.07], [tail, gy + 0.07], [gx + dir * 0.08, gy + 0.07],
+            [gx + dir * 0.08, gy + 0.17]
+        ]);
+        return `<path d="${drawRoundedPolygon(pts, 1.2)}" fill="#eef0eb" opacity="0.78"/>`;
+    };
+    [-1.2, 5.6, 9.2].forEach(gx => { html += roadArrow(gx, JAPAN_ROAD.nearLaneGy, JAPAN_ROAD.nearDir); });
+    [-1.2, 5.6, 9.2].forEach(gx => { html += roadArrow(gx, JAPAN_ROAD.farLaneGy, JAPAN_ROAD.farDir); });
+    // 構内から歩道へ出る手前の停止線（左折合流）
+    const stopA = isoToScreen(1.86, 5.72), stopB = isoToScreen(2.64, 5.72);
+    html += `<path d="M${stopA.x} ${stopA.y}L${stopB.x} ${stopB.y}" stroke="#f4f4ef" stroke-width="3.2" opacity="0.92"/>`;
 
     const streetLamps = [[-1.6, 5.52], [0.95, 5.52], [4.95, 5.52], [7.8, 5.52]];
     streetLamps.forEach(([gx, gy]) => {
@@ -4653,19 +4584,19 @@ function updateDeliveries() {
             }
         } else if (d.phase === "driving_out") {
             // ③ 展示枠から構内通路へ出てスロープを下り、道路へ走り去る
-            if (d.carGy < 5.15 && Math.abs(d.carGx - 2.47) > 0.14) {
-                // まず手前通路まで少し前進してから中央スロープ軸（gx=2.47）へ移動
+            if (d.carGy < 5.15 && Math.abs(d.carGx - JAPAN_ROAD.drivewayGx) > 0.14) {
+                // まず手前通路まで少し前進してから中央スロープ軸へ移動
                 if (d.carGy < 2.45) {
                     d.carDir = "SW";
                     d.curSpeed = 0.024;
                     d.carGy += d.curSpeed;
                 } else {
-                    const dx = 2.47 - d.carGx;
+                    const dx = JAPAN_ROAD.drivewayGx - d.carGx;
                     d.carDir = dx >= 0 ? "SE" : "NW";
                     d.curSpeed = 0.028;
                     d.carGx += Math.sign(dx) * Math.min(Math.abs(dx), d.curSpeed);
                 }
-            } else if (d.carGy < 6.15) {
+            } else if (d.carGy < JAPAN_ROAD.nearLaneGy) {
                 d.carDir = "SW";
                 d.curSpeed = 0.032;
                 d.carGy += d.curSpeed;
@@ -4676,10 +4607,10 @@ function updateDeliveries() {
                     renderTilesAndCars();
                     updateHUD();
                 }
-                d.carDir = "SE";
+                d.carDir = "NW";
                 d.curSpeed = 0.042;
-                d.carGx += d.curSpeed;
-                if (d.carGx > 11.8) {
+                d.carGx -= d.curSpeed;
+                if (d.carGx < JAPAN_ROAD.leftExitGx) {
                     activeDeliveries.splice(i, 1);
                 }
             }
@@ -4719,9 +4650,9 @@ function updatePedestrians() {
 }
 
 function spawnRoadCar() {
-    const dir = Math.random() < 0.5 ? -1 : 1;
-    const laneGy = dir === 1 ? 6.15 : 6.75;   // 左側通行
-    const startGx = dir === -1 ? 11.2 : -4.2;
+    const dir = Math.random() < 0.5 ? JAPAN_ROAD.nearDir : JAPAN_ROAD.farDir;
+    const laneGy = dir === JAPAN_ROAD.nearDir ? JAPAN_ROAD.nearLaneGy : JAPAN_ROAD.farLaneGy;
+    const startGx = dir === JAPAN_ROAD.nearDir ? JAPAN_ROAD.rightEntryGx : -4.2;
 
     const tooClose = roadTraffic.some(t => t.dir === dir && Math.abs(t.gx - startGx) < 2.2);
     if (tooClose) return;
@@ -4806,9 +4737,9 @@ function spawnVisitor(forceType = null, customMeta = {}) {
         isLoyalRepeat: !!customMeta.isLoyalRepeat,
         parkingTileId: freeParking.id,
         phase: "driving_in",
-        carGx: -4.4,
-        carGy: 6.15,
-        carDir: "SE",
+        carGx: 10.6,
+        carGy: JAPAN_ROAD.nearLaneGy,
+        carDir: "NW",
         curSpeed: 0.032,
         targetParkGx: freeParking.gx + 0.5,
         targetParkGy: freeParking.gy + 0.5,
@@ -4866,19 +4797,19 @@ function updateTrafficAndVisitors() {
 
         roadTraffic.forEach(other => {
             if (other.id === t.id || other.dir !== t.dir) return;
-            const ahead = t.dir === -1 ? (t.gx - other.gx) : (other.gx - t.gx);
+            const ahead = t.dir === JAPAN_ROAD.nearDir ? (t.gx - other.gx) : (other.gx - t.gx);
             if (ahead > 0 && ahead < 2.1) {
                 desiredSpeed = ahead < 1.3 ? 0 : Math.min(desiredSpeed, other.curSpeed * 0.6);
             }
         });
 
         activeVisitors.forEach(v => {
-            if (v.phase === "driving_in" && t.dir === 1 && Math.abs(v.carGy - t.gy) < 0.4) {
-                const ahead = v.carGx - t.gx;
+            if (v.phase === "driving_in" && t.dir === JAPAN_ROAD.nearDir && Math.abs(v.carGy - t.gy) < 0.4) {
+                const ahead = t.gx - v.carGx;
                 if (ahead > 0 && ahead < 2.0) desiredSpeed = 0;
             }
-            if (v.phase === "driving_out" && v.carGy > 5.6 && t.dir === 1) {
-                const ahead = v.carGx - t.gx;
+            if (v.phase === "driving_out" && v.carGy > 5.6 && t.dir === JAPAN_ROAD.nearDir) {
+                const ahead = t.gx - v.carGx;
                 if (ahead > 0 && ahead < 2.1) desiredSpeed = 0;
             }
         });
@@ -4886,7 +4817,7 @@ function updateTrafficAndVisitors() {
         t.curSpeed += (desiredSpeed - t.curSpeed) * 0.25;
         t.gx += t.dir * t.curSpeed;
 
-        if (t.gx < -4.8 || t.gx > 11.8) {
+        if (t.gx < JAPAN_ROAD.leftExitGx || t.gx > 11.8) {
             roadTraffic.splice(i, 1);
         }
     }
@@ -4896,14 +4827,14 @@ function updateTrafficAndVisitors() {
         const v = activeVisitors[i];
 
         if (v.phase === "driving_in") {
-            if (v.carGy > 5.55 && v.carGx < 1.95) {
-                v.carDir = "SE";
+            if (v.carGy > 5.55 && v.carGx > 2.35) {
+                v.carDir = "NW";
                 v.curSpeed = 0.034;
-                v.carGx += v.curSpeed;
+                v.carGx -= v.curSpeed;
             } else if (v.carGy > v.targetParkGy + 0.08) {
                 v.carDir = "NE";
                 v.curSpeed = 0.026;
-                v.carGx += (2.03 - v.carGx) * 0.14;
+                v.carGx += (JAPAN_ROAD.drivewayGx - v.carGx) * 0.14;
                 v.carGy -= v.curSpeed;
             } else {
                 const dx = v.targetParkGx - v.carGx;
@@ -4945,20 +4876,20 @@ function updateTrafficAndVisitors() {
                 }
             }
         } else if (v.phase === "driving_out") {
-            if (Math.abs(v.carGx - 2.47) > 0.12 && v.carGy < 5.7) {
-                const dx = 2.47 - v.carGx;
+            if (Math.abs(v.carGx - JAPAN_ROAD.drivewayGx) > 0.12 && v.carGy < 5.7) {
+                const dx = JAPAN_ROAD.drivewayGx - v.carGx;
                 v.carDir = dx >= 0 ? "SE" : "NW";
                 v.curSpeed = 0.025;
                 v.carGx += Math.sign(dx) * v.curSpeed;
-            } else if (v.carGy < 6.15) {
+            } else if (v.carGy < JAPAN_ROAD.nearLaneGy) {
                 v.carDir = "SW";
                 v.curSpeed = 0.028;
                 v.carGy += v.curSpeed;
             } else {
-                v.carDir = "SE";
+                v.carDir = "NW";
                 v.curSpeed = 0.038;
-                v.carGx += v.curSpeed;
-                if (v.carGx > 11.8) {
+                v.carGx -= v.curSpeed;
+                if (v.carGx < JAPAN_ROAD.leftExitGx) {
                     activeVisitors.splice(i, 1);
                     updateHUD();
                 }
@@ -5026,7 +4957,7 @@ function renderTrafficAndVisitors() {
     };
 
     roadTraffic.forEach(t => {
-        placeCar(`road-${t.id}`, t.car, t.gx, t.gy, t.dir === -1 ? "NW" : "SE", t.curSpeed > 0.005, 92, 62, 0);
+        placeCar(`road-${t.id}`, t.car, t.gx, t.gy, t.dir === JAPAN_ROAD.nearDir ? "NW" : "SE", t.curSpeed > 0.005, 92, 62, 0);
     });
     activeVisitors.forEach(v => {
         const isCarMoving = (v.phase === "driving_in" || v.phase === "driving_out") && (v.curSpeed > 0.005);
@@ -6532,7 +6463,7 @@ const RIVAL_TYPES = [
 ];
 
 function isSpecialistFavorite(car) {
-    return car.rank === "S" || car.rank === "A" || ["sports", "supercar", "roadster", "retrovan"].includes(car.bodyType);
+    return car.rank === "S" || car.rank === "A" || car.bodyType === "sports";
 }
 
 function pickRivalFor(car) {
@@ -8510,23 +8441,23 @@ function renderOfficeView() {
                 <span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded num-tabular">${gameState.discoveredIds.length} / ${CAR_MODELS.length} 車種</span>
             </div>
             <div class="steel-panel rounded-2xl p-3 mb-3">
-                <div class="text-xs font-extrabold mb-1" style="color: var(--amber-bright);">ボディタイプ別コンプリート特典（発見率30%で+1%・60%で+2%・100%で+3%／タップで絞り込み）</div>
+                <div class="text-xs font-extrabold mb-1" style="color: var(--amber-bright);">ボディタイプ別コンプリート特典（全車種発見で相場 +3%）</div>
                 <div class="grid grid-cols-2 gap-1.5 mt-2">
                     ${Object.keys(BODY_TYPE_LABELS).map(bt => {
                         const models = CAR_MODELS.filter(m => m.bodyType === bt);
                         const found = models.filter(m => gameState.discoveredIds.includes(m.id)).length;
                         const done = found >= models.length;
-                        return `<div onclick="v11CatTab='${bt}';renderOfficeView()" style="cursor:pointer;outline:${bt === v11CatTab ? "2px solid #f59e0b" : "none"}"><div class="flex justify-between items-center text-[11px] px-2 py-1.5 rounded-lg num-tabular" style="background: ${done ? "var(--color-inc-soft)" : "#141210"}; color: ${done ? "var(--color-inc)" : "var(--text-secondary)"};">
+                        return `<div class="flex justify-between items-center text-[11px] px-2 py-1.5 rounded-lg num-tabular" style="background: ${done ? "var(--color-inc-soft)" : "#141210"}; color: ${done ? "var(--color-inc)" : "var(--text-secondary)"};">
                             <span class="font-bold truncate">${BODY_TYPE_LABELS[bt]}</span>
-                            <span class="font-black shrink-0 ml-1">${found}/${models.length}${getCatalogBonus(bt) ? ` +${getCatalogBonus(bt) * 100}%` : ""}</span>
-                        </div></div>`;
+                            <span class="font-black shrink-0 ml-1">${done ? "+3%獲得" : `${found}/${models.length}`}</span>
+                        </div>`;
                     }).join("")}
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-2">
-                ${CAR_MODELS.filter(m => m.bodyType === v11CatTab).map(m => {
+                ${CAR_MODELS.map(m => {
                     const found = gameState.discoveredIds.includes(m.id);
-                    const sample = { id: 999, year: Math.min(m.to || 2015, Math.max(m.from || 1978, 2015)), modelId: m.id, bodyType: m.bodyType, color: CAR_COLORS[3], washProgress: 90, customs: [] };
+                    const sample = { id: 999, modelId: m.id, bodyType: m.bodyType, visualType: m.visualType || m.bodyType, color: CAR_COLORS[3], washProgress: 90, customs: [] };
                     return `
                     <div class="steel-panel rounded-2xl p-2.5 text-center">
                         <div class="w-24 h-16 mx-auto ${found ? '' : 'opacity-25 grayscale'}">${renderIsoCarSVG(sample, "SW", false)}</div>
@@ -8701,7 +8632,7 @@ function renderOfficeView() {
                         ${gameState.endingShown ? "達成済み！" : (overDeadline ? "期限超過（延長戦）" : `期限まであと${daysLeft}日（5年以内）`)}
                     </span>
                 </div>
-                <p class="text-[11px] mb-2" style="color: var(--text-secondary);">5年以内に「RANK S」「全支店に店長」「図鑑60車種」を達成しよう</p>
+                <p class="text-[11px] mb-2" style="color: var(--text-secondary);">5年以内に「RANK S」「全支店に店長」「車種図鑑コンプリート」を達成しよう</p>
                 ${parts.map(p => {
                     const pct = Math.min(100, Math.round(p.cur / p.max * 100));
                     return `
@@ -11326,7 +11257,7 @@ function bootGame() {
 /* ---------- 共通 ---------- */
 const V9_GRADES = ["D", "C", "B", "A", "S"];
 const V9_GRADE_COLORS = { S: "#fde047", A: "#83e2a0", B: "#93c5fd", C: "#d6d3d1", D: "#ff8888" };
-const V9_CLASSIC_TYPES = ["sports", "roadster", "retrovan", "sedan"];
+const V9_CLASSIC_TYPES = ["sports", "sedan", "suv", "commercial"];
 function v9Rand(a, b) { return a + Math.random() * (b - a); }
 function v9RandInt(a, b) { return Math.floor(v9Rand(a, b + 1)); }
 function v9Clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -11374,7 +11305,7 @@ function v9EnrichCar(car, fresh) {
 
     if (fresh) {
         // 旧車（昭和の名車）がまれに出品される
-        if (V9_CLASSIC_TYPES.includes(car.bodyType) && Math.random() < 0.045) v9MakeClassic(car, model);
+        if (model && model.era === "showa" && Math.random() < 0.12) v9MakeClassic(car, model);
         // 相場の基準額（売値の土台）。人気・内装で少し上下させる
         const fair = v9Man(car.buyCost * v9PopBuyMult(car.popularity) * (0.96 + car.interiorProgress * 0.0006));
         car.v9Base = Math.max(100000, fair);
@@ -11408,14 +11339,11 @@ function v9EnrichCar(car, fresh) {
 }
 
 function v9MakeClassic(car, model) {
-    if (model && (model.from || 1978) > 1985) {   // 昭和に無い車種は旧車に差し替え
-        const olds = CAR_MODELS.filter(m => (m.from || 1978) <= 1985 && V9_CLASSIC_TYPES.includes(m.bodyType));
-        model = olds[Math.floor(Math.random() * olds.length)];
-        Object.assign(car, { modelId: model.id, bodyType: model.bodyType, rank: model.rank, name: `${model.name} G` });
-    }
     const base = model ? model.basePrice : car.buyCost;
     car.classic = true;
-    car.year = v9RandInt(Math.max(1978, (model && model.from) || 1978), Math.min(1989, (model && model.to) || 1989));
+    const years = model && Array.isArray(model.years) ? model.years : [1975, 1989];
+    const classicEnd = Math.max(years[0], Math.min(years[1], 1998));
+    car.year = v9RandInt(years[0], classicEnd);
     car.mileage = +(v9Rand(6, 15)).toFixed(1);
     car.popularity = v9RandInt(4, 5);
     car.oneOwner = false;
@@ -11772,11 +11700,11 @@ function v9OnCarSold(car) {
 /* ---------- 季節の相場カレンダー ---------- */
 // MARKET_TRENDS の既存5件（0〜4）はそのまま。5以降を v9 で追加
 const V9_EXTRA_TRENDS = [
-    { text: "決算セール期！どの車種も回転が上がる（+8%）", cats: ["kei","compact","sedan","minivan","suv","sports","supercar","camper","pickup","roadster","retrovan"], mult: 1.08, v9: "kessan" },
-    { text: "旧車ブーム到来！昭和の名車が大人気（旧車+30%・スポーツ系+8%）", cats: ["sports", "roadster", "retrovan"], mult: 1.08, classicMult: 1.30, v9: "classic" },
+    { text: "決算セール期！どの車種も回転が上がる（+8%）", cats: ["kei","compact","sedan","minivan","suv","sports","commercial"], mult: 1.08, v9: "kessan" },
+    { text: "旧車ブーム到来！昭和の名車が大人気（旧車+30%・スポーツ系+8%）", cats: ["sports", "sedan", "suv", "commercial"], mult: 1.08, classicMult: 1.30, v9: "classic" },
     { text: "エコカー需要増！燃費の良い軽・コンパクトが好調（+14%）", cats: ["kei", "compact"], mult: 1.14, v9: "eco" },
-    { text: "夏休み前の家族旅行需要！ミニバン・SUVが好調（+18%）", cats: ["minivan", "suv", "camper"], mult: 1.18, v9: "summer" },
-    { text: "冬支度シーズン！4WDのSUV・ピックアップに引き合い（+12%）", cats: ["suv", "pickup"], mult: 1.12, v9: "winter" }
+    { text: "夏休み前の家族旅行需要！ミニバン・SUVが好調（+18%）", cats: ["minivan", "suv", "commercial"], mult: 1.18, v9: "summer" },
+    { text: "冬支度シーズン！4WDのSUV・商用車に引き合い（+12%）", cats: ["suv", "commercial"], mult: 1.12, v9: "winter" }
 ];
 let V9_TREND_BASE = -1;
 function v9InstallTrends() {
@@ -11822,11 +11750,12 @@ function v9NextMonthForecast() {
 /* ---------- VIP・コレクターの特注オーダー ---------- */
 const V9_ORDER_TYPES = [
     { bodyType: "sports",   label: "スポーツカー" },
-    { bodyType: "roadster", label: "オープンカー" },
     { bodyType: "suv",      label: "SUV" },
     { bodyType: "minivan",  label: "ミニバン" },
     { bodyType: "sedan",    label: "セダン" },
-    { bodyType: "retrovan", label: "レトロバン" }
+    { bodyType: "compact",   label: "コンパクトカー" },
+    { bodyType: "kei",       label: "軽自動車" },
+    { bodyType: "commercial",label: "商用バン・軽トラ" }
 ];
 function v9OrderMatchesType(car) {
     const o = v9State().order;
@@ -11917,11 +11846,12 @@ function v9HasAppraisalEye() {
 }
 function v9MakeWakeariClassic() {
     let car = null;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 200; i++) {
         const c = generateCar();
-        if (V9_CLASSIC_TYPES.includes(c.bodyType)) { car = c; break; }
+        const m = CAR_MODEL_BY_ID[c.modelId];
+        if (m && m.era === "showa") { car = c; break; }
     }
-    if (!car) car = generateCar();
+    if (!car) return generateCar();
     const model = CAR_MODELS.find(m => m.id === car.modelId);
     v9MakeClassic(car, model);
     car.v9Deal = null;
@@ -12298,7 +12228,7 @@ function v9Stats() {
     return s;
 }
 function v9ModelOfName(name) {
-    const m = [...CAR_MODELS].sort((a, b) => b.name.length - a.name.length).find(x => String(name || "").startsWith(x.name));
+    const m = CAR_MODELS.find(x => String(name || "").startsWith(x.name));
     return m ? m : null;
 }
 /* 新しく在庫に入った車の仕入値を集計（オークション・業販・買取・持ち込み すべて） */
@@ -12381,7 +12311,7 @@ const V9_TROPHIES = [
     { id: "warranty_20",  title: "安心の店",            desc: "保証付きで20台販売",             reward: 800000,   check: () => v9State().warrantySold >= 20 },
     { id: "classic_5",    title: "昭和の名車コレクター", desc: "昭和の旧車を5台販売",           reward: 2000000,  check: () => v9State().classicSold >= 5 },
     { id: "vip_3",        title: "VIPの信頼",           desc: "VIPオーダーを3回達成",           reward: 1500000,  rep: 10, check: () => v9State().ordersDone >= 3 },
-    { id: "catalog_half", title: "図鑑 半分",           desc: "車種図鑑に30車種を登録する",     reward: 600000,   check: () => gameState.discoveredIds.length >= 30 },
+    { id: "catalog_half", title: "図鑑 半分",           desc: "車種図鑑を半分以上うめる",       reward: 600000,   check: () => gameState.discoveredIds.length >= Math.ceil(CAR_MODELS.length / 2) },
     { id: "staff_lv5",    title: "名人スタッフ誕生",    desc: "Lv.5のスタッフが在籍",           reward: 500000,   check: () => gameState.hiredStaff.some(s => getStaffLevel(s) >= 5) },
     { id: "year_black",   title: "黒字決算",            desc: "年次決算で純利益プラス",         reward: 1000000,  check: () => false },
     { id: "sold_300",     title: "300台販売",           desc: "累計300台を販売",                reward: 3000000,  check: () => gameState.soldCount >= 300 },
@@ -12686,7 +12616,8 @@ function v9InstallPhase3() {
         if (gameState.stage >= 3) {
             for (let i = 0; i < 2; i++) {
                 let c = generateCar(Math.random() < 0.6 ? "S" : "A");
-                if (Math.random() < 0.4 && V9_CLASSIC_TYPES.includes(c.bodyType)) { v9MakeClassic(c, CAR_MODELS.find(m => m.id === c.modelId)); c.v9Base = v9Man(c.buyCost); }
+                const classicModel = CAR_MODEL_BY_ID[c.modelId];
+                if (Math.random() < 0.4 && classicModel && classicModel.era === "showa") { v9MakeClassic(c, classicModel); c.v9Base = v9Man(c.buyCost); }
                 c.v9Premium = true;
                 auctionListings.unshift(c);
             }
@@ -12954,221 +12885,6 @@ window.addEventListener("load", bootGame);
 if (document.readyState === "complete" || document.readyState === "interactive") {
     setTimeout(bootGame, 0);
 }
-</script>
-<style id="p2-style">
-@keyframes p2Idle{50%{transform:translateY(-.6px)}}
-@keyframes p2Squat{40%{transform:rotate(-3deg)}70%{transform:rotate(1deg)}}
-@keyframes p2Dive{40%{transform:rotate(3deg) translateY(1px)}70%{transform:rotate(-1deg)}}
-@keyframes p2Blink{50%{opacity:0}}
-@keyframes p2Jack{0%,15%,100%{transform:translateY(0)}45%,80%{transform:translateY(-13px)}}
-@keyframes p2Rise{from{transform:translateY(4px);opacity:1}to{transform:translateY(-18px);opacity:0}}
-@keyframes p2Spark{from{transform:translate(0,0);opacity:1}to{transform:translate(var(--dx),var(--dy));opacity:0}}
-@keyframes p2Twinkle{50%{transform:scale(.2);opacity:.1}}
-@keyframes p2Nod{50%{transform:translateY(3px) rotate(4deg)}}
-@keyframes p2Hop{50%{transform:translateY(-7px)}}
-@keyframes p2Shake{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
-@keyframes p2Wave{50%{transform:rotate(35deg) translateY(-3px)}}
-#traffic-layer [data-idle="1"] svg{animation:p2Idle .16s linear infinite}
-#traffic-layer [data-pitch="go"] svg{animation:p2Squat .6s ease-out}
-#traffic-layer [data-pitch="stop"] svg{animation:p2Dive .6s ease-out}
-.p2-turnL,.p2-turnR,.p2-brake,.p2-head{opacity:0}
-[data-turn="L"] .p2-turnL,[data-turn="R"] .p2-turnR{opacity:1;animation:p2Blink .5s steps(1) infinite}
-[data-brake="1"] .p2-brake{opacity:1}
-.is-night #traffic-layer .p2-head,.is-night .p2-lamp{opacity:1}
-.p2-lamp{opacity:0}
-.p2-fx{position:absolute;pointer-events:none;transform:translate(-50%,-60%)}
-.p2-fx svg{overflow:visible}
-.p2-jack{animation:p2Jack 5s ease-in-out infinite}
-.p2-bub{animation:p2Rise 1.3s ease-out infinite}
-.p2-spk{animation:p2Spark .55s ease-out infinite}
-.p2-tw{animation:p2Twinkle .9s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-.p2-tool{animation:p2Wave .35s ease-in-out infinite;transform-box:fill-box;transform-origin:left bottom}
-.p2-emo,.p2-hand{position:absolute;pointer-events:none;font-size:11px;font-weight:900;line-height:1}
-.p2-emo{left:70%;top:-6px;background:#fff;color:#1c1917;border:1px solid #57534e;border-radius:9px 9px 9px 2px;padding:2px 4px;white-space:nowrap}
-.p2-hand{right:72%;top:35%;animation:p2Wave .45s ease-in-out infinite}
-[data-act="nod"] .person-sprite{animation:p2Nod .8s ease-in-out infinite}
-[data-act="hop"] .person-sprite{animation:p2Hop .5s ease-in-out infinite}
-[data-act="shake"] .person-sprite{animation:p2Shake .45s linear infinite}
-[data-act="crouch"] .person-sprite{transform:translateY(8px) scaleY(.72)}
-.low-p2 .p2-fx *,.low-p2 [data-act] .person-sprite,.low-p2 #traffic-layer svg{animation:none!important}
-@media (prefers-reduced-motion:reduce){.p2-fx *,[data-act] .person-sprite,.p2-hand,#traffic-layer svg{animation:none!important}}
-</style>
-<script id="p2-script">
-/* ===== フェーズ2：演出レイヤー（セーブデータは読むだけ・追加保存なし） ===== */
-(function () {
-  const DIM = { kei:[.84,.48,.14,.42,.46], compact:[.92,.5,.14,.4,.44], sedan:[1.04,.52,.13,.39,.42], minivan:[1.08,.55,.15,.46,.5], suv:[1.02,.56,.21,.53,.55], sports:[1.04,.54,.11,.32,.38], supercar:[1.08,.58,.1,.27,.36], camper:[1.12,.58,.17,.48,.52], pickup:[1.1,.56,.2,.52,.54], roadster:[.98,.52,.11,.33,.37], retrovan:[1.02,.54,.15,.5,.52] };
-
-  /* ---- 車：年式・車種ディテールと灯火 ---- */
-  const baseCar = renderIsoCarSVG;
-  renderIsoCarSVG = function (car, dir = "SW", isMoving = false) {
-    if (dir === false) dir = "SW";
-    if (dir === true) dir = "SE";
-    const bt = car.bodyType || "sedan";
-    const d = DIM[bt] || DIM.sedan, [len0, W, zB] = d;
-    const look = v11Look(car.modelId), L = len0 * look.len;
-    const era = v10EraSpec({ noseZ: d[3], tailZ: d[4], uCF: 0, uCR: 0, uRF: 0, uRR: 0 }, car.year || 2020);
-    const nz = era.noseZ + look.nose, tz = era.tailZ + look.nose / 2;
-    const rear = dir === "NW" || dir === "NE";
-    const right = (dir === "SE" || dir === "NE") ? 1 : -1;   // 車両右側の v 符号
-    const P = (u, v, z) => { const x = rear ? -u : u; return [(80 + (x - v) * 44).toFixed(1), (76 + (x + v) * 22 - z * 42).toFixed(1)]; };
-    const line = (a, b, c, w, extra = "") => { const p = P(...a), q = P(...b); return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`; };
-    const dot = (a, r, c, cls = "") => { const p = P(...a); return `<circle class="${cls}" cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${c}"/>`; };
-    const end = rear ? -L - .02 : L + .02, ez = rear ? tz : nz, y = car.year || 2020;
-    let s = "";
-    if (y < 1990) {        // 昭和：メッキバンパー・丸目・角張ったモール
-      s += line([end, W, zB + .05], [end, -W, zB + .05], "#f1f5f9", 3.6) + line([end, W, zB + .03], [end, -W, zB + .03], "#64748b", 1)
-        + line([L, W, nz + .01], [-L, W, tz + .01], "#e2e8f0", 1.6);
-      if (!rear) s += [.74, -.74].map(k => { if (car.id % 2) return dot([end, W * k, nz - .09], 4.6, "#e2e8f0") + dot([end, W * k, nz - .09], 3, "#fef9c3");
-        const p = P(end, W * k, nz - .09); return `<rect x="${p[0] - 4.5}" y="${p[1] - 3}" width="9" height="6" fill="#fef9c3" stroke="#e2e8f0" stroke-width="1.6"/>`; }).join("");
-    } else if (y < 2019) { // 平成：ウェッジライン・エアロ
-      s += line([-L * .9, W * 1.02, tz - .06], [L * .92, W * 1.02, zB + .12], "#0f172a", 1.1, 'opacity=".5"')
-        + line([end, W * .9, zB], [end, -W * .9, zB], "#111827", 2.6);
-    } else {               // 令和：横一文字LED・流線ハイライト
-      if (!rear) s += [1, -1].map(k => line([end, W * .95 * k, nz - .02], [end, W * .45 * k, nz - .07], "#67e8f9", 2.4)).join("");
-      s += line([end, W * .92, ez - .03], [end, -W * .92, ez - .03], rear ? "#fb7185" : "#e0f2fe", 1.3)
-        + line([L * .85, W * 1.02, zB + .21], [-L * .85, W * 1.02, tz - .04], "#fff", .8, 'opacity=".65"');
-    }
-    if (bt === "suv" || bt === "pickup") s += line([-L * .85, W * 1.02, zB + .03], [L * .85, W * 1.02, zB + .03], "#1f2937", 3.4);
-    if (bt === "minivan") s += line([-L * .85, W * 1.02, tz - .05], [-L * .15, W * 1.02, tz - .05], "#e5e7eb", 1.4);
-    if (bt === "sports" || bt === "supercar") s += line([-L * .1, W * 1.02, zB + .05], [-L * .35, W * 1.02, tz - .06], "#111827", 3);
-    if (!rear) s += [.74, -.74].map(k => dot([L + .03, W * k, nz - .08], 3.4, "#fff7c2", "p2-head")).join("")
-      + `<polygon class="p2-head" points="${[P(L, W * .7, nz - .1), P(L + 1.1, W * 1.3, 0), P(L + 1.1, -W * 1.3, 0), P(L, -W * .7, nz - .1)].join(" ")}" fill="#fde68a" fill-opacity=".28"/>`;
-    else s += [.82, -.82].map(k => dot([-L - .03, W * k, tz - .09], 3.8, "#ff1f1f", "p2-brake")).join("");
-    [["R", right], ["L", -right]].forEach(([n, v]) => {
-      s += dot([L, W * v * 1.02, nz - .09], 2.8, "#ffa500", `p2-turn${n}`) + dot([-L, W * v * 1.02, tz - .09], 2.8, "#ffa500", `p2-turn${n}`);
-    });
-    return baseCar(car, dir, isMoving).replace(/<\/g>\s*<\/svg>\s*$/, `${s}</g></svg>`);
-  };
-
-  /* ---- 挙動：ウィンカー・ブレーキ・ピッチング・人物の感情 ---- */
-  const ORDER = ["NE", "SE", "SW", "NW"], mem = new Map();
-  function carState(key, dir, speed, forced) {
-    const el = document.querySelector(`#traffic-layer [data-carkey="${key}"]`);
-    if (!el) return;
-    const now = performance.now(), m = mem.get(el) || { dir, speed, until: 0, brakeUntil: 0, pitchUntil: 0 };
-    if (m.dir !== dir) {
-      const d = (ORDER.indexOf(dir) - ORDER.indexOf(m.dir) + 4) % 4;
-      if (d === 1 || d === 3) { m.turn = d === 1 ? "R" : "L"; m.until = now + 1200; }
-    }
-    if (speed < m.speed - .001) m.brakeUntil = now + 450;
-    const moving = speed > .005, was = m.speed > .005;
-    if (moving !== was) { el.dataset.pitch = moving ? "go" : "stop"; m.pitchUntil = now + 600; }
-    else if (now > m.pitchUntil) el.dataset.pitch = "";
-    el.dataset.idle = !moving && now > m.pitchUntil ? "1" : "0";
-    el.dataset.turn = forced || (now < m.until ? m.turn : "");
-    el.dataset.brake = !moving || now < m.brakeUntil ? "1" : "0";
-    m.dir = dir; m.speed = speed; mem.set(el, m);
-  }
-  function mood(key, emo, act, hand) {
-    const el = document.querySelector(`#visitors-layer [data-viskey="${key}"]`);
-    if (!el) return;
-    const sig = `${emo}|${act}|${hand}`;
-    if (el.dataset.mood === sig) return;
-    el.dataset.mood = sig; el.dataset.act = act;
-    el.querySelectorAll(".p2-emo,.p2-hand").forEach(n => n.remove());
-    [["p2-emo", emo], ["p2-hand", hand]].forEach(([c, t]) => {
-      if (t) el.insertAdjacentHTML("beforeend", `<span class="${c}">${t}</span>`);
-    });
-  }
-  const baseTraffic = renderTrafficAndVisitors;
-  renderTrafficAndVisitors = function () {
-    baseTraffic();
-    document.getElementById("iso-world")?.classList.toggle("low-p2", !!appSettings.lowFx);
-    roadTraffic.forEach(t => carState(`road-${t.id}`, t.dir === -1 ? "NW" : "SE", t.curSpeed));
-    activeVisitors.forEach(v => {
-      const driving = v.phase === "driving_in" || v.phase === "driving_out";
-      const preTurn = (v.phase === "driving_in" && v.carDir === "SE" && v.carGx > 0.6) || (v.phase === "driving_out" && v.carDir === "SW" && v.carGy > 5.4);
-      carState(`vcar-${v.id}`, v.carDir, driving ? v.curSpeed : 0, preTurn ? "L" : "");
-      const wait = v.waitTicks / (v.maxWaitTicks || 1), k = `vis-${v.id}`;
-      if (v.expression === "happy") mood(k, "♥ ♪", "hop", "✊");
-      else if (wait > .7) mood(k, "💢", "shake", "");
-      else if (v.type === "trouble") mood(k, "？", "shake", "🤲");
-      else if (wait > .4) mood(k, "？", "", "");
-      else if (v.phase === "waiting") mood(k, "！", "nod", "✋");
-      else mood(k, "！", "", "");
-    });
-    activeDeliveries.forEach(d => {
-      carState(`deliv-car-${d.id}`, d.carDir, d.phase === "driving_out" ? .03 : 0);
-      mood(`deliv-buyer-${d.id}`, "♪", "", "✋");
-    });
-    const waiting = activeVisitors.find(v => v.phase === "waiting");
-    showroomStaffWalkers.forEach((sw, i) => {
-      const role = gameState.hiredStaff[i]?.role, paused = sw.pauseTimer > 0;
-      if (role === "sales" && waiting) {
-        sw.targetGx = waiting.walkGx - .5; sw.targetGy = waiting.walkGy + .1;
-        const near = Math.hypot(sw.gx - sw.targetGx, sw.gy - sw.targetGy) < .2;
-        if (near) { sw.pauseTimer = Math.max(sw.pauseTimer, 2); sw.facingLeft = false; }
-        mood(sw.id, near ? "こちらへ♪" : "", near ? "nod" : "", near ? "👉" : "");
-      } else if (role === "mechanic" && paused) mood(sw.id, "", "crouch", "🔧");
-      else mood(sw.id, "", "", "");
-    });
-  };
-
-  /* ---- 作業演出：洗車の泡・火花・光沢・ジャッキアップ ---- */
-  const bubbles = () => Array.from({ length: 11 }, (_, i) => `<circle class="p2-bub" style="animation-delay:-${i * .17}s" cx="${25 + i * 11}" cy="${58 + i % 3 * 8}" r="${3 + i % 4}" fill="#e0f2fe" stroke="#7dd3fc"/>`).join("");
-  const sparks = () => Array.from({ length: 9 }, (_, i) => `<circle class="p2-spk" style="--dx:${(i - 4) * 6}px;--dy:${-18 + Math.abs(i - 4) * 5}px;animation-delay:-${i * .06}s" cx="112" cy="72" r="1.8" fill="${i % 2 ? "#fde047" : "#fb923c"}"/>`).join("");
-  const shine = () => [[40, 35], [82, 22], [122, 44], [66, 62]].map(([x, y], i) => `<path class="p2-tw" style="animation-delay:-${i * .22}s" d="M${x} ${y - 8}l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#fff" stroke="#facc15"/>`).join("");
-  const fxBox = (x, y, z, inner) => `<div class="p2-fx" style="left:${x}px;top:${y}px;width:120px;height:82px;z-index:${z}"><svg viewBox="0 0 160 110" width="120" height="82">${inner}</svg></div>`;
-  const workFx = new Map();
-  const baseTiles = renderTilesAndCars;
-  renderTilesAndCars = function () {
-    baseTiles();
-    const layer = document.getElementById("tiles-layer");
-    if (!layer) return;
-    let h = "";
-    gameState.tiles.filter(t => gameState.ownedParcels.includes(t.parcel)).forEach(t => {
-      const p = isoToScreen(t.gx + .5, t.gy + .5), z = Math.round(p.y) + 1;
-      if (t.type === "wash_bay") h += fxBox(p.x, p.y, z, bubbles() + shine());
-      if (t.type === "garage") h += fxBox(p.x + 22, p.y + 30, z,
-        `<rect x="48" y="78" width="9" height="16" fill="#f59e0b"/><rect x="100" y="78" width="9" height="16" fill="#f59e0b"/><g class="p2-jack"><path d="M30 76l8-18 24-4 14-16h34l14 18 14 4v16z" fill="#64748b" stroke="#1e293b" stroke-width="2"/><circle cx="52" cy="76" r="9" fill="#111827"/><circle cx="118" cy="76" r="9" fill="#111827"/></g><circle cx="140" cy="70" r="8" fill="#f7d6b5"/><path d="M132 66q8-14 17 0z" fill="#1e3a8a"/><path d="M132 79h17l4 17h-18l-6-6z" fill="#243149"/><path class="p2-tool" d="M134 86l-18-8" stroke="#cbd5e1" stroke-width="4"/>${sparks()}`);
-      const car = gameState.inventory.find(c => c.tileId === t.id), fx = car && workFx.get(car.id);
-      if (fx && fx.until > Date.now()) h += fxBox(p.x, p.y, z + 2, fx.kind === "wash" ? bubbles() + shine() : fx.kind === "interior" ? shine() : sparks() + shine());
-    });
-    layer.insertAdjacentHTML("beforeend", h);
-  };
-  const baseWork = v9PerformCarWork;
-  v9PerformCarWork = function (carId, kind) {
-    workFx.set(carId, { kind, until: Date.now() + 7000 });
-    const r = baseWork.apply(this, arguments);
-    renderTilesAndCars();
-    setTimeout(renderTilesAndCars, 7100);
-    return r;
-  };
-
-  /* ---- 街並み：店舗ランクで段階的に豪華に ---- */
-  function scenery() {
-    const svg = document.getElementById("ground-svg");
-    if (!svg) return;
-    svg.querySelector("#p2-scene")?.remove();
-    const st = gameState.stage || 1;
-    const at = (gx, gy, inner) => { const p = isoToScreen(gx, gy); return `<g transform="translate(${p.x},${p.y})">${inner}</g>`; };
-    const tree = `<ellipse rx="13" ry="5" opacity=".25"/><rect x="-2" y="-20" width="4" height="20" fill="#7c4a21"/><circle cy="-30" r="14" fill="#3f8f4f"/><circle cx="-5" cy="-35" r="7" fill="#6abf69"/>`;
-    const lamp = `<path d="M0 0V-48h10" fill="none" stroke="#475569" stroke-width="3"/><circle cx="11" cy="-46" r="4" fill="#fef3c7"/><ellipse class="p2-lamp" cx="11" cy="-4" rx="30" ry="14" fill="#fde68a" fill-opacity=".4"/><circle class="p2-lamp" cx="11" cy="-46" r="11" fill="#fde68a" fill-opacity=".55"/>`;
-    const flag = c => `<path d="M0 0V-44" stroke="#e5e7eb" stroke-width="2"/><path d="M1-44h13v28H1z" fill="${c}"/><text x="7.5" y="-33" font-size="9" font-weight="800" fill="#fff" text-anchor="middle">中<tspan x="7.5" dy="11">古</tspan></text>`;
-    const tower = (h, i) => `<path d="M-30-15L0 0V-${h}L-30-${h + 15}z" fill="#5b93b8"/><path d="M0 0L30-15V-${h + 15}L0-${h}z" fill="#3d6f93"/><path d="M-30-${h + 15}L0-${h + 30}L30-${h + 15}L0-${h}z" fill="#cbd5e1"/>`
-      + Array.from({ length: Math.floor(h / 16) }, (_, k) => `<path d="M-30-${27 + k * 16}L0-${12 + k * 16}L30-${27 + k * 16}" fill="none" stroke="#dbeafe" opacity=".7"/><path class="p2-lamp" d="M-24-${20 + k * 16}l18 9" stroke="#fde68a" stroke-width="5"/>`).join("") + (i % 2 ? `<path d="M0-${h + 22}v-14" stroke="#94a3b8" stroke-width="2"/>` : "");
-    let s = "";
-    for (let i = 0, gx = -2.4; gx <= 8.4; gx += .9, i++) {
-      if (gx > 1.4 && gx < 3.1) continue;                       // 出入口は空ける
-      if (st === 1) s += at(gx, 7.55, i % 3 === 0 ? `<ellipse rx="9" ry="5" fill="#a8a29e"/>` : `<path d="M-8 0l3-9 3 8 3-12 3 12 4-7 1 8z" fill="#7a8f45"/>`);
-      else {
-        s += at(gx, 7.5, `<path d="M-30 0L0-15L30 0L0 15z" fill="${st >= 3 ? "#e7e0d2" : "#c9c4bb"}" stroke="#8a847c"/>`)
-          + at(gx, 7.55, i % 3 === 0 ? lamp : i % 3 === 1 || st >= 3 ? tree : flag(i % 2 ? "#dc2626" : "#2563eb"));
-        if (st >= 3) s += at(gx + .45, 7.5, flag(st >= 4 ? "#a16207" : "#2563eb"));
-      }
-    }
-    for (let i = 0; i < 6; i++) {
-      const gx = -.4 + i * 1.15;
-      if (st >= 3) s += at(gx, -1.5, tower((st >= 4 ? 82 : 48) + (i * 23) % 40, i));
-      else if (st === 2) s += at(gx, -1.1, tree);
-    }
-    if (st >= 3) for (let i = 0; i < 4; i++) s += at(.6 + i * 1.3, 5.2, `<ellipse cy="0" rx="34" ry="15" fill="#fef3c7" opacity=".16"/><ellipse class="p2-lamp" rx="46" ry="21" fill="#fde68a" fill-opacity=".35"/>`);
-    svg.insertAdjacentHTML("beforeend", `<g id="p2-scene">${s}</g>`);
-  }
-  const baseGround = renderGroundAndRoads, baseBld = renderBuildings;
-  renderGroundAndRoads = function () { baseGround(); scenery(); };
-  renderBuildings = function () { baseBld(); scenery(); };
-})();
 </script>
 </body>
 </html>
