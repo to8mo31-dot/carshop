@@ -1,6 +1,6 @@
 /* まちかどカーショップ物語：オフライン用サービスワーカー
    ゲームを更新したら CACHE_VERSION の数字を1つ上げてからアップロードしてください。 */
-const CACHE_VERSION = "mcs-v8-2";
+const CACHE_VERSION = "mcs-v9-3";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./privacy.html"];
 
 self.addEventListener("install", e => {

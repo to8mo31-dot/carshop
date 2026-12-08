@@ -890,110 +890,513 @@
                 animation-duration: .01ms;
             }
         }
+
+        /* =====================================================================
+           v9 レイアウト基盤：100dvh・3層構造（ヘッダー／メイン／ナビ）・safe-area
+           ===================================================================== */
+        :root {
+            --v9-gap-1: 4px; --v9-gap-2: 8px; --v9-gap-3: 12px; --v9-gap-4: 16px;
+            --v9-ctl: 40px;
+            --v9-hdr-h: 104px;
+            --v9-main-h: 60vh;
+            --v9-safe-top: env(safe-area-inset-top, 0px);
+            --v9-safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        html, body { height: 100%; height: 100vh; height: 100dvh; }
+        body.v9-body {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+            overflow: hidden;
+        }
+        #game-shell {
+            width: 100%;
+            max-width: 520px;
+            height: 100%;
+            min-height: 0;
+            padding-top: 0;
+            padding-bottom: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        #game-shell > main { flex: 1 1 auto; min-height: 0; }
+
+        /* ---------- ヘッダー（常時表示は最重要項目のみ） ---------- */
+        .v9-hud {
+            position: relative;
+            z-index: 35;
+            flex-shrink: 0;
+            padding: max(6px, var(--v9-safe-top)) var(--v9-gap-2) 6px;
+            border-bottom: 2px solid #535d69;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .v9-hud-row1 {
+            display: grid;
+            grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+            align-items: center;
+            gap: var(--v9-gap-2);
+        }
+        .v9-hud-left, .v9-hud-money {
+            background: none; border: 0; padding: 0; margin: 0;
+            color: inherit; text-align: left; cursor: pointer; min-width: 0;
+        }
+        .v9-hud-left { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+        .v9-hud-tags { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+        #v9-hud .v9-rank {
+            font-size: clamp(10px, 2.8vw, 11px); font-weight: 900;
+            padding: 1px 6px; white-space: nowrap; line-height: 1.5;
+        }
+        #v9-hud .v9-time {
+            font-size: clamp(10px, 2.8vw, 11px); font-weight: 800;
+            padding: 1px 6px; border-radius: 3px; white-space: nowrap; line-height: 1.5;
+            background: rgba(245, 158, 11, 0.16); color: #fbbf24;
+        }
+        #v9-hud .v9-date {
+            font-size: clamp(11px, 3.1vw, 13px); font-weight: 800;
+            color: var(--amber-bright); white-space: nowrap; letter-spacing: 0;
+        }
+        .v9-hud-money {
+            display: flex; flex-direction: column; align-items: flex-end;
+            text-align: right; overflow: hidden;
+        }
+        #v9-hud #hdr-money {
+            display: block;
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            overflow-wrap: normal;
+            font-size: clamp(20px, 6.4vw, 30px);
+            font-weight: 900;
+            line-height: 1.1;
+            letter-spacing: 0.01em;
+            color: #fef9c3;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+        }
+        .v9-rating {
+            font-size: clamp(10px, 2.8vw, 11px); font-weight: 700;
+            color: var(--text-muted); white-space: nowrap; margin-top: 2px;
+        }
+        .v9-rating #hdr-rating-text { color: var(--amber-bright); font-weight: 800; }
+
+        .v9-hud-row2 {
+            display: grid;
+            grid-template-columns: var(--v9-ctl) minmax(48px, auto) minmax(0, 1fr) var(--v9-ctl);
+            align-items: center;
+            gap: 6px;
+        }
+        #v9-hud .v9-ctl, #v9-status-drawer .v9-ctl {
+            min-height: var(--v9-ctl) !important;
+            min-width: var(--v9-ctl) !important;
+            height: var(--v9-ctl);
+            padding: 0 6px;
+            font-size: 12px !important;
+            gap: 3px;
+        }
+        #v9-hud .v9-ctl-speed { padding-inline: 8px; }
+        #v9-hud #btn-speed-label { font-size: 13px; font-weight: 900; }
+        #v9-hud #btn-pause.is-paused {
+            background: linear-gradient(165deg, #ff8a80, #c73636);
+            border-color: #ffb4ad; color: #fff;
+            animation: v9PausePulse 1.6s ease-in-out infinite;
+        }
+        @keyframes v9PausePulse { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.25); } }
+        .v9-ticker {
+            min-width: 0;
+            height: var(--v9-ctl);
+            display: flex; align-items: center; gap: 6px;
+            padding: 0 8px;
+            background: #141210;
+            border: 1px solid #44403c;
+            border-left: 3px solid var(--amber-main);
+            border-radius: 4px;
+            color: var(--text-primary);
+            cursor: pointer;
+            text-align: left;
+        }
+        .v9-ticker-tag {
+            flex-shrink: 0; font-size: 10px; font-weight: 900;
+            padding: 1px 5px; border-radius: 3px;
+            background: var(--amber-main); color: #1c1917;
+        }
+        #v9-hud #hdr-trend-text {
+            flex: 1 1 auto; min-width: 0;
+            font-size: clamp(11px, 3vw, 12px); font-weight: 700; line-height: 1.3;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            overflow-wrap: normal;
+        }
+        .v9-ticker-days { flex-shrink: 0; font-size: 10px; font-weight: 800; color: var(--amber-bright); }
+        .v9-ticker-chev { flex-shrink: 0; color: var(--amber-bright); transition: transform .2s ease; display: inline-flex; }
+        .v9-hud.drawer-open .v9-ticker-chev { transform: rotate(180deg); }
+
+        /* ---------- 経営ステータス・ドロワー ---------- */
+        .v9-drawer {
+            position: absolute;
+            left: 0; right: 0; top: 100%;
+            height: var(--v9-main-h);
+            padding: var(--v9-gap-2);
+            background: rgba(10, 12, 15, 0.62);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            overflow: hidden;
+        }
+        .v9-drawer-card {
+            max-height: 100%;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
+            padding: var(--v9-gap-3);
+            border-radius: 8px;
+            animation: v9DrawerIn .18s ease-out;
+        }
+        @keyframes v9DrawerIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+        .v9-drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+        .v9-drawer-kicker { font-size: 11px; font-weight: 800; color: var(--amber-bright); letter-spacing: .08em; }
+        #v9-status-drawer #hdr-shop-name.v9-drawer-title { font-size: clamp(14px, 4vw, 16px); font-weight: 900; line-height: 1.35; color: var(--text-primary); }
+        .v9-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+        .v9-stat {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 2px; min-width: 0; min-height: 64px; padding: 6px 2px;
+            border-radius: 5px;
+            border: 1px solid #63707e; border-bottom: 2px solid #ba8847;
+            background: linear-gradient(160deg, #363e48, #181c22 75%);
+            color: var(--text-primary);
+        }
+        .v9-stat-link { cursor: pointer; }
+        .v9-stat-link:active { transform: scale(0.97); }
+        .v9-stat-label { font-size: 10px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+        .v9-stat-val { font-size: clamp(12px, 3.4vw, 14px); font-weight: 900; line-height: 1.1; white-space: nowrap; }
+        .v9-sound-btns { display: flex; gap: 4px; }
+        #v9-status-drawer .v9-ctl-sm { min-height: 32px !important; min-width: 32px !important; height: 32px; padding: 0 4px; }
+        .v9-drawer-section { margin-top: var(--v9-gap-3); }
+        .v9-drawer-sub { font-size: 11px; font-weight: 800; color: var(--amber-bright); margin: 8px 0 4px; }
+        .v9-drawer-detail { font-size: 12px; line-height: 1.6; color: var(--text-secondary); display: flex; flex-direction: column; gap: 2px; }
+        .v9-drawer-detail > div { display: flex; flex-direction: column; gap: 2px; }
+        .v9-trend-full { color: var(--text-primary); font-weight: 800; }
+
+        /* ---------- 通知スタック（ヘッダー直下） ---------- */
+        .v9-notice-stack {
+            position: absolute;
+            left: 0; right: 0;
+            top: calc(var(--v9-hdr-h) + 6px);
+            z-index: 45;   /* モーダル（z-50）より下：開いている画面の内容を隠さない */
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+            padding: 0 var(--v9-gap-3);
+            pointer-events: none;
+        }
+        .v9-notice-stack > * { pointer-events: auto; }
+        .v9-notice-stack > .v9-toast-box { pointer-events: none; }
+        #game-shell.v9-drawer-open .v9-notice-stack { visibility: hidden; }
+        #game-shell .tutorial-bubble-box {
+            position: relative;
+            left: auto !important; top: auto !important;
+            transform: none;
+            width: 100%;
+            max-width: 420px;
+            z-index: auto;
+            cursor: pointer;
+        }
+        #game-shell .tutorial-bubble-box .tutorial-bubble-arrow { display: none; }
+        #game-shell .tutorial-bubble-box p { font-size: 13px; }
+        .v9-tut-skip {
+            flex-shrink: 0; font-size: 11px; font-weight: 900;
+            min-height: 32px; padding: 4px 10px; border-radius: 8px;
+            background: rgba(28, 25, 23, 0.14); color: #57534e; cursor: pointer;
+        }
+        .v9-toast-box {
+            width: 100%; max-width: 430px;
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+        }
+        .v9-toast-box .toast-ribbon {
+            pointer-events: auto;
+            cursor: pointer;
+            border-radius: 12px;
+            max-width: 100%;
+        }
+        .v9-toast-box .toast-ribbon .v9-toast-msg {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.4;
+        }
+
+        /* ---------- 展示場上の操作（目標バー・カメラボタン） ---------- */
+        #next-goal-bar {
+            min-height: 40px !important;
+            height: auto !important;
+            padding-block: 4px !important;
+        }
+        #next-goal-bar.v9-hidden-by-tut { display: none !important; }
+        #game-shell #next-goal-text {
+            font-size: clamp(12px, 3.3vw, 13px) !important;
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .v9-map-ctl {
+            position: absolute;
+            right: 8px;
+            bottom: 10px;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        #game-shell :is(main) .v9-map-btn {
+            width: 52px;
+            min-width: 52px;
+            min-height: 48px;
+            padding: 4px 0;
+            flex-direction: column;
+            gap: 1px;
+            font-size: 10px !important;
+            line-height: 1;
+        }
+        .v9-map-btn-label { font-size: 10px; font-weight: 800; white-space: nowrap; }
+
+        /* ---------- 下部ナビ（均等幅・safe-area・はみ出しゼロ） ---------- */
+        #game-shell > nav.v9-nav {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            align-items: center;
+            gap: 4px;
+            padding: 6px 6px max(8px, var(--v9-safe-bottom));
+            flex-shrink: 0;
+        }
+        #game-shell > nav.v9-nav .ui-btn {
+            min-width: 0;
+            width: 100%;
+            min-height: 50px;
+            padding: 4px 0;
+            flex-direction: column;
+            gap: 2px;
+            font-size: clamp(10px, 2.9vw, 12px) !important;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        #game-shell > nav.v9-nav .nego-orb-btn {
+            width: min(64px, 100%);
+            height: 50px;
+            margin: 0 auto;
+            font-size: clamp(10px, 2.9vw, 12px) !important;
+        }
+        #game-shell > nav.v9-nav > div { min-width: 0; }
+        #nav-nego-badge { top: -6px; right: 4px; }
+
+        /* ---------- モーダル（どの端末でも閉じる導線が画面内） ---------- */
+        #modal-overlay {
+            padding: max(12px, var(--v9-safe-top)) 12px max(12px, var(--v9-safe-bottom));
+        }
+        #modal-card {
+            max-height: calc(100vh - 24px);
+            max-height: calc(100dvh - var(--v9-safe-top) - var(--v9-safe-bottom) - 24px);
+            overscroll-behavior: contain;
+        }
+        .v9-modal-x {
+            position: sticky;
+            top: -8px;
+            float: right;
+            z-index: 5;
+            margin: -8px -8px 4px 8px;
+            width: 40px; height: 40px;
+            display: inline-flex; align-items: center; justify-content: center;
+            border-radius: 8px;
+            background: rgba(24, 28, 33, 0.92);
+            border: 1px solid #626e7c;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
+
+        /* ---------- v9 フェーズ2：状態グレード・タグ・仕上げ作業・商談カード ---------- */
+        .v9-grade {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 20px; height: 20px; padding: 0 4px; border-radius: 4px;
+            font-size: 12px; font-weight: 900; line-height: 1; flex-shrink: 0;
+            font-family: "Barlow Condensed", var(--instrument), sans-serif;
+            border: 1.5px solid currentColor; background: rgba(0,0,0,0.35);
+        }
+        .v9-grade-lg { min-width: 40px; height: 40px; font-size: 24px; border-radius: 8px; border-width: 2px; }
+        .v9-grade-S { color: #fde047; box-shadow: 0 0 10px rgba(253,224,71,0.45); }
+        .v9-grade-A { color: #83e2a0; }
+        .v9-grade-B { color: #93c5fd; }
+        .v9-grade-C { color: #d6d3d1; }
+        .v9-grade-D { color: #ff8888; }
+        .v9-tags { display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0; }
+        .v9-tag {
+            font-size: 10px; font-weight: 800; line-height: 1.4; padding: 0 5px; border-radius: 3px;
+            background: #2a3038; color: var(--text-secondary); border: 1px solid #4a535e; white-space: nowrap;
+        }
+        .v9-tag-good { background: rgba(34,197,94,0.16); color: #83e2a0; border-color: #3f7a52; }
+        .v9-tag-warn { background: rgba(239,68,68,0.14); color: #ff9b9b; border-color: #7a3f3f; }
+        .v9-tag-classic { background: rgba(180,83,9,0.25); color: #fcd34d; border-color: #b45309; }
+        .v9-tag-vip { background: rgba(253,224,71,0.18); color: #fde047; border-color: #a16207; }
+        .v9-car-summary {
+            display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 10px;
+            border-radius: 12px; background: #141210; border: 1px solid #44403c;
+        }
+        .v9-car-summary-grade { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .v9-work-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 8px 10px; border-radius: 12px; background: #141210; border: 1px solid #44403c;
+        }
+        .v9-work-effect { display: flex; gap: 8px; align-items: center; font-size: 11px; font-weight: 800; margin-top: 2px; }
+        .v9-ba { display: inline-flex; align-items: center; gap: 2px; color: var(--text-secondary); }
+        .v9-ba-arrow { color: var(--text-muted); margin: 0 1px; }
+        #game-shell #modal-card .v9-nego-card { min-height: 52px; gap: 1px; line-height: 1.25; }
+        #game-shell #modal-card .v9-nego-card span { font-size: 11px; }
+        #game-shell #modal-card .v9-nego-card span + span { font-size: 10px; }
+        .v9-order-box {
+            font-size: 12px; line-height: 1.6; padding: 8px 10px; border-radius: 8px;
+            background: rgba(253,224,71,0.08); border: 1px solid #a16207;
+        }
+        @keyframes v9Nudge { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+        .v9-nudge { animation: v9Nudge .28s ease-in-out 2; }
+
+        /* ---------- v9 フェーズ3：ランク表・スキル・決算・トロフィー・バナー ---------- */
+        .v9-rank-row {
+            display: grid; grid-template-columns: 58px minmax(0,1fr) auto; gap: 8px; align-items: center;
+            padding: 8px; border-radius: 10px; background: #141210; border: 1px solid #44403c; color: var(--text-secondary);
+        }
+        .v9-rank-row.is-done { border-color: #3f7a52; }
+        .v9-rank-row.is-next { border-color: var(--amber-main); box-shadow: 0 0 0 1px rgba(255,186,87,0.25) inset; }
+        .v9-rank-badge {
+            font-size: 11px; font-weight: 900; text-align: center; padding: 6px 2px; border-radius: 6px;
+            background: linear-gradient(160deg, #ffd18a, #e69a45); color: #1c1917;
+        }
+        .v9-rank-row:not(.is-done) .v9-rank-badge { background: #2a3038; color: var(--text-muted); }
+        .v9-staff-card { padding: 8px; border-radius: 10px; background: #141210; border: 1px solid #44403c; }
+        .v9-pips { display: inline-flex; gap: 2px; }
+        .v9-pips i { width: 8px; height: 8px; border-radius: 2px; background: #2a3038; border: 1px solid #4a535e; display: inline-block; }
+        .v9-pips i.on { background: var(--amber-main); border-color: #ffe1af; }
+        .v9-report { margin: 10px 0; padding: 8px 10px; border-radius: 10px; background: #141210; border: 1px solid #44403c; }
+        .v9-report-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 1.7; color: var(--text-secondary); }
+        .v9-report-row span:last-child { color: var(--text-primary); font-weight: 800; text-align: right; font-family: var(--instrument); font-size: 11.5px; }
+        .v9-year-hero { text-align: center; padding: 12px; border-radius: 12px; margin-bottom: 4px; border: 1px solid #44403c; }
+        .v9-year-hero.is-good { background: linear-gradient(160deg, rgba(34,197,94,0.18), rgba(20,18,16,0.9)); border-color: #3f7a52; color: #83e2a0; }
+        .v9-year-hero.is-bad { background: linear-gradient(160deg, rgba(239,68,68,0.18), rgba(20,18,16,0.9)); border-color: #7a3f3f; color: #ff9b9b; }
+        .v9-year-net { font-size: clamp(22px, 7vw, 30px); font-weight: 900; line-height: 1.2; font-family: "Barlow Condensed", var(--instrument), sans-serif; }
+        .v9-trophy { display: flex; gap: 6px; padding: 7px; border-radius: 10px; background: #141210; border: 1px solid #44403c; opacity: 0.75; }
+        .v9-trophy.is-got { opacity: 1; border-color: #a16207; background: linear-gradient(160deg, rgba(253,224,71,0.12), #141210 70%); }
+        .v9-trophy-ico { font-size: 18px; line-height: 1; }
+        .v9-banner {
+            position: absolute; left: 50%; top: calc(var(--v9-hdr-h) + 64px); z-index: 60;
+            transform: translateX(-50%) scale(0.6); opacity: 0;
+            min-width: 200px; max-width: calc(100% - 24px); padding: 10px 18px; border-radius: 14px; text-align: center;
+            pointer-events: none; animation: v9BannerIn .38s cubic-bezier(.2,1.4,.4,1) forwards;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+        }
+        .v9-banner.is-out { animation: v9BannerOut .35s ease-in forwards; }
+        .v9-banner-gold, .v9-banner-sold { background: linear-gradient(165deg, #fff3c4, #f5b94d 60%, #d97706); color: #1c1917; border: 2px solid #fff7d6; }
+        .v9-banner-sold { background: linear-gradient(165deg, #d9ffe6, #4ade80 60%, #15803d); border-color: #eafff0; }
+        .v9-banner-kicker { font-size: 11px; font-weight: 900; letter-spacing: .14em; }
+        .v9-banner-title { white-space: nowrap; font-size: clamp(22px, 7vw, 30px); font-weight: 900; line-height: 1.15; font-family: "Barlow Condensed", var(--instrument), sans-serif; }
+        .v9-banner-sub { font-size: 11px; font-weight: 800; opacity: .85; }
+        @keyframes v9BannerIn { to { transform: translateX(-50%) scale(1); opacity: 1; } }
+        @keyframes v9BannerOut { from { transform: translateX(-50%) scale(1); opacity: 1; } to { transform: translateX(-50%) translateY(-16px) scale(0.92); opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { .v9-banner, .v9-banner.is-out { animation-duration: .01ms; } }
+        /* ---------- PC・タブレット（広い画面では中央に美しく） ---------- */
+        @media (min-width: 560px) {
+            #game-shell { border-inline: 1px solid var(--border-iron); }
+        }
+        @media (min-width: 560px) and (min-height: 900px) {
+            body.v9-body { padding-block: 16px; }
+            #game-shell { border-radius: 14px; border: 1px solid var(--border-iron); }
+        }
+        /* 横向きの低い画面ではヘッダーをさらに詰める */
+        @media (max-height: 480px) {
+            .v9-hud { gap: 4px; padding-bottom: 4px; }
+            :root { --v9-ctl: 36px; }
+            #game-shell > nav.v9-nav .ui-btn, #game-shell > nav.v9-nav .nego-orb-btn { min-height: 42px; height: 42px; }
+            .v9-map-ctl { flex-direction: row; }
+        }
     </style>
 </head>
-<body class="w-screen h-screen flex flex-col items-center justify-center">
+<body class="v9-body">
 
 <div id="game-shell">
 
     <!-- =====================================================================
-         画面上部HUD：整備工場＆ディーラー質感の2パネル＋円形バッジ列
+         画面上部HUD（v9：常時表示は「ランク・日付・資金・速度/停止・設定」に絞った2段構成）
+         細かいステータス・相場詳細・サウンドは「経営ステータス」ドロワーへ集約
          ===================================================================== -->
-    <header class="z-30 shrink-0 px-2.5 pt-2 pb-1.5 border-b-2"
-            style="background: linear-gradient(180deg, #231f1d 0%, #191614 100%); border-color: #44403c;">
-
-        <!-- 上段：左上パネル（店名・経過・ランク）＋ 右上パネル（所持金・評価・BGM/効果音） -->
-        <div class="hud-top grid grid-cols-12 gap-2 mb-2">
-            <div class="col-span-6 steel-panel rivet-box rounded-xl px-2.5 py-2 flex flex-col justify-between min-w-0">
-                <div class="hud-shop-meta flex items-center justify-between gap-1 mb-0.5 pl-1.5">
-                    <span id="hdr-rank-tag" class="price-tag-plate text-[10px] font-black px-1.5 py-px rounded num-tabular">
-                        RANK D / LV.1
-                    </span>
-                    <span id="hdr-time-badge" class="text-[10px] font-extrabold px-1.5 py-px rounded"
-                          style="background: rgba(245, 158, 11, 0.16); color: #fbbf24;">昼</span>
-                </div>
-                <h1 id="hdr-shop-name" class="text-xs font-extrabold truncate leading-snug" style="color: var(--text-primary);">
-                    ロードサイド中古車センター
-                </h1>
-                <div id="hdr-date" class="text-[11px] font-bold num-tabular mt-0.5" style="color: var(--amber-bright);">
-                    2027年 1月 1日
-                </div>
-            </div>
-
-            <div class="col-span-6 steel-panel rivet-box rounded-xl px-2.5 py-2 flex flex-col justify-between text-right min-w-0">
-                <div class="flex items-center justify-end gap-1.5 pr-1.5">
-                    <span class="text-[10px] font-bold" style="color: var(--text-muted);">評価</span>
-                    <span id="hdr-rating-text" class="text-[11px] font-extrabold num-tabular" style="color: var(--amber-bright);">
-                        ★3.8 (80%)
-                    </span>
-                </div>
-                <div id="hdr-money" class="text-xl sm:text-[23px] font-black tracking-tight leading-tight num-tabular transition-colors duration-200"
-                     style="color: #fef9c3; text-shadow: 0 2px 4px rgba(0,0,0,0.6);">
-                    ¥1,500,000
-                </div>
-                <div class="hud-actions flex items-center justify-end gap-1 mt-0.5">
-                    <button id="btn-speed" onclick="toggleGameSpeed(event)" class="ui-btn ui-btn-primary !min-h-[26px] !min-w-[44px] px-1.5 text-[10px] num-tabular" title="進行速度">
-                        <span id="btn-speed-icon"></span>
-                        <span id="btn-speed-label">1x</span>
-                    </button>
-                    <button id="btn-bgm" onclick="toggleBgm(event)" class="ui-btn ui-btn-ghost !min-h-[26px] !min-w-[26px] px-0" title="BGM ON/OFF"></button>
-                    <button id="btn-sound" onclick="toggleSound(event)" class="ui-btn ui-btn-ghost !min-h-[26px] !min-w-[26px] px-0" title="効果音 ON/OFF"></button>
-                    <button id="btn-help" onclick="openSettingsModal(event)" class="ui-btn ui-btn-ghost !min-h-[26px] !min-w-[26px] px-0" title="設定"></button>
-                </div>
-            </div>
-        </div>
-
-        <!-- 中段：円形のバッジで主要数値を並べる（アイコン＋数値のみ・長押しで名称表示） -->
-        <div class="hud-stats gap-1 px-0.5 mb-1.5">
-            <div class="stat-orb" data-orb-name="名声">
-                <span style="color: var(--amber-main);" id="ico-stat-rep"></span>
-                <span id="hdr-rep" class="text-xs font-black leading-none mt-1 num-tabular">12</span>
-            </div>
-            <div class="stat-orb" data-orb-name="美観">
-                <span style="color: var(--amber-main);" id="ico-stat-beauty"></span>
-                <span id="hdr-beauty" class="text-xs font-black leading-none mt-1 num-tabular">10</span>
-            </div>
-            <div class="stat-orb" data-orb-name="展示台数">
-                <span style="color: var(--text-secondary);" id="ico-stat-inv"></span>
-                <span id="hdr-inv" class="text-[11px] font-black leading-none mt-1 num-tabular">2/4</span>
-            </div>
-            <div class="stat-orb" data-orb-name="実績達成数">
-                <span style="color: var(--amber-main);" id="ico-stat-ach"></span>
-                <span id="hdr-ach" class="text-[11px] font-black leading-none mt-1 num-tabular">0/10</span>
-            </div>
-            <div class="stat-orb" data-orb-name="顧客満足度">
-                <span style="color: var(--color-inc);" id="ico-stat-sat"></span>
-                <span id="hdr-sat" class="text-[11px] font-black leading-none mt-1 num-tabular">80%</span>
-            </div>
-            <div class="stat-orb" data-orb-name="お得意様数">
-                <span style="color: var(--text-secondary);" id="ico-stat-loyal"></span>
-                <span id="hdr-loyal" class="text-xs font-black leading-none mt-1 num-tabular">0</span>
-            </div>
-            <div class="stat-orb" data-orb-name="社長のストレス（タップで休日メニュー）" onclick="switchMainView('office'); switchOfficeTab('leisure');">
-                <span id="ico-stat-stress" style="color: var(--color-inc);"></span>
-                <span id="hdr-stress" class="text-[11px] font-black leading-none mt-1 num-tabular">20%</span>
-            </div>
-        </div>
-
-        <!-- 下段：警告ストライプアクセント付きの1行相場バー（タップで展開） -->
-        <div class="rounded-lg overflow-hidden border" style="background: #141210; border-color: #44403c;">
-            <div class="h-1 w-full hazard-bar"></div>
-            <button onclick="toggleEventBar(event)" class="w-full px-2.5 py-1 flex items-center justify-between gap-2 text-left cursor-pointer">
-                <div class="hud-trend-summary flex items-center gap-1.5 min-w-0">
-                    <span class="text-[9px] font-black px-1.5 py-px rounded shrink-0"
-                          style="background: var(--amber-main); color: #1c1917;">相場情報</span>
-                    <p id="hdr-trend-text" class="text-[11px] font-bold" style="color: var(--text-primary);">
-                        新生活シーズン到来！軽自動車・コンパクトが好調（+15%）
-                    </p>
-                </div>
-                <div class="flex items-center gap-1 shrink-0 text-[10px] font-extrabold num-tabular" style="color: var(--amber-bright);">
-                    <span id="hdr-trend-days">残7日</span>
-                    <span id="ico-trend-chevron" class="transition-transform duration-200"></span>
-                </div>
+    <header id="v9-hud" class="v9-hud">
+        <!-- 1段目：ランク・時間帯・日付 ／ 所持金・評価 -->
+        <div class="v9-hud-row1">
+            <button type="button" class="v9-hud-left" onclick="v9ToggleStatusDrawer(event)" aria-label="経営ステータスを開く">
+                <span class="v9-hud-tags">
+                    <span id="hdr-rank-tag" class="price-tag-plate v9-rank num-tabular">RANK D / LV.1</span>
+                    <span id="hdr-time-badge" class="v9-time">昼</span>
+                </span>
+                <span id="hdr-date" class="v9-date num-tabular">2027年 1月 1日</span>
             </button>
-            <div id="event-bar-detail" class="hidden px-2.5 pb-2 pt-1 text-[11px] border-t space-y-1"
-                 style="border-color: #332f2b; color: var(--text-secondary);">
-                <div id="event-detail-body"></div>
+            <button type="button" class="v9-hud-money" onclick="v9ToggleStatusDrawer(event)" aria-label="経営ステータスを開く">
+                <span id="hdr-money" class="num-tabular transition-colors duration-200">¥1,500,000</span>
+                <span class="v9-rating"><span>評価</span> <span id="hdr-rating-text" class="num-tabular">★3.8 (80%)</span></span>
+            </button>
+        </div>
+
+        <!-- 2段目：一時停止・速度 ／ 相場ティッカー（タップで詳細）／ 設定 -->
+        <div class="v9-hud-row2">
+            <button id="btn-pause" type="button" onclick="v9TogglePause(event)" class="ui-btn ui-btn-ghost v9-ctl" title="一時停止 / 再開" aria-label="一時停止"></button>
+            <button id="btn-speed" type="button" onclick="toggleGameSpeed(event)" class="ui-btn ui-btn-primary v9-ctl v9-ctl-speed num-tabular" title="進行速度（1x → 2x → 4x）">
+                <span id="btn-speed-icon"></span>
+                <span id="btn-speed-label">1x</span>
+            </button>
+            <button type="button" onclick="v9ToggleStatusDrawer(event)" class="v9-ticker" aria-label="相場情報と経営ステータス">
+                <span class="v9-ticker-tag">相場</span>
+                <span id="hdr-trend-text" class="v9-ticker-text">新生活シーズン到来！軽自動車・コンパクトが好調（+15%）</span>
+                <span id="hdr-trend-days" class="v9-ticker-days num-tabular">残7日</span>
+                <span id="ico-trend-chevron" class="v9-ticker-chev"></span>
+            </button>
+            <button id="btn-help" type="button" onclick="openSettingsModal(event)" class="ui-btn ui-btn-ghost v9-ctl" title="設定" aria-label="設定"></button>
+        </div>
+
+        <!-- 経営ステータス・ドロワー（ヘッダー直下に開く。背景タップ・✕・画面切替で閉じる） -->
+        <div id="v9-status-drawer" class="v9-drawer hidden" role="dialog" aria-label="経営ステータス">
+            <div class="v9-drawer-card steel-panel">
+                <div class="v9-drawer-head">
+                    <div class="min-w-0">
+                        <div class="v9-drawer-kicker">経営ステータス</div>
+                        <h1 id="hdr-shop-name" class="v9-drawer-title">ロードサイド中古車センター</h1>
+                    </div>
+                    <button type="button" onclick="v9CloseStatusDrawer()" class="ui-btn ui-btn-ghost v9-ctl" aria-label="閉じる" id="btn-drawer-close"></button>
+                </div>
+
+                <div class="v9-stat-grid">
+                    <div class="v9-stat"><span id="ico-stat-rep" style="color: var(--amber-main);"></span><span class="v9-stat-label">名声</span><span id="hdr-rep" class="v9-stat-val num-tabular">12</span></div>
+                    <div class="v9-stat"><span id="ico-stat-beauty" style="color: var(--amber-main);"></span><span class="v9-stat-label">美観</span><span id="hdr-beauty" class="v9-stat-val num-tabular">10</span></div>
+                    <div class="v9-stat"><span id="ico-stat-inv" style="color: var(--text-secondary);"></span><span class="v9-stat-label">展示台数</span><span id="hdr-inv" class="v9-stat-val num-tabular">2/4</span></div>
+                    <div class="v9-stat"><span id="ico-stat-sat" style="color: var(--color-inc);"></span><span class="v9-stat-label">満足度</span><span id="hdr-sat" class="v9-stat-val num-tabular">80%</span></div>
+                    <div class="v9-stat"><span id="ico-stat-loyal" style="color: var(--text-secondary);"></span><span class="v9-stat-label">お得意様</span><span id="hdr-loyal" class="v9-stat-val num-tabular">0</span></div>
+                    <div class="v9-stat"><span id="ico-stat-ach" style="color: var(--amber-main);"></span><span class="v9-stat-label">実績</span><span id="hdr-ach" class="v9-stat-val num-tabular">0/10</span></div>
+                    <button type="button" class="v9-stat v9-stat-link" onclick="v9CloseStatusDrawer(); switchMainView('office'); switchOfficeTab('leisure');" aria-label="社長のストレス（休日メニューへ）">
+                        <span id="ico-stat-stress" style="color: var(--color-inc);"></span><span class="v9-stat-label">ストレス</span><span id="hdr-stress" class="v9-stat-val num-tabular">20%</span>
+                    </button>
+                    <div class="v9-stat v9-stat-sound">
+                        <span class="v9-stat-label">サウンド</span>
+                        <span class="v9-sound-btns">
+                            <button id="btn-bgm" type="button" onclick="toggleBgm(event)" class="ui-btn ui-btn-ghost v9-ctl-sm" title="BGM ON/OFF" aria-label="BGM"></button>
+                            <button id="btn-sound" type="button" onclick="toggleSound(event)" class="ui-btn ui-btn-ghost v9-ctl-sm" title="効果音 ON/OFF" aria-label="効果音"></button>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="v9-drawer-section">
+                    <div class="h-1 w-full hazard-bar rounded"></div>
+                    <div class="v9-drawer-sub">相場・販促の状況</div>
+                    <div id="event-bar-detail" class="v9-drawer-detail">
+                        <div id="event-detail-body"></div>
+                    </div>
+                    <div id="v9-drawer-extra"></div>
+                </div>
             </div>
         </div>
     </header>
@@ -1032,19 +1435,19 @@
                 </div>
             </div>
 
-            <!-- 右下フローティングカメラ＆土地拡張コントロール（下部ナビの上に18px間隔・タップ領域44px以上） -->
-            <div class="absolute right-3 z-20 flex items-center gap-2" style="bottom: 18px;">
-                <button onclick="openLandSheet(null, event)" class="ui-btn ui-btn-secondary px-3 text-xs">
+            <!-- 右下フローティング操作（v9：縦並びのコンパクトボタン。下部ナビには被らない） -->
+            <div class="v9-map-ctl">
+                <button onclick="openLandSheet(null, event)" class="ui-btn ui-btn-secondary v9-map-btn" title="土地拡張" aria-label="土地拡張">
                     <span id="ico-land-btn" style="color: var(--amber-bright);"></span>
-                    <span>土地拡張</span>
+                    <span class="v9-map-btn-label">土地</span>
                 </button>
-                <button onclick="centerCamera(event)" class="ui-btn ui-btn-secondary px-2.5 text-xs" title="現在地（中央）へ戻す">
+                <button onclick="centerCamera(event)" class="ui-btn ui-btn-secondary v9-map-btn" title="現在地（中央）へ戻す" aria-label="現在地へ戻す">
                     <span id="ico-cam-center"></span>
-                    <span>現在地</span>
+                    <span class="v9-map-btn-label">中央</span>
                 </button>
-                <button onclick="toggleCameraZoom(event)" id="btn-zoom" class="ui-btn ui-btn-secondary px-3 text-xs">
+                <button onclick="toggleCameraZoom(event)" id="btn-zoom" class="ui-btn ui-btn-secondary v9-map-btn" aria-label="ズーム切替">
                     <span id="ico-cam-zoom"></span>
-                    <span id="btn-zoom-label">全体</span>
+                    <span id="btn-zoom-label" class="v9-map-btn-label">全体</span>
                 </button>
             </div>
 
@@ -1158,7 +1561,7 @@
     <!-- =====================================================================
          下部タブバー（アイコン＋ラベル）：施設 / 在庫 / 商談（中央大円形） / 仕入れ / メニュー
          ===================================================================== -->
-    <nav class="px-2 pt-1.5 pb-2 grid grid-cols-5 items-center gap-1 z-30 border-t-2 shrink-0 relative"
+    <nav id="v9-nav" class="v9-nav z-30 border-t-2 shrink-0 relative"
          style="background: linear-gradient(180deg, #272320 0%, #171412 100%); border-color: #44403c; box-shadow: 0 -4px 14px rgba(0,0,0,0.5);">
 
         <button onclick="switchMainView('showroom', event)" id="nav-showroom" class="ui-btn ui-btn-primary flex-col gap-0.5 py-1 px-1 text-[11px]">
@@ -1176,7 +1579,7 @@
                 <span id="nav-ico-negotiation"></span>
                 <span class="text-[11px] leading-none tracking-tight">商談</span>
             </button>
-            <span id="nav-nego-badge" class="hidden absolute -top-6 right-1 text-[10px] font-black px-1.5 py-0.5 rounded-full num-tabular shadow"
+            <span id="nav-nego-badge" class="hidden absolute text-[10px] font-black px-1.5 py-0.5 rounded-full num-tabular shadow"
                   style="background: var(--color-inc); color: #052e16; border: 1.5px solid #fef9c3;">1</span>
         </div>
 
@@ -1196,23 +1599,24 @@
     <!-- 汎用モーダルオーバーレイ -->
     <div id="modal-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3"
          style="background: rgba(12, 10, 9, 0.78); backdrop-filter: blur(4px);"
-         onclick="if(event.target===this) closeModal()">
-        <div id="modal-card" class="w-full max-w-[440px] max-h-[84vh] overflow-y-auto scroll-pane p-4 rounded-3xl steel-panel hazard-trim modal-card-anim"
+         onclick="v9OverlayTap(event)">
+        <div id="modal-card" class="w-full max-w-[440px] overflow-y-auto scroll-pane p-4 rounded-3xl steel-panel hazard-trim modal-card-anim"
              style="color: var(--text-primary);"></div>
     </div>
 
-    <!-- 初回チュートリアル吹き出しコンテナ -->
-    <div id="tutorial-bubble" class="hidden tutorial-bubble-box">
-        <div class="flex items-start justify-between gap-2">
-            <p id="tutorial-bubble-text" class="text-xs font-extrabold leading-snug"></p>
-            <button onclick="skipTutorial(event)" class="text-[10px] font-black px-2 py-1 rounded-lg shrink-0 cursor-pointer active:scale-95"
-                    style="background: rgba(28, 25, 23, 0.14); color: #57534e;">スキップ</button>
+    <!-- 通知スタック（v9：ヘッダー直下に固定。下部メニュー・重要ボタンには絶対に被らない） -->
+    <div id="v9-notice-stack" class="v9-notice-stack">
+        <!-- 初回チュートリアル吹き出し（タップで閉じる・スキップ可） -->
+        <div id="tutorial-bubble" class="hidden tutorial-bubble-box" onclick="v9DismissTutorialBubble(event)">
+            <div class="flex items-start justify-between gap-2">
+                <p id="tutorial-bubble-text" class="text-xs font-extrabold leading-snug"></p>
+                <button onclick="skipTutorial(event)" class="v9-tut-skip">スキップ</button>
+            </div>
+            <div id="tutorial-bubble-arrow" class="tutorial-bubble-arrow"></div>
         </div>
-        <div id="tutorial-bubble-arrow" class="tutorial-bubble-arrow"></div>
+        <!-- 帯状の通知（タップで消せる） -->
+        <div id="toast-container" class="v9-toast-box"></div>
     </div>
-
-    <!-- 角の丸い帯状の通知コンテナ -->
-    <div id="toast-container" style="top: calc(9rem + env(safe-area-inset-top, 0px));" class="fixed left-1/2 -translate-x-1/2 z-[9990] flex flex-col items-center gap-1.5 pointer-events-none w-full max-w-[430px] px-3"></div>
 </div>
 
 <script>
@@ -1775,10 +2179,12 @@ function showToast(msg, tone = "info") {
     while (box.children.length >= 3) box.firstElementChild.remove();
     const el = document.createElement("div");
     el.className = "toast-ribbon px-4 py-2 text-xs font-extrabold flex items-center gap-2 max-w-full";
+    el.setAttribute("role", "status");
     el.innerHTML = `
         <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: ${dotColor}; box-shadow: 0 0 6px ${dotColor};"></span>
-        <span class="truncate">${msg}</span>
+        <span class="v9-toast-msg">${msg}</span>
     `;
+    el.addEventListener("click", () => el.remove());
     box.appendChild(el);
     setTimeout(() => {
         el.style.opacity = "0";
@@ -1861,6 +2267,7 @@ const FACILITY_UPGRADES = [
     { id: "flags_pro",    name: "ロードサイドのぼり旗フル設置",   cost: 450000,  beauty: 7,  priceBonus: 0.02, desc: "風になびくのぼり旗を通り沿いに増設（美観+7 / 外観反映）" },
     { id: "drink_bar",    name: "商談ドリンクバー＆カフェテラス", cost: 950000,  beauty: 10, priceBonus: 0.04, desc: "パラソル付きカフェテラスを併設（美観+10 / 成約単価+4%）" },
     { id: "sign_tower",   name: "大型ロードサイド看板タワー",     cost: 1350000, beauty: 12, priceBonus: 0.04, desc: "遠くからでも目立つ高層サインポールを建設（美観+12 / 外観反映）" },
+    { id: "canopy",       name: "屋根付き展示場（大型カーポート）", cost: 1600000, beauty: 6, priceBonus: 0.02, desc: "展示枠に屋根を架け、台風・大雪・黄砂の被害を防ぐ（美観+6 / 相場+2%）" },
     { id: "tables_pro",   name: "高級商談テーブル＆内装刷新",     cost: 1800000, beauty: 14, priceBonus: 0.05, desc: "ショールーム内を高級商談空間へ改装（美観+14 / 単価+5%）" },
     { id: "led_lightup",  name: "展示場LEDスポットライト照明",    cost: 2800000, beauty: 18, priceBonus: 0.06, desc: "照明ポールとスポット照射で展示車が輝く（美観+18 / 単価+6%）" },
     { id: "mega_monitor", name: "大型屋外LEDビジョンモニター",    cost: 5400000, beauty: 24, priceBonus: 0.07, desc: "迫力の大型屋外スクリーンを設置（美観+24 / 外観反映）" },
@@ -2105,6 +2512,8 @@ function createInitialGameState() {
         // v8：プレイモード（relax=のんびり / pro=じっくり経営）と解放・広告の記録
         mode: "relax",
         v8: { unlockShown: {}, adRewardDay: null, interstitialCount: 0 },
+        // v9：VIPオーダー・クレーム対応などの記録（中身は v9State() が補完）
+        v9: {},
         // v6: 30年ライフシミュレーション・企業経営拡張データ
         v6: {
             schemaVersion: 2,
@@ -2215,15 +2624,15 @@ function loadGame() {
         if (!hadTutorialStep) {
             merged.tutorialStep = 3;
         }
-        if (merged.speed === 0 || ![1, 1.5, 2, 3].includes(merged.speed)) {
-            merged.speed = 1;
-        }
+        // v9：旧セーブの1.5x/3xは2x/4xへ寄せる。停止状態で保存されていた場合は1xで再開
+        merged.speed = v9NormalizeSpeed(merged.speed) || 1;
         (merged.inventory || []).forEach(c => {
             if (c && typeof c.listedDay !== "number") c.listedDay = merged.day || 1;
         });
         delete merged.saveVersion;
 
         gameState = merged;
+        v9MigrateLoaded();
 
         if (Array.isArray(gameState.inventory)) {
             let maxId = 99;
@@ -2285,7 +2694,7 @@ function generateCar(forceRank = null) {
     const accFactor = accident ? 0.72 : 1.0;
     const buyCost = Math.round((model.basePrice * yearFactor * kmFactor * accFactor) / 10000) * 10000;
 
-    return {
+    return v9EnrichCar({
         id: nextCarUid++,
         modelId: model.id,
         name: `${model.name} ${trim}`,
@@ -2306,7 +2715,7 @@ function generateCar(forceRank = null) {
         buyCost,
         customPrice: null,
         tileId: null
-    };
+    }, true);
 }
 
 /* 展示日数（listedDay が無い古いデータは今日から数える） */
@@ -2346,8 +2755,8 @@ function calculateSellValue(car) {
     const stageObj = SHOP_STAGES[gameState.stage - 1] || SHOP_STAGES[0];
     const beautyBonus = 1 + gameState.beauty * 0.0015;
 
-    const raw = (car.buyCost * 1.36 * condMult * trendMult + customAdd) * (1 + facBonus) * themeObj.mult * stageObj.bonus * beautyBonus
-        * getAgingMult(car) * getExtraPriceMult(car);
+    const raw = (v9SellBase(car) * 1.36 * condMult * trendMult + customAdd) * (1 + facBonus) * themeObj.mult * stageObj.bonus * beautyBonus
+        * getAgingMult(car) * getExtraPriceMult(car) * v9ValueMult(car);
     return Math.round(raw / 10000) * 10000;
 }
 
@@ -3773,6 +4182,7 @@ function renderTilesAndCars() {
                               style="background: rgba(28, 25, 23, 0.72); color: var(--text-primary); border-color: #57534e;">空き枠</span>
                     </div>
                 `)}
+                ${v9CanopySVG()}
             </div>`;
         } else if (tile.type === "parking") {
             html += `
@@ -4239,7 +4649,7 @@ function spawnVisitor(forceType = null, customMeta = {}) {
 
     let targetCarId = null;
     if (type === "buy" && gameState.inventory.length > 0) {
-        const pick = gameState.inventory[Math.floor(Math.random() * gameState.inventory.length)];
+        const pick = v9PickWeightedCar();
         targetCarId = pick.id;
     }
 
@@ -4755,6 +5165,7 @@ let currentAuctionSubTab = "live";
 let activeModalVisitorId = null;
 
 function switchMainView(viewName, ev) {
+    if (typeof v9CloseStatusDrawer === "function") v9CloseStatusDrawer();
     if (ev && ev.stopPropagation) ev.stopPropagation();
     playSound("tap");
     if (currentMainView === "auction" && viewName !== "auction" && auctionDetail) {
@@ -4800,22 +5211,68 @@ function handleCenterNegoButton(ev) {
 }
 
 const V81_DAY_SECONDS = 25;              // 1倍速のときの1日の長さ（秒）
-const V81_SPEEDS = [1, 1.5, 2, 3, 0];    // 速度ボタンの切り替え順（0＝停止）
+const V81_SPEEDS = [1, 2, 4];    // v9：速度ボタンの切り替え順（一時停止は専用ボタン）
+let v9ResumeSpeed = 1;           // 一時停止を解除したときに戻る速度
+function v9NormalizeSpeed(sp) {
+    const n = Number(sp);
+    if (!isFinite(n) || n <= 0) return 0;
+    if (n <= 1) return 1;
+    if (n <= 2) return 2;
+    return 4;
+}
 function v81SyncSpeedUI() {
     const lbl = document.getElementById("btn-speed-label");
     const ico = document.getElementById("btn-speed-icon");
+    const pauseBtn = document.getElementById("btn-pause");
     const sp = gameState.speed;
-    if (lbl) lbl.textContent = sp === 0 ? "停止" : `${sp}x`;
-    if (ico) ico.innerHTML = svgIcon(sp === 0 ? "pause" : (sp > 1 ? "fastForward" : "play"), 11);
+    if (sp > 0) v9ResumeSpeed = sp;
+    const shown = sp === 0 ? v9ResumeSpeed : sp;
+    if (lbl) lbl.textContent = `${shown}x`;
+    if (ico) ico.innerHTML = svgIcon(shown > 1 ? "fastForward" : "play", 11);
+    if (pauseBtn) {
+        pauseBtn.innerHTML = svgIcon(sp === 0 ? "play" : "pause", 16);
+        pauseBtn.classList.toggle("is-paused", sp === 0);
+        pauseBtn.setAttribute("aria-label", sp === 0 ? "再開" : "一時停止");
+        pauseBtn.title = sp === 0 ? "再開" : "一時停止";
+    }
 }
-function toggleGameSpeed() {
+function v9SpeedToast(msg) {
+    const box = document.getElementById("toast-container");
+    if (box) box.querySelectorAll("[data-v9speed]").forEach(n => n.remove());
+    showToast(msg, "info");
+    if (box && box.lastElementChild) box.lastElementChild.dataset.v9speed = "1";
+}
+function v9TogglePause(ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
     if (document.getElementById("gameover-overlay")) return;
     playSound("tap");
-    // 1x → 1.5x → 2x → 3x → 停止 → 1x の順に切り替え
-    const idx = V81_SPEEDS.indexOf(gameState.speed);
-    gameState.speed = V81_SPEEDS[(idx + 1) % V81_SPEEDS.length];
+    if (gameState.speed === 0) {
+        gameState.speed = V81_SPEEDS.includes(v9ResumeSpeed) ? v9ResumeSpeed : 1;
+        v9SpeedToast(`再開しました（${gameState.speed}x）`);
+    } else {
+        v9ResumeSpeed = gameState.speed;
+        gameState.speed = 0;
+        v9SpeedToast("一時停止中（▶で再開）");
+    }
     v81SyncSpeedUI();
-    if (gameState.speed > 0) showToast(gameState.speed === 1 ? "通常の速さ（1日 約25秒）" : `${gameState.speed}倍速（1日 約${Math.round(V81_DAY_SECONDS / gameState.speed)}秒）`, "info");
+    scheduleSave();
+    updateWeatherFx();
+}
+function toggleGameSpeed(ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    if (document.getElementById("gameover-overlay")) return;
+    playSound("tap");
+    if (gameState.speed === 0) {
+        // 一時停止中に速度ボタン → 選択中の速度で再開
+        gameState.speed = V81_SPEEDS.includes(v9ResumeSpeed) ? v9ResumeSpeed : 1;
+    } else {
+        // 1x → 2x → 4x → 1x
+        const idx = V81_SPEEDS.indexOf(v9NormalizeSpeed(gameState.speed));
+        gameState.speed = V81_SPEEDS[(idx + 1) % V81_SPEEDS.length];
+    }
+    v9ResumeSpeed = gameState.speed;
+    v81SyncSpeedUI();
+    if (gameState.speed > 0) v9SpeedToast(gameState.speed === 1 ? "通常の速さ（1日 約25秒）" : `${gameState.speed}倍速（1日 約${Math.round(V81_DAY_SECONDS / gameState.speed)}秒）`);
     scheduleSave();
     updateWeatherFx();
 }
@@ -4834,7 +5291,9 @@ function openModal(html, animate = true) {
     const ov = document.getElementById("modal-overlay");
     const card = document.getElementById("modal-card");
     if (!ov || !card) return;
+    if (!/chooseEventOption\(/.test(String(html))) window._eventChoices = null;
     card.innerHTML = html;
+    v9EnsureModalClose(card, html);
     card.scrollTop = 0;
     ov.classList.remove("hidden");
     if (animate) {
@@ -4885,6 +5344,7 @@ function tryShowQueuedPopup() {
 function handleBack() {
     const modalOv = document.getElementById("modal-overlay");
     if (modalOv && !modalOv.classList.contains("hidden")) {
+        if (window._eventChoices) return true;   // v9：選択式イベントは戻る操作で飛ばせない
         closeModal();
         return true;
     }
@@ -5109,6 +5569,7 @@ function openCarDetailModal(carId, ev) {
         <p class="text-[11px] text-center mb-3 -mt-2 font-bold num-tabular" style="color: ${getDisplayDays(car) > 30 ? "var(--color-dec)" : "var(--text-muted)"};">
             展示${getDisplayDays(car)}日目${getDisplayDays(car) > 30 ? `（長期在庫のため相場 -${Math.round((1 - getAgingMult(car)) * 100)}%）` : ""}
         </p>
+        ${v9CarSummaryHTML(car)}
 
         <div class="p-3 rounded-2xl border mb-3 space-y-2" style="background: #141210; border-color: #44403c;">
             <div class="flex justify-between text-xs num-tabular">
@@ -5126,26 +5587,7 @@ function openCarDetailModal(carId, ev) {
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2 mb-3">
-            <div class="p-2.5 rounded-2xl border" style="background: #141210; border-color: #44403c;">
-                <div class="flex justify-between text-xs font-extrabold mb-1 num-tabular">
-                    <span>外装ツヤ</span>
-                    <span style="color: var(--amber-bright);">${car.washProgress}%</span>
-                </div>
-                <button onclick="performCarAction(${car.id}, 'wash')" class="ui-btn ui-btn-secondary w-full !min-h-[38px] text-xs num-tabular" ${car.washProgress >= 100 || gameState.money < getCarActionCost("wash") ? "disabled" : ""}>
-                    洗車磨き (${fmtYen(getCarActionCost("wash"))})
-                </button>
-            </div>
-            <div class="p-2.5 rounded-2xl border" style="background: #141210; border-color: #44403c;">
-                <div class="flex justify-between text-xs font-extrabold mb-1 num-tabular">
-                    <span>機関整備</span>
-                    <span style="color: var(--color-inc);">${car.repairProgress}%</span>
-                </div>
-                <button onclick="performCarAction(${car.id}, 'repair')" class="ui-btn ui-btn-secondary w-full !min-h-[38px] text-xs num-tabular" ${car.repairProgress >= 100 || gameState.money < getCarActionCost("repair") ? "disabled" : ""}>
-                    点検整備 (${fmtYen(getCarActionCost("repair"))})
-                </button>
-            </div>
-        </div>
+        ${v9WorkPanelHTML(car)}
 
         <div class="text-xs font-extrabold mb-1.5" style="color: var(--amber-bright);">カスタムパーツ装着</div>
         <div class="space-y-1.5 mb-3">${customHtml}</div>
@@ -5419,10 +5861,13 @@ function computeNegoState(v, car) {
     else rate -= (ratio - 1) * 260;
     if (pers.id === "haggler" && negoSession.discountAsked && negoSession.priceDelta >= 0) rate -= 15;
     if (pers.id === "decisive" && ratio > 1.06) rate -= 25;
+    // v9：満足度・こだわり・予算の厳しさを成約率へ反映
+    const sat = v9NegoSat(v, car, ratio, pers);
+    rate = v9AdjustNegoRate(rate, v, car, ratio, pers, sat);
     rate = Math.round(Math.max(5, Math.min(97, rate)));
 
     const mood = ratio <= 0.98 ? "happy" : (ratio <= 1.04 ? "negotiate" : "trouble");
-    return { price, ratio, rate, mood, pers };
+    return { price, ratio, rate, mood, pers, sat };
 }
 
 function negoPriceReply(state) {
@@ -5446,7 +5891,7 @@ function renderBuyNegoModal(animate = true) {
     negoSession.mood = negoSession.step === 3 ? st.mood : negoSession.mood;
     const listPrice = calculateSellValue(car);
     const gaugeColor = st.rate < 40 ? "var(--color-dec)" : (st.rate < 70 ? "var(--amber-bright)" : "var(--color-inc)");
-    const profit = st.price - car.buyCost - (negoSession.servicePack ? 30000 : 0);
+    const profit = st.price - car.buyCost - v9NegoServiceCost();
 
     let stepChoicesHtml = "";
     const autoBtn = isRelax() && negoSession.step < 3 ? `
@@ -5483,6 +5928,7 @@ function renderBuyNegoModal(animate = true) {
     } else {
         stepChoicesHtml = `
             <div class="text-xs font-extrabold mb-2" style="color: var(--amber-bright);">STEP 3：最終提示価格の決定（何度でも調整できます）</div>
+            ${v9NegoCardsHTML(v, car, st)}
             <div class="grid grid-cols-4 gap-1.5 mb-1.5">
                 <button onclick="adjustNegoPrice(-50000)" class="ui-btn ui-btn-ghost !min-h-[40px] text-xs num-tabular px-1">-5万</button>
                 <button onclick="adjustNegoPrice(-10000)" class="ui-btn ui-btn-ghost !min-h-[40px] text-xs num-tabular px-1">-1万</button>
@@ -5492,7 +5938,7 @@ function renderBuyNegoModal(animate = true) {
             <button onclick="adjustNegoPrice(0)" class="ui-btn ui-btn-ghost w-full !min-h-[36px] text-[11px] mb-2.5 num-tabular">店頭価格 ${fmtYen(listPrice)} に戻す</button>
             <div class="flex justify-between text-[11px] font-bold mb-2 num-tabular px-1">
                 <span style="color: var(--text-secondary);">この価格での粗利</span>
-                <span style="color: ${profit >= 0 ? "var(--color-inc)" : "var(--color-dec)"};">${profit >= 0 ? "+" : ""}${fmtYen(profit)}${negoSession.servicePack ? "（サービス経費込み）" : ""}</span>
+                <span style="color: ${profit >= 0 ? "var(--color-inc)" : "var(--color-dec)"};">${profit >= 0 ? "+" : ""}${fmtYen(profit)}${v9NegoServiceCost() > 0 ? "（サービス経費込み）" : ""}</span>
             </div>
             <button onclick="finalizeBuyDeal()" class="ui-btn ui-btn-primary w-full text-sm num-tabular">
                 ${fmtYen(st.price)} でご成約を申し込む
@@ -5513,7 +5959,7 @@ function renderBuyNegoModal(animate = true) {
             <div class="w-14 h-18 shrink-0">${renderPersonSVG(v.person, false, 0, negoSession.mood, false)}</div>
             <div class="min-w-0">
                 <div class="text-xs font-extrabold">${v.person.name} 様（${v.person.job} / ${v.person.trait}）</div>
-                <div class="text-[10px] font-bold" style="color: var(--text-muted);">性格：${persLabel}</div>
+                <div class="text-[10px] font-bold" style="color: var(--text-muted);">性格：${persLabel}　／　車：${car.name.slice(0, 12)} ${v9GradeBadge(car)}</div>
                 ${persHint}
                 <p class="text-xs mt-1 leading-relaxed" style="color: var(--text-primary);">${negoSession.lastReply}</p>
             </div>
@@ -5535,6 +5981,7 @@ function renderBuyNegoModal(animate = true) {
             </div>
         </div>
 
+        ${v9SatGaugeHTML(st)}
         ${autoBtn}
         ${stepChoicesHtml}
     `, animate);
@@ -5622,7 +6069,7 @@ function finalizeBuyDeal() {
 
     if (roll <= st.rate) {
         // 売却データ確定（セーブ・ロードしても在庫・資金整合性を保証）
-        const serviceCost = negoSession.servicePack ? 30000 : 0;
+        const serviceCost = v9NegoServiceCost();
         gameState.inventory.splice(carIdx, 1);
         gameState.money += finalPrice - serviceCost;
         gameState.monthlyProfit += (finalPrice - car.buyCost - serviceCost);
@@ -5631,15 +6078,18 @@ function finalizeBuyDeal() {
         gameState.reputation += 3;
         if (selectedMapCarId === car.id) selectedMapCarId = null;
 
-        const satScore = Math.min(100, Math.round(
+        let satScore = Math.min(100, Math.round(
             76 + (st.ratio <= 1 ? 10 : 0) + (negoSession.servicePack ? 12 : 0) + gameState.beauty * 0.2
         ));
+        satScore = v9FinalSat(satScore, st);
+        v9OnCarSold(car);
         recordCustomerSatisfaction(v.person.name, satScore, v.person);
 
         // 展示場ビューへ戻してSOLD札→歩行乗り込み→出庫の一連の演出を開始
         if (currentMainView !== "showroom") switchMainView("showroom");
         startCarDeliverySequence(car, soldTile, v);
         triggerJuiceByAmount(finalPrice, { sound: "register" });
+        v9SaleBanner(finalPrice, car.name);
         showToast(`${v.person.name} 様へ ${car.name} が成約！（満足度 ${satScore}%）`, "good");
 
         // 下取り代行：まれに下取り車が安く入庫する
@@ -5815,12 +6265,14 @@ function renderInventoryView() {
             <div class="w-24 h-16 shrink-0">${renderIsoCarSVG(car, "SW", false)}</div>
             <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-1.5 mb-0.5">
+                    ${v9GradeBadge(car)}
                     <span class="price-tag-plate text-[10px] font-black px-1.5 py-px rounded whitespace-nowrap shrink-0">RANK ${car.rank}</span>
                     <span class="text-xs font-extrabold truncate">${car.name}</span>
                 </div>
                 <div class="text-[11px] num-tabular mb-1" style="color: var(--text-secondary);">
-                    ${car.year}年 / ${car.mileage}万km / ツヤ${car.washProgress}% / 整備${car.repairProgress}%
+                    ${car.year}年 / ${car.mileage}万km / ツヤ${car.washProgress}% / 整備${car.repairProgress}% / 内装${car.interiorProgress}%
                 </div>
+                ${v9CarTags(car)}
                 ${(() => {
                     const days = getDisplayDays(car);
                     const col = days > 30 ? "var(--color-dec)" : (days > 20 ? "var(--amber-bright)" : "var(--text-muted)");
@@ -6196,12 +6648,14 @@ function renderAuctionView() {
                     <div class="w-24 h-16 shrink-0">${renderIsoCarSVG(car, "SW", false)}</div>
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-1.5 mb-0.5">
+                            ${v9GradeBadge(car)}
                             <span class="price-tag-plate text-[10px] font-black px-1.5 py-px rounded whitespace-nowrap shrink-0">RANK ${car.rank}</span>
                             <span class="text-xs font-extrabold truncate">${car.name}</span>
                         </div>
                         <div class="text-[11px] num-tabular" style="color: var(--text-secondary);">
-                            ${car.year}年式 / ${car.mileage}万km / ${car.accident ? "修復歴あり" : "無事故"}
+                            ${v9SpecLine(car)}
                         </div>
+                        ${v9CarTags(car)}
                         <div class="flex justify-between text-xs font-extrabold mt-1 num-tabular">
                             <span style="color: var(--amber-bright);">${source === "live" ? "開始" : "業販"} ${fmtYen(basePrice)}</span>
                             <span style="color: ${estProfit >= 0 ? "var(--color-inc)" : "var(--color-dec)"};">
@@ -6363,6 +6817,10 @@ function buildAuctionDetailHTML() {
             <p class="text-[11px] num-tabular" style="color: var(--text-secondary);">
                 ${car.year}年式 / 走行 ${car.mileage}万km / ${car.color.name} / ${car.accident ? "修復歴あり" : "無事故"} / 車検残${car.shakenMonths}ヶ月
             </p>
+            <div class="flex items-center justify-center gap-2 mt-1.5 text-[11px] num-tabular" style="color: var(--text-secondary);">
+                ${v9GradeBadge(car)}<span>人気 ${v9Stars(car.popularity)}</span><span>内装 ${car.interiorProgress}%</span>
+            </div>
+            <div class="mt-1">${v9CarTags(car)}</div>
         </div>
 
         ${actionPanelHTML}
@@ -6372,6 +6830,7 @@ function buildAuctionDetailHTML() {
             <div class="space-y-1 text-xs num-tabular mb-2">
                 <div class="flex justify-between"><span style="color: var(--text-secondary);">現在の予想店頭価格</span><span class="font-bold">${fmtYen(estSell)}</span></div>
                 <div class="flex justify-between"><span style="color: var(--text-secondary);">仕入れ支払総額</span><span class="font-bold">${fmtYen(totalPay)}</span></div>
+                <div class="flex justify-between"><span style="color: var(--text-secondary);">全部仕上げた場合（グレード${v9FinishedValue(car).grade}・作業費 約${fmtYen(v9FinishCost(car))}）</span><span class="font-bold" style="color: var(--color-inc);">${fmtYen(v9FinishedValue(car).price)}</span></div>
                 <div class="flex justify-between text-sm font-black">
                     <span>見込利益</span>
                     <span style="color: ${estProfit >= 0 ? "var(--color-inc)" : "var(--color-dec)"};">${estProfit >= 0 ? "+" : ""}${fmtYen(estProfit)}</span>
@@ -6389,7 +6848,7 @@ function buildAuctionDetailHTML() {
         <div class="steel-panel rounded-2xl p-3 text-xs space-y-1" style="color: var(--text-secondary);">
             <div class="font-extrabold mb-1" style="color: var(--amber-bright);">車両検査シート（ツヤ ${car.washProgress}% / 機関 ${car.repairProgress}%）</div>
             <div>外装：${car.extCond}</div>
-            <div>内装：${car.intCond}</div>
+            <div>内装：${car.intCond}（${car.interiorProgress}%）</div>
             <div>機関：${car.mechCond}</div>
         </div>
     `;
@@ -8587,8 +9046,10 @@ function renderTutorialUI() {
     const modalOv = document.getElementById("modal-overlay");
     const isModalOpen = modalOv && !modalOv.classList.contains("hidden");
 
+    const goalBar = document.getElementById("next-goal-bar");
     if (step >= 3 || step < 0 || isModalOpen) {
         bubble.classList.add("hidden");
+        if (goalBar) goalBar.classList.remove("v9-hidden-by-tut");
         return;
     }
 
@@ -8599,27 +9060,26 @@ function renderTutorialUI() {
         return;
     }
 
+    // 対象ボタンは光らせて示し、吹き出しはヘッダー直下の通知スタックに出す（下部メニューに被せない）
     targetBtn.classList.add("tutorial-highlight");
-    const txtEl = document.getElementById("tutorial-bubble-text");
-    if (txtEl) txtEl.textContent = info.text;
-
-    bubble.classList.remove("hidden");
-    const rect = targetBtn.getBoundingClientRect();
-    const centerX = rect.left + rect.width * 0.5;
-    const topY = rect.top - 12;
-
-    const bw = bubble.offsetWidth || 240;
-    const halfW = bw * 0.5;
-    const clampedX = Math.max(halfW + 10, Math.min(window.innerWidth - halfW - 10, centerX));
-
-    bubble.style.left = `${Math.round(clampedX)}px`;
-    bubble.style.top = `${Math.round(topY)}px`;
-
-    const arrow = document.getElementById("tutorial-bubble-arrow");
-    if (arrow) {
-        const arrowOffset = Math.max(16, Math.min(bw - 16, halfW + (centerX - clampedX)));
-        arrow.style.left = `${Math.round(arrowOffset)}px`;
+    // 吹き出しは展示場マップでのみ表示（一覧画面では本文を隠さないよう、光るボタンだけで案内）
+    const onShowroom = (typeof currentMainView === "undefined") || currentMainView === "showroom";
+    if (v9TutDismissedStep === step || !onShowroom) {
+        bubble.classList.add("hidden");
+        if (goalBar) goalBar.classList.remove("v9-hidden-by-tut");
+        return;
     }
+    const txtEl = document.getElementById("tutorial-bubble-text");
+    const label = (targetBtn.innerText || targetBtn.getAttribute("aria-label") || "").replace(/\s+/g, "").trim();
+    if (txtEl) txtEl.textContent = `${info.text}（▼下の「${label}」が光っています）`;
+    bubble.classList.remove("hidden");
+    if (goalBar) goalBar.classList.add("v9-hidden-by-tut");
+}
+let v9TutDismissedStep = -1;
+function v9DismissTutorialBubble(ev) {
+    if (ev && ev.target && ev.target.closest && ev.target.closest("button")) return;
+    v9TutDismissedStep = (typeof gameState.tutorialStep === "number") ? gameState.tutorialStep : -1;
+    renderTutorialUI();
 }
 
 function advanceTutorialStep(expectedStep) {
@@ -8676,8 +9136,7 @@ function showMonthlyReport(rep) {
 function showGameOver() {
     if (document.getElementById("gameover-overlay")) return;
     gameState.speed = 0;
-    const lbl = document.getElementById("btn-speed-label");
-    if (lbl) lbl.textContent = "停止";
+    v81SyncSpeedUI();
     let hasBackup = false;
     try { hasBackup = !!localStorage.getItem(SAVE_KEY + "_backup"); } catch (e) {}
     playSound("error");
@@ -8721,12 +9180,13 @@ function restartFromScratch() {
 /* 月末精算：固定費・レポート・資金ショート判定 */
 function runMonthEnd() {
     const stageObj = SHOP_STAGES[gameState.stage - 1] || SHOP_STAGES[0];
-    const staffCost = Math.round(gameState.hiredStaff.length * 180000 * (presSkill("thrifty") ? 0.9 : 1));
+    const staffCost = v9TotalStaffCost();   // v9：レベルに応じた月給
     const interest = Math.round(gameState.loanBalance * (presField("finance") ? 0.01 : 0.02));
     const extraCost = typeof getExtraMonthlyCost === "function" ? getExtraMonthlyCost() : 0;
     const leadershipRentDiscount = gameState.v6 && gameState.v6.leadership ? Math.min(0.12, gameState.v6.leadership.rentDiscount || 0) : 0;
     const rentBase = Math.round(stageObj.rent * (presField("finance") ? 0.85 : 1));
-    const totalExpense = Math.round((Math.round(rentBase * (1 - leadershipRentDiscount)) + staffCost + interest + extraCost) * (isRelax() ? 0.8 : 1));
+    const upkeep = v9InventoryUpkeep();   // v9：展示在庫の維持費（保険・駐車・保管）
+    const totalExpense = Math.round((Math.round(rentBase * (1 - leadershipRentDiscount)) + staffCost + interest + extraCost + upkeep) * (isRelax() ? 0.8 : 1));
     gameState.money -= totalExpense;
 
     const reportYear = gameState.dateObj.getFullYear();
@@ -9225,9 +9685,10 @@ function advanceDay() {
     if ((gameState.saleFairDays || 0) > 0) gameState.saleFairDays -= 1;
     gameState.trendDaysLeft -= 1;
     if (gameState.trendDaysLeft <= 0) {
-        gameState.trendIdx = (gameState.trendIdx + 1) % MARKET_TRENDS.length;
-        gameState.trendDaysLeft = 7;
+        // v9：季節の相場カレンダーから次のトレンドを選ぶ
+        v9RotateTrend();
     }
+    v9DailyTick();
 
     if (gameState.day % 3 === 0 && !auctionDetail) {
         refreshMarketListings();
@@ -9293,6 +9754,7 @@ function advanceDay() {
                 if (selectedMapCarId === car.id) selectedMapCarId = null;
                 recordCustomerSatisfaction(v.person.name, 84, v.person);
                 rewardRoleExp("sales");
+                v9OnAutoSold(car);
 
                 // 自動成約でもマップ上の納車演出（SOLD札→乗り込み→道路へ発進）＆コイン飛行を実行
                 startCarDeliverySequence(car, soldTile, v);
@@ -9428,6 +9890,7 @@ function updateHUD() {
     const trendDetail = document.getElementById("event-detail-body");
     if (trendDetail) {
         trendDetail.innerHTML = `
+            <div class="v9-trend-full">${stockPrefix}${trend.text}</div>
             <div>対象ボディタイプ相場倍率：<strong style="color: var(--amber-bright);">×${trend.mult.toFixed(2)}</strong>（残り ${gameState.trendDaysLeft}日）</div>
             <div>現在の集客プロモーション：<strong>${gameState.promoDaysLeft > 0 ? `実施中（残り${gameState.promoDaysLeft}日）` : "なし"}</strong></div>
             ${(gameState.rivalDaysLeft || 0) > 0 ? `<div style="color: var(--color-dec);">ライバル店出店中：来店客 半減（残り${gameState.rivalDaysLeft}日）</div>` : ""}
@@ -10712,6 +11175,1637 @@ function bootGame() {
         console.error("Boot error:", err);
     }
 }
+
+
+
+/* ============================================================================
+   v9 フェーズ2：仕入れの見極め（人気度・内装・状態グレード・掘り出し物/ワケアリ・旧車）
+                商談の駆け引き（性格5種・満足度ゲージ・3つの決め手）
+                イベント拡充（取材・VIPオーダー・悪天候・ワケアリ持込・リコール・ライバル店）
+                季節の相場カレンダー・重要イベントの自動一時停止
+   ============================================================================ */
+
+/* ---------- 共通 ---------- */
+const V9_GRADES = ["D", "C", "B", "A", "S"];
+const V9_GRADE_COLORS = { S: "#fde047", A: "#83e2a0", B: "#93c5fd", C: "#d6d3d1", D: "#ff8888" };
+const V9_CLASSIC_TYPES = ["sports", "roadster", "retrovan", "sedan"];
+function v9Rand(a, b) { return a + Math.random() * (b - a); }
+function v9RandInt(a, b) { return Math.floor(v9Rand(a, b + 1)); }
+function v9Clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function v9Man(n) { return Math.round(n / 10000) * 10000; }
+function v9GradeIdx(g) { return Math.max(0, V9_GRADES.indexOf(g)); }
+
+function v9State() {
+    if (!gameState.v9 || typeof gameState.v9 !== "object") gameState.v9 = {};
+    const s = gameState.v9;
+    if (!("order" in s)) s.order = null;
+    if (typeof s.ordersDone !== "number") s.ordersDone = 0;
+    if (typeof s.ordersFailed !== "number") s.ordersFailed = 0;
+    if (typeof s.claimsHonored !== "number") s.claimsHonored = 0;
+    if (typeof s.claimsRefused !== "number") s.claimsRefused = 0;
+    if (typeof s.warrantySold !== "number") s.warrantySold = 0;
+    if (typeof s.classicSold !== "number") s.classicSold = 0;
+    if (typeof s.serviceBoostDays !== "number") s.serviceBoostDays = 0;
+    return s;
+}
+
+/* ---------- 車両パラメータ ---------- */
+function v9PopMult(pop) { return [0.92, 0.96, 1.00, 1.04, 1.08][v9Clamp(Math.round(pop || 3), 1, 5) - 1]; }
+function v9PopBuyMult(pop) { return [0.94, 0.97, 1.00, 1.04, 1.08][v9Clamp(Math.round(pop || 3), 1, 5) - 1]; }
+
+/* generateCar() の直後に呼ばれ、v9 の項目を付け足す（既存の項目は変えない） */
+function v9EnrichCar(car, fresh) {
+    if (!car || typeof car !== "object") return car;
+    const model = CAR_MODELS.find(m => m.id === car.modelId);
+    if (!fresh) {
+        // 旧セーブの在庫は中立的な値で補完（店頭価格がほぼ変わらないように）
+        if (typeof car.popularity !== "number") car.popularity = 3;
+        if (typeof car.interiorProgress !== "number") car.interiorProgress = 65;
+    }
+    if (typeof car.popularity !== "number") {
+        let pop = 2 + Math.random() * 3;
+        if (car.rank === "S" || car.rank === "A") pop += 0.4;
+        if (["kei", "compact", "minivan", "suv"].includes(car.bodyType)) pop += 0.3;
+        car.popularity = v9Clamp(Math.round(pop), 1, 5);
+    }
+    if (typeof car.interiorProgress !== "number") {
+        car.interiorProgress = car.oneOwner ? v9RandInt(74, 95) : (car.accident ? v9RandInt(38, 70) : v9RandInt(45, 86));
+    }
+    if (typeof car.panelDone !== "boolean") car.panelDone = false;
+    if (typeof car.classic !== "boolean") car.classic = false;
+
+    if (fresh) {
+        // 旧車（昭和の名車）がまれに出品される
+        if (V9_CLASSIC_TYPES.includes(car.bodyType) && Math.random() < 0.045) v9MakeClassic(car, model);
+        // 相場の基準額（売値の土台）。人気・内装で少し上下させる
+        const fair = v9Man(car.buyCost * v9PopBuyMult(car.popularity) * (0.96 + car.interiorProgress * 0.0006));
+        car.v9Base = Math.max(100000, fair);
+        car.buyCost = car.v9Base;
+        car.v9Deal = null;
+        const r = Math.random();
+        if (r < 0.08) {
+            car.v9Deal = "bargain";                       // 掘り出し物：相場より2割ほど安い
+            car.buyCost = v9Man(car.v9Base * v9Rand(0.83, 0.90));
+        } else if (r < 0.18 && !car.classic) {
+            car.v9Deal = "wakeari";                       // ワケアリ：安いが手間がかかる
+            const flaw = Math.random();
+            if (flaw < 0.34 && !car.accident) {
+                car.accident = true; car.oneOwner = false;
+                car.extCond = "右フェンダー板金塗装歴あり・小傷少々";
+            } else if (flaw < 0.67) {
+                car.mileage = +(v9Rand(9.5, 14.5)).toFixed(1);
+            } else {
+                car.interiorProgress = v9RandInt(18, 38);
+                car.intCond = "シート汚れ・タバコ臭あり";
+            }
+            car.washProgress = Math.min(car.washProgress, v9RandInt(30, 55));
+            car.v9Base = v9Man(car.v9Base * 0.85);
+            car.buyCost = v9Man(car.v9Base * v9Rand(0.84, 0.94));
+        }
+    } else if (typeof car.v9Base !== "number") {
+        // 旧セーブの在庫：これまでの売値が変わらないよう、仕入原価をそのまま基準額にする
+        car.v9Base = car.buyCost;
+    }
+    return car;
+}
+
+function v9MakeClassic(car, model) {
+    const base = model ? model.basePrice : car.buyCost;
+    car.classic = true;
+    car.year = v9RandInt(1975, 1989);
+    car.mileage = +(v9Rand(6, 15)).toFixed(1);
+    car.popularity = v9RandInt(4, 5);
+    car.oneOwner = false;
+    car.washProgress = Math.min(car.washProgress, v9RandInt(30, 60));
+    car.repairProgress = Math.min(car.repairProgress, v9RandInt(40, 70));
+    car.interiorProgress = Math.min(car.interiorProgress, v9RandInt(30, 65));
+    car.extCond = "年式相応の色あせ・当時物パーツ多数";
+    car.intCond = "当時の純正シート（擦れあり）";
+    car.mechCond = "キャブ調整・消耗品交換推奨";
+    car.buyCost = v9Man(base * v9Rand(1.05, 1.45));
+    return car;
+}
+
+/* 状態グレード（S〜D）：整備・ツヤ・内装・走行距離・年式・修復歴から算出 */
+function v9GradeScore(car) {
+    const rep = Number(car.repairProgress) || 0;
+    const wash = Number(car.washProgress) || 0;
+    const int = typeof car.interiorProgress === "number" ? car.interiorProgress : 65;
+    const km = v9Clamp(100 - (Number(car.mileage) || 0) * 8, 0, 100);
+    const yr = car.classic ? 72 : v9Clamp(((Number(car.year) || 2018) - 2013) * 8, 0, 100);
+    let s = rep * 0.28 + wash * 0.17 + int * 0.20 + km * 0.20 + yr * 0.15;
+    if (car.accident) s -= car.panelDone ? 5 : 13;
+    return s;
+}
+function v9CarGrade(car) {
+    const s = v9GradeScore(car);
+    return s >= 84 ? "S" : s >= 72 ? "A" : s >= 58 ? "B" : s >= 44 ? "C" : "D";
+}
+function v9GradeMult(g) { return { S: 1.03, A: 1.015, B: 1.00, C: 0.975, D: 0.94 }[g] || 1; }
+
+/* calculateSellValue() に掛ける v9 の補正（人気・内装・板金・グレード・旧車ブーム） */
+function v9ValueMult(car) {
+    if (!car) return 1;
+    let m = v9PopMult(car.popularity);
+    const int = typeof car.interiorProgress === "number" ? car.interiorProgress : 65;
+    m *= 0.95 + int * 0.0008;
+    if (car.accident && car.panelDone) m *= 1.07;
+    m *= v9GradeMult(v9CarGrade(car));
+    const trend = MARKET_TRENDS[gameState.trendIdx];
+    if (car.classic && trend && trend.classicMult) m *= trend.classicMult;
+    return m;
+}
+function v9SellBase(car) {
+    return typeof car.v9Base === "number" && car.v9Base > 0 ? car.v9Base : car.buyCost;
+}
+
+function v9Stars(pop) {
+    const p = v9Clamp(Math.round(pop || 3), 1, 5);
+    return `<span style="color: #fbbf24; letter-spacing: -1px;">${"★".repeat(p)}</span><span style="color: #57534e; letter-spacing: -1px;">${"★".repeat(5 - p)}</span>`;
+}
+function v9GradeBadge(car, size) {
+    const g = v9CarGrade(car);
+    const big = size === "lg";
+    return `<span class="v9-grade v9-grade-${g}${big ? " v9-grade-lg" : ""}" title="状態グレード">${g}</span>`;
+}
+function v9CarTags(car) {
+    const tags = [];
+    if (car.classic) tags.push(`<span class="v9-tag v9-tag-classic">昭和の旧車</span>`);
+    if (car.v9Deal === "bargain") tags.push(`<span class="v9-tag v9-tag-good">掘り出し物</span>`);
+    if (car.v9Deal === "wakeari") tags.push(`<span class="v9-tag v9-tag-warn">ワケアリ</span>`);
+    if (car.popularity >= 5) tags.push(`<span class="v9-tag">人気車</span>`);
+    if (car.accident && !car.panelDone) tags.push(`<span class="v9-tag v9-tag-warn">修復歴</span>`);
+    if (car.accident && car.panelDone) tags.push(`<span class="v9-tag">板金済</span>`);
+    if (v9OrderMatchesType(car)) tags.push(`<span class="v9-tag v9-tag-vip">VIP条件</span>`);
+    return tags.length ? `<span class="v9-tags">${tags.join("")}</span>` : "";
+}
+function v9SpecLine(car) {
+    const int = typeof car.interiorProgress === "number" ? car.interiorProgress : "-";
+    return `${car.year}年式 / ${car.mileage}万km / 内装${int}% / 人気${v9Stars(car.popularity)}`;
+}
+
+/* ---------- 仕上げ作業（洗車・整備・内装・板金）と Before→After ---------- */
+function v9WorkCost(car, kind) {
+    if (kind === "wash" || kind === "repair") return getCarActionCost(kind);
+    if (kind === "interior") return Math.round(getCarActionCost("wash") * 1.6 / 1000) * 1000;
+    if (kind === "panel") return Math.max(60000, v9Man(v9SellBase(car) * 0.06 * (presSkill("handy") ? 0.7 : 1)));
+    return 0;
+}
+function v9WorkAvailable(car, kind) {
+    if (kind === "wash") return car.washProgress < 100;
+    if (kind === "repair") return car.repairProgress < 100;
+    if (kind === "interior") return (car.interiorProgress || 0) < 100;
+    if (kind === "panel") return !!car.accident && !car.panelDone;
+    return false;
+}
+function v9ApplyWork(car, kind) {
+    const gain = getCarActionGain();
+    if (kind === "wash") car.washProgress = Math.min(100, car.washProgress + gain);
+    else if (kind === "repair") car.repairProgress = Math.min(100, car.repairProgress + gain);
+    else if (kind === "interior") car.interiorProgress = Math.min(100, (car.interiorProgress || 0) + gain + 5);
+    else if (kind === "panel") { car.panelDone = true; car.washProgress = Math.min(100, car.washProgress + 10); }
+}
+function v9Preview(car, kind) {
+    const c2 = JSON.parse(JSON.stringify(car));
+    c2.customPrice = null;
+    const before = { grade: v9CarGrade(c2), price: calculateSellValue(c2) };
+    v9ApplyWork(c2, kind);
+    const after = { grade: v9CarGrade(c2), price: calculateSellValue(c2) };
+    return { before, after };
+}
+/* すべて仕上げた場合の予想店頭価格（仕入れ判断用） */
+function v9FinishedValue(car) {
+    const c2 = JSON.parse(JSON.stringify(car));
+    c2.customPrice = null;
+    c2.washProgress = 100; c2.repairProgress = 100; c2.interiorProgress = 100;
+    if (c2.accident) c2.panelDone = true;
+    return { grade: v9CarGrade(c2), price: calculateSellValue(c2) };
+}
+function v9FinishCost(car) {
+    let total = 0;
+    const gain = getCarActionGain();
+    const need = (cur, add) => Math.max(0, Math.ceil((100 - cur) / add));
+    total += need(car.washProgress, gain) * v9WorkCost(car, "wash");
+    total += need(car.repairProgress, gain) * v9WorkCost(car, "repair");
+    total += need(car.interiorProgress || 0, gain + 5) * v9WorkCost(car, "interior");
+    if (car.accident && !car.panelDone) total += v9WorkCost(car, "panel");
+    return total;
+}
+
+function v9WorkPanelHTML(car) {
+    const kinds = [
+        { k: "wash",     label: "洗車・磨き", val: `ツヤ ${car.washProgress}%` },
+        { k: "repair",   label: "点検整備",   val: `機関 ${car.repairProgress}%` },
+        { k: "interior", label: "内装クリーニング", val: `内装 ${car.interiorProgress}%` },
+        { k: "panel",    label: "板金塗装",   val: car.accident ? (car.panelDone ? "板金済み" : "修復歴あり") : "不要" }
+    ];
+    const rows = kinds.map(({ k, label, val }) => {
+        const avail = v9WorkAvailable(car, k);
+        const cost = v9WorkCost(car, k);
+        let effect = `<span style="color: var(--text-muted);">${k === "panel" && !car.accident ? "修復歴なし" : "完了"}</span>`;
+        if (avail) {
+            const pv = v9Preview(car, k);
+            const diff = pv.after.price - pv.before.price;
+            const gUp = pv.after.grade !== pv.before.grade;
+            effect = `<span class="v9-ba">${pv.before.grade}<span class="v9-ba-arrow">→</span><strong style="color: ${gUp ? "var(--color-inc)" : "var(--text-primary)"};">${pv.after.grade}</strong></span>
+                      <span style="color: ${diff >= 0 ? "var(--color-inc)" : "var(--color-dec)"};">${diff >= 0 ? "+" : ""}${fmtYen(diff)}</span>`;
+        }
+        const onclick = (k === "wash" || k === "repair") ? `performCarAction(${car.id}, '${k}')` : `v9PerformCarWork(${car.id}, '${k}')`;
+        return `
+        <div class="v9-work-row">
+            <div class="min-w-0">
+                <div class="text-xs font-extrabold">${label} <span class="text-[10px] font-bold" style="color: var(--text-muted);">${val}</span></div>
+                <div class="v9-work-effect num-tabular">${effect}</div>
+            </div>
+            <button onclick="${onclick}" class="ui-btn ui-btn-secondary !min-h-[40px] px-2.5 text-xs num-tabular shrink-0" ${!avail || gameState.money < cost ? "disabled" : ""}>${fmtYen(cost)}</button>
+        </div>`;
+    }).join("");
+    return `
+        <div class="text-xs font-extrabold mb-1.5 flex items-center justify-between" style="color: var(--amber-bright);">
+            <span>仕上げ作業（グレードと店頭価格の変化）</span>
+        </div>
+        <div class="space-y-1.5 mb-3">${rows}</div>`;
+}
+
+function v9CarSummaryHTML(car) {
+    const fin = v9FinishedValue(car);
+    const orderBtn = v9OrderMatches(car) ? `
+        <button onclick="v9DeliverOrder(${car.id})" class="ui-btn ui-btn-primary w-full text-xs mb-2 num-tabular">
+            ${svgIcon("trophy", 14)}<span>VIPオーダーに納車する（報酬 ${fmtYen(v9OrderReward(car))}）</span>
+        </button>` : "";
+    return `
+        <div class="v9-car-summary">
+            <div class="v9-car-summary-grade">${v9GradeBadge(car, "lg")}<span class="text-[10px] font-bold" style="color: var(--text-muted);">状態</span></div>
+            <div class="min-w-0 flex-1">
+                <div class="text-[11px] num-tabular" style="color: var(--text-secondary);">人気 ${v9Stars(car.popularity)}　内装 ${car.interiorProgress}%</div>
+                <div class="mt-0.5">${v9CarTags(car)}</div>
+                <div class="text-[11px] font-bold num-tabular mt-0.5" style="color: var(--text-muted);">全部仕上げると：グレード${fin.grade}・店頭 ${fmtYen(fin.price)}</div>
+            </div>
+        </div>
+        ${orderBtn}`;
+}
+
+function v9PerformCarWork(carId, kind) {
+    const car = gameState.inventory.find(c => c.id === carId);
+    if (!car || !v9WorkAvailable(car, kind)) return;
+    const cost = v9WorkCost(car, kind);
+    if (gameState.money < cost) { playSound("error"); return; }
+    const before = v9CarGrade(car);
+    gameState.money -= cost;
+    v9ApplyWork(car, kind);
+    if (kind === "interior") car.intCond = "ルームクリーニング・消臭済み";
+    if (kind === "panel") car.extCond = "板金塗装仕上げ済み・色ムラなし";
+    const after = v9CarGrade(car);
+    playSound(kind === "panel" ? "build" : "pop");
+    showToast(after !== before ? `${kind === "panel" ? "板金塗装" : "内装クリーニング"}完了！ 状態グレード ${before}→${after}` : `${kind === "panel" ? "板金塗装" : "内装クリーニング"}を実施しました`, "good");
+    renderTilesAndCars();
+    renderMapLabels();
+    updateHUD();
+    openCarDetailModal(carId);
+}
+
+/* 来店客は人気の高い車ほど目当てにしやすい */
+function v9PickWeightedCar() {
+    const inv = gameState.inventory;
+    if (!inv.length) return null;
+    const weights = inv.map(c => 0.6 + (c.popularity || 3) * 0.35 + (c.classic ? 0.4 : 0));
+    let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < inv.length; i++) { r -= weights[i]; if (r <= 0) return inv[i]; }
+    return inv[inv.length - 1];
+}
+
+/* ---------- 商談：性格5種・満足度ゲージ・3つの決め手 ---------- */
+function v9NegoInit(v, car) {
+    if (!negoSession || negoSession.v9Init) return;
+    const pers = getPersonality(v.person);
+    let sat = 48 + (v.referralFrom ? 8 : 0) + (v.isLoyalRepeat ? 6 : 0) + (presSkill("charmer") ? 5 : 0);
+    if (v9State().serviceBoostDays > 0) sat += 6;
+    if (pers.id === "decisive") sat += 4;
+    if (pers.id === "haggler") sat -= 4;
+    negoSession.v9Init = true;
+    negoSession.v9Sat = sat;
+    negoSession.v9RateAdj = 0;
+    negoSession.v9Used = {};
+    negoSession.v9Warranty = false;
+}
+function v9ManiacGradeAdj(car) {
+    return { S: 14, A: 7, B: 0, C: -10, D: -20 }[v9CarGrade(car)] || 0;
+}
+/* 価格・グレード・性格を反映した、その時点の満足度 */
+function v9NegoSat(v, car, ratio, pers) {
+    if (!negoSession) return 60;
+    if (!negoSession.v9Init) v9NegoInit(v, car);
+    let sat = negoSession.v9Sat;
+    let priceEff = ratio <= 0.95 ? 10 : ratio <= 1.0 ? 4 : ratio <= 1.05 ? -5 : -14;
+    if (pers.id === "budget") priceEff = Math.round(priceEff * 1.6);
+    if (pers.id === "maniac") { priceEff = Math.round(priceEff * 0.6); sat += Math.round(v9ManiacGradeAdj(car) * 0.8); }
+    return Math.round(v9Clamp(sat + priceEff, 0, 100));
+}
+function v9AdjustNegoRate(rate, v, car, ratio, pers, sat) {
+    let r = rate + (sat - 60) * 0.25 + (negoSession ? (negoSession.v9RateAdj || 0) : 0);
+    if (pers.id === "maniac") r += v9ManiacGradeAdj(car);
+    if (pers.id === "budget") {
+        if (ratio > 1) r -= (ratio - 1) * 220;
+        else if (ratio <= 0.95) r += 6;
+    }
+    return r;
+}
+function v9NegoServiceCost() {
+    if (!negoSession) return 0;
+    let c = negoSession.servicePack ? 30000 : 0;
+    if (negoSession.v9Warranty) c += negoSession.servicePack ? 20000 : 35000;
+    return c;
+}
+function v9SatColor(s) { return s < 40 ? "var(--color-dec)" : s < 70 ? "var(--amber-bright)" : "var(--color-inc)"; }
+function v9SatGaugeHTML(st) {
+    if (typeof st.sat !== "number") return "";
+    const col = v9SatColor(st.sat);
+    const face = st.sat >= 75 ? "😊" : st.sat >= 50 ? "🙂" : st.sat >= 35 ? "😐" : "😟";
+    return `
+        <div class="p-2.5 rounded-2xl border mb-3 num-tabular" style="background: #141210; border-color: #44403c; margin-top: -4px;">
+            <div class="flex justify-between items-center mb-1.5">
+                <span class="text-[10px]" style="color: var(--text-muted);">お客様の満足度 ${face}</span>
+                <span class="text-sm font-black" style="color: ${col};">${st.sat}%</span>
+            </div>
+            <div class="h-2 rounded-full overflow-hidden" style="background: #262320; border: 1px solid #44403c;">
+                <div class="h-full rounded-full transition-all duration-300" style="width: ${st.sat}%; background: ${col};"></div>
+            </div>
+        </div>`;
+}
+function v9SwapCandidate(v, car) {
+    const others = gameState.inventory.filter(c => c.id !== car.id &&
+        !activeVisitors.some(x => x.id !== v.id && x.targetCarId === c.id));
+    if (!others.length) return null;
+    const pers = getPersonality(v.person);
+    const budget = negoSession.budget || calculateSellValue(car);
+    const score = c => {
+        const price = calculateSellValue(c);
+        const g = v9GradeIdx(v9CarGrade(c));
+        if (pers.id === "maniac") return g * 100 - Math.max(0, price - budget * 1.1) / 10000;
+        if (pers.id === "budget") return (price <= budget ? 500 : 0) - price / 10000 + g * 5;
+        return (price <= budget ? 300 : 0) - Math.abs(budget - price) / 10000 + g * 15 + (c.popularity || 3) * 4;
+    };
+    return others.sort((a, b) => score(b) - score(a))[0];
+}
+function v9NegoCardsHTML(v, car, st) {
+    if (!negoSession) return "";
+    const used = negoSession.v9Used || {};
+    const listPrice = calculateSellValue(car);
+    const disc = Math.max(10000, v9Man(listPrice * 0.05));
+    const alt = used.swap ? null : v9SwapCandidate(v, car);
+    const warrantyCost = negoSession.servicePack ? 20000 : 35000;
+    const card = (key, title, sub, enabled) => `
+        <button onclick="v9NegoCard('${key}')" class="ui-btn ${used[key] ? "ui-btn-ghost" : "ui-btn-secondary"} v9-nego-card flex-col items-start px-2 py-1.5 text-left" ${enabled && !used[key] ? "" : "disabled"}>
+            <span class="text-[12px] font-extrabold">${title}${used[key] ? "（済）" : ""}</span>
+            <span class="text-[10px] font-bold" style="color: var(--text-muted);">${sub}</span>
+        </button>`;
+    return `
+        <div class="text-[11px] font-extrabold mb-1.5" style="color: var(--text-secondary);">決め手を切る（各1回・満足度と成約率がその場で変わります）</div>
+        <div class="grid grid-cols-3 gap-1.5 mb-2.5">
+            ${card("discount", "値引きに応じる", `-${fmtYen(disc)}`, true)}
+            ${card("warranty", "保証＋コーティング", `定価で・経費${fmtYen(warrantyCost)}`, true)}
+            ${card("swap", "別の車を提案", alt ? `${v9CarGrade(alt)}・${fmtYen(calculateSellValue(alt))}` : "候補なし", !!alt)}
+        </div>`;
+}
+function v9NegoCard(key) {
+    if (!negoSession) return;
+    const v = activeVisitors.find(x => x.id === negoSession.visitorId);
+    let car = gameState.inventory.find(c => c.id === negoSession.carId);
+    if (!v || !car) return;
+    v9NegoInit(v, car);
+    const used = negoSession.v9Used;
+    if (used[key]) return;
+    const pers = getPersonality(v.person);
+    const listPrice = calculateSellValue(car);
+    playSound("tap");
+    if (key === "discount") {
+        const disc = Math.max(10000, v9Man(listPrice * 0.05));
+        negoSession.priceDelta = Math.max(150000 - listPrice, negoSession.priceDelta - disc);
+        const satUp = pers.id === "haggler" ? 12 : pers.id === "budget" ? 10 : pers.id === "maniac" ? 2 : 5;
+        negoSession.v9Sat += satUp;
+        negoSession.v9RateAdj += pers.id === "haggler" ? 10 : pers.id === "budget" ? 8 : 4;
+        negoSession.discountAsked = false;
+        negoSession.lastReply = pers.id === "haggler" ? "「そうこなくっちゃ！話が早いですね。」" : "「お値引きまで、ありがとうございます！」";
+    } else if (key === "warranty") {
+        negoSession.priceDelta = 0;
+        negoSession.v9Warranty = true;
+        const satUp = pers.id === "maniac" ? 12 : pers.id === "decisive" ? 9 : pers.id === "haggler" ? 4 : pers.id === "budget" ? 3 : 8;
+        negoSession.v9Sat += satUp;
+        negoSession.v9RateAdj += pers.id === "budget" ? 2 : 6;
+        negoSession.lastReply = pers.id === "haggler"
+            ? "「保証はうれしいけど…値段はそのままなんですね。」"
+            : "「1年保証とコーティング付きなら安心して乗れます！」";
+    } else if (key === "swap") {
+        const alt = v9SwapCandidate(v, car);
+        if (!alt) { showToast("ほかに提案できる在庫がありません", "info"); return; }
+        const budget = negoSession.budget || listPrice;
+        const altPrice = calculateSellValue(alt);
+        const fits = pers.id === "maniac" ? v9GradeIdx(v9CarGrade(alt)) > v9GradeIdx(v9CarGrade(car)) : altPrice <= budget;
+        negoSession.carId = alt.id;
+        v.targetCarId = alt.id;
+        v.budgetCarId = alt.id;
+        negoSession.priceDelta = 0;
+        negoSession.v9Sat += fits ? 8 : -6;
+        negoSession.v9RateAdj += fits ? 6 : -6;
+        negoSession.lastReply = fits
+            ? `「${alt.name}…これ、むしろ理想に近いかもしれません！」`
+            : `「うーん、${alt.name}はちょっとイメージと違うかな…」`;
+    }
+    used[key] = true;
+    negoSession.v9Sat = v9Clamp(negoSession.v9Sat, 0, 100);
+    renderBuyNegoModal(false);
+}
+function v9FinalSat(base, st) {
+    let s = typeof st.sat === "number" ? Math.round((base + st.sat) / 2) : base;
+    if (negoSession && negoSession.v9Warranty) s += 6;
+    return v9Clamp(s, 0, 100);
+}
+function v9OnCarSold(car) {
+    const s = v9State();
+    if (negoSession && negoSession.v9Warranty) s.warrantySold += 1;
+    if (car && car.classic) s.classicSold += 1;
+}
+
+/* ---------- 季節の相場カレンダー ---------- */
+// MARKET_TRENDS の既存5件（0〜4）はそのまま。5以降を v9 で追加
+const V9_EXTRA_TRENDS = [
+    { text: "決算セール期！どの車種も回転が上がる（+8%）", cats: ["kei","compact","sedan","minivan","suv","sports","supercar","camper","pickup","roadster","retrovan"], mult: 1.08, v9: "kessan" },
+    { text: "旧車ブーム到来！昭和の名車が大人気（旧車+30%・スポーツ系+8%）", cats: ["sports", "roadster", "retrovan"], mult: 1.08, classicMult: 1.30, v9: "classic" },
+    { text: "エコカー需要増！燃費の良い軽・コンパクトが好調（+14%）", cats: ["kei", "compact"], mult: 1.14, v9: "eco" },
+    { text: "夏休み前の家族旅行需要！ミニバン・SUVが好調（+18%）", cats: ["minivan", "suv", "camper"], mult: 1.18, v9: "summer" },
+    { text: "冬支度シーズン！4WDのSUV・ピックアップに引き合い（+12%）", cats: ["suv", "pickup"], mult: 1.12, v9: "winter" }
+];
+let V9_TREND_BASE = -1;
+function v9InstallTrends() {
+    if (V9_TREND_BASE >= 0) return;
+    V9_TREND_BASE = MARKET_TRENDS.length;
+    V9_EXTRA_TRENDS.forEach(t => MARKET_TRENDS.push(t));
+}
+// 月（0=1月）ごとに起こりやすい相場トレンド
+function v9MonthTrends(month) {
+    const B = V9_TREND_BASE;
+    const T = { kei: 0, outdoor: 1, family: 2, sports: 3, bonus: 4, kessan: B, classic: B + 1, eco: B + 2, summer: B + 3, winter: B + 4 };
+    return [
+        [T.eco, T.sports, T.winter],      // 1月
+        [T.kei, T.eco],                   // 2月
+        [T.kessan, T.kei],                // 3月
+        [T.kei, T.eco],                   // 4月
+        [T.outdoor, T.family],            // 5月
+        [T.summer, T.bonus],              // 6月
+        [T.summer, T.bonus, T.outdoor],   // 7月
+        [T.outdoor, T.family],            // 8月
+        [T.kessan, T.classic],            // 9月
+        [T.classic, T.sports],            // 10月
+        [T.winter, T.eco],                // 11月
+        [T.bonus, T.winter]               // 12月
+    ][v9Clamp(month, 0, 11)];
+}
+function v9RotateTrend() {
+    v9InstallTrends();
+    const m = gameState.dateObj.getMonth();
+    const opts = v9MonthTrends(m).filter(i => i !== gameState.trendIdx);
+    const list = opts.length ? opts : v9MonthTrends(m);
+    gameState.trendIdx = list[Math.floor(Math.random() * list.length)];
+    gameState.trendDaysLeft = v9RandInt(8, 12);
+    const t = MARKET_TRENDS[gameState.trendIdx];
+    if (t) showToast(`相場が動きました：${t.text}`, "info");
+}
+function v9NextMonthForecast() {
+    v9InstallTrends();
+    const m = (gameState.dateObj.getMonth() + 1) % 12;
+    return v9MonthTrends(m).map(i => (MARKET_TRENDS[i] || {}).text).filter(Boolean);
+}
+
+/* ---------- VIP・コレクターの特注オーダー ---------- */
+const V9_ORDER_TYPES = [
+    { bodyType: "sports",   label: "スポーツカー" },
+    { bodyType: "roadster", label: "オープンカー" },
+    { bodyType: "suv",      label: "SUV" },
+    { bodyType: "minivan",  label: "ミニバン" },
+    { bodyType: "sedan",    label: "セダン" },
+    { bodyType: "retrovan", label: "レトロバン" }
+];
+function v9OrderMatchesType(car) {
+    const o = v9State().order;
+    if (!o || !car) return false;
+    if (o.classic) return !!car.classic;
+    return car.bodyType === o.bodyType;
+}
+function v9OrderMatches(car) {
+    const o = v9State().order;
+    return !!(o && v9OrderMatchesType(car) && v9GradeIdx(v9CarGrade(car)) >= v9GradeIdx(o.minGrade));
+}
+function v9OrderReward(car) {
+    const o = v9State().order;
+    if (!o) return 0;
+    return Math.max(o.minReward || 0, v9Man(calculateSellValue(car) * (o.classic ? 1.5 : 1.35)));
+}
+function v9OrderText(o) {
+    if (!o) return "";
+    return `${o.client}：${o.classic ? "昭和の旧車" : o.label}（状態${o.minGrade}以上）`;
+}
+function v9DeliverOrder(carId) {
+    const s = v9State();
+    const idx = gameState.inventory.findIndex(c => c.id === carId);
+    if (idx === -1 || !s.order) return;
+    const car = gameState.inventory[idx];
+    if (!v9OrderMatches(car)) { playSound("error"); return; }
+    const reward = v9OrderReward(car);
+    gameState.inventory.splice(idx, 1);
+    gameState.money += reward;
+    gameState.monthlyProfit += reward - car.buyCost;
+    recordSale(reward, car.name);
+    gameState.soldCount += 1;
+    gameState.reputation += 15;
+    if (car.classic) s.classicSold += 1;
+    if (typeof selectedMapCarId !== "undefined" && selectedMapCarId === car.id) selectedMapCarId = null;
+    recordCustomerSatisfaction(s.order.client, 98, null);
+    s.ordersDone += 1;
+    s.order = null;
+    closeModal();
+    triggerJuiceByAmount(reward, { sound: "register" });
+    try { spawnConfettiBurst(); } catch (e) {}
+    v9SaleBanner(reward, `VIPオーダー達成：${car.name}`);
+    showToast(`VIPオーダー達成！ ${fmtYen(reward)}・名声+15`, "good");
+    renderTilesAndCars();
+    renderMapLabels();
+    if (currentMainView === "inventory") renderInventoryView();
+    updateHUD();
+    v9RenderDrawerExtra();
+    scheduleSave();
+}
+
+/* ---------- 毎日の処理 ---------- */
+function v9DailyTick() {
+    const s = v9State();
+    if (s.serviceBoostDays > 0) s.serviceBoostDays -= 1;
+    if (s.order && gameState.day > s.order.deadlineDay) {
+        s.ordersFailed += 1;
+        gameState.reputation = Math.max(0, gameState.reputation - 3);
+        showToast(`VIPオーダー（${s.order.client}）の期限切れ…（名声-3）`, "warn");
+        s.order = null;
+    } else if (s.order && s.order.deadlineDay - gameState.day === 5) {
+        showToast(`VIPオーダーの期限まであと5日：${v9OrderText(s.order)}`, "info");
+    }
+    v9RenderDrawerExtra();
+}
+function v9RenderDrawerExtra() {
+    const box = document.getElementById("v9-drawer-extra");
+    if (!box) return;
+    const s = v9State();
+    const o = s.order;
+    const fc = v9NextMonthForecast();
+    box.innerHTML = `
+        ${o ? `<div class="v9-drawer-sub">進行中のVIPオーダー</div>
+        <div class="v9-order-box">
+            <div class="font-extrabold">${v9OrderText(o)}</div>
+            <div class="num-tabular" style="color: var(--amber-bright);">残り ${Math.max(0, o.deadlineDay - gameState.day)}日 ／ 報酬 最低 ${fmtYen(o.minReward)}</div>
+            <div style="color: var(--text-muted);">条件を満たす在庫の詳細画面から納車できます</div>
+        </div>` : ""}
+        <div class="v9-drawer-sub">来月の相場予報</div>
+        <div class="v9-drawer-detail">${fc.map(t => `<div>・${t}</div>`).join("")}</div>`;
+}
+
+/* ---------- 追加イベント ---------- */
+function v9HasCanopy() { return gameState.facilities.includes("canopy"); }
+function v9MediaCost() { return v9Man(250000 * Math.max(1, gameState.stage)); }
+function v9HasAppraisalEye() {
+    return presField("appraisal") || presSkill("eye") || gameState.hiredStaff.some(s => s.role === "buyer");
+}
+function v9MakeWakeariClassic() {
+    let car = null;
+    for (let i = 0; i < 40; i++) {
+        const c = generateCar();
+        if (V9_CLASSIC_TYPES.includes(c.bodyType)) { car = c; break; }
+    }
+    if (!car) car = generateCar();
+    const model = CAR_MODELS.find(m => m.id === car.modelId);
+    v9MakeClassic(car, model);
+    car.v9Deal = null;
+    car.washProgress = v9RandInt(15, 30);
+    car.repairProgress = v9RandInt(25, 45);
+    car.interiorProgress = v9RandInt(18, 40);
+    car.extCond = "サビ・色あせ多数（オリジナル度は高い）";
+    car.v9Base = v9Man(car.buyCost);
+    return car;
+}
+
+const V9_EVENTS = [
+    {
+        id: "v9_media",
+        cond: () => gameState.day > 15,
+        run: () => {
+            const cost = v9MediaCost();
+            const few = gameState.inventory.length < 3;
+            eventModal("地元情報誌から取材の依頼", `人気の地域情報誌「まちナビ」から取材の申し込みがありました。<br>広告費を出せばカラー見開きの特集に、無料なら小さな紹介記事になります。${few ? "<br><span style='color: var(--color-dec);'>※在庫が少ないので、無料記事だと地味な扱いになりそうです。</span>" : ""}`, [
+                { label: `広告費を出して大特集（${fmtYen(cost)}）`, sub: "名声+10・7日間 来店UP", disabled: gameState.money < cost,
+                  run: () => { gameState.money -= cost; gameState.reputation += 10; gameState.promoDaysLeft += 7; playSound("fanfare"); showToast("特集記事が大反響！（名声+10・7日間集客UP）", "good"); } },
+                { label: "無料の紹介記事で受ける", sub: few ? "在庫が少ないと逆効果のことも" : "名声+3・2日間 来店UP",
+                  run: () => {
+                      if (few && Math.random() < 0.5) { gameState.reputation = Math.max(0, gameState.reputation - 2); showToast("「品ぞろえが少なめ」と書かれてしまいました（名声-2）", "warn"); }
+                      else { gameState.reputation += 3; gameState.promoDaysLeft += 2; showToast("紹介記事を見たお客様が来てくれそうです（名声+3）", "good"); }
+                  } },
+                { label: "今回は断る", run: () => showToast("取材はお断りしました", "info") }
+            ]);
+        }
+    },
+    {
+        id: "v9_collector",
+        cond: () => gameState.day > 25 && !v9State().order,
+        run: () => {
+            const classic = gameState.stage >= 2 ? Math.random() < 0.45 : Math.random() < 0.25;
+            const type = V9_ORDER_TYPES[Math.floor(Math.random() * V9_ORDER_TYPES.length)];
+            const minGrade = classic ? (Math.random() < 0.5 ? "B" : "A") : (gameState.stage >= 2 ? "A" : (Math.random() < 0.5 ? "B" : "A"));
+            const days = classic ? 30 : 20;
+            const client = ["コレクターの黒田様", "地元名士の西園寺様", "旧車クラブ会長の大門様", "IT社長の早瀬様"][Math.floor(Math.random() * 4)];
+            const minReward = classic ? 2600000 : v9Man(1200000 + gameState.stage * 500000);
+            const order = { client, classic, bodyType: classic ? null : type.bodyType, label: classic ? "昭和の旧車" : type.label, minGrade, deadlineDay: gameState.day + days, minReward };
+            eventModal("VIPから特注オーダー！", `${client}から特別なご依頼です。<br><strong style="color: var(--text-primary);">「${classic ? "昭和の旧車" : type.label}」を状態グレード${minGrade}以上で、${days}日以内に</strong>納車してほしいとのこと。<br>達成すれば店頭価格の${classic ? "1.5" : "1.35"}倍（最低 ${fmtYen(minReward)}）＋名声+15。期限切れは名声-3です。`, [
+                { label: "引き受ける", sub: "仕入れ・仕上げで条件の車を用意する",
+                  run: () => {
+                      const s = v9State();
+                      s.order = order;
+                      // 半分の確率で、同業者ネットワークに候補車の情報が入る
+                      if (Math.random() < 0.5 && Array.isArray(networkListings)) {
+                          let cand = classic ? v9MakeWakeariClassic() : null;
+                          if (!cand) {
+                              for (let i = 0; i < 40; i++) { const c = generateCar(); if (c.bodyType === type.bodyType) { cand = c; break; } }
+                          }
+                          if (cand) { networkListings.unshift(cand); showToast("同業者ネットワークに条件に近い車が出ているようです", "info"); }
+                      }
+                      showToast(`VIPオーダー受注：${v9OrderText(order)}`, "good");
+                      v9RenderDrawerExtra();
+                  } },
+                { label: "今回はお断りする", run: () => showToast("丁重にお断りしました", "info") }
+            ]);
+        }
+    },
+    {
+        id: "v9_snow",
+        cond: () => [11, 0, 1].includes(gameState.dateObj.getMonth()) && gameState.inventory.length > 0,
+        run: () => v9WeatherEvent("大雪警報！", "一晩で30cmの積雪です。展示車が雪と融雪剤で真っ白になりそうです。", 25, "snow")
+    },
+    {
+        id: "v9_dust",
+        cond: () => [2, 3, 4].includes(gameState.dateObj.getMonth()) && gameState.inventory.length > 0,
+        run: () => v9WeatherEvent("黄砂が飛来！", "大陸からの黄砂で、展示車のボディがザラザラに。このままでは見栄えが落ちてしまいます。", 20, "dust")
+    },
+    {
+        id: "v9_wakeari",
+        cond: () => gameState.day > 20,
+        run: () => {
+            const car = v9MakeWakeariClassic();
+            const fair = car.v9Base;
+            const ask = v9Man(fair * v9Rand(0.45, 1.25));
+            const eye = v9HasAppraisalEye();
+            const lo = v9Man(fair * (eye ? 0.9 : 0.6)), hi = v9Man(fair * (eye ? 1.1 : 1.45));
+            const free = getAvailableDisplayTiles()[0];
+            const fin = v9FinishedValue(car);
+            const buy = (price) => {
+                const tile = getAvailableDisplayTiles()[0];
+                if (!tile || gameState.money < price) { playSound("error"); showToast("展示枠か資金が足りず、買い取れませんでした", "warn"); return; }
+                gameState.money -= price;
+                car.buyCost = price;
+                car.tileId = tile.id;
+                car.listedDay = gameState.day;
+                gameState.inventory.push(car);
+                registerDiscovery(car.modelId);
+                playSound("build");
+                showToast(`${car.year}年式 ${car.name} を買い取りました（${fmtYen(price)}）`, "good");
+            };
+            eventModal("ワケアリ旧車の持ち込み査定", `年配の男性が、ガレージで眠っていた<strong style="color: var(--text-primary);">${car.year}年式 ${car.name}</strong>を持ち込みました。<br>サビ・色あせだらけですが、希少な昭和の旧車です。<br>希望額：<strong style="color: var(--amber-bright);">${fmtYen(ask)}</strong><br>あなたの見立て：相場 ${fmtYen(lo)}〜${fmtYen(hi)}${eye ? "（目利きで精度UP）" : "（幅が広い…）"}<br>仕上げれば：グレード${fin.grade}・店頭 約${fmtYen(fin.price)}${!free ? "<br><span style='color: var(--color-dec);'>※展示枠に空きがありません</span>" : ""}`, [
+                { label: `希望額で買い取る（${fmtYen(ask)}）`, sub: "確実に手に入る", disabled: !free || gameState.money < ask, run: () => buy(ask) },
+                { label: `値切って買う（${fmtYen(v9Man(ask * 0.82))}）`, sub: "50%で気分を害して帰られる", disabled: !free || gameState.money < v9Man(ask * 0.82),
+                  run: () => { if (Math.random() < 0.5) buy(v9Man(ask * 0.82)); else { gameState.reputation = Math.max(0, gameState.reputation - 1); playSound("error"); showToast("「そんな値段なら他所へ行く」と帰られてしまいました", "warn"); } } },
+                { label: "今回は見送る", run: () => showToast("持ち込み車は見送りました", "info") }
+            ]);
+        }
+    },
+    {
+        id: "v9_recall",
+        cond: () => gameState.soldCount >= 3 && gameState.day > 30,
+        run: () => {
+            const s = v9State();
+            const covered = s.warrantySold > 0 && Math.random() < 0.6;
+            const cost = covered ? 30000 : v9Man(60000 + gameState.stage * 40000);
+            eventModal("納車後のトラブル（リコール対象）", `先月納車したお客様から「メーカーのリコール通知が届いたうえ、エアコンも効かない」と連絡がありました。${covered ? "<br>保証付きで販売した車のため、修理費の大半は保証でまかなえます。" : ""}`, [
+                { label: `無償で修理する（${fmtYen(cost)}）`, sub: "名声+5・満足度アップ", disabled: gameState.money < cost,
+                  run: () => { gameState.money -= cost; gameState.reputation += 5; gameState.satisfactionHistory.push(96); s.claimsHonored += 1; showToast("誠実な対応に感激され、口コミで評判に（名声+5）", "good"); } },
+                { label: "実費をいただいて修理する", sub: "名声-1",
+                  run: () => { gameState.reputation = Math.max(0, gameState.reputation - 1); gameState.satisfactionHistory.push(62); showToast("「まあ仕方ないか」と納得してもらえました", "info"); } },
+                { label: "販売後のことは対応しない", sub: "名声-10・満足度大幅ダウン",
+                  run: () => { gameState.reputation = Math.max(0, gameState.reputation - 10); gameState.satisfactionHistory.push(28); s.claimsRefused += 1; playSound("error"); showToast("SNSで悪評が拡散…（名声-10）", "warn"); } }
+            ], "warn");
+        }
+    },
+    {
+        id: "v9_rival_campaign",
+        cond: () => gameState.day > 40 && (gameState.rivalDaysLeft || 0) <= 0,
+        run: () => {
+            const unique = gameState.inventory.some(c => c.classic || v9GradeIdx(v9CarGrade(c)) >= 3);
+            eventModal("ライバル店が大型キャンペーン！", "近所のライバル店が「全車10万円引き＆ガソリン満タン」キャンペーンを始めました。<br>何もしなければ、しばらく客足を奪われます。", [
+                { label: "対抗セールを打つ", sub: "10日間 全車5%オフ・来店UP",
+                  run: () => { gameState.saleFairDays = (gameState.saleFairDays || 0) + 10; gameState.promoDaysLeft += 3; showToast("対抗セール開始！値下げで客足をキープ", "good"); } },
+                { label: "接客品質を強化（¥250,000）", sub: "10日間 商談の満足度UP・名声+3", disabled: gameState.money < 250000,
+                  run: () => { gameState.money -= 250000; v9State().serviceBoostDays = 10; gameState.reputation += 3; showToast("スタッフ研修で接客品質アップ！", "good"); } },
+                { label: "値下げせず独自路線", sub: unique ? "上質在庫がある今なら好機（名声+6）" : "上質在庫がないと客足が減る",
+                  run: () => {
+                      if (unique) { gameState.reputation += 6; gameState.promoDaysLeft += 5; showToast("「質で選ぶならこの店」と評判に！（名声+6）", "good"); }
+                      else { gameState.rivalDaysLeft = 7; gameState.reputation += 1; showToast("7日間、客足が鈍りそうです…", "warn"); }
+                  } }
+            ]);
+        }
+    }
+];
+function v9WeatherEvent(title, body, dmg, kind) {
+    if (v9HasCanopy()) {
+        eventModal(title, `${body}<br><strong style="color: var(--color-inc);">屋根付き展示場のおかげで、展示車は無事でした！</strong>`, [
+            { label: "備えあれば憂いなし", run: () => { gameState.reputation += 1; showToast("屋根付き展示場が活躍しました（名声+1）", "good"); } }
+        ]);
+        return;
+    }
+    const n = gameState.inventory.length;
+    const cost = n * 8000;
+    eventModal(title, `${body}<br><span style="color: var(--text-muted);">（「店舗改装」の屋根付き展示場があれば防げます）</span>`, [
+        { label: `すぐに全車を清掃する（${fmtYen(cost)}）`, sub: "被害なし", disabled: gameState.money < cost,
+          run: () => { gameState.money -= cost; showToast("朝一番で清掃して、きれいな状態を保ちました", "good"); } },
+        { label: "自然に任せる", sub: `全車の外装ツヤ -${dmg}%`,
+          run: () => { gameState.inventory.forEach(c => { c.washProgress = Math.max(10, c.washProgress - dmg); }); playSound("error"); showToast(`${kind === "snow" ? "雪" : "黄砂"}で展示車の見栄えが落ちました…`, "warn"); } }
+    ], "warn");
+}
+
+/* ---------- 重要イベントでの自動一時停止 ---------- */
+let v9AutoPausedFrom = 0;
+function v9AutoPause() {
+    if (gameState.speed > 0) {
+        v9AutoPausedFrom = gameState.speed;
+        gameState.speed = 0;
+        v81SyncSpeedUI();
+    }
+}
+function v9MaybeAutoResume() {
+    if (!v9AutoPausedFrom) return;
+    const ov = document.getElementById("modal-overlay");
+    const open = ov && !ov.classList.contains("hidden");
+    if (open || popupQueue.length > 0 || document.getElementById("gameover-overlay")) return;
+    if (gameState.speed === 0) gameState.speed = v9AutoPausedFrom;
+    v9AutoPausedFrom = 0;
+    v81SyncSpeedUI();
+}
+
+/* ---------- 背景タップ・Esc の保護（選択式イベントは必ず選んでもらう） ---------- */
+function v9OverlayTap(ev) {
+    const ov = document.getElementById("modal-overlay");
+    if (!ev || ev.target !== ov) return;
+    if (window._eventChoices) {
+        const card = document.getElementById("modal-card");
+        if (card) { card.classList.remove("v9-nudge"); void card.offsetWidth; card.classList.add("v9-nudge"); }
+        try { playSound("tap"); } catch (e) {}
+        return;
+    }
+    closeModal();
+}
+
+/* ---------- 既存関数への組み込み ---------- */
+function v9InstallPhase2() {
+    if (window._v9Phase2) return;
+    window._v9Phase2 = true;
+    v9InstallTrends();
+    V9_EVENTS.forEach(e => { if (!RANDOM_EVENTS.some(x => x.id === e.id)) RANDOM_EVENTS.push(e); });
+
+    // 性格を5種に（冷やかし客は従来どおり隠し）
+    const normal = PERSONALITIES.find(p => p.id === "normal");
+    if (normal) normal.weight = 36;
+    if (!PERSONALITIES.some(p => p.id === "maniac")) PERSONALITIES.push({ id: "maniac", label: "こだわりマニア", weight: 12, baseAdj: -2, hint: "状態グレード重視。質が良ければ値段は二の次" });
+    if (!PERSONALITIES.some(p => p.id === "budget")) PERSONALITIES.push({ id: "budget", label: "予算重視", weight: 14, baseAdj: 0, hint: "予算の上限に厳しい。値引きにとても弱い" });
+
+    // イベント表示時は自動で一時停止、閉じたら元の速度へ
+    const _eventModal = eventModal;
+    eventModal = function (...args) { v9AutoPause(); return _eventModal.apply(this, args); };
+    const _showMonthlyReport = showMonthlyReport;
+    showMonthlyReport = function (...args) { v9AutoPause(); return _showMonthlyReport.apply(this, args); };
+    const _closeModal = closeModal;
+    closeModal = function (...args) {
+        const r = _closeModal.apply(this, args);
+        setTimeout(v9MaybeAutoResume, 600);
+        return r;
+    };
+
+    // 商談：段階ごとの満足度変化
+    const _advance = advanceNegotiation;
+    advanceNegotiation = function (choice) {
+        if (negoSession) {
+            const v = activeVisitors.find(x => x.id === negoSession.visitorId);
+            const car = gameState.inventory.find(c => c.id === negoSession.carId);
+            if (v && car) {
+                v9NegoInit(v, car);
+                if (negoSession.step === 1) negoSession.v9Sat += (v.person.focus === choice) ? 6 : 1;
+                else if (negoSession.step === 2) negoSession.v9Sat += choice === "service_pack" ? 8 : 4;
+                negoSession.v9Sat = v9Clamp(negoSession.v9Sat, 0, 100);
+            }
+        }
+        return _advance.apply(this, arguments);
+    };
+}
+
+function v9MigrateLoaded() {
+    v9State();
+    v9InstallTrends();
+    if (typeof gameState.trendIdx !== "number" || !MARKET_TRENDS[gameState.trendIdx]) gameState.trendIdx = 0;
+    (gameState.inventory || []).forEach(c => v9EnrichCar(c, false));
+    if (typeof v9MigratePhase3 === "function") v9MigratePhase3();
+}
+v9InstallPhase2();
+
+
+/* ============================================================================
+   v9 フェーズ3：成長実感（ランク解放表・整備ピット・希少車オークション・スタッフ枠）
+                スタッフのスキル3軸・トロフィー・図鑑の販売記録・月次/年次決算
+                演出（成約カウントアップ・ランクアップ・トロフィー）・資金難の救済
+   ============================================================================ */
+
+/* ---------- 店舗ランク別の解放内容 ---------- */
+const V9_RANK_UNLOCKS = [
+    { stage: 1, staffCap: 2,  pit: 1, auction: "一般車オークション（RANK C〜A）",                 extra: "展示ブースは土地を広げて増設" },
+    { stage: 2, staffCap: 4,  pit: 2, auction: "RANK S車の出品が解禁・旧車の出品が増える",         extra: "整備ピットLv2：作業費-10%・効果+5" },
+    { stage: 3, staffCap: 7,  pit: 3, auction: "高級・希少車の特別出品枠（毎回2台）",               extra: "整備ピットLv3：作業費-20%・効果+10" },
+    { stage: 4, staffCap: 12, pit: 4, auction: "海外コレクター網：VIPオーダー報酬+20%",            extra: "整備ピットLv4：作業費-30%・効果+15" }
+];
+function v9RankInfo(stage) {
+    const st = v9Clamp(Number(stage || gameState.stage) || 1, 1, V9_RANK_UNLOCKS.length);
+    return V9_RANK_UNLOCKS[st - 1];
+}
+function v9StaffCap() { return v9RankInfo().staffCap; }
+function v9PitLevel() { return v9RankInfo().pit; }
+function v9PitCostMult() { return 1 - (v9PitLevel() - 1) * 0.10; }
+function v9PitGainAdd() { return (v9PitLevel() - 1) * 5; }
+
+function v9RankTableHTML() {
+    const cur = gameState.stage;
+    return `
+        <div class="steel-panel rounded-2xl p-3 mb-3">
+            <div class="text-xs font-extrabold mb-2" style="color: var(--amber-bright);">店舗ランクで解放されるもの</div>
+            <div class="space-y-1.5">
+                ${V9_RANK_UNLOCKS.map(u => {
+                    const s = SHOP_STAGES[u.stage - 1] || {};
+                    const done = cur >= u.stage;
+                    const next = cur + 1 === u.stage;
+                    return `
+                    <div class="v9-rank-row ${done ? "is-done" : ""} ${next ? "is-next" : ""}">
+                        <div class="v9-rank-badge">${s.rankLabel || ""}</div>
+                        <div class="min-w-0 text-[11px] leading-snug">
+                            <div class="font-extrabold" style="color: var(--text-primary);">${s.name || ""}${next ? `<span style="color: var(--amber-bright);">（次：${fmtYen(s.cost || 0)}）</span>` : ""}</div>
+                            <div>スタッフ枠 ${u.staffCap}名 ／ 整備ピット Lv${u.pit}</div>
+                            <div>${u.auction}</div>
+                            <div style="color: var(--text-muted);">${u.extra}</div>
+                        </div>
+                        <div class="text-[10px] font-black shrink-0" style="color: ${done ? "var(--color-inc)" : "var(--text-muted)"};">${done ? "解放済" : "未解放"}</div>
+                    </div>`;
+                }).join("")}
+            </div>
+        </div>`;
+}
+
+/* ---------- スタッフのスキル（査定眼・整備スピード・接客力） ---------- */
+const V9_SKILLS = [
+    { key: "eye",     label: "査定眼",       role: "buyer",    desc: "業販仕入れが安くなる・自動買取の査定が有利に" },
+    { key: "speed",   label: "整備スピード", role: "mechanic", desc: "毎日の自動整備・内装ケアが進む" },
+    { key: "service", label: "接客力",       role: "sales",    desc: "商談の満足度が高い状態から始まる・自動成約率UP" }
+];
+function v9EnsureSkills(s) {
+    if (!s) return s;
+    if (!s.skills || typeof s.skills !== "object") {
+        const lv = getStaffLevel(s);
+        const primary = (V9_SKILLS.find(k => k.role === s.role) || {}).key;
+        s.skills = {};
+        V9_SKILLS.forEach(k => {
+            s.skills[k.key] = k.key === primary ? v9Clamp(1 + Math.floor(lv * 0.8), 1, 5) : 1;
+        });
+    }
+    V9_SKILLS.forEach(k => { s.skills[k.key] = v9Clamp(Number(s.skills[k.key]) || 1, 1, 5); });
+    return s;
+}
+function v9SkillSum(key, role) {
+    return gameState.hiredStaff
+        .filter(s => (!role || s.role === role) && !gameState.branches.some(b => b.managerId === s.id))
+        .reduce((t, s) => t + (v9EnsureSkills(s).skills[key] || 0), 0);
+}
+function v9SkillAvg(key, role) {
+    const list = gameState.hiredStaff.filter(s => s.role === role);
+    if (!list.length) return 0;
+    return list.reduce((t, s) => t + (v9EnsureSkills(s).skills[key] || 0), 0) / list.length;
+}
+function v9StaffSalary(s) {
+    return Math.round(180000 * (1 + 0.08 * (getStaffLevel(s) - 1)) * (presSkill("thrifty") ? 0.9 : 1));
+}
+function v9TotalStaffCost() {
+    return gameState.hiredStaff.reduce((t, s) => t + v9StaffSalary(s), 0);
+}
+function v9SkillPips(n) {
+    return `<span class="v9-pips">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
+}
+function v9StaffSkillsHTML() {
+    const cap = v9StaffCap();
+    const list = gameState.hiredStaff.map(s => {
+        v9EnsureSkills(s);
+        const lv = getStaffLevel(s);
+        const isMgr = gameState.branches.some(b => b.managerId === s.id);
+        return `
+        <div class="v9-staff-card">
+            <div class="mb-1 min-w-0">
+                <div class="text-xs font-extrabold truncate">${s.person.name}</div>
+                <div class="text-[10px]" style="color: var(--amber-bright);">${s.roleLabel}${isMgr ? "（支店長）" : ""} / Lv.${lv}</div>
+                <div class="text-[10px] font-bold num-tabular" style="color: var(--text-muted);">月給 ${fmtYen(v9StaffSalary(s))}</div>
+            </div>
+            ${V9_SKILLS.map(k => `
+                <div class="flex items-center justify-between text-[11px]">
+                    <span style="color: ${k.role === s.role ? "var(--text-primary)" : "var(--text-muted)"};">${k.label}</span>
+                    ${v9SkillPips(s.skills[k.key])}
+                </div>`).join("")}
+        </div>`;
+    }).join("");
+    return `
+        <div class="steel-panel rounded-2xl p-3 mb-3">
+            <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-extrabold" style="color: var(--amber-bright);">スタッフ枠とスキル</span>
+                <span class="price-tag-plate text-[11px] font-black px-2 py-0.5 rounded num-tabular">${gameState.hiredStaff.length} / ${cap} 名</span>
+            </div>
+            <p class="text-[11px] mb-2" style="color: var(--text-secondary);">レベルが上がると担当スキルが伸び、店の運営が自動で回るようになります。月給はレベルに応じて少しずつ上がります。枠は店舗ランクで増えます。</p>
+            <div class="grid grid-cols-1 gap-1 mb-2 text-[10px]" style="color: var(--text-muted);">
+                ${V9_SKILLS.map(k => `<div>・<strong style="color: var(--text-secondary);">${k.label}</strong>：${k.desc}</div>`).join("")}
+            </div>
+            <div class="grid grid-cols-2 gap-2">${list || `<p class="col-span-2 text-xs" style="color: var(--text-secondary);">まだ社員はいません。</p>`}</div>
+        </div>`;
+}
+
+/* ---------- 月次・年次の集計 ---------- */
+function v9EmptyStats() { return { purchase: 0, work: 0, models: {} }; }
+function v9EmptyYear(y) { return { year: y, revenue: 0, purchase: 0, work: 0, expense: 0, gross: 0, sold: 0, models: {} }; }
+function v9Stats() {
+    const s = v9State();
+    if (!s.month || typeof s.month !== "object") s.month = v9EmptyStats();
+    if (!s.month.models) s.month.models = {};
+    const y = gameState.dateObj.getFullYear();
+    if (!s.year || typeof s.year !== "object") s.year = v9EmptyYear(y);
+    if (!s.year.models) s.year.models = {};
+    if (!s.soldModels || typeof s.soldModels !== "object") s.soldModels = {};
+    if (!Array.isArray(s.seenIds)) s.seenIds = (gameState.inventory || []).map(c => c.id);
+    if (!s.trophies || typeof s.trophies !== "object") s.trophies = {};
+    if (typeof s.sGradeSold !== "number") s.sGradeSold = 0;
+    return s;
+}
+function v9ModelOfName(name) {
+    const m = CAR_MODELS.find(x => String(name || "").startsWith(x.name));
+    return m ? m : null;
+}
+/* 新しく在庫に入った車の仕入値を集計（オークション・業販・買取・持ち込み すべて） */
+function v9ScanPurchases() {
+    const s = v9Stats();
+    const seen = new Set(s.seenIds);
+    gameState.inventory.forEach(c => {
+        if (!seen.has(c.id)) { s.month.purchase += Math.max(0, Number(c.buyCost) || 0); }
+    });
+    s.seenIds = gameState.inventory.map(c => c.id);
+}
+function v9TrackSpend(fn) {
+    return function (...args) {
+        const before = gameState.money;
+        const r = fn.apply(this, args);
+        const spent = before - gameState.money;
+        if (spent > 0) v9Stats().month.work += spent;
+        return r;
+    };
+}
+function v9MvpOf(models) {
+    let best = null;
+    Object.keys(models || {}).forEach(id => {
+        const m = models[id];
+        if (!best || m.revenue > best.revenue) best = { id, ...m };
+    });
+    if (!best) return null;
+    const model = CAR_MODELS.find(x => x.id === best.id);
+    return { name: model ? model.name : best.id, count: best.count, revenue: best.revenue };
+}
+
+function v9ReportSectionHTML(snap, rep) {
+    if (!snap) return "";
+    const mvp = v9MvpOf(snap.models);
+    const realNet = (rep ? rep.net : 0) - snap.work;
+    const rescue = gameState.money < 0 ? `<button onclick="closeModal(); setTimeout(v9OpenRescue, 300);" class="ui-btn ui-btn-primary w-full text-xs mt-2">資金繰りメニュー（緊急融資・在庫の即売）</button>` : "";
+    return `
+        <div class="v9-report">
+            <div class="text-[11px] font-extrabold mb-1" style="color: var(--amber-bright);">経営の内訳</div>
+            <div class="v9-report-row"><span>仕入費</span><span>${fmtYen(snap.purchase)}</span></div>
+            <div class="v9-report-row"><span>整備・作業・パーツ費</span><span>${fmtYen(snap.work)}</span></div>
+            <div class="v9-report-row"><span>在庫の維持費（固定費に含む）</span><span>${fmtYen(snap.upkeep || 0)}</span></div>
+            <div class="v9-report-row"><span>実質利益（作業費込み）</span><span style="color: ${realNet >= 0 ? "var(--color-inc)" : "var(--color-dec)"};">${realNet >= 0 ? "+" : ""}${fmtYen(realNet)}</span></div>
+            <div class="v9-report-row"><span>今月のMVP車種</span><span>${mvp ? `${mvp.name}（${mvp.count}台）` : "—"}</span></div>
+            ${rescue}
+        </div>`;
+}
+
+function v9ShowYearReport(y) {
+    if (!y) return;
+    const mvp = v9MvpOf(y.models);
+    const net = y.gross - y.expense - y.work;
+    const good = net >= 0;
+    if (good) v9GrantTrophy("year_black");
+    eventModal(`${y.year}年 年次決算レポート`, `
+        <div class="v9-year-hero ${good ? "is-good" : "is-bad"}">
+            <div class="text-[11px] font-bold" style="color: var(--text-muted);">年間 純利益（作業費込み）</div>
+            <div class="v9-year-net num-tabular">${good ? "+" : ""}${fmtYen(net)}</div>
+            <div class="text-[11px] font-bold">${good ? "黒字決算！よくがんばりました" : "赤字決算…来年は仕入れと固定費を見直そう"}</div>
+        </div>
+        <div class="v9-report">
+            <div class="v9-report-row"><span>年間売上</span><span>${fmtYen(y.revenue)}</span></div>
+            <div class="v9-report-row"><span>販売台数</span><span>${y.sold}台</span></div>
+            <div class="v9-report-row"><span>仕入費</span><span>${fmtYen(y.purchase)}</span></div>
+            <div class="v9-report-row"><span>整備・作業・パーツ費</span><span>${fmtYen(y.work)}</span></div>
+            <div class="v9-report-row"><span>固定費（家賃・給与・利息など）</span><span>${fmtYen(y.expense)}</span></div>
+            <div class="v9-report-row"><span>年間MVP車種</span><span>${mvp ? `${mvp.name}（${mvp.count}台・${fmtYen(mvp.revenue)}）` : "—"}</span></div>
+        </div>`, [
+        { label: good ? "来年もこの調子で！" : "気を引き締めて来年へ", run: () => {} }
+    ], good ? "amber" : "warn");
+    if (good) { try { spawnConfettiBurst(); playSound("fanfare"); } catch (e) {} }
+}
+
+/* ---------- トロフィー ---------- */
+const V9_TROPHIES = [
+    { id: "sold_50",      title: "50台販売",            desc: "累計50台を販売",                 reward: 500000,   check: () => gameState.soldCount >= 50 },
+    { id: "sales_100m",   title: "累計売上1億円",       desc: "累計売上が1億円を突破",          reward: 1000000,  check: () => (gameState.totalRevenue || 0) >= 100000000 },
+    { id: "no_claim",     title: "クレームゼロ",        desc: "30台以上販売し、トラブルを一度も突き放していない", reward: 800000, rep: 10, check: () => gameState.soldCount >= 30 && v9State().claimsRefused === 0 },
+    { id: "s_grade_10",   title: "仕上げの匠",          desc: "状態グレードSの車を10台販売",    reward: 1000000,  check: () => v9Stats().sGradeSold >= 10 },
+    { id: "warranty_20",  title: "安心の店",            desc: "保証付きで20台販売",             reward: 800000,   check: () => v9State().warrantySold >= 20 },
+    { id: "classic_5",    title: "昭和の名車コレクター", desc: "昭和の旧車を5台販売",           reward: 2000000,  check: () => v9State().classicSold >= 5 },
+    { id: "vip_3",        title: "VIPの信頼",           desc: "VIPオーダーを3回達成",           reward: 1500000,  rep: 10, check: () => v9State().ordersDone >= 3 },
+    { id: "catalog_half", title: "図鑑 半分",           desc: "車種図鑑を半分以上うめる",       reward: 600000,   check: () => gameState.discoveredIds.length >= Math.ceil(CAR_MODELS.length / 2) },
+    { id: "staff_lv5",    title: "名人スタッフ誕生",    desc: "Lv.5のスタッフが在籍",           reward: 500000,   check: () => gameState.hiredStaff.some(s => getStaffLevel(s) >= 5) },
+    { id: "year_black",   title: "黒字決算",            desc: "年次決算で純利益プラス",         reward: 1000000,  check: () => false },
+    { id: "sold_300",     title: "300台販売",           desc: "累計300台を販売",                reward: 3000000,  check: () => gameState.soldCount >= 300 },
+    { id: "sales_1b",     title: "累計売上10億円",      desc: "累計売上が10億円を突破",         reward: 5000000,  rep: 20, check: () => (gameState.totalRevenue || 0) >= 1000000000 },
+    { id: "rank_s",       title: "RANK S到達",          desc: "店舗ランクSに昇格",              reward: 10000000, check: () => gameState.stage >= 4 }
+];
+function v9GrantTrophy(id) {
+    const s = v9Stats();
+    if (s.trophies[id]) return false;
+    const t = V9_TROPHIES.find(x => x.id === id);
+    if (!t) return false;
+    s.trophies[id] = gameState.day;
+    gameState.money += t.reward;
+    if (t.rep) gameState.reputation += t.rep;
+    v9Banner("🏆 トロフィー獲得", t.title, `+${fmtYen(t.reward)}${t.rep ? `・名声+${t.rep}` : ""}`, "gold");
+    try { playSound("fanfare"); spawnConfettiBurst(); } catch (e) {}
+    updateHUD();
+    return true;
+}
+function v9CheckTrophies() {
+    if (typeof gameStarted !== "undefined" && !gameStarted) return;
+    let delay = 0;
+    V9_TROPHIES.forEach(t => {
+        let ok = false;
+        try { ok = !v9Stats().trophies[t.id] && t.check(); } catch (e) { ok = false; }
+        if (ok) { setTimeout(() => v9GrantTrophy(t.id), delay); delay += 1400; }
+    });
+}
+function v9TrophiesHTML() {
+    const s = v9Stats();
+    const got = V9_TROPHIES.filter(t => s.trophies[t.id]).length;
+    return `
+        <div class="steel-panel rounded-2xl p-3 mb-3">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold" style="color: var(--amber-bright);">トロフィー</span>
+                <span class="price-tag-plate text-[11px] font-black px-2 py-0.5 rounded num-tabular">${got} / ${V9_TROPHIES.length}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+                ${V9_TROPHIES.map(t => {
+                    const have = !!s.trophies[t.id];
+                    return `
+                    <div class="v9-trophy ${have ? "is-got" : ""}">
+                        <div class="v9-trophy-ico">${have ? "🏆" : "🔒"}</div>
+                        <div class="min-w-0">
+                            <div class="text-[11px] font-extrabold leading-tight">${t.title}</div>
+                            <div class="text-[10px] leading-snug" style="color: var(--text-muted);">${t.desc}</div>
+                            <div class="text-[10px] font-bold num-tabular" style="color: ${have ? "var(--color-inc)" : "var(--amber-bright)"};">${have ? "獲得済み" : `報酬 ${fmtYen(t.reward)}`}</div>
+                        </div>
+                    </div>`;
+                }).join("")}
+            </div>
+        </div>`;
+}
+function v9CatalogSalesHTML() {
+    const s = v9Stats();
+    const rows = Object.keys(s.soldModels).map(id => ({ id, ...s.soldModels[id], model: CAR_MODELS.find(m => m.id === id) }))
+        .filter(r => r.model).sort((a, b) => b.count - a.count);
+    const total = rows.reduce((t, r) => t + r.count, 0);
+    return `
+        <div class="steel-panel rounded-2xl p-3 mb-3">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold" style="color: var(--amber-bright);">販売記録（車両図鑑）</span>
+                <span class="price-tag-plate text-[11px] font-black px-2 py-0.5 rounded num-tabular">${rows.length} / ${CAR_MODELS.length} 車種・${total}台</span>
+            </div>
+            ${rows.length ? `<div class="space-y-1">${rows.slice(0, 12).map((r, i) => `
+                <div class="v9-report-row"><span>${i < 3 ? ["🥇", "🥈", "🥉"][i] : `${i + 1}.`} ${r.model.name}</span><span>${r.count}台・${fmtYen(r.revenue)}</span></div>`).join("")}</div>`
+              : `<p class="text-[11px]" style="color: var(--text-secondary);">お客様に販売した車種がここに記録されます。</p>`}
+        </div>`;
+}
+
+/* ---------- 演出：成約カウントアップ・バナー ---------- */
+function v9Banner(kicker, title, sub, tone) {
+    const shell = document.getElementById("game-shell");
+    if (!shell) return;
+    const el = document.createElement("div");
+    el.className = `v9-banner v9-banner-${tone || "gold"}`;
+    el.innerHTML = `<div class="v9-banner-kicker">${kicker}</div><div class="v9-banner-title">${title}</div>${sub ? `<div class="v9-banner-sub num-tabular">${sub}</div>` : ""}`;
+    shell.appendChild(el);
+    setTimeout(() => el.classList.add("is-out"), 2300);
+    setTimeout(() => el.remove(), 2700);
+}
+function v9SaleBanner(amount, carName) {
+    const shell = document.getElementById("game-shell");
+    if (!shell || !(amount > 0)) return;
+    const el = document.createElement("div");
+    el.className = "v9-banner v9-banner-sold";
+    el.innerHTML = `<div class="v9-banner-kicker">SOLD!</div><div class="v9-banner-title num-tabular">+¥0</div><div class="v9-banner-sub">${String(carName || "").slice(0, 22)}</div>`;
+    shell.appendChild(el);
+    const t = el.querySelector(".v9-banner-title");
+    const start = performance.now(), dur = 900;
+    const step = (now) => {
+        const k = Math.min(1, (now - start) / dur);
+        const e = 1 - Math.pow(1 - k, 3);
+        if (t) t.textContent = `+${fmtYen(Math.round(amount * e / 1000) * 1000)}`;
+        if (k < 1) requestAnimationFrame(step); else if (t) t.textContent = `+${fmtYen(amount)}`;
+    };
+    requestAnimationFrame(step);
+    setTimeout(() => el.classList.add("is-out"), 2000);
+    setTimeout(() => el.remove(), 2400);
+}
+function v9RankUpModal(stage) {
+    const u = v9RankInfo(stage);
+    const s = SHOP_STAGES[stage - 1] || {};
+    eventModal(`RANK UP！ ${s.rankLabel || ""}`, `
+        <div class="v9-year-hero is-good">
+            <div class="text-[11px] font-bold" style="color: var(--text-muted);">新しい店舗</div>
+            <div class="v9-year-net" style="font-size: 20px;">${s.name || ""}</div>
+        </div>
+        <div class="v9-report">
+            <div class="text-[11px] font-extrabold mb-1" style="color: var(--amber-bright);">新しく解放されたもの</div>
+            <div class="v9-report-row"><span>スタッフ枠</span><span>${u.staffCap}名まで</span></div>
+            <div class="v9-report-row"><span>整備ピット</span><span>Lv${u.pit}（作業費-${(u.pit - 1) * 10}%）</span></div>
+            <div class="v9-report-row"><span>仕入れ</span><span>${u.auction}</span></div>
+        </div>`, [{ label: "さらに上を目指す！", run: () => {} }]);
+}
+
+/* ---------- 資金難の救済 ---------- */
+function v9SafetyLoanAmount() {
+    const need = Math.max(500000, -gameState.money + 500000);
+    return Math.min(v9Man(need), 3000000 * Math.max(1, gameState.stage));
+}
+function v9SafetyLoanReady() {
+    const last = v9State().lastSafetyLoanDay;
+    return typeof last !== "number" || gameState.day - last >= 90;
+}
+function v9QuickSellPrice(car) {
+    return Math.round((car.buyCost * 0.92 + (car.repairProgress + car.washProgress) * 600) / 10000) * 10000;
+}
+function v9OpenRescue() {
+    const ready = v9SafetyLoanReady();
+    const amt = v9SafetyLoanAmount();
+    const total = gameState.inventory.reduce((t, c) => t + v9QuickSellPrice(c), 0);
+    const last = v9State().lastSafetyLoanDay;
+    openModal(`
+        <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-black" style="color: var(--color-dec);">資金繰りメニュー</h3>
+            <button onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">${svgIcon("x", 16)}</button>
+        </div>
+        <p class="text-xs mb-3 leading-relaxed" style="color: var(--text-secondary);">所持金：<strong class="num-tabular" style="color: ${gameState.money < 0 ? "var(--color-dec)" : "var(--text-primary)"};">${fmtYen(gameState.money)}</strong><br>月末に所持金がマイナスのままだと経営が続けられなくなります。早めに手を打ちましょう。</p>
+        <div class="steel-panel rounded-2xl p-3 mb-2">
+            <div class="text-xs font-extrabold mb-0.5">① セーフティネット融資（低金利）</div>
+            <p class="text-[11px] mb-2" style="color: var(--text-secondary);">商工会の制度融資。通常の借入上限とは別枠で借りられます（90日に1回）。</p>
+            <button onclick="v9TakeSafetyLoan()" class="ui-btn ui-btn-primary w-full text-xs num-tabular" ${ready ? "" : "disabled"}>${ready ? `${fmtYen(amt)} を借りる` : `次に使えるのは ${90 - (gameState.day - last)}日後`}</button>
+        </div>
+        <div class="steel-panel rounded-2xl p-3 mb-2">
+            <div class="text-xs font-extrabold mb-0.5">② 在庫を業者オークションへ即売却</div>
+            <p class="text-[11px] mb-2" style="color: var(--text-secondary);">相場より安くなりますが、すぐ現金になります。</p>
+            <div class="space-y-1 mb-2">${gameState.inventory.length ? gameState.inventory.map(c => `
+                <div class="flex items-center justify-between gap-2 text-[11px]">
+                    <span class="truncate">${v9GradeBadge(c)} ${c.name}</span>
+                    <button onclick="v9RescueSell(${c.id})" class="ui-btn ui-btn-ghost !min-h-[34px] px-2 text-[11px] num-tabular shrink-0">${fmtYen(v9QuickSellPrice(c))}</button>
+                </div>`).join("") : `<p class="text-[11px]" style="color: var(--text-muted);">売却できる在庫がありません</p>`}</div>
+            ${gameState.inventory.length > 1 ? `<button onclick="v9RescueSellAll()" class="ui-btn ui-btn-secondary w-full text-xs num-tabular">すべて売却（約 ${fmtYen(total)}）</button>` : ""}
+        </div>
+        <button onclick="closeModal(); switchMainView('office'); switchOfficeTab('finance');" class="ui-btn ui-btn-ghost w-full text-xs">③ 通常の銀行融資・販促メニューを見る</button>
+    `);
+}
+function v9TakeSafetyLoan() {
+    if (!v9SafetyLoanReady()) return;
+    const amt = v9SafetyLoanAmount();
+    gameState.money += amt;
+    gameState.loanBalance += amt;
+    v9State().lastSafetyLoanDay = gameState.day;
+    triggerJuiceByAmount(amt, { sound: "coin" });
+    showToast(`セーフティネット融資 ${fmtYen(amt)} を受けました`, "good");
+    updateHUD();
+    v9OpenRescue();
+}
+function v9RescueSell(carId) {
+    const car = gameState.inventory.find(c => c.id === carId);
+    if (!car) return;
+    quickSellCar(carId);
+    setTimeout(v9OpenRescue, 250);
+}
+function v9RescueSellAll() {
+    const ids = gameState.inventory.map(c => c.id);
+    let sum = 0;
+    ids.forEach(id => {
+        const c = gameState.inventory.find(x => x.id === id);
+        if (c) { sum += v9QuickSellPrice(c); quickSellCar(id); }
+    });
+    showToast(`在庫をまとめて売却しました（+${fmtYen(sum)}）`, "info");
+    setTimeout(v9OpenRescue, 250);
+}
+function v9CheckRescue() {
+    if (gameState.money >= 0) return;
+    const s = v9State();
+    const key = `${gameState.dateObj.getFullYear()}-${gameState.dateObj.getMonth()}`;
+    if (s.rescueShownKey === key) return;
+    s.rescueShownKey = key;
+    queuePopup(() => { v9AutoPause(); v9OpenRescue(); });
+}
+
+/* ---------- 屋根付き展示場の絵 ---------- */
+function v9CanopySVG() {
+    if (!v9HasCanopy()) return "";
+    return `<svg viewBox="0 0 150 104" class="absolute inset-0 w-full h-full overflow-visible pointer-events-none" style="z-index: 3;">
+        <g stroke="#9aa5b1" stroke-width="2.2" stroke-linecap="round">
+            <line x1="14" y1="55" x2="14" y2="12"/><line x1="62" y1="79" x2="62" y2="36"/><line x1="136" y1="42" x2="136" y2="-1"/>
+        </g>
+        <path d="M88 -27 L140 -1 L62 38 L10 12 Z" fill="rgba(186, 230, 253, 0.28)" stroke="#cbd5e1" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M10 12 L62 38 L62 42 L10 16 Z" fill="#64748b" opacity="0.9"/>
+        <path d="M62 38 L140 -1 L140 3 L62 42 Z" fill="#475569" opacity="0.9"/>
+    </svg>`;
+}
+
+/* ---------- 既存関数への組み込み ---------- */
+function v9InstallPhase3() {
+    if (window._v9Phase3) return;
+    window._v9Phase3 = true;
+
+    // 整備ピット：作業費の割引と効果アップ
+    const _cost = getCarActionCost;
+    getCarActionCost = function (kind) { return Math.round(_cost(kind) * v9PitCostMult() / 1000) * 1000; };
+    const _gain = getCarActionGain;
+    getCarActionGain = function () { return _gain() + v9PitGainAdd(); };
+
+    // 板金も整備ピットの割引対象
+    const _wcost = v9WorkCost;
+    v9WorkCost = function (car, kind) {
+        const c = _wcost(car, kind);
+        return kind === "panel" ? Math.max(40000, v9Man(c * v9PitCostMult())) : c;
+    };
+
+    // 作業費の集計
+    performCarAction = v9TrackSpend(performCarAction);
+    toggleCarCustomPart = v9TrackSpend(toggleCarCustomPart);
+    v9PerformCarWork = v9TrackSpend(v9PerformCarWork);
+
+    // 査定眼：業販仕入れが最大5%安く
+    const _direct = auctionDirectPrice;
+    auctionDirectPrice = function (car) {
+        const eye = v9SkillAvg("eye", "buyer");
+        const disc = eye > 0 ? Math.min(0.05, eye * 0.01) : 0;
+        return Math.round(_direct(car) * (1 - disc) / 10000) * 10000;
+    };
+
+    // 接客力：自動成約率UP ／ 整備スピード：自動整備の成功率UP
+    const _auto = getAutoChance;
+    getAutoChance = function (role, base) {
+        let c = _auto(role, base);
+        if (c > 0 && role === "sales") c += 0.02 * v9SkillAvg("service", "sales");
+        if (c > 0 && role === "buyer") c += 0.02 * v9SkillAvg("eye", "buyer");
+        if (c > 0 && role === "mechanic") c += 0.02 * v9SkillAvg("speed", "mechanic");
+        return Math.min(0.95, c);
+    };
+
+    // 接客力：商談の満足度が高い状態から始まる
+    const _negoInit = v9NegoInit;
+    v9NegoInit = function (v, car) {
+        const was = negoSession && negoSession.v9Init;
+        _negoInit(v, car);
+        if (!was && negoSession && negoSession.v9Init) {
+            negoSession.v9Sat = v9Clamp(negoSession.v9Sat + Math.min(12, Math.round(v9SkillSum("service", "sales") * 1.5)), 0, 100);
+        }
+    };
+
+    // スタッフ枠・スキル付与
+    const _hire = hireStaff;
+    hireStaff = function (role) {
+        if (gameState.hiredStaff.length >= v9StaffCap()) {
+            playSound("error");
+            showToast(`スタッフ枠がいっぱいです（${v9StaffCap()}名）。店舗ランクを上げると増えます`, "warn");
+            return;
+        }
+        const n = gameState.hiredStaff.length;
+        _hire(role);
+        if (gameState.hiredStaff.length > n) {
+            const s = gameState.hiredStaff[gameState.hiredStaff.length - 1];
+            const primary = (V9_SKILLS.find(k => k.role === role) || {}).key;
+            s.skills = {};
+            V9_SKILLS.forEach(k => { s.skills[k.key] = k.key === primary ? v9RandInt(2, 3) : v9RandInt(1, 2); });
+            if (currentMainView === "office") renderOfficeView();
+        }
+    };
+    const _addExp = addStaffExp;
+    addStaffExp = function (s, amount) {
+        const before = getStaffLevel(s);
+        _addExp(s, amount);
+        if (s && getStaffLevel(s) > before) {
+            v9EnsureSkills(s);
+            const primary = (V9_SKILLS.find(k => k.role === s.role) || {}).key;
+            if (primary) s.skills[primary] = Math.min(5, s.skills[primary] + 1);
+            if (Math.random() < 0.35) {
+                const other = V9_SKILLS.filter(k => k.key !== primary)[Math.floor(Math.random() * 2)];
+                if (other) s.skills[other.key] = Math.min(5, s.skills[other.key] + 1);
+            }
+        }
+    };
+
+    // オークションの段階解放
+    const _refresh = refreshMarketListings;
+    refreshMarketListings = function () {
+        _refresh();
+        const fix = list => list.map(c => {
+            if (gameState.stage >= 2 || c.rank !== "S") return c;
+            for (let i = 0; i < 12; i++) { const n = generateCar(); if (n.rank !== "S") return n; }
+            return c;
+        });
+        auctionListings = fix(auctionListings);
+        networkListings = fix(networkListings);
+        if (gameState.stage >= 3) {
+            for (let i = 0; i < 2; i++) {
+                let c = generateCar(Math.random() < 0.6 ? "S" : "A");
+                if (Math.random() < 0.4 && V9_CLASSIC_TYPES.includes(c.bodyType)) { v9MakeClassic(c, CAR_MODELS.find(m => m.id === c.modelId)); c.v9Base = v9Man(c.buyCost); }
+                c.v9Premium = true;
+                auctionListings.unshift(c);
+            }
+        }
+    };
+
+    // VIPオーダー報酬（RANK S：海外コレクター網）
+    const _reward = v9OrderReward;
+    v9OrderReward = function (car) { return Math.round(_reward(car) * (gameState.stage >= 4 ? 1.2 : 1) / 10000) * 10000; };
+
+    // 販売記録（MVP・図鑑）
+    const _recordSale = recordSale;
+    recordSale = function (price, carName) {
+        _recordSale(price, carName);
+        const s = v9Stats();
+        const m = v9ModelOfName(carName);
+        if (m) {
+            [s.month.models, s.soldModels].forEach(bag => {
+                if (!bag[m.id]) bag[m.id] = { count: 0, revenue: 0 };
+                bag[m.id].count += 1;
+                bag[m.id].revenue += price;
+            });
+        }
+        setTimeout(v9CheckTrophies, 1200);
+    };
+    const _onSold = v9OnCarSold;
+    v9OnCarSold = function (car) {
+        _onSold(car);
+        if (car && v9CarGrade(car) === "S") v9Stats().sGradeSold += 1;
+    };
+
+    // 月末：内訳スナップショット → 年次集計 → 12月は年次決算
+    const _monthEnd = runMonthEnd;
+    window._v9MonthSnaps = {};
+    runMonthEnd = function () {
+        v9ScanPurchases();
+        const s = v9Stats();
+        const label = `${gameState.dateObj.getFullYear()}年 ${gameState.dateObj.getMonth() + 1}月`;
+        const snap = JSON.parse(JSON.stringify(s.month));
+        snap.upkeep = Math.round(v9InventoryUpkeep() * (isRelax() ? 0.8 : 1));
+        window._v9MonthSnaps[label] = snap;
+        s.month = v9EmptyStats();
+        _monthEnd();
+        if (document.getElementById("gameover-overlay")) return;
+        const lm = gameState.lastMonthReport || {};
+        const y = s.year;
+        y.revenue += lm.revenue || 0; y.gross += lm.gross || 0; y.expense += lm.expense || 0; y.sold += lm.sold || 0;
+        y.purchase += snap.purchase; y.work += snap.work;
+        Object.keys(snap.models).forEach(id => {
+            if (!y.models[id]) y.models[id] = { count: 0, revenue: 0 };
+            y.models[id].count += snap.models[id].count; y.models[id].revenue += snap.models[id].revenue;
+        });
+        if (gameState.dateObj.getMonth() === 11) {
+            const done = JSON.parse(JSON.stringify(y));
+            s.year = v9EmptyYear(gameState.dateObj.getFullYear() + 1);
+            queuePopup(() => v9ShowYearReport(done));
+        }
+    };
+    const _report = showMonthlyReport;
+    showMonthlyReport = function (rep) {
+        const r = _report.apply(this, arguments);
+        try {
+            const snap = rep && window._v9MonthSnaps[rep.label];
+            const card = document.getElementById("modal-card");
+            if (snap && card) {
+                const wrap = document.createElement("div");
+                wrap.innerHTML = v9ReportSectionHTML(snap, rep);
+                const btns = card.querySelectorAll("button");
+                const last = btns[btns.length - 1];
+                if (last && last.parentElement === card) card.insertBefore(wrap, last); else card.appendChild(wrap);
+            }
+        } catch (e) {}
+        return r;
+    };
+
+    // ランクアップ：解放内容のお知らせ
+    const _upStage = upgradeShopStage;
+    upgradeShopStage = function () {
+        const before = gameState.stage;
+        _upStage();
+        if (gameState.stage > before) {
+            const st = gameState.stage;
+            setTimeout(() => queuePopup(() => v9RankUpModal(st)), 1800);
+            setTimeout(v9CheckTrophies, 2500);
+        }
+    };
+
+    // メニュー画面への追加表示
+    const _office = renderOfficeView;
+    renderOfficeView = function () {
+        _office();
+        const box = document.getElementById("office-tab-content");
+        if (!box) return;
+        try {
+            if (currentOfficeTab === "staff") {
+                box.insertAdjacentHTML("afterbegin", v9StaffSkillsHTML());
+                if (gameState.hiredStaff.length >= v9StaffCap()) {
+                    box.querySelectorAll('button[onclick^="hireStaff"]').forEach(b => { b.disabled = true; b.textContent = `スタッフ枠がいっぱい（${v9StaffCap()}名）`; });
+                }
+                // 月給表示をレベル込みの実額に
+                box.querySelectorAll("p").forEach(p => { p.innerHTML = p.innerHTML.replace(/（月給 ¥[\d,]+\/人）/, "（月給 ¥180,000〜・レベルで上昇）"); });
+            } else if (currentOfficeTab === "facility") {
+                box.insertAdjacentHTML("afterbegin", v9RankTableHTML());
+            } else if (currentOfficeTab === "catalog") {
+                box.insertAdjacentHTML("afterbegin", v9CatalogSalesHTML());
+            } else if (currentOfficeTab === "achievements") {
+                box.insertAdjacentHTML("afterbegin", v9TrophiesHTML());
+            }
+        } catch (e) { console.error(e); }
+    };
+
+    // 毎日：仕入れ集計・整備スピード・トロフィー・救済チェック
+    const _daily = v9DailyTick;
+    v9DailyTick = function () {
+        _daily();
+        v9ScanPurchases();
+        const spd = v9SkillSum("speed", "mechanic");
+        if (spd > 0) {
+            gameState.inventory.forEach(c => {
+                c.repairProgress = Math.min(100, c.repairProgress + Math.round(spd * 1.5));
+                c.interiorProgress = Math.min(100, (c.interiorProgress || 0) + spd);
+            });
+        }
+        v9CheckTrophies();
+        v9CheckRescue();
+    };
+
+    // 資金がマイナスなら、ドロワーに資金繰りメニューを出す
+    const _drawer = v9RenderDrawerExtra;
+    v9RenderDrawerExtra = function () {
+        _drawer();
+        const box = document.getElementById("v9-drawer-extra");
+        if (box && gameState.money < 0) {
+            box.insertAdjacentHTML("afterbegin", `<button onclick="v9CloseStatusDrawer(); v9OpenRescue();" class="ui-btn ui-btn-primary w-full text-xs mt-2">⚠ 資金繰りメニュー（緊急融資・在庫の即売）</button>`);
+        }
+    };
+}
+function v9InventoryUpkeep() {
+    return v9Man((gameState.inventory || []).reduce((t, c) => t + v9SellBase(c) * 0.015, 0));
+}
+function v9OnAutoSold(car) {
+    if (!car) return;
+    if (v9CarGrade(car) === "S") v9Stats().sGradeSold += 1;
+    if (car.classic) v9State().classicSold += 1;
+}
+function v9MigratePhase3() {
+    v9Stats();
+    (gameState.hiredStaff || []).forEach(v9EnsureSkills);
+}
+v9InstallPhase3();
+
+/* ============================================================================
+   v9 レイアウト補助：ヘッダー高さの追従・ステータスドロワー・所持金の自動縮小・
+   モーダルの閉じる導線・Escキー
+   ============================================================================ */
+function v9IsDrawerOpen() {
+    const d = document.getElementById("v9-status-drawer");
+    return !!(d && !d.classList.contains("hidden"));
+}
+function v9OpenStatusDrawer() {
+    const d = document.getElementById("v9-status-drawer");
+    const hud = document.getElementById("v9-hud");
+    if (!d) return;
+    v9SyncLayoutVars();
+    try { v9RenderDrawerExtra(); } catch (e) {}
+    d.classList.remove("hidden");
+    if (hud) hud.classList.add("drawer-open");
+    const shell = document.getElementById("game-shell");
+    if (shell) shell.classList.add("v9-drawer-open");
+}
+function v9CloseStatusDrawer() {
+    const d = document.getElementById("v9-status-drawer");
+    const hud = document.getElementById("v9-hud");
+    if (d) d.classList.add("hidden");
+    if (hud) hud.classList.remove("drawer-open");
+    const shell = document.getElementById("game-shell");
+    if (shell) shell.classList.remove("v9-drawer-open");
+}
+function v9ToggleStatusDrawer(ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    try { playSound("tap"); } catch (e) {}
+    if (v9IsDrawerOpen()) v9CloseStatusDrawer(); else v9OpenStatusDrawer();
+}
+
+/* ヘッダー・メインの実寸をCSS変数へ（通知スタックとドロワーの位置決めに使う） */
+function v9SyncLayoutVars() {
+    const shell = document.getElementById("game-shell");
+    const hud = document.getElementById("v9-hud");
+    const main = shell ? shell.querySelector(":scope > main") : null;
+    if (!shell || !hud) return;
+    shell.style.setProperty("--v9-hdr-h", `${Math.round(hud.offsetHeight)}px`);
+    if (main) shell.style.setProperty("--v9-main-h", `${Math.round(main.offsetHeight)}px`);
+}
+
+/* 所持金が桁あふれしないよう、枠に収まるまで文字サイズを縮める */
+let v9MoneyFitting = false;
+function v9FitMoney() {
+    const el = document.getElementById("hdr-money");
+    if (!el || v9MoneyFitting) return;
+    const box = el.parentElement;
+    if (!box) return;
+    v9MoneyFitting = true;
+    el.style.fontSize = "";
+    const avail = box.clientWidth;
+    if (avail > 0 && el.scrollWidth > avail) {
+        const base = parseFloat(getComputedStyle(el).fontSize) || 24;
+        el.style.fontSize = `${Math.max(13, Math.floor(base * (avail / el.scrollWidth) * 0.98))}px`;
+    }
+    v9MoneyFitting = false;
+}
+
+/* モーダル上部に閉じるボタンが無い場合は、スクロールしても見える✕を足す */
+function v9EnsureModalClose(card, html) {
+    if (!card) return;
+    const head = String(html || "").slice(0, 1800);
+    if (/closeModal\s*\(/.test(head)) return;
+    if (/chooseEventOption\(/.test(String(html || ""))) return;   // 選択式イベントは選択肢で閉じる
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "v9-modal-x";
+    btn.setAttribute("aria-label", "閉じる");
+    btn.innerHTML = svgIcon("x", 18);
+    btn.addEventListener("click", (e) => { e.stopPropagation(); try { playSound("tap"); } catch (er) {} closeModal(); });
+    card.insertBefore(btn, card.firstChild);
+}
+
+function v9InitLayout() {
+    if (window._v9LayoutInit) return;
+    window._v9LayoutInit = true;
+    const setIco = (id, name, size) => { const el = document.getElementById(id); if (el) el.innerHTML = svgIcon(name, size); };
+    setIco("btn-drawer-close", "x", 16);
+    v81SyncSpeedUI();
+    v9SyncLayoutVars();
+    v9FitMoney();
+    try {
+        const ro = new ResizeObserver(() => { v9SyncLayoutVars(); v9FitMoney(); });
+        const hud = document.getElementById("v9-hud");
+        const shell = document.getElementById("game-shell");
+        if (hud) ro.observe(hud);
+        if (shell) ro.observe(shell);
+    } catch (e) {
+        window.addEventListener("resize", () => { v9SyncLayoutVars(); v9FitMoney(); });
+    }
+    try {
+        const money = document.getElementById("hdr-money");
+        if (money) new MutationObserver(v9FitMoney).observe(money, { childList: true, characterData: true, subtree: true });
+    } catch (e) {}
+    // ドロワー背景（カード外）をタップで閉じる
+    const drawer = document.getElementById("v9-status-drawer");
+    if (drawer) drawer.addEventListener("click", (e) => { if (e.target === drawer) v9CloseStatusDrawer(); });
+    // Escキー：ドロワー → モーダルの順に閉じる
+    document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (v9IsDrawerOpen()) { v9CloseStatusDrawer(); return; }
+        if (document.getElementById("gameover-overlay") || document.getElementById("v8-ad-overlay")) return;
+        if (window._eventChoices) return;
+        const ov = document.getElementById("modal-overlay");
+        if (ov && !ov.classList.contains("hidden")) closeModal();
+    });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", v9InitLayout);
+else v9InitLayout();
 
 window.addEventListener("load", bootGame);
 if (document.readyState === "complete" || document.readyState === "interactive") {
