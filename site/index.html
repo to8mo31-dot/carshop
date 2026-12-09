@@ -2440,10 +2440,24 @@ const CAR_COLORS = [
     { name: "サンドカーキ",         hex: "#9e9c7d", mid: "#7f7d62", dark: "#5e5c46" }
 ];
 
+// cat：区分（外装・足回り・ナビ電装・内装・安全）／equipKey：取り付けると装備状況に反映／blockedBy：その装備付きの車には不要
 const CUSTOM_PARTS = [
-    { id: "wheel", name: "鍛造アルミホイール",       cost: 120000, valueAdd: 210000, iconName: "car" },
-    { id: "aero",  name: "スポーツエアロ＆ウイング", cost: 160000, valueAdd: 280000, iconName: "wrench" },
-    { id: "coat",  name: "ガラスボディコーティング", cost: 90000,  valueAdd: 170000, iconName: "sparkles" }
+    { id: "aero",      cat: "exterior", name: "スポーツエアロ＆ウイング",       cost: 160000, valueAdd: 280000, iconName: "wrench" },
+    { id: "coat",      cat: "exterior", name: "ガラスボディコーティング",       cost: 90000,  valueAdd: 170000, iconName: "sparkles" },
+    { id: "led_head",  cat: "exterior", name: "LEDヘッドライト交換",           cost: 60000,  valueAdd: 95000,  iconName: "sparkles", equipKey: "led" },
+    { id: "film",      cat: "exterior", name: "カーフィルム（後席プライバシー）", cost: 40000,  valueAdd: 65000,  iconName: "sparkles", equipKey: "film" },
+    { id: "wheel",     cat: "chassis",  name: "鍛造アルミホイール",             cost: 120000, valueAdd: 210000, iconName: "car" },
+    { id: "lowdown",   cat: "chassis",  name: "ローダウンサスペンション",       cost: 150000, valueAdd: 220000, iconName: "wrench" },
+    { id: "studless",  cat: "chassis",  name: "スタッドレスタイヤ4本セット",     cost: 80000,  valueAdd: 120000, iconName: "car", equipKey: "studless" },
+    { id: "navi",      cat: "av",       name: "9インチ大画面カーナビ",           cost: 120000, valueAdd: 180000, iconName: "car", equipKey: "navi" },
+    { id: "backcam",   cat: "av",       name: "バックカメラ",                   cost: 40000,  valueAdd: 70000,  iconName: "car", equipKey: "backcam" },
+    { id: "dashcam",   cat: "av",       name: "前後2カメラ ドライブレコーダー",  cost: 35000,  valueAdd: 60000,  iconName: "car", equipKey: "dashcam" },
+    { id: "etc",       cat: "av",       name: "ETC2.0車載器",                   cost: 25000,  valueAdd: 40000,  iconName: "car", equipKey: "etc" },
+    { id: "seatheat",  cat: "interior", name: "シートヒーター後付け",           cost: 50000,  valueAdd: 80000,  iconName: "wrench", equipKey: "seatheat" },
+    { id: "seatcover", cat: "interior", name: "本革調シートカバー",             cost: 60000,  valueAdd: 95000,  iconName: "sparkles", blockedBy: "leather" },
+    { id: "floormat",  cat: "interior", name: "フロアマット＆ラゲッジマット",    cost: 18000,  valueAdd: 30000,  iconName: "sparkles", equipKey: "floormat" },
+    { id: "sonar",     cat: "safety",   name: "コーナーセンサー後付け",         cost: 45000,  valueAdd: 75000,  iconName: "wrench", equipKey: "sonar" },
+    { id: "pedal",     cat: "safety",   name: "踏み間違い加速抑制装置",         cost: 40000,  valueAdd: 65000,  iconName: "wrench", blockedBy: "aeb" }
 ];
 
 const MARKET_TRENDS = [
@@ -2454,16 +2468,41 @@ const MARKET_TRENDS = [
     { text: "ボーナス商戦到来！全車種まんべんなく好調（+10%）", cats: ["kei","compact","sedan","minivan","suv","sports","supercar","camper","pickup","roadster","retrovan"], mult: 1.10 }
 ];
 
+// x0〜x1：敷地の範囲（マップ座標）／tileGx：区画の位置／short：マップ上の名前（東へ順番に購入）
 const LAND_PARCELS = [
-    { id: "east1", name: "隣接地エリアA（東側3区画）",   cost: 4500000, desc: "東側の隣接地を購入し、3マスを自由に施設配置できるようになります。", gx: 5.95, gy: 3.35 },
-    { id: "east2", name: "隣接地エリアB（最東端3区画）", cost: 9800000, desc: "さらに奥の大型敷地を購入し、3マスを追加解放します。", gx: 7.35, gy: 3.35 }
+    { id: "east1", short: "隣接地A", name: "隣接地エリアA（東側3区画）",   cost: 4500000,  desc: "東側の隣接地を購入し、3マスを自由に施設配置できるようになります。", gx: 5.95, gy: 3.35, x0: 5.28, x1: 6.62, tileGx: 5.75 },
+    { id: "east2", short: "隣接地B", name: "隣接地エリアB（東側3区画）",   cost: 9800000,  desc: "さらに奥の大型敷地を購入し、3マスを追加解放します。", gx: 7.35, gy: 3.35, x0: 6.68, x1: 8.05, tileGx: 7.15 },
+    { id: "east3", short: "隣接地C", name: "隣接地エリアC（東側3区画）",   cost: 18000000, desc: "資材置き場だった土地を買い取り、3マスを追加解放します。", gx: 8.75, gy: 3.35, x0: 8.10, x1: 9.45, tileGx: 8.55 },
+    { id: "east4", short: "隣接地D", name: "隣接地エリアD（東側3区画）",   cost: 32000000, desc: "旧ガソリンスタンド跡地を整地し、3マスを追加解放します。", gx: 10.15, gy: 3.35, x0: 9.50, x1: 10.85, tileGx: 9.95 },
+    { id: "east5", short: "隣接地E", name: "隣接地エリアE（東側3区画）",   cost: 55000000, desc: "幹線道路沿いの一等地。3マスを追加解放し、メガ展示場へ。", gx: 11.55, gy: 3.35, x0: 10.90, x1: 12.25, tileGx: 11.35 },
+    { id: "east6", short: "隣接地F", name: "隣接地エリアF（最東端3区画）", cost: 90000000, desc: "街区の端まで買い切る最終拡張。3マスを追加解放します。", gx: 12.95, gy: 3.35, x0: 12.30, x1: 13.65, tileGx: 12.75 }
 ];
+const V15_ROAD_END = 15.0;   // 道路の東端（土地を広げても道路が途切れないように延長）
+/* 所有している敷地の東端 */
+function v15MaxGx() {
+    let m = 5.25;
+    LAND_PARCELS.forEach(lp => { if (gameState && gameState.ownedParcels.includes(lp.id)) m = Math.max(m, lp.x1 + 0.03); });
+    return m;
+}
+/* 次に購入できる土地（東へ順番） */
+function v15NextParcel() {
+    return LAND_PARCELS.find(lp => !gameState.ownedParcels.includes(lp.id)) || null;
+}
+/* 旧セーブにない区画（エリアC〜F）を追加 */
+function v15EnsureState() {
+    if (!gameState || !Array.isArray(gameState.tiles)) return;
+    initTiles().forEach(t => {
+        if (!gameState.tiles.some(x => x.id === t.id)) gameState.tiles.push(Object.assign({}, t));
+    });
+}
 
 const TILE_BUILD_TYPES = [
     { id: "display",  name: "車両展示ブース",     cost: 650000,  beauty: 4, desc: "縁石＆舗装付きの展示枠を +1台 増設します" },
     { id: "parking",  name: "来客用駐車場",       cost: 550000,  beauty: 2, desc: "車で来店できるお客様の駐車枠を +1台 増設します" },
     { id: "wash_bay", name: "立体洗車・磨き場",   cost: 1800000, beauty: 6, desc: "洗車アーチゲート建設。在庫の洗車ツヤが毎日自動+15%" },
-    { id: "garage",   name: "サービスガレージ棟", cost: 3800000, beauty: 8, desc: "リフト付き整備棟を増設。在庫自動整備＆修理報酬+15%" }
+    { id: "garage",   name: "サービスガレージ棟", cost: 3800000, beauty: 8, desc: "リフト付き整備棟を増設。在庫自動整備＆修理報酬+15%" },
+    { id: "opt_pit",  name: "オプション取付ピット", cost: 2400000, beauty: 6, desc: "ナビ・ドラレコ・ホイール等の取付専用ピット。オプション工賃が20%引き" },
+    { id: "tire_storage", name: "タイヤ保管庫",     cost: 1200000, beauty: 3, desc: "スタッドレス取付が半額に。秋冬はお客様のタイヤ預かりで毎日¥6,000の収入" }
 ];
 
 const FACILITY_UPGRADES = [
@@ -2474,7 +2513,11 @@ const FACILITY_UPGRADES = [
     { id: "tables_pro",   name: "高級商談テーブル＆内装刷新",     cost: 1800000, beauty: 14, priceBonus: 0.05, desc: "ショールーム内を高級商談空間へ改装（美観+14 / 単価+5%）" },
     { id: "led_lightup",  name: "展示場LEDスポットライト照明",    cost: 2800000, beauty: 18, priceBonus: 0.06, desc: "照明ポールとスポット照射で展示車が輝く（美観+18 / 単価+6%）" },
     { id: "mega_monitor", name: "大型屋外LEDビジョンモニター",    cost: 5400000, beauty: 24, priceBonus: 0.07, desc: "迫力の大型屋外スクリーンを設置（美観+24 / 外観反映）" },
-    { id: "vip_lounge",   name: "2階建てVIPラウンジ増築",        cost: 9800000, beauty: 32, priceBonus: 0.12, desc: "ショールーム2階にガラス張りVIP個室を増築（美観+32 / 単価+12%）" }
+    { id: "vip_lounge",   name: "2階建てVIPラウンジ増築",        cost: 9800000, beauty: 32, priceBonus: 0.12, desc: "ショールーム2階にガラス張りVIP個室を増築（美観+32 / 単価+12%）" },
+    { id: "kids_space",   name: "キッズスペース併設",            cost: 1200000, beauty: 9,  priceBonus: 0.03, desc: "子ども連れでもゆっくり商談できる遊び場を設置（美観+9 / 単価+3%）" },
+    { id: "ev_charger",   name: "EV急速充電スタンド",            cost: 2200000, beauty: 10, priceBonus: 0.04, desc: "電気自動車の急速充電器を設置。立ち寄り客が増える（美観+10 / 単価+4%）" },
+    { id: "ceremony",     name: "納車セレモニールーム",          cost: 4200000, beauty: 16, priceBonus: 0.06, desc: "花束と記念撮影で納車をお祝いする専用ルーム（美観+16 / 単価+6%）" },
+    { id: "showroom2",    name: "屋内ショールーム増床",          cost: 14500000, beauty: 38, priceBonus: 0.14, desc: "空調完備の屋内展示フロアを増床し、高級車も映える空間に（美観+38 / 単価+14%）" }
 ];
 
 const SHOP_THEMES = [
@@ -2654,7 +2697,13 @@ function initTiles() {
         { id: 11, parcel: "east1", gx: 5.75, gy: 4.65, type: "empty" },
         { id: 12, parcel: "east2", gx: 7.15, gy: 1.55, type: "empty" },
         { id: 13, parcel: "east2", gx: 7.15, gy: 3.35, type: "empty" },
-        { id: 14, parcel: "east2", gx: 7.15, gy: 4.65, type: "empty" }
+        { id: 14, parcel: "east2", gx: 7.15, gy: 4.65, type: "empty" },
+        // v15：エリアC〜F（各3区画）
+        ...["east3", "east4", "east5", "east6"].reduce((arr, pid, i) => {
+            const gx = [8.55, 9.95, 11.35, 12.75][i];
+            [1.55, 3.35, 4.65].forEach((gy, k) => arr.push({ id: 15 + i * 3 + k, parcel: pid, gx, gy, type: "empty" }));
+            return arr;
+        }, [])
     ];
 }
 
@@ -2933,6 +2982,7 @@ function loadGame() {
         snsEnsureState();  // 旧セーブ（snsPosts 未定義）でも口コミSNSを自動初期化
         v3EnsureState();   // 旧セーブでも再来店・応募者データを自動初期化
         v4EnsureState();   // 旧セーブでも独立ドラマ・販売記録データを自動初期化
+        v15EnsureState();  // 旧セーブでも拡張用の土地区画（エリアC〜F）を追加
         v13EnsureState();  // 旧セーブでもミュージアム・コンテストデータを自動初期化
 
         if (Array.isArray(gameState.inventory)) {
@@ -2981,38 +3031,43 @@ function generateCar(forceRank = null) {
         if (filtered.length > 0) pool = filtered;
     }
     const weight = m => ({ C: 10, B: 6, A: 3, S: 1 })[m.rank] || 3;
-    // 先に時代（昭和25%・平成40%・令和35%）を決め、その時代に販売されていた車種から選ぶ
-    const ERA_TABLE = [[1978, 1989, 0.25], [1990, 2018, 0.40], [2019, 2026, 0.35]];
-    let eraRoll = Math.random();
-    const eraPick = ERA_TABLE.find(e => (eraRoll -= e[2]) < 0) || ERA_TABLE[1];
-    const inEra = pool.filter(m => (m.from || 1978) <= eraPick[1] && (m.to || 2026) >= eraPick[0]);
-    if (inEra.length > 0) pool = inEra;
+    // 年式は「ゲーム内の今年」からの車齢で決める（年が進むと新しい年式が出る）
+    // 1〜3年 25%／4〜7年 35%／8〜12年 25%／13〜20年 12%／21年以上 3%（昭和は旧車レア枠のみ）
+    const curY = v15CurYear();
+    const AGE_TABLE = [[1, 3, 0.25], [4, 7, 0.35], [8, 12, 0.25], [13, 20, 0.12], [21, 30, 0.03]];
+    let ageRoll = Math.random();
+    const band = AGE_TABLE.find(e => (ageRoll -= e[2]) < 0) || AGE_TABLE[1];
+    const yLo = Math.max(1989, curY - band[1]), yHi = curY - band[0];
+    const inBand = pool.filter(m => (m.from || 1978) <= yHi && v15ModelTo(m) >= yLo);
+    if (inBand.length > 0) pool = inBand;
     let roll = Math.random() * pool.reduce((sum, m) => sum + weight(m), 0);
     const model = pool.find(m => (roll -= weight(m)) < 0) || pool[0];
     const trims = v12TrimsForModel(model);
     const trim = trims[Math.floor(Math.random() * trims.length)];
     const color = CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
-    // 年式は1978〜2026年。昭和25%・平成40%・令和35%で時代をバランスよく出す
-    const mFrom = Math.max(1978, model.from || 1978), mTo = Math.min(2026, model.to || 2026);
-    const yA = Math.max(eraPick[0], mFrom), yB = Math.min(eraPick[1], mTo);
+    // 車齢の帯と、その車種の販売期間が重なる年式から選ぶ（平成元年以降）
+    const mFrom = Math.max(1989, model.from || 1978), mTo = Math.min(curY - 1, v15ModelTo(model));
+    const yA = Math.max(yLo, mFrom), yB = Math.min(yHi, mTo);
     let year;
     if (yA <= yB) {
         year = yA + Math.floor(Math.random() * (yB - yA + 1));
     } else {
         year = mFrom + Math.floor(Math.random() * (Math.max(mFrom, mTo) - mFrom + 1));
     }
-    const mileage = +(0.8 + Math.random() * 10.5).toFixed(1);
+    // 走行距離は車齢に合わせる（1年あたり 0.6〜1.3万km）
+    const carAge = Math.max(1, curY - year);
+    const mileage = +Math.min(18, Math.max(0.3, carAge * (0.6 + Math.random() * 0.7) + Math.random() * 0.5)).toFixed(1);
     const accident = Math.random() < 0.14;
     const oneOwner = !accident && Math.random() < 0.45;
     const repairProgress = accident ? 55 + Math.floor(Math.random() * 20) : 72 + Math.floor(Math.random() * 25);
     const washProgress = 55 + Math.floor(Math.random() * 35);
 
-    const yearFactor = 1 + (year - 2019) * 0.04;
+    const yearFactor = v15AgeFactor(curY - year);   // 新しい年式ほど高い（車齢8年が従来の基準）
     const kmFactor = Math.max(0.68, 1.12 - mileage * 0.032);
     const accFactor = accident ? 0.72 : 1.0;
     const buyCost = Math.round((model.basePrice * yearFactor * kmFactor * accFactor) / 10000) * 10000;
 
-    return v4MaybeAddLostItem(v9EnrichCar({
+    return v4MaybeAddLostItem(v15ApplyNewEquip(v9EnrichCar({
         id: nextCarUid++,
         modelId: model.id,
         name: `${model.name} ${trim}`,
@@ -3031,10 +3086,219 @@ function generateCar(forceRank = null) {
         washProgress,
         customs: [],
         buyCost,
+        baseYear: curY,                                 // 相場を決めた年（年をまたいだ年式落ちの計算用）
         customPrice: null,
         tileId: null
-    }, true));
+    }, true)));
 }
+
+/* ---------- v15：ゲーム内の年に合わせた年式・相場 ---------- */
+function v15CurYear() {
+    return gameState && gameState.dateObj instanceof Date ? gameState.dateObj.getFullYear() : 2027;
+}
+/* 2026年まで販売の車種は「現行車」扱いで、ゲーム内の今年まで出る */
+function v15ModelTo(m) {
+    const to = m && m.to ? m.to : 2026;
+    return to >= 2026 ? Math.max(2026, v15CurYear()) : to;
+}
+/* 車齢による相場係数（新しいほど高い・下限0.3） */
+function v15AgeFactor(age) {
+    return Math.max(0.3, 1 + (8 - age) * 0.04);
+}
+/* 年をまたいで持っている在庫の年式落ち（1年ごとに約6%下落／昭和の旧車は年2%上昇） */
+function v15YearDropMult(car) {
+    if (!car) return 1;
+    const cur = v15CurYear();
+    if (typeof car.baseYear !== "number" || !Number.isFinite(car.baseYear)) car.baseYear = cur;
+    const yrs = Math.max(0, cur - car.baseYear);
+    if (!yrs) return 1;
+    return car.classic ? Math.min(1.3, Math.pow(1.02, yrs)) : Math.max(0.5, Math.pow(0.94, yrs));
+}
+
+/* ---------- v15：装備状況（5区分）とオプション ---------- */
+const V15_EQUIP_GROUPS = [
+    { key: "safety", label: "安全装備", items: [
+        { k: "aeb", label: "衝突被害軽減ブレーキ", w: 0.020 },
+        { k: "esc", label: "横滑り防止装置", w: 0.005 },
+        { k: "sonar", label: "クリアランスソナー", w: 0.008 },
+        { k: "airbag", label: "サイド＆カーテンエアバッグ", w: 0.005 }
+    ] },
+    { key: "comfort", label: "快適装備", items: [
+        { k: "smartkey", label: "スマートキー", w: 0.006 },
+        { k: "pslide", label: "パワースライドドア", w: 0.015 },
+        { k: "seatheat", label: "シートヒーター", w: 0.006 },
+        { k: "autoac", label: "オートエアコン", w: 0.004 },
+        { k: "cruise", label: "クルーズコントロール", w: 0.005 }
+    ] },
+    { key: "av", label: "ナビ・AV", items: [
+        { k: "navi", label: "カーナビ", w: 0.020 },
+        { k: "backcam", label: "バックカメラ", w: 0.008 },
+        { k: "around", label: "全方位モニター", w: 0.012 },
+        { k: "dashcam", label: "ドライブレコーダー", w: 0.006 },
+        { k: "etc", label: "ETC車載器", w: 0.004 }
+    ] },
+    { key: "interior", label: "内装", items: [
+        { k: "leather", label: "本革シート", w: 0.025 },
+        { k: "sunroof", label: "サンルーフ", w: 0.015 },
+        { k: "floormat", label: "フロアマット", w: 0.002 }
+    ] },
+    { key: "chassis", label: "足回り・外装", items: [
+        { k: "alloy", label: "アルミホイール", w: 0.008 },
+        { k: "led", label: "LEDヘッドライト", w: 0.006 },
+        { k: "studless", label: "スタッドレスタイヤ", w: 0.010 },
+        { k: "film", label: "プライバシーガラス", w: 0.004 }
+    ] }
+];
+const V15_EQUIP_ITEMS = V15_EQUIP_GROUPS.reduce((a, g) => a.concat(g.items.map(it => Object.assign({ group: g.key }, it))), []);
+function v15EquipLabel(k) { const it = V15_EQUIP_ITEMS.find(x => x.k === k); return it ? it.label : k; }
+
+/* 年式・ランク・ボディタイプから、その車に付いていそうな装備を決める */
+function v15GenEquip(car) {
+    const y = Number(car.year) || 2015;
+    const rb = ({ C: 0, B: 0.1, A: 0.2, S: 0.3 })[car.rank] || 0;
+    const bt = car.bodyType;
+    const old = !!car.classic || y < 1990;
+    const p = x => Math.random() < Math.max(0, Math.min(0.98, x));
+    const step = (pairs, def) => { for (const [yr, v] of pairs) if (y >= yr) return v; return def; };
+    const e = {};
+    e.aeb = !old && p(step([[2021, 0.95], [2017, 0.6], [2014, 0.25]], 0) + (y >= 2014 ? rb * 0.5 : 0));
+    e.esc = !old && p(step([[2012, 0.95], [2005, 0.4]], 0.05));
+    e.sonar = !old && p(step([[2016, 0.45], [2010, 0.15]], 0) + rb * 0.5);
+    e.airbag = !old && p(step([[2008, 0.7], [2000, 0.3]], 0.05) + rb * 0.3);
+    e.smartkey = !old && p(step([[2008, 0.75], [2000, 0.3]], 0) + rb * 0.3);
+    e.pslide = !old && (bt === "minivan" ? p(step([[2000, 0.8]], 0.2)) : (bt === "kei" || bt === "compact") ? p(y >= 2013 ? 0.3 : 0.05) : false);
+    e.seatheat = !old && p(0.12 + rb + (y >= 2015 ? 0.15 : 0));
+    e.autoac = p(old ? 0.05 : step([[2000, 0.8]], 0.35) + rb * 0.3);
+    e.cruise = !old && p(step([[2015, 0.45]], 0.1) + rb * 0.5);
+    const naviRoll = Math.random();
+    const oemP = old ? 0 : (y >= 2005 ? 0.35 + rb : 0.1);
+    e.navi = naviRoll < oemP ? "oem" : (naviRoll < oemP + (old ? 0.1 : 0.35) ? "after" : "none");
+    e.backcam = e.navi !== "none" && p(step([[2010, 0.6], [2003, 0.25]], 0.05));
+    e.around = !old && y >= 2016 && p(0.06 + rb * 1.1);
+    e.dashcam = p(step([[2018, 0.45], [2012, 0.25]], 0.08));
+    e.etc = p(old ? 0.15 : step([[2003, 0.75]], 0.25));
+    e.leather = p(({ C: 0.02, B: 0.08, A: 0.3, S: 0.7 })[car.rank] || 0.05);
+    e.sunroof = p(0.04 + rb * 0.7);
+    e.floormat = p(0.6);
+    e.alloy = p(0.45 + rb + (["sports", "supercar", "roadster", "suv"].includes(bt) ? 0.2 : 0));
+    e.led = !old && p(step([[2014, 0.6], [2008, 0.15]], 0) + rb * 0.4);
+    e.studless = p(0.12);
+    e.film = p(["minivan", "suv", "kei", "compact"].includes(bt) && !old ? 0.6 : 0.25);
+    return e;
+}
+/* 旧セーブの車にも装備を自動で付ける（相場は変えない） */
+function v15Equip(car) {
+    if (!car) return {};
+    if (!car.equip || typeof car.equip !== "object") car.equip = v15GenEquip(car);
+    return car.equip;
+}
+function v15Has(car, k) {
+    const e = v15Equip(car);
+    return k === "navi" ? (e.navi === "oem" || e.navi === "after") : !!e[k];
+}
+/* 装備の充実度による相場係数（0.92〜1.15） */
+function v15EquipFactor(car) {
+    const e = v15Equip(car);
+    let s = 0;
+    V15_EQUIP_ITEMS.forEach(it => {
+        if (it.k === "navi") s += e.navi === "oem" ? it.w : e.navi === "after" ? it.w * 0.5 : 0;
+        else if (e[it.k]) s += it.w;
+    });
+    return Math.max(0.92, Math.min(1.15, 0.94 + s));
+}
+function v15EquipCount(car) {
+    return V15_EQUIP_ITEMS.filter(it => v15Has(car, it.k)).length;
+}
+/* 新しく作った車：装備を決めて仕入れ値・相場に反映 */
+function v15ApplyNewEquip(car) {
+    car.equip = v15GenEquip(car);
+    const f = v15EquipFactor(car);
+    if (typeof car.v9Base === "number") car.v9Base = Math.max(100000, Math.round(car.v9Base * f / 10000) * 10000);
+    car.buyCost = Math.max(100000, Math.round(car.buyCost * f / 10000) * 10000);
+    return car;
+}
+function v15NaviText(car) {
+    const n = v15Equip(car).navi;
+    return n === "oem" ? "純正ナビ" : n === "after" ? "社外ナビ" : "ナビなし";
+}
+/* 主な装備のひとこと（一覧・オークション用） */
+function v15EquipShortText(car) {
+    const keys = ["aeb", "backcam", "around", "dashcam", "etc", "smartkey", "pslide", "leather", "sunroof", "studless"];
+    const names = [v15NaviText(car)].concat(keys.filter(k => v15Has(car, k)).map(v15EquipLabel));
+    return names.slice(0, 6).join("・");
+}
+/* 装備状況（区分ごとの一覧） */
+function v15EquipHTML(car) {
+    const e = v15Equip(car);
+    const groups = V15_EQUIP_GROUPS.map(g => {
+        const chips = g.items.map(it => {
+            const on = v15Has(car, it.k);
+            const label = it.k === "navi" ? v15NaviText(car) : it.label;
+            const added = (car.customs || []).some(cid => { const p = CUSTOM_PARTS.find(x => x.id === cid); return p && p.equipKey === it.k; });
+            return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded border mr-1 mb-1"
+                style="display:inline-flex; align-items:center; background:${on ? "rgba(34,197,94,0.12)" : "#1c1917"}; color:${on ? "var(--color-inc)" : "var(--text-muted)"}; border-color:${on ? "rgba(34,197,94,0.4)" : "#3a3633"};">
+                ${on ? "✓" : "－"} ${label}${added ? "（後付け）" : ""}</span>`;
+        }).join("");
+        const cnt = g.items.filter(it => v15Has(car, it.k)).length;
+        return `<div class="mb-1.5">
+            <div class="flex items-center justify-between text-[11px] font-extrabold mb-0.5"><span>${g.label}</span><span class="num-tabular" style="color: var(--text-muted);">${cnt}/${g.items.length}</span></div>
+            <div class="flex flex-wrap">${chips}</div>
+        </div>`;
+    }).join("");
+    return `<div class="p-3 rounded-2xl border mb-3" style="background: #141210; border-color: #44403c;">
+        <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-extrabold" style="color: var(--amber-bright);">装備状況</span>
+            <span class="text-[11px] font-bold num-tabular" style="color: var(--text-secondary);">装備 ${v15EquipCount(car)}/${V15_EQUIP_ITEMS.length}</span>
+        </div>
+        ${groups}
+    </div>`;
+}
+
+/* ---------- オプション取付（区分・取付ピット・タイヤ保管庫） ---------- */
+const V15_PART_CATS = [["exterior", "外装"], ["chassis", "足回り"], ["av", "ナビ・電装"], ["interior", "内装"], ["safety", "安全"]];
+function v15CountTiles(type) {
+    return gameState.tiles.filter(t => gameState.ownedParcels.includes(t.parcel) && t.type === type).length;
+}
+function v15PartCost(part) {
+    let c = part.cost;
+    if (part.id === "studless" && v15CountTiles("tire_storage") > 0) c *= 0.5;
+    if (v15CountTiles("opt_pit") > 0) c *= 0.8;
+    return Math.round(c / 1000) * 1000;
+}
+/* 取り付けできない理由（標準装備・装着済みなど）。取り付けられるなら null */
+function v15PartBlock(car, part) {
+    if ((car.customs || []).includes(part.id)) return "装着済";
+    if (part.equipKey && v15Has(car, part.equipKey)) return "標準装備";
+    if (part.blockedBy && v15Has(car, part.blockedBy)) return `${v15EquipLabel(part.blockedBy)}付き`;
+    return null;
+}
+function v15CustomPartsHTML(car) {
+    const hasPit = v15CountTiles("opt_pit") > 0;
+    const cats = V15_PART_CATS.map(([cat, label]) => {
+        const rows = CUSTOM_PARTS.filter(p => (p.cat || "exterior") === cat).map(cp => {
+            const block = v15PartBlock(car, cp);
+            const cost = v15PartCost(cp);
+            return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border" style="background: #141210; border-color: #44403c;">
+                <div class="min-w-0">
+                    <div class="text-xs font-extrabold">${cp.name}</div>
+                    <div class="text-[11px] num-tabular" style="color: var(--color-inc);">相場アップ +${fmtYen(cp.valueAdd)}</div>
+                </div>
+                ${block
+                    ? `<span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full shrink-0" style="background: var(--color-inc-soft); color: var(--color-inc);">${block}</span>`
+                    : `<button onclick="toggleCarCustomPart(${car.id}, '${cp.id}')" class="ui-btn ui-btn-primary !min-h-[36px] px-3 text-xs num-tabular shrink-0" ${gameState.money < cost ? "disabled" : ""}>${fmtYen(cost)}</button>`}
+            </div>`;
+        }).join("");
+        return rows ? `<div class="text-[11px] font-extrabold mt-2 mb-1" style="color: var(--text-secondary);">${label}</div><div class="space-y-1.5">${rows}</div>` : "";
+    }).join("");
+    return `
+        <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold" style="color: var(--amber-bright);">オプション取付</span>
+            <span class="text-[10px] font-bold" style="color: var(--text-muted);">${hasPit ? "取付ピットあり：工賃20%引き" : "「オプション取付ピット」を建てると工賃20%引き"}</span>
+        </div>
+        <div class="mb-3">${cats}</div>`;
+}
+
 
 /* 展示日数（listedDay が無い古いデータは今日から数える） */
 function getDisplayDays(car) {
@@ -3074,7 +3338,7 @@ function calculateSellValue(car) {
     const beautyBonus = 1 + gameState.beauty * 0.0015;
 
     const raw = (v9SellBase(car) * 1.36 * condMult * trendMult + customAdd) * (1 + facBonus) * themeObj.mult * stageObj.bonus * beautyBonus
-        * getAgingMult(car) * getExtraPriceMult(car) * v9ValueMult(car) * v13ContestMult(car);
+        * getAgingMult(car) * getExtraPriceMult(car) * v9ValueMult(car) * v13ContestMult(car) * v15YearDropMult(car);
     return Math.round((raw + v4LostItemBonus(car)) / 10000) * 10000;  // v4：忘れ物（物語）の分だけ価値アップ
 }
 
@@ -3944,7 +4208,7 @@ function renderGroundAndRoads() {
     const svg = document.getElementById("ground-svg");
     if (!svg) return;
 
-    const maxGx = gameState.ownedParcels.includes("east2") ? 8.1 : (gameState.ownedParcels.includes("east1") ? 6.6 : 5.25);
+    const maxGx = v15MaxGx();
     const polyPts = pts => pts.map(([gx, gy]) => {
         const p = isoToScreen(gx, gy);
         return [p.x, p.y];
@@ -4104,26 +4368,24 @@ function renderGroundAndRoads() {
         <line x1="-5" y1="-5" x2="3" y2="-2" stroke="#524d49" stroke-width="1.4" stroke-linecap="round"/>
     </g>`;
 
-    if (!gameState.ownedParcels.includes("east1")) {
+    // 未購入の土地（次に買える土地は濃く、その先は薄く表示）
+    const nextLp = v15NextParcel();
+    LAND_PARCELS.forEach(lp => {
+        if (gameState.ownedParcels.includes(lp.id)) return;
+        const isNext = nextLp && nextLp.id === lp.id;
         html += `
-            <path d="${drawRoundedPolygon(polyPts([[5.28, -0.25], [6.62, -0.25], [6.62, 5.25], [5.28, 5.25]]), 6)}"
-                  fill="rgba(28, 25, 23, 0.14)" stroke="rgba(217, 152, 56, 0.55)" stroke-width="1.5" stroke-dasharray="7,6" stroke-linejoin="round"/>
+            <path d="${drawRoundedPolygon(polyPts([[lp.x0, -0.25], [lp.x1, -0.25], [lp.x1, 5.25], [lp.x0, 5.25]]), 6)}"
+                  fill="rgba(28, 25, 23, ${isNext ? 0.14 : 0.08})" stroke="rgba(217, 152, 56, ${isNext ? 0.6 : 0.28})" stroke-width="1.5" stroke-dasharray="7,6" stroke-linejoin="round"/>
         `;
-    }
-    if (!gameState.ownedParcels.includes("east2")) {
-        html += `
-            <path d="${drawRoundedPolygon(polyPts([[6.68, -0.25], [8.05, -0.25], [8.05, 5.25], [6.68, 5.25]]), 6)}"
-                  fill="rgba(28, 25, 23, 0.14)" stroke="rgba(217, 152, 56, 0.42)" stroke-width="1.5" stroke-dasharray="7,6" stroke-linejoin="round"/>
-        `;
-    }
+    });
 
     html += `
-        <path d="${drawRoundedPolygon(polyPts([[-4.5, 5.35], [11.5, 5.35], [11.5, 5.85], [-4.5, 5.85]]), 3)}"
+        <path d="${drawRoundedPolygon(polyPts([[-4.5, 5.35], [V15_ROAD_END, 5.35], [V15_ROAD_END, 5.85], [-4.5, 5.85]]), 3)}"
               fill="#cfc9c0" stroke="#857f77" stroke-width="1.2" stroke-linejoin="round"/>
-        <path d="${drawRoundedPolygon(polyPts([[-4.5, 5.85], [11.5, 5.85], [11.5, 7.05], [-4.5, 7.05]]), 3)}"
+        <path d="${drawRoundedPolygon(polyPts([[-4.5, 5.85], [V15_ROAD_END, 5.85], [V15_ROAD_END, 7.05], [-4.5, 7.05]]), 3)}"
               fill="#363432" stroke="#22201f" stroke-width="1.4" stroke-linejoin="round" filter="url(#asphaltGrain)"/>
         <line x1="${isoToScreen(-4.5, 6.45).x}" y1="${isoToScreen(-4.5, 6.45).y}"
-              x2="${isoToScreen(11.5, 6.45).x}" y2="${isoToScreen(11.5, 6.45).y}"
+              x2="${isoToScreen(V15_ROAD_END, 6.45).x}" y2="${isoToScreen(V15_ROAD_END, 6.45).y}"
               stroke="#e0e2df" stroke-width="2.2" stroke-dasharray="19,15" stroke-linecap="butt" opacity="0.86"/>
         <path d="${drawRoundedPolygon(polyPts([[1.75, 5.25], [2.75, 5.25], [2.75, 5.92], [1.75, 5.92]]), 3)}"
               fill="#635e5a" stroke="#423e3b" stroke-width="1.2" stroke-linejoin="round"/>
@@ -4211,8 +4473,8 @@ function renderGroundAndRoads() {
         const p = isoToScreen(...a), q = isoToScreen(...b);
         return `<path d="M${p.x} ${p.y}L${q.x} ${q.y}" stroke="${color}" stroke-width="${width}" fill="none"/>`;
     };
-    html += paintLine([-4.5, 5.91], [11.5, 5.91], "#c6cbd0", 1.1);
-    html += paintLine([-4.5, 6.99], [11.5, 6.99], "#c6cbd0", 1.1);
+    html += paintLine([-4.5, 5.91], [V15_ROAD_END, 5.91], "#c6cbd0", 1.1);
+    html += paintLine([-4.5, 6.99], [V15_ROAD_END, 6.99], "#c6cbd0", 1.1);
     html += paintLine([1.79, 5.69], [2.71, 5.69], "#e8e6dd", 2.4);
     const cover = isoToScreen(3.75, 6.73);
     html += `<g transform="translate(${cover.x},${cover.y})">
@@ -4561,6 +4823,38 @@ function renderTilesAndCars() {
                     <text x="80" y="46" text-anchor="middle" fill="#f7f1d5" font-size="9" font-weight="800">整備ガレージ</text>
                 </svg>
             </div>`;
+        } else if (tile.type === "opt_pit") {
+            html += `
+            <div onpointerdown="event.stopPropagation()" onclick="openTileConfigModal(${tile.id}, event)"
+                 class="absolute pointer-events-auto cursor-pointer transition-transform duration-150 active:scale-95"
+                 style="left:${pt.x}px; top:${pt.y}px; width:152px; height:106px; transform:translate(-50%, -58%); z-index:${zIdx};">
+                <svg viewBox="0 0 160 116" class="w-full h-full overflow-visible">
+                    <ellipse cx="80" cy="76" rx="56" ry="25" fill="#141210" opacity="0.35" filter="url(#bldBlurShadow)"/>
+                    <path d="${drawRoundedPolygon([[24,50], [80,78], [80,100], [24,72]], 2.5)}" fill="#e6eef5" stroke="#8a96a1" stroke-width="1.2" stroke-linejoin="round"/>
+                    <path d="${drawRoundedPolygon([[80,78], [136,50], [136,72], [80,100]], 2.5)}" fill="#cfdbe6" stroke="#7a8691" stroke-width="1.2" stroke-linejoin="round"/>
+                    <path d="${drawRoundedPolygon([[32,59], [74,80], [74,97], [32,76]], 2)}" fill="#1f2a33"/>
+                    <rect x="44" y="72" width="18" height="4" rx="2" fill="#38bdf8" opacity="0.85"/>
+                    <path d="${drawRoundedPolygon([[18,47], [80,18], [142,47], [80,78]], 3)}" fill="#3b5466" stroke="#24333e" stroke-width="1.2" stroke-linejoin="round"/>
+                    <rect x="36" y="35" width="88" height="17" rx="8" fill="#292624" stroke="#38bdf8" stroke-width="1.2"/>
+                    <text x="80" y="47" text-anchor="middle" fill="#f7f1d5" font-size="9" font-weight="800">オプション取付</text>
+                </svg>
+            </div>`;
+        } else if (tile.type === "tire_storage") {
+            html += `
+            <div onpointerdown="event.stopPropagation()" onclick="openTileConfigModal(${tile.id}, event)"
+                 class="absolute pointer-events-auto cursor-pointer transition-transform duration-150 active:scale-95"
+                 style="left:${pt.x}px; top:${pt.y}px; width:148px; height:102px; transform:translate(-50%, -56%); z-index:${zIdx};">
+                <svg viewBox="0 0 160 112" class="w-full h-full overflow-visible">
+                    <ellipse cx="80" cy="70" rx="54" ry="24" fill="#141210" opacity="0.34" filter="url(#bldBlurShadow)"/>
+                    <path d="${drawRoundedPolygon([[30,52], [80,77], [80,96], [30,71]], 2.5)}" fill="#d6d0c4" stroke="#8a847c" stroke-width="1.2" stroke-linejoin="round"/>
+                    <path d="${drawRoundedPolygon([[80,77], [130,52], [130,71], [80,96]], 2.5)}" fill="#bdb6a9" stroke="#7a746c" stroke-width="1.2" stroke-linejoin="round"/>
+                    ${[0, 1, 2].map(i => `<ellipse cx="${44 + i * 11}" cy="${72 + i * 5.5}" rx="4.6" ry="7" fill="#1c1a19" stroke="#55504b" stroke-width="1"/>`).join("")}
+                    ${[0, 1, 2].map(i => `<ellipse cx="${92 + i * 11}" cy="${80 - i * 5.5}" rx="4.6" ry="7" fill="#1c1a19" stroke="#55504b" stroke-width="1"/>`).join("")}
+                    <path d="${drawRoundedPolygon([[24,50], [80,23], [136,50], [80,78]], 3)}" fill="#6b5b45" stroke="#43392c" stroke-width="1.2" stroke-linejoin="round"/>
+                    <rect x="46" y="38" width="68" height="16" rx="8" fill="#292624" stroke="#d99b34" stroke-width="1.2"/>
+                    <text x="80" y="49" text-anchor="middle" fill="#f7f1d5" font-size="9" font-weight="800">タイヤ保管庫</text>
+                </svg>
+            </div>`;
         } else {
             html += `
             <div onpointerdown="event.stopPropagation()" onclick="openTileConfigModal(${tile.id}, event)"
@@ -4606,9 +4900,10 @@ function clampCamera() {
     const s = camState.scale;
 
     const worldLeft = 120 * s;
-    const worldRight = 1040 * s;
+    const mg = typeof v15MaxGx === "function" && gameState ? v15MaxGx() : 5.25;   // 土地を広げたら見渡せる範囲も広げる
+    const worldRight = Math.max(1040, isoToScreen(mg + 0.6, -0.8).x + 30) * s;
     const worldTop = 60 * s;
-    const worldBottom = 680 * s;
+    const worldBottom = Math.max(680, isoToScreen(Math.min(V15_ROAD_END, mg + 1.5), 7.1).y + 20) * s;
 
     const minX = Math.min(20, vw - worldRight - 24);
     const maxX = Math.max(minX, 24 - worldLeft);
@@ -4649,7 +4944,7 @@ function toggleCameraZoom() {
     if (!vp) return;
     const vw = vp.clientWidth || 440;
     const vh = vp.clientHeight || 560;
-    const focus = isoToScreen(3.1, 2.8);
+    const focus = isoToScreen(Math.max(3.1, v15MaxGx() / 2), 2.8);   // 土地を広げたら全体表示の中心も東へ
     if (!camState.isOverview) {
         camState.scale = vw < 430 ? 0.58 : 0.68;
         camState.x = Math.round(vw * 0.5 - focus.x * camState.scale);
@@ -4876,7 +5171,7 @@ function updateDeliveries() {
                 d.carDir = "SE";
                 d.curSpeed = 0.042;
                 d.carGx += d.curSpeed;
-                if (d.carGx > 11.8) {
+                if (d.carGx > V15_ROAD_END + 0.3) {
                     activeDeliveries.splice(i, 1);
                 }
             }
@@ -4898,7 +5193,7 @@ function maybeSpawnPedestrian() {
     sidewalkWalkers.push({
         id: nextWalkerId++,
         person: generatePerson(false),
-        gx: dir === 1 ? -4.2 : 11.2,
+        gx: dir === 1 ? -4.2 : V15_ROAD_END - 0.3,
         gy: 5.5 + Math.random() * 0.25,
         dir,
         walkPhase: Math.random() * 4,
@@ -4911,14 +5206,14 @@ function updatePedestrians() {
         const w = sidewalkWalkers[i];
         w.gx += w.dir * w.speed;
         w.walkPhase += 0.2;
-        if (w.gx < -4.8 || w.gx > 11.8) sidewalkWalkers.splice(i, 1);
+        if (w.gx < -4.8 || w.gx > V15_ROAD_END + 0.3) sidewalkWalkers.splice(i, 1);
     }
 }
 
 function spawnRoadCar() {
     const dir = Math.random() < 0.5 ? -1 : 1;
     const laneGy = dir === 1 ? 6.15 : 6.75;   // 左側通行
-    const startGx = dir === -1 ? 11.2 : -4.2;
+    const startGx = dir === -1 ? V15_ROAD_END - 0.3 : -4.2;
 
     const tooClose = roadTraffic.some(t => t.dir === dir && Math.abs(t.gx - startGx) < 2.2);
     if (tooClose) return;
@@ -5099,7 +5394,7 @@ function updateTrafficAndVisitors() {
         t.curSpeed += (desiredSpeed - t.curSpeed) * 0.25;
         t.gx += t.dir * t.curSpeed;
 
-        if (t.gx < -4.8 || t.gx > 11.8) {
+        if (t.gx < -4.8 || t.gx > V15_ROAD_END + 0.3) {
             roadTraffic.splice(i, 1);
         }
     }
@@ -5171,7 +5466,7 @@ function updateTrafficAndVisitors() {
                 v.carDir = "SE";
                 v.curSpeed = 0.038;
                 v.carGx += v.curSpeed;
-                if (v.carGx > 11.8) {
+                if (v.carGx > V15_ROAD_END + 0.3) {
                     activeVisitors.splice(i, 1);
                     updateHUD();
                 }
@@ -5444,6 +5739,8 @@ function renderMapLabels(force = true) {
     // 優先度70: 隣接地購入ラベル
     LAND_PARCELS.forEach(lp => {
         if (gameState.ownedParcels.includes(lp.id)) return;
+        const nx = v15NextParcel();
+        if (!nx || nx.id !== lp.id) return;   // 次に買える土地だけラベルを出す
         const pt = isoToScreen(lp.gx, lp.gy);
         candidates.push({
             key: `lbl-land-${lp.id}`,
@@ -5455,7 +5752,7 @@ function renderMapLabels(force = true) {
                         class="ui-btn ui-btn-secondary pointer-events-auto px-3 py-1.5 rounded-full text-[11px] font-extrabold border whitespace-nowrap"
                         style="color: var(--amber-bright);">
                     ${svgIcon("land", 13)}
-                    <span>${lp.id === "east1" ? "隣接地A" : "隣接地B"}</span>
+                    <span>${lp.short || lp.name}</span>
                 </button>`
         });
     });
@@ -5728,8 +6025,10 @@ function openLandSheet(focusParcelId = null, ev = null) {
     const card = document.getElementById("land-sheet-card");
     if (!sheet || !card) return;
 
+    const nextLp = v15NextParcel();
     const cardsHtml = LAND_PARCELS.map(lp => {
         const owned = gameState.ownedParcels.includes(lp.id);
+        const locked = !owned && nextLp && nextLp.id !== lp.id;
         const isFocus = focusParcelId === lp.id;
         return `
         <div class="p-3 rounded-2xl border mb-2.5"
@@ -5742,7 +6041,9 @@ function openLandSheet(focusParcelId = null, ev = null) {
                 }
             </div>
             <p class="text-[11px] mb-2.5" style="color: var(--text-secondary);">${lp.desc}</p>
-            ${owned ? "" : `
+            ${owned ? "" : locked ? `
+                <button class="ui-btn ui-btn-ghost w-full text-xs" disabled>手前の「${nextLp.short}」を先に購入してください</button>
+            ` : `
                 <button onclick="buyLandParcel('${lp.id}')" class="ui-btn ui-btn-primary w-full text-xs" ${gameState.money < lp.cost ? "disabled" : ""}>
                     この土地を購入して区画を解放する
                 </button>
@@ -5774,6 +6075,9 @@ function closeLandSheet() {
 function buyLandParcel(parcelId) {
     const lp = LAND_PARCELS.find(x => x.id === parcelId);
     if (!lp || gameState.ownedParcels.includes(parcelId)) return;
+    const nx = v15NextParcel();
+    if (nx && nx.id !== parcelId) { playSound("error"); showToast(`先に「${nx.short}」を購入してください`, "warn"); return; }
+    v15EnsureState();
     if (gameState.money < lp.cost) {
         playSound("error");
         showToast("資金が不足しています", "warn");
@@ -5791,6 +6095,7 @@ function buyLandParcel(parcelId) {
     renderTilesAndCars();
     renderParcels();
     updateHUD();
+    try { applyCameraTransform(); } catch (e) {}
 }
 
 /* ============================================================================
@@ -5824,7 +6129,9 @@ function openTileConfigModal(tileId, ev) {
         display: "車両展示ブース",
         parking: "来客用駐車場",
         wash_bay: "立体洗車・磨き場",
-        garage: "サービスガレージ棟"
+        garage: "サービスガレージ棟",
+        opt_pit: "オプション取付ピット",
+        tire_storage: "タイヤ保管庫"
     }[tile.type] || "区画";
 
     openModal(`
@@ -5892,20 +6199,7 @@ function openCarDetailModal(carId, ev) {
     const profit = sellVal - car.buyCost;
     const quickSellVal = Math.round((car.buyCost * 0.92 + (car.repairProgress + car.washProgress) * 600) / 10000) * 10000;
 
-    const customHtml = CUSTOM_PARTS.map(cp => {
-        const installed = (car.customs || []).includes(cp.id);
-        return `
-        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border" style="background: #141210; border-color: #44403c;">
-            <div>
-                <div class="text-xs font-extrabold">${cp.name}</div>
-                <div class="text-[11px] num-tabular" style="color: var(--color-inc);">相場アップ +${fmtYen(cp.valueAdd)}</div>
-            </div>
-            ${installed
-                ? `<span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full" style="background: var(--color-inc-soft); color: var(--color-inc);">装着済</span>`
-                : `<button onclick="toggleCarCustomPart(${car.id}, '${cp.id}')" class="ui-btn ui-btn-primary !min-h-[36px] px-3 text-xs num-tabular" ${gameState.money < cp.cost ? "disabled" : ""}>${fmtYen(cp.cost)}</button>`
-            }
-        </div>`;
-    }).join("");
+    const customHtml = v15CustomPartsHTML(car);
 
     openModal(`
         <div class="flex items-center justify-between mb-2">
@@ -5939,10 +6233,11 @@ function openCarDetailModal(carId, ev) {
             </div>
         </div>
 
+        ${v15EquipHTML(car)}
+
         ${v9WorkPanelHTML(car)}
 
-        <div class="text-xs font-extrabold mb-1.5" style="color: var(--amber-bright);">カスタムパーツ装着</div>
-        <div class="space-y-1.5 mb-3">${customHtml}</div>
+        ${customHtml}
 
         ${v13MuseumButtonHTML(car)}
 
@@ -5983,15 +6278,20 @@ function toggleCarCustomPart(carId, partId) {
     const part = CUSTOM_PARTS.find(p => p.id === partId);
     if (!car || !part) return;
     if (!car.customs) car.customs = [];
-    if (car.customs.includes(partId)) return;
-    if (gameState.money < part.cost) {
+    if (v15PartBlock(car, part)) return;
+    const cost = v15PartCost(part);
+    if (gameState.money < cost) {
         playSound("error");
         return;
     }
-    gameState.money -= part.cost;
+    gameState.money -= cost;
     car.customs.push(partId);
+    if (part.equipKey) {
+        const e = v15Equip(car);
+        e[part.equipKey] = part.equipKey === "navi" ? "after" : true;
+    }
     playSound("build");
-    showToast(`${part.name} を装着しました！`, "good");
+    showToast(`${part.name} を取り付けました！`, "good");
     renderTilesAndCars();
     renderMapLabels();
     updateHUD();
@@ -6245,7 +6545,7 @@ function finalizeBuyDeal() {
     if (!negoSession) return;
     const v = activeVisitors.find(x => x.id === negoSession.visitorId);
     const carIdx = gameState.inventory.findIndex(c => c.id === negoSession.carId);
-    if (!v || carIdx === -1) { closeModal(); return; }
+    if (!v || carIdx === -1) { v3NegoInterrupted(v); return; }
 
     const car = gameState.inventory[carIdx];
     const soldTile = gameState.tiles.find(t => t.id === car.tileId);
@@ -6931,7 +7231,9 @@ function buildAuctionDetailHTML() {
                 ${v9GradeBadge(car)}<span>人気 ${v9Stars(car.popularity)}</span><span>内装 ${car.interiorProgress}%</span>
             </div>
             <div class="mt-1">${v9CarTags(car)}</div>
+            <p class="text-[10px] mt-1 leading-snug" style="color: var(--text-muted);">装備：${v15EquipShortText(car)}（${v15EquipCount(car)}/${V15_EQUIP_ITEMS.length}）</p>
         </div>
+        ${v15EquipHTML(car)}
 
         ${actionPanelHTML}
 
@@ -8820,7 +9122,8 @@ function hireStaff(role) {
         role,
         roleLabel: rObj.label,
         person: generatePerson(true),
-        exp: 0
+        exp: 0,
+        hiredDay: gameState.day
     });
     syncStaffWalkers();
     playSound("fanfare");
@@ -9853,9 +10156,13 @@ function advanceDay() {
     const salesStaff = gameState.hiredStaff.filter(s => s.role === "sales").length;
     const buyerStaff = gameState.hiredStaff.filter(s => s.role === "buyer").length;
 
+    // 商談中（モーダル表示中・途中保存中）の車は、営業スタッフが別のお客様へ自動成約しない
+    const busyCarIds = new Set(activeVisitors.filter(x => x.inModal || x.nego).map(x => (x.nego && x.nego.carId) || x.targetCarId));
+    if (negoSession && negoSession.carId) busyCarIds.add(negoSession.carId);
+
     activeVisitors.forEach(v => {
         if (v.phase !== "waiting" || v.inModal) return;
-        if (v.type === "buy" && salesStaff > 0 && gameState.autoSettings.sales && Math.random() < getAutoChance("sales", 0.35)) {
+        if (v.type === "buy" && !busyCarIds.has(v.targetCarId) && salesStaff > 0 && gameState.autoSettings.sales && Math.random() < getAutoChance("sales", 0.35)) {
             const carIdx = gameState.inventory.findIndex(c => c.id === v.targetCarId);
             if (carIdx !== -1) {
                 const car = gameState.inventory[carIdx];
@@ -10795,7 +11102,8 @@ function sellFacility(id) {
 
 /* 土地：外側の区画から買値の70%で売却（展示中の車がある区画は売れない） */
 function getSellableParcel() {
-    const id = gameState.ownedParcels.includes("east2") ? "east2" : (gameState.ownedParcels.includes("east1") ? "east1" : null);
+    const owned = LAND_PARCELS.filter(lp => gameState.ownedParcels.includes(lp.id));
+    const id = owned.length ? owned[owned.length - 1].id : null;   // いちばん外側（東端）の土地から売却
     if (!id) return null;
     const lp = LAND_PARCELS.find(x => x.id === id);
     const tiles = gameState.tiles.filter(t => t.parcel === id);
@@ -11330,7 +11638,7 @@ function v9EnrichCar(car, fresh) {
 
     if (fresh) {
         // 旧車（昭和の名車）がまれに出品される
-        if (V9_CLASSIC_TYPES.includes(car.bodyType) && Math.random() < 0.045) v9MakeClassic(car, model);
+        if (V9_CLASSIC_TYPES.includes(car.bodyType) && Math.random() < 0.015) v9MakeClassic(car, model);
         // 相場の基準額（売値の土台）。人気・内装で少し上下させる
         const fair = v9Man(car.buyCost * v9PopBuyMult(car.popularity) * (0.96 + car.interiorProgress * 0.0006));
         car.v9Base = Math.max(100000, fair);
@@ -11382,6 +11690,7 @@ function v9MakeClassic(car, model) {
     car.intCond = "当時の純正シート（擦れあり）";
     car.mechCond = "キャブ調整・消耗品交換推奨";
     car.buyCost = v9Man(base * v9Rand(1.05, 1.45));
+    if (car.equip) car.equip = v15GenEquip(car);   // 旧車に差し替えたら装備も当時物に
     return car;
 }
 
@@ -11391,7 +11700,7 @@ function v9GradeScore(car) {
     const wash = Number(car.washProgress) || 0;
     const int = typeof car.interiorProgress === "number" ? car.interiorProgress : 65;
     const km = v9Clamp(100 - (Number(car.mileage) || 0) * 8, 0, 100);
-    const yr = car.classic ? 72 : v9Clamp(((Number(car.year) || 2018) - 2013) * 8, 0, 100);
+    const yr = car.classic ? 72 : v9Clamp((14 - (v15CurYear() - (Number(car.year) || 2018))) * 8, 0, 100);
     let s = rep * 0.28 + wash * 0.17 + int * 0.20 + km * 0.20 + yr * 0.15;
     if (car.accident) s -= car.panelDone ? 5 : 13;
     return s;
@@ -11615,6 +11924,9 @@ function v9NegoServiceCost() {
     if (negoSession.v9Warranty) c += negoSession.servicePack ? 20000 : 35000;
     if (negoSession.fullTank) c += 8000;
     if (negoSession.shakenPack) c += 60000;
+    if (negoSession.equipService) c += 45000;
+    if (negoSession.studless) c += 60000;
+    if (negoSession.tradeUp) c += 30000;
     return c;
 }
 function v9SatColor(s) { return s < 40 ? "var(--color-dec)" : s < 70 ? "var(--amber-bright)" : "var(--color-inc)"; }
@@ -11672,7 +11984,7 @@ function v9NegoCard(key) {
     if (!negoSession) return;
     const v = activeVisitors.find(x => x.id === negoSession.visitorId);
     let car = gameState.inventory.find(c => c.id === negoSession.carId);
-    if (!v || !car) return;
+    if (!v || !car) { v3NegoInterrupted(v); return; }
     v9NegoInit(v, car);
     const used = negoSession.v9Used;
     if (used[key]) return;
@@ -13380,7 +13692,16 @@ const V3_OBJECTIONS = [
       text: "ノーマルのままか、いじってあるのか気になります", w: { enthusiast: 4, maniac: 2 } },
     { id: "hesitate", type: "hesitate", when: (v, car, p) => p !== "decisive", text: "今日決めなきゃダメですか？もう少し考えたくて…", w: { cautious: 3, browser: 3 } },
     { id: "delivery", type: "delivery", when: (v, car, p) => p !== "cautious" && p !== "browser", text: "今日決めたら、いつ乗れるようになります？", w: { decisive: 4, enthusiast: 1 } },
-    { id: "tradein", type: "tradein", text: "今乗ってる車の処分が面倒で…", w: { decisive: 1 } }
+    { id: "tradein", type: "tradein", text: "今乗ってる車の処分が面倒で…", w: { decisive: 1 } },
+    // v15：装備・冬タイヤ・燃費・色・支払い方法の気がかり
+    { id: "navi", type: "equip", when: (v, car) => !v15Has(car, "navi"), text: "ナビは付いてないんですね…。スマホだと画面が小さくて", w: { cautious: 2, normal: 1 } },
+    { id: "dashcam_etc", type: "equip", when: (v, car) => !v15Has(car, "dashcam") || !v15Has(car, "etc"),
+      text: (v, car) => `${!v15Has(car, "dashcam") ? "ドラレコ" : "ETC"}が付いてないのが気になって…。最近はないと不安なんですよ`, w: { cautious: 3, normal: 1 } },
+    { id: "equip_check", type: "equip", text: "この車、装備は何が付いてるんですか？", w: { cautious: 2, maniac: 2, enthusiast: 1 } },
+    { id: "winter", type: "winter", when: (v, car) => !v15Has(car, "studless"), text: "冬タイヤって付いてますか？ 雪道を走るので…", w: { cautious: 2, budget: 2 } },
+    { id: "fuel", type: "upkeep", text: (v, car) => ["kei", "compact"].includes(car.bodyType) ? "燃費って、実際どのくらい走りますか？" : "毎日乗るので、燃費が気になってて…", w: { budget: 2, normal: 1 } },
+    { id: "color", type: "color", text: (v, car) => `${(car.color && car.color.name) || "この色"}もいいんですけど、ほかの色とも迷ってて…`, w: { browser: 2, cautious: 1, enthusiast: 1 } },
+    { id: "loan", type: "loan", text: "正直、一括払いは厳しくて…。ローンって組めますか？", w: { budget: 4, cautious: 1 } }
 ];
 
 // 交渉アクション（types：本命の相性 / weak：部分的に合う / pers：性格ごとの追加補正 [成約率, 満足度]）
@@ -13401,7 +13722,14 @@ const V3_ACTIONS = {
     family_doc:    { label: "安全装備の資料をご家族向けに渡す", sub: "家族の説得材料に", types: ["family"], weak: ["trust"], pers: { cautious: [4, 4] } },
     wait_ok:       { label: "「ゆっくり考えて大丈夫です」と引く", sub: "押さない接客", types: ["hesitate"], weak: [], pers: { cautious: [6, 6], decisive: [-6, -3], browser: [2, 2] } },
     discount:      { label: "値引きに応じる", sub: "店頭価格の約5%引き", types: ["price"], weak: ["extra", "shaken", "upkeep"], v9card: "discount", pers: {} },
-    swap:          { label: "別の在庫車を提案する", sub: "予算や好みに合う1台へ", types: ["price"], weak: ["passion"], v9card: "swap", pers: {} }
+    swap:          { label: "別の在庫車を提案する", sub: "予算や好みに合う1台へ", types: ["price"], weak: ["passion", "color"], v9card: "swap", pers: {} },
+    // v15：追加の応え方
+    equip_service: { label: "ナビ・ドラレコの取付をサービス", sub: "経費 ¥45,000・装備の不安を解消", types: ["equip"], weak: ["extra"], pers: { cautious: [3, 3], haggler: [2, 2] } },
+    equip_list:    { label: "装備一覧表を見せて説明する", sub: "装備が多い車ほど効果大", types: ["equip"], weak: ["trust", "family", "passion"], pers: { cautious: [3, 3], maniac: [3, 2] } },
+    studless:      { label: "スタッドレスタイヤを付けて納車", sub: "経費 ¥60,000・冬も安心", types: ["winter"], weak: ["extra", "family"], pers: { budget: [2, 3], cautious: [3, 3] } },
+    loan_plan:     { label: "ローン・分割払いのプランを出す", sub: "月々の支払額で提案", types: ["loan"], weak: ["price", "upkeep"], pers: { budget: [6, 4], cautious: [2, 2], haggler: [-1, 0] } },
+    tradein_up:    { label: "下取り額を上乗せする", sub: "経費 ¥30,000・乗り換えを後押し", types: ["tradein"], weak: ["price", "loan"], pers: { haggler: [4, 3], decisive: [2, 2] } },
+    compare:       { label: "ほかの在庫と並べて見比べてもらう", sub: "色や装備を実物で比較", types: ["color"], weak: ["hesitate", "passion", "equip"], pers: { browser: [3, 3], cautious: [3, 2], decisive: [-2, -1] } }
 };
 // 雑談への返し方（base：[成約率, 満足度]）
 const V14_CHAT_ACTIONS = {
@@ -13412,7 +13740,8 @@ const V14_CHAT_ACTIONS = {
 };
 function v14MatchLevel(a, type) { return (a.types || []).includes(type) ? 2 : (a.weak || []).includes(type) ? 1 : 0; }
 const V14_TOPIC = { price: "お値段", upkeep: "維持費", family: "家族への説明", extra: "サービス", trust: "車の状態", drive: "運転のしやすさ",
-    passion: "この車の魅力", hesitate: "考える時間", tradein: "今の車の処分", shaken: "車検", delivery: "納車の時期" };
+    passion: "この車の魅力", hesitate: "考える時間", tradein: "今の車の処分", shaken: "車検", delivery: "納車の時期",
+    equip: "装備", winter: "冬の備え", loan: "支払い方法", color: "色" };
 const V14_DRIVE_FEEL = {
     kei: "小回りが利いて、街乗りにちょうどいいですね！", compact: "取り回しがラクで、毎日の足にぴったりです。",
     sedan: "静かで乗り心地がいい…。長距離も疲れなさそう。", minivan: "視点が高くて運転しやすい！ 後ろの席も広いですね。",
@@ -13441,7 +13770,9 @@ function v14ActionReply(choice, level, obj, v, car, pers) {
     const feel = V14_DRIVE_FEEL[car.bodyType] || "乗り心地はいいですね。";
     switch (choice) {
         case "test_drive":
-            if (obj.type === "family") return `「${feel} これなら家族も乗せられそう！」`;
+            if (obj.type === "family") return V14_FUN_BODY.includes(car.bodyType)
+                ? `「${feel} …家族を説得する材料が一つ増えました（笑）」`
+                : `「${feel} これなら家族も乗せられそう！」`;
             if (obj.type === "hesitate") return `「${feel} 乗ってみたら、気持ちが固まってきました。」`;
             if (obj.id === "size") return `「${feel} 思ったより車幅も気にならないです。」`;
             return `「${feel}」`;
@@ -13466,14 +13797,41 @@ function v14ActionReply(choice, level, obj, v, car, pers) {
         case "quick_delivery":
             if (level === 2) return "「来週には乗れるんですか！？ それは助かる！」";
             return obj.type === "tradein" ? "「下取りと一緒に段取りしてもらえるなら、乗り換えもスムーズですね。」" : "「早く乗れるなら、決めちゃおうかな…」";
-        case "custom_appeal": return pers.id === "enthusiast" ? "「そのパーツ、狙ってたやつです！」" : "「へえ、細かいところまでこだわってるんですね。」";
+        case "custom_appeal": {
+            const parts = (car.customs || []).map(id => (CUSTOM_PARTS.find(p => p.id === id) || {}).name).filter(Boolean);
+            if (parts.length) return fan ? `「${parts[0]}まで付いてるんですか！ 狙ってたやつです！」` : `「${parts[0]}…細かいところまで手が入ってるんですね。」`;
+            return car.classic ? "「当時物のパーツがそのまま残ってるのは貴重ですね…！」" : "「このグレードならではの専用装備、分かってますね。」";
+        }
         case "upkeep_sim":
             if (car.bodyType === "supercar") return "「…覚悟はしてましたけど、数字で見ると身が引き締まりますね（笑）」";
             if (car.bodyType === "kei") return "「年間でこのくらいなら、全然いけますね！」";
             if (obj.type === "price") return "「総額で考えると、そこまで高くないのかも…」";
             if (obj.type === "family") return "「この表があれば、家族にも説明しやすいです！」";
             return "「数字で見ると安心できますね。」";
-        case "family_doc": return level === 2 ? "「これなら家族も納得してくれそうです！」" : "「安全装備がしっかりしてるのは安心材料ですね。」";
+        case "family_doc": {
+            const safeN = ["aeb", "esc", "sonar", "airbag"].filter(k => v15Has(car, k)).length;
+            if (v15Has(car, "aeb") && level === 2) return "「ぶつからないブレーキまで付いてるなら、家族も安心です！」";
+            if (safeN <= 1) return "「資料があると、家族に説明しやすいです。」";
+            return level === 2 ? "「これなら家族も納得してくれそうです！」" : "「安全装備がしっかりしてるのは安心材料ですね。」";
+        }
+        case "equip_service":
+            if (level === 2) return obj.id === "navi" ? "「ナビまで付けてもらえるなら、もう言うことないです！」" : "「ドラレコまで付けてもらえるなら安心です！」";
+            return "「おまけで電装品まで付くのはうれしいですね。」";
+        case "equip_list": {
+            const n = v15EquipCount(car);
+            if (n >= 12) return "「こんなに付いてるんですか！ この値段なら納得です。」";
+            if (n <= 5) return "「…意外とシンプルなんですね。まあ、その分気楽かな。」";
+            if (obj.id === "navi" || obj.id === "dashcam_etc") return "「ほかの装備はそろってるんですね。…あとはそこだけかな。」";
+            return `「${v15EquipShortText(car).split("・").slice(0, 3).join("、")}…必要なものはそろってますね。」`;
+        }
+        case "studless": return level === 2 ? "「冬タイヤ付きなら、雪道も安心して走れます！」" : "「タイヤ代が浮くのは、地味に大きいですね。」";
+        case "loan_plan":
+            if (level === 2) return "「月々この金額なら、無理なく払えそうです！」";
+            return obj.type === "price" ? "「総額じゃなくて月々で考えると、手が届きそうですね。」" : "「支払いを分けられるなら、維持費の分も残せそうです。」";
+        case "tradein_up": return level === 2 ? "「今の車をそんなに見てもらえるなら、乗り換えます！」" : "「下取りが上がるなら、実質お安くなりますね。」";
+        case "compare":
+            if (level === 2) return `「並べてみると…やっぱり${(car.color && car.color.name) || "この色"}がいいですね！」`;
+            return obj.type === "equip" ? "「並べると、装備の違いがよく分かりますね。」" : "「実物を並べてもらえると、イメージしやすいです。」";
         case "wait_ok": return "「押し売りしないところ、好感が持てます。」";
     }
     return level === 2 ? "「それなら安心です！」" : "「なるほど、それは助かります。」";
@@ -13482,6 +13840,7 @@ function v14ActionReply(choice, level, obj, v, car, pers) {
 function v14CardReply(choice, level, obj, pers) {
     if (choice === "swap") return null;
     if (level === 0) return v14MissReply(obj, choice === "discount" ? "お値引きはうれしいです" : "保証まで、ありがとうございます");
+    if (choice === "long_warranty" && obj.type === "trust") return "「保証まで付くなら、状態の心配はいらないですね。」";
     if (choice === "long_warranty" && pers.id !== "haggler") {
         if (obj.type === "family") return "「保証が付くなら、家族にも胸を張って説明できます！」";
         if (obj.type === "extra" || obj.type === "hesitate") return "「保証とコーティングまで…それなら前向きに考えられます。」";
@@ -13509,7 +13868,9 @@ function v14ChatTopics(v, car) {
         "会社員": "やっと取れた休みなんです。最近、仕事がバタバタで…"
     };
     if (JOB[v.person.job]) out.push({ id: "job", topic: "life", text: JOB[v.person.job] });
-    if (v14CarAge(car) >= 25) out.push({ id: "nostalgia", topic: "car", text: `${car.year}年式かぁ…。子どもの頃、親がこの時代の車に乗ってたんですよ` });
+    if (v14CarAge(car) >= 25) out.push({ id: "nostalgia", topic: "car", text: v.person.job === "ベテランドライバー"
+        ? `${car.year}年式かぁ…。若い頃、この時代の車を乗り回してたんですよ`
+        : `${car.year}年式かぁ…。子どもの頃、親がこの時代の車に乗ってたんですよ` });
     if (car.color && car.color.name) out.push({ id: "color", topic: "car", text: `この${car.color.name}、いい色ですね。実物のほうがずっときれいだ` });
     return out;
 }
@@ -13563,7 +13924,11 @@ function v3ActionAvailable(id, v, car) {
     if (id === "service_pack") return !s.servicePack;
     if (id === "trade_support") return !s.tradeSupport;
     if (id === "rarity_push") return v3IsSpecialCar(car);
-    if (id === "custom_appeal") return v3IsCustomCar(car);
+    if (id === "custom_appeal") return v3IsCustomCar(car) || (car.customs || []).length > 0;
+    if (id === "equip_service") return !s.equipService && (!v15Has(car, "navi") || !v15Has(car, "dashcam") || !v15Has(car, "etc"));
+    if (id === "studless") return !s.studless && !v15Has(car, "studless");
+    if (id === "tradein_up") return !s.tradeUp;
+    if (id === "compare") return gameState.inventory.length >= 2;
     if (id === "family_doc") return ["minivan", "suv", "compact", "kei", "camper", "sedan"].includes(car.bodyType);
     if (id === "shaken_pack") return !s.shakenPack && (Number(car.shakenMonths) || 24) <= 8;
     if (id === "quick_delivery") return getPersonality(v.person).id === "decisive" || !!(s.objection && ["delivery", "hesitate", "tradein"].includes(s.objection.type));
@@ -13598,7 +13963,9 @@ function v3PickObjection(v, car) {
     }
     // 1ターン目はお客様の重視点（focus）に寄せる
     const focusType = { safety: "trust", style: "passion", price: "upkeep" }[v.person.focus];
-    const weightOf = o => 1 + ((o.w && o.w[pers]) || 0) + (s.turn === 1 && o.type === focusType ? 4 : 0);
+    const ssn = typeof getSeason === "function" ? getSeason() : "";
+    const winterW = o => o.id === "winter" ? (ssn === "winter" ? 1.5 : ssn === "autumn" ? 0.8 : -0.7) : 0;   // 冬タイヤの話は秋冬に出やすい
+    const weightOf = o => Math.max(0.2, 1 + ((o.w && o.w[pers]) || 0) + (s.turn === 1 && o.type === focusType ? 4 : 0) + winterW(o));
     let r = Math.random() * pool.reduce((t, o) => t + weightOf(o), 0);
     const pick = pool.find(o => (r -= weightOf(o)) < 0) || pool[0];
     s.usedObjections = [...usedIds, pick.id];
@@ -13614,7 +13981,7 @@ function v3BuildOffer(v, car) {
     const strong = v3Shuffle(avail.filter(id => lv(id) === 2));
     const weak = v3Shuffle(avail.filter(id => lv(id) === 1));
     const others = v3Shuffle(avail.filter(id => lv(id) === 0));
-    const total = Math.min(avail.length, Math.random() < 0.5 ? 3 : 4);
+    const total = Math.min(avail.length, Math.random() < 0.5 ? 4 : 5);   // v15：選択肢を4〜5個に
     // 本命1（ときどき2）＋部分的に合う1＋もっともらしい外し
     const offer = strong.slice(0, total >= 4 && Math.random() < 0.4 ? 2 : 1);
     if (weak.length && offer.length < total) offer.push(weak[0]);
@@ -13689,6 +14056,9 @@ function v3CreateBuySession(v, car) {
         chatCount: 0,
         tradeSupport: false,
         fullTank: false,
+        equipService: false,
+        studless: false,
+        tradeUp: false,
         discountAsked: false,
         usedActions: {},
         usedObjections: [],
@@ -13708,7 +14078,7 @@ function advanceNegotiation(choice) {
     if (!negoSession) return;
     const v = activeVisitors.find(x => x.id === negoSession.visitorId);
     let car = gameState.inventory.find(c => c.id === negoSession.carId);
-    if (!v || !car) return;
+    if (!v || !car) { v3NegoInterrupted(v); return; }
     if (negoSession.turn > negoSession.maxTurns) return;
     const obj = negoSession.objection || { type: "" };
     const isChat = obj.type === "chat";
@@ -13780,6 +14150,23 @@ function advanceNegotiation(choice) {
     } else if (choice === "trade_support") {
         negoSession.tradeSupport = true;
         dRate += 3;
+    } else if (choice === "equip_service") {
+        negoSession.equipService = true;
+        dSat += 2;
+    } else if (choice === "equip_list") {
+        const n = v15EquipCount(car);
+        if (n >= 12) { dRate += 3; dSat += 2; } else if (n <= 5) { dRate -= 2; dSat -= 2; }
+    } else if (choice === "studless") {
+        negoSession.studless = true;
+        dSat += 2;
+        if (typeof getSeason === "function" && ["autumn", "winter"].includes(getSeason())) dRate += 2;
+    } else if (choice === "loan_plan") {
+        if (pers.id === "budget") dRate += 2;
+    } else if (choice === "tradein_up") {
+        negoSession.tradeUp = true;
+        dRate += 2;
+    } else if (choice === "family_doc") {
+        if (v15Has(car, "aeb")) dRate += 2;
     } else if (choice === "rarity_push") {
         const listPrice = calculateSellValue(car);
         negoSession.priceDelta += Math.max(10000, v9Man(listPrice * 0.03));
@@ -13804,6 +14191,25 @@ function advanceNegotiation(choice) {
     v14EndTurn(v, car, choice, a.label, obj, level === 2, dRate, dSat);
 }
 
+/* 商談中の車が売約済み・お客様が帰った等で続けられないとき：黙って止まらず、理由を出して閉じる */
+function v3NegoInterrupted(v) {
+    const carGone = negoSession && !gameState.inventory.some(c => c.id === negoSession.carId);
+    negoSession = null;
+    if (v) {
+        v.nego = null;
+        v.inModal = false;
+    }
+    closeModal();
+    playSound("error");
+    if (v) {
+        showToast(carGone ? `${v.person.name} 様「えっ、もう売れちゃったんですか…。また来ます」` : "商談を続けられなくなりました", "warn");
+        dismissVisitor(v.id, "trouble");
+    } else {
+        showToast("お客様がお帰りになったため、商談を終了しました", "info");
+    }
+    try { renderMapLabels(); updateHUD(); } catch (e) {}
+}
+
 function v14EndTurn(v, car, choice, label, obj, match, dRate, dSat) {
     negoSession.v9RateAdj = (negoSession.v9RateAdj || 0) + dRate;
     negoSession.v9Sat = v9Clamp((negoSession.v9Sat || 50) + dSat, 0, 100);
@@ -13822,7 +14228,7 @@ function renderBuyNegoModal(animate = true) {
     if (!negoSession) return;
     const v = activeVisitors.find(x => x.id === negoSession.visitorId);
     const car = gameState.inventory.find(c => c.id === negoSession.carId);
-    if (!v || !car) { closeModal(); return; }
+    if (!v || !car) { v3NegoInterrupted(v); return; }
     if (typeof negoSession.turn !== "number") { v3CreateBuySession(v, car); }
 
     const st = computeNegoState(v, car);
@@ -13877,6 +14283,7 @@ function renderBuyNegoModal(animate = true) {
             <div class="min-w-0">
                 <div class="text-xs font-extrabold">${v.person.name} 様 ${rtBadge}</div>
                 <div class="text-[10px] font-bold" style="color: var(--text-muted);">${v.person.job} / 性格：${persLabel}　／　${car.name.slice(0, 12)} ${v9GradeBadge(car)}</div>
+                <div class="text-[10px] leading-snug" style="color: var(--text-muted);">${car.year}年式・${car.mileage}万km／装備：${v15EquipShortText(car)}</div>
                 ${persHint}
                 <p class="text-[11px] mt-1 leading-relaxed" style="color: var(--text-secondary);">${negoSession.lastReply || ""} ${effHtml}</p>
             </div>
@@ -14352,7 +14759,8 @@ function v3HireCandidate(cid) {
         exp: rank.exp,
         trait: trait.id,
         traitLabel: trait.label,
-        salaryMult: v3CandSalaryMult(c)
+        salaryMult: v3CandSalaryMult(c),
+        hiredDay: gameState.day
     };
     s.person.outfitCol = "#1e293b"; // 入社したら制服に着替える
     const primary = (V9_SKILLS.find(k => k.role === c.role) || {}).key;
@@ -14388,6 +14796,8 @@ function v4EnsureState() {
     gameState.formerStaffRivals = gameState.formerStaffRivals.filter(r => r && typeof r === "object" && r.ownerName);
     gameState.formerStaffRivals.forEach(r => { r.wins = Number(r.wins) || 0; r.losses = Number(r.losses) || 0; });
     if (typeof gameState.staffIndependenceCooldown !== "number" || !Number.isFinite(gameState.staffIndependenceCooldown)) gameState.staffIndependenceCooldown = 30;
+    // 入社日（旧セーブで入社日がない社員は、今日を入社日とみなす）
+    (gameState.hiredStaff || []).forEach(s => { if (s && (typeof s.hiredDay !== "number" || !Number.isFinite(s.hiredDay))) s.hiredDay = gameState.day; });
     if (!Array.isArray(gameState.soldCarHistory)) gameState.soldCarHistory = [];
     gameState.soldCarHistory = gameState.soldCarHistory.filter(h => h && h.car && h.buyerPerson);
     if (gameState.soldCarHistory.length > 20) gameState.soldCarHistory = gameState.soldCarHistory.slice(-20);
@@ -14409,8 +14819,10 @@ function v4DailyTick() {
         v4EnsureState();
         // 独立の申し出
         if (!v4IndependencePending && gameState.day >= (gameState.staffIndependenceCooldown || 30)) {
-            const aces = gameState.hiredStaff.filter(s => getStaffLevel(s) >= 3 && !s.loyalStay);
-            if (aces.length && Math.random() < 0.05) {
+            // 入社1年（365日）以上のエース社員だけが独立を考える
+            const aces = gameState.hiredStaff.filter(s => getStaffLevel(s) >= 3 && !s.loyalStay
+                && (gameState.day - (typeof s.hiredDay === "number" ? s.hiredDay : gameState.day)) >= 365);
+            if (aces.length && Math.random() < 0.015) {
                 const s = aces.sort((a, b) => (b.exp || 0) - (a.exp || 0))[0];
                 v4IndependencePending = true;
                 gameState.staffIndependenceCooldown = gameState.day + 60 + v4Rand(0, 30);
@@ -14418,6 +14830,14 @@ function v4DailyTick() {
             }
         }
         v4RivalBattleTick();
+        // v15：タイヤ保管庫の預かり収入（秋〜冬）
+        const tireN = v15CountTiles("tire_storage");
+        const ssn = typeof getSeason === "function" ? getSeason() : "";
+        if (tireN > 0 && (ssn === "autumn" || ssn === "winter")) {
+            const inc = 6000 * tireN;
+            gameState.money += inc;
+            gameState.monthlyProfit += inc;
+        }
     } catch (e) { console.error(e); }
 }
 
@@ -14783,7 +15203,7 @@ function v4BuildHomecomingCar(h) {
     car.lostItem = null;
     car.v9Deal = null;
     if (model) {
-        const yf = 1 + (car.year - 2019) * 0.04;
+        const yf = v15AgeFactor(v15CurYear() - car.year);
         const kf = Math.max(0.68, 1.12 - car.mileage * 0.032);
         const base = Math.max(100000, v9Man(model.basePrice * yf * kf * v9PopBuyMult(car.popularity)));
         car.v9Base = base;
