@@ -3494,6 +3494,15 @@ function lightenHex(hex, amount = 0.3) {
 
 let _carUidSeq = 1;
 /* v7：プロ品質の2.5D車両描画（座標系・引数はv6と同じ。ボディ面・窓・灯火・ホイールを立体的に描写） */
+/* v21：前後の角を丸めた車体で、角付近の点を曲面（平面視で半径rcの円弧）の上へ寄せる */
+function v12WrapEnd(u, v, L, W, rc) {
+    const au = Math.abs(u), av = Math.abs(v);
+    if (au <= L - rc || au > L + 0.035 || av <= W - rc) return u;
+    const dv = Math.min(rc, Math.min(av, W) - (W - rc));
+    const surf = L - rc + Math.sqrt(Math.max(0, rc * rc - dv * dv));
+    return Math.sign(u) * Math.min(au, surf + Math.max(0, au - L));
+}
+
 function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
     if (dir === false) dir = "SW";
     if (dir === true) dir = "SE";
@@ -3543,11 +3552,15 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
         const uu = u * uSign;
         return [80 + (uu - v) * 44, 76 + (uu + v) * 22 - z * 42];
     };
-    const P = (u, v, z) => {
+    const Praw = (u, v, z) => {
         const p = P0(u, v, z);
         return [+p[0].toFixed(1), +p[1].toFixed(1)];
     };
-    const poly = (pts, r = 3) => drawRoundedPolygon(pts, r * ((car.year || 2015) < 1990 ? .08 : car.year >= 2019 ? 1.5 : .65));
+    // v21：曲面ボディ。前後の四隅を丸めた分、灯火やバンパーも角の曲面に沿わせる
+    const ef = (car.year || 2015) < 1990 ? 0.35 : (car.year || 2015) >= 2019 ? 1.25 : 0.95;
+    const rc = Math.min(W * 0.42, 0.07 + 0.08 * ef);
+    const P = (u, v, z) => Praw(v12WrapEnd(u, v, L, W, rc), v, z);
+    const poly = (pts, r = 3) => drawRoundedPolygon(pts, r * ((car.year || 2015) < 1990 ? .45 : car.year >= 2019 ? 2.4 : 1.5));
     const seg = (a, b, stroke, w, op = 1) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>`;
     // (u,z)平面やタイヤなど円形パーツ用のアフィン行列
     const planeMatrix = (u, v, z, scale = 1, axis = "u") => {
@@ -3607,6 +3620,7 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
         <g transform="${planeMatrix(u, v, rw, rw)}">
             <circle r="1" fill="#15171a"/>
             <circle r="0.93" fill="url(#${uid}_tire)"/>
+            <circle r="0.86" fill="none" stroke="#4a5058" stroke-width="0.03" opacity="0.8"/>
             <circle r="0.68" fill="${rimDark}"/>
             <circle r="0.62" fill="#23272c"/>
             <path d="M -0.42 -0.18 A 0.46 0.46 0 0 1 -0.18 -0.42" fill="none" stroke="${calipCol}" stroke-width="0.16" stroke-linecap="round"/>
@@ -3627,7 +3641,40 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
         <path d="${poly([P(L * 0.9, W * 0.92, 0), P(L * 0.9, -W * 0.92, 0), P(-L * 0.9, -W * 0.92, 0), P(-L * 0.9, W * 0.92, 0)], 6)}" fill="#0c0a09" opacity="0.35"/>`;
 
     // ---- ボディ側面（手前） ----
-    const sideBody = [P(-L, W, zB), P(L, W, zB), P(L, W, noseZ), P(uCF, W, zM), P(-L, W, tailZ)];
+    // v21：曲面ボディ。平面視の四隅を丸め、ボンネット・トランクの稜線を緩やかな弧にする
+    const Pt = a => { const q = Praw(...a); return `${q[0]} ${q[1]}`; };
+    const pathOf = cmds => cmds.map(([op, ...pts]) => `${op} ${pts.map(Pt).join(" ")}`).join(" ") + " Z";
+    const hoodC = v => [(L - rc + uCF) / 2, v, (noseZ + zM) / 2 + 0.03 * ef];
+    const deckC = v => [(uCF - L + rc) / 2, v, (zM + tailZ) / 2 + 0.02 * ef];
+    const sidePath = pathOf([
+        ["M", [-L + rc, W, zB]], ["L", [L - rc, W, zB]], ["L", [L - rc, W, noseZ]],
+        ["Q", hoodC(W), [uCF, W, zM]], ["Q", deckC(W), [-L + rc, W, tailZ]]
+    ]);
+    const topPath = pathOf([
+        ["M", [L - rc, W, noseZ]], ["Q", [L, W, noseZ], [L, W - rc, noseZ]], ["L", [L, -W + rc, noseZ]],
+        ["Q", [L, -W, noseZ], [L - rc, -W, noseZ]], ["Q", hoodC(-W), [uCF, -W, zM]], ["Q", deckC(-W), [-L + rc, -W, tailZ]],
+        ["Q", [-L, -W, tailZ], [-L, -W + rc, tailZ]], ["L", [-L, W - rc, tailZ]], ["Q", [-L, W, tailZ], [-L + rc, W, tailZ]],
+        ["Q", deckC(W), [uCF, W, zM]], ["Q", hoodC(W), [L - rc, W, noseZ]]
+    ]);
+    // 側面と前後面をつなぐ丸いコーナー（縦方向の曲面）
+    const cornerPath = s => {
+        const ue = s * L, ez = s > 0 ? noseZ : tailZ;
+        return pathOf([["M", [ue - s * rc, W, zB]], ["Q", [ue, W, zB], [ue, W - rc, zB]], ["L", [ue, W - rc, ez]], ["Q", [ue, W, ez], [ue - s * rc, W, ez]]]);
+    };
+    const cornerSheen = s => {
+        const ue = s * L, ez = s > 0 ? noseZ : tailZ, um = ue - s * rc * 0.29, vm = W - rc * 0.29;
+        return seg(P(um, vm, zB + 0.04), P(um, vm, ez - 0.03), "#ffffff", 1.6, isShiny ? 0.42 : 0.28);
+    };
+    const endPath = s => {
+        const ue = s * L, ez = s > 0 ? noseZ : tailZ;
+        return pathOf([["M", [ue, W - rc, ez]], ["L", [ue, -W + rc, ez]], ["Q", [ue, -W, ez], [ue - s * rc, -W, ez]],
+            ["L", [ue - s * rc, -W, zB]], ["Q", [ue, -W, zB], [ue, -W + rc, zB]], ["L", [ue, W - rc, zB]]]);
+    };
+    const shoulderLine = (dz, col, w, op) => {
+        const a = [L - rc, W * 1.002, noseZ - dz], b = [uCF, W * 1.002, zM - dz], c2 = [-L + rc, W * 1.002, tailZ - dz];
+        const h = hoodC(W * 1.002), d = deckC(W * 1.002); h[2] -= dz; d[2] -= dz;
+        return `<path d="M ${Pt(a)} Q ${Pt(h)} ${Pt(b)} Q ${Pt(d)} ${Pt(c2)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>`;
+    };
     const zCL = zB + (zM - zB) * 0.58;
     const rocker = [P(-L * 0.88, W * 1.002, zB), P(L * 0.86, W * 1.002, zB), P(L * 0.86, W * 1.002, zB + 0.055), P(-L * 0.88, W * 1.002, zB + 0.055)];
     const archF = archPts(axF, W * 1.003, rw * 1.2);
@@ -3680,7 +3727,7 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
         }
         const emb = P(L + 0.016, 0, (grlTop + zB + 0.07) * 0.5 + 0.01);
         endFaceHTML = `
-            <path d="${poly([P(L, W, zB), P(L, -W, zB), P(L, -W, noseZ), P(L, W, noseZ)], 5)}" fill="url(#${uid}_front)" stroke="${bodyStroke}" stroke-width="1.1" stroke-linejoin="round"/>
+            <path d="${endPath(1)}" fill="url(#${uid}_front)" stroke="${bodyStroke}" stroke-width="0.75" stroke-linejoin="round"/>
             <path d="${poly(bumper, 2)}" fill="${isSport ? "#1b1e22" : darkenHex(c.dark, 0.18)}" opacity="0.92"/>
             <path d="${poly(grl, isSport ? 3 : 2)}" fill="#14171b" stroke="#0a0b0d" stroke-width="0.9" stroke-linejoin="round"/>
             ${slats}
@@ -3710,7 +3757,7 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
         const muf1 = P(-L - 0.02, W * 0.6, zB + 0.02);
         const muf2 = P(-L - 0.02, W * 0.42, zB + 0.02);
         endFaceHTML = `
-            <path d="${poly([P(-L, W, zB), P(-L, -W, zB), P(-L, -W, tailZ), P(-L, W, tailZ)], 5)}" fill="url(#${uid}_front)" stroke="${bodyStroke}" stroke-width="1.1" stroke-linejoin="round"/>
+            <path d="${endPath(-1)}" fill="url(#${uid}_front)" stroke="${bodyStroke}" stroke-width="0.75" stroke-linejoin="round"/>
             <path d="${poly(bumper, 2)}" fill="${isSport ? "#1b1e22" : darkenHex(c.dark, 0.18)}" opacity="0.92"/>
             <path d="${poly(tlL, 2)}" fill="#8f1d1d" stroke="#4a0d0d" stroke-width="0.8" stroke-linejoin="round"/>
             <path d="${poly(tlR, 2)}" fill="#8f1d1d" stroke="#4a0d0d" stroke-width="0.8" stroke-linejoin="round"/>
@@ -3746,14 +3793,14 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
     };
     const windshield = () => {
         const ws = [P(uCF, W * 0.9, zM), P(uCF, -W * 0.9, zM), P(uRF, -wR * 0.98, zR), P(uRF, wR * 0.98, zR)];
-        return `<path d="${poly(ws, 4)}" fill="url(#${uid}_glass)" stroke="${glassStroke}" stroke-width="1.1" stroke-linejoin="round"/>
+        return `<path d="${poly(ws, 4)}" fill="url(#${uid}_glass)" stroke="${glassStroke}" stroke-width="0.75" stroke-linejoin="round"/>
             <path d="${poly([P(uCF - 0.02, W * 0.7, zM + 0.02), P(uCF - 0.02, W * 0.35, zM + 0.02), P(uRF + 0.02, wR * 0.2, zR - 0.02), P(uRF + 0.02, wR * 0.55, zR - 0.02)], 2)}" fill="#ffffff" opacity="0.28"/>
             ${seg(wsGlintA, wsGlintB, "#ffffff", 1.2, 0.6)}
             ${seg(P(uCF + 0.005, W * 0.86, zM + 0.006), P(uCF + 0.005, -W * 0.86, zM + 0.006), "#0f1317", 1.1, 0.8)}`;
     };
     const rearWindow = () => {
         const rw2 = [P(uCR, W * 0.88, zM), P(uCR, -W * 0.88, zM), P(uRR, -wR * 0.96, zR), P(uRR, wR * 0.96, zR)];
-        return `<path d="${poly(rw2, 4)}" fill="url(#${uid}_glass)" stroke="${glassStroke}" stroke-width="1.1" stroke-linejoin="round"/>
+        return `<path d="${poly(rw2, 4)}" fill="url(#${uid}_glass)" stroke="${glassStroke}" stroke-width="0.75" stroke-linejoin="round"/>
             ${seg(P(uCR, W * 0.5, (zM + zR) * 0.5), P(uRR, -wR * 0.2, zR - 0.04), "#ffffff", 1, 0.35)}`;
     };
     const roofTop = () => {
@@ -3769,11 +3816,11 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
             extra += `<path d="${poly([P(uRF - 0.08, wR * 0.55, zR + 0.004), P(uRF - 0.3, wR * 0.55, zR + 0.004), P(uRF - 0.3, -wR * 0.55, zR + 0.004), P(uRF - 0.08, -wR * 0.55, zR + 0.004)], 2)}" fill="#1b2532" stroke="#0e141b" stroke-width="0.7"/>`;
         }
         const rimLight = seg(P(uRF, wR * 0.98, zR + 0.004), P(uRR, wR * 0.98, zR + 0.004), "#ffffff", 1, 0.45);
-        return `<path d="${poly(roof, 5)}" fill="${roofFill}" stroke="${bt === "camper" || bt === "retrovan" ? "#a8a29e" : roofStroke}" stroke-width="1.1" stroke-linejoin="round"/>${rimLight}${extra}`;
+        return `<path d="${poly(roof, 5)}" fill="${roofFill}" stroke="${bt === "camper" || bt === "retrovan" ? "#a8a29e" : roofStroke}" stroke-width="0.75" stroke-linejoin="round"/>${rimLight}${extra}`;
     };
     const cabinSide = (uA, uB, uTA, uTB, fill = cabSideFill) => {
         const pts = [P(uA, W * 0.93, zM), P(uB, W * 0.93, zM), P(uTB, wR, zR), P(uTA, wR, zR)];
-        return `<path d="${poly(pts, 4)}" fill="${fill}" stroke="${bt === "camper" || bt === "retrovan" ? "#a8a29e" : bodyStroke}" stroke-width="1.1" stroke-linejoin="round"/>`;
+        return `<path d="${poly(pts, 4)}" fill="${fill}" stroke="${bt === "camper" || bt === "retrovan" ? "#a8a29e" : bodyStroke}" stroke-width="0.75" stroke-linejoin="round"/>`;
     };
 
     if (bt === "roadster") {
@@ -3822,7 +3869,7 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
         });
         const doorPts = [P(-0.26, W * 0.985, zB + 0.06), P(-0.12, W * 0.985, zB + 0.06), P(-0.12, W * 0.985, zR - 0.12), P(-0.26, W * 0.985, zR - 0.12)];
         cabinHTML = `
-            <path d="${poly(boxSide, 4)}" fill="url(#${uid}_cream)" stroke="#a8a29e" stroke-width="1.1" stroke-linejoin="round"/>
+            <path d="${poly(boxSide, 4)}" fill="url(#${uid}_cream)" stroke="#a8a29e" stroke-width="0.75" stroke-linejoin="round"/>
             <path d="${poly([P(uRF, W * 0.985, zR - 0.02), P(uCR + 0.02, W * 0.985, zM + 0.1), P(uCR + 0.02, W * 0.985, zM + 0.05), P(uRF - 0.04, W * 0.985, zR - 0.08)], 2)}" fill="${c.hex}" opacity="0.9"/>
             ${winHTML}
             <path d="${poly(doorPts, 2)}" fill="#e7e2d6" stroke="#9c9486" stroke-width="0.9"/>
@@ -3875,27 +3922,43 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
         <defs>
             <linearGradient id="${uid}_top" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stop-color="${hi}"/>
-                <stop offset="38%" stop-color="${c.hex}"/>
+                <stop offset="30%" stop-color="${lightenHex(c.hex, 0.1)}"/>
+                <stop offset="62%" stop-color="${c.hex}"/>
                 <stop offset="100%" stop-color="${c.mid}"/>
             </linearGradient>
+            <radialGradient id="${uid}_spec" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="${isShiny ? 0.62 : 0.4}"/>
+                <stop offset="55%" stop-color="#ffffff" stop-opacity="${isShiny ? 0.18 : 0.1}"/>
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="${uid}_ao" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+                <stop offset="100%" stop-color="#000000" stop-opacity="0.38"/>
+            </linearGradient>
             <linearGradient id="${uid}_side" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="${lightenHex(c.hex, 0.12)}"/>
-                <stop offset="42%" stop-color="${c.hex}"/>
-                <stop offset="58%" stop-color="${c.mid}"/>
-                <stop offset="100%" stop-color="${c.dark}"/>
+                <stop offset="0%" stop-color="${lightenHex(c.hex, 0.3)}"/>
+                <stop offset="24%" stop-color="${lightenHex(c.hex, 0.08)}"/>
+                <stop offset="44%" stop-color="${c.hex}"/>
+                <stop offset="47%" stop-color="${lightenHex(c.hex, 0.22)}"/>
+                <stop offset="51%" stop-color="${c.mid}"/>
+                <stop offset="78%" stop-color="${c.dark}"/>
+                <stop offset="100%" stop-color="${darkenHex(c.dark, 0.25)}"/>
             </linearGradient>
             <linearGradient id="${uid}_front" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="${c.mid}"/>
-                <stop offset="100%" stop-color="${darkenHex(c.dark, 0.12)}"/>
+                <stop offset="0%" stop-color="${lightenHex(c.mid, 0.12)}"/>
+                <stop offset="45%" stop-color="${c.mid}"/>
+                <stop offset="100%" stop-color="${darkenHex(c.dark, 0.2)}"/>
             </linearGradient>
             <linearGradient id="${uid}_cream" x1="0%" y1="0%" x2="0%" y2="100%">
                 <stop offset="0%" stop-color="#fbf9f3"/>
                 <stop offset="100%" stop-color="#ddd6c6"/>
             </linearGradient>
             <linearGradient id="${uid}_glass" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#9fc3e3"/>
-                <stop offset="38%" stop-color="#3f6f9c"/>
-                <stop offset="100%" stop-color="#16263a"/>
+                <stop offset="0%" stop-color="#d6e6f2"/>
+                <stop offset="22%" stop-color="#7d9fbd"/>
+                <stop offset="46%" stop-color="#2f4b68"/>
+                <stop offset="72%" stop-color="#16263a"/>
+                <stop offset="100%" stop-color="#0b131d"/>
             </linearGradient>
             <radialGradient id="${uid}_tire" cx="50%" cy="50%" r="50%">
                 <stop offset="70%" stop-color="#25292e"/>
@@ -3910,6 +3973,7 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
                 <stop offset="0%" stop-color="#fff7cc" stop-opacity="0.55"/>
                 <stop offset="100%" stop-color="#fff7cc" stop-opacity="0"/>
             </linearGradient>
+            <clipPath id="${uid}_sideclip"><path d="${sidePath}"/></clipPath>
             <filter id="${uid}_blur" x="-30%" y="-30%" width="160%" height="160%">
                 <feGaussianBlur stdDeviation="3"/>
             </filter>
@@ -3921,17 +3985,22 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
             ${renderWheel(axF, false)}
             ${renderWheel(axR, false)}
             <g class="${bounceClass}">
-                <path d="${poly(sideBody, 6)}" fill="url(#${uid}_side)" stroke="${bodyStroke}" stroke-width="1.1" stroke-linejoin="round"/>
+                <path d="${cornerPath(isRearView ? 1 : -1)}" fill="url(#${uid}_side)" stroke="${bodyStroke}" stroke-width="0.7" stroke-linejoin="round"/>
+                <path d="${sidePath}" fill="url(#${uid}_side)" stroke="${bodyStroke}" stroke-width="0.75" stroke-linejoin="round"/>
+                <path d="${cornerPath(isRearView ? -1 : 1)}" fill="url(#${uid}_side)" stroke="${bodyStroke}" stroke-width="0.7" stroke-linejoin="round"/>
+                ${cornerSheen(isRearView ? -1 : 1)}
+                ${shoulderLine(0.035, lightenHex(c.hex, 0.45), 1.8, isShiny ? 0.5 : 0.36)}
                 <path d="${poly(rocker, 1.5)}" fill="${darkenHex(c.dark, 0.3)}" opacity="0.9"/>
                 ${sideSkirt}
+                <path d="${poly([P(-L, W * 1.003, zB), P(L, W * 1.003, zB), P(L, W * 1.003, zB + 0.12), P(-L, W * 1.003, zB + 0.12)], 2)}" fill="url(#${uid}_ao)"/>
                 ${seg(P(-L * .90, W * 1.01, zB + .16), P(L * .84, W * 1.01, zB + .16), "#e3eeff", .75, .34)}
                 ${dirtHTML}
-                ${seg(P(L * 0.9, W * 1.004, zCL), P(-L * 0.92, W * 1.004, zCL + 0.01), "#ffffff", 0.9, 0.32)}
-                ${seg(P(L * 0.9, W * 1.004, zCL - 0.025), P(-L * 0.92, W * 1.004, zCL - 0.015), darkenHex(c.dark, 0.3), 0.8, 0.35)}
+                <path d="M ${Pt([L * 0.9, W * 1.004, zCL])} Q ${Pt([0, W * 1.004, zCL + 0.035 * ef])} ${Pt([-L * 0.92, W * 1.004, zCL + 0.01])}" fill="none" stroke="#ffffff" stroke-width="0.9" opacity="0.32" stroke-linecap="round"/>
+                <path d="M ${Pt([L * 0.9, W * 1.004, zCL - 0.025])} Q ${Pt([0, W * 1.004, zCL + 0.01 * ef - 0.025])} ${Pt([-L * 0.92, W * 1.004, zCL - 0.015])}" fill="none" stroke="${darkenHex(c.dark, 0.3)}" stroke-width="0.8" opacity="0.35" stroke-linecap="round"/>
                 ${doorHTML}
                 <path d="${arcPath(archF)} Z" fill="#0f1113"/>
                 <path d="${arcPath(archR)} Z" fill="#0f1113"/>
-                <path d="${poly([P(-L, W, tailZ), P(uCF, W, zM), P(L, W, noseZ), P(L, -W, noseZ), P(uCF, -W, zM), P(-L, -W, tailZ)], 6)}" fill="url(#${uid}_top)" stroke="${roofStroke}" stroke-width="1.1" stroke-linejoin="round"/>
+                <path d="${topPath}" fill="url(#${uid}_top)" stroke="${roofStroke}" stroke-width="0.75" stroke-linejoin="round"/>
                 ${seg(P(L * 0.96, W * 0.97, noseZ + 0.002), P(uCF + 0.02, W * 0.97, zM + 0.002), "#ffffff", 1, 0.42)}
                 ${seg(P(uCR - 0.02, W * 0.97, zM + 0.002), P(-L * 0.96, W * 0.97, tailZ + 0.002), "#ffffff", 1, 0.3)}
                 ${coatOverlay}
@@ -3947,10 +4016,18 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
                 ${isRearView ? "" : look.grille === 1 ? [-.3, -.1, .1, .3].map(k => seg(P(L + .025, W * k, noseZ - .05), P(L + .025, W * k, zB + .09), "#e5e7eb", 1.3)).join("")
                     : look.grille === 2 ? `<path d="${poly([P(L + .025, W * .5, noseZ - .03), P(L + .025, -W * .5, noseZ - .03), P(L + .025, 0, zB + .07)], 2)}" fill="#0b0d10" stroke="#e5e7eb" stroke-width="1.4"/>`
                     : look.grille === 3 ? seg(P(L + .025, W * .55, noseZ - .09), P(L + .025, -W * .55, noseZ - .09), "#f8fafc", 3) : ""}
+                ${(() => { const rc = P((uRF + uRR) / 2, 0, zR + 0.01), hc = P((L + uCF) / 2, W * 0.15, (noseZ + zM) / 2 + 0.01);
+                    return bt === "roadster" ? "" : `<ellipse cx="${rc[0]}" cy="${rc[1]}" rx="${(Math.abs(uRF - uRR) * 26).toFixed(1)}" ry="${(wR * 14).toFixed(1)}" transform="rotate(26 ${rc[0]} ${rc[1]})" fill="url(#${uid}_spec)"/>`
+                        + (isRearView ? "" : `<ellipse cx="${hc[0]}" cy="${hc[1]}" rx="${(Math.abs(L - uCF) * 24).toFixed(1)}" ry="6" transform="rotate(26 ${hc[0]} ${hc[1]})" fill="url(#${uid}_spec)" opacity="0.8"/>`); })()}
                 ${sparkle}
             </g>
+            ${[axR, axF].map(u => { const q = P(u, W * 1.0, 0); return `<ellipse cx="${q[0]}" cy="${q[1]}" rx="${(rw * 30).toFixed(1)}" ry="${(rw * 11).toFixed(1)}" fill="#0c0a09" opacity="0.5" filter="url(#${uid}_blur)"/>`; }).join("")}
             ${renderWheel(axR, true)}
             ${renderWheel(axF, true)}
+            <g clip-path="url(#${uid}_sideclip)">
+                <path d="${arcPath(archPts(axF, W * 1.006, rw * 1.45))}" fill="none" stroke="${lightenHex(c.hex, 0.35)}" stroke-width="1.3" stroke-linecap="round" opacity="0.35"/>
+                <path d="${arcPath(archPts(axR, W * 1.006, rw * 1.45))}" fill="none" stroke="${lightenHex(c.hex, 0.35)}" stroke-width="1.3" stroke-linecap="round" opacity="0.35"/>
+            </g>
             <path d="${arcPath(lipF)}" fill="none" stroke="${c.mid}" stroke-width="1.6" stroke-linecap="round"/>
             <path d="${arcPath(lipR)}" fill="none" stroke="${c.mid}" stroke-width="1.6" stroke-linecap="round"/>
             <path d="${arcPath(lipF)}" fill="none" stroke="${bodyStroke}" stroke-width="0.6" stroke-linecap="round" opacity="0.6"/>
@@ -3959,247 +4036,355 @@ function renderIsoCarSVG(car, dir = "SW", isMoving = false) {
     </svg>`;
 }
 
-/* v7：人物描画（陰影つきの顔・髪の前後レイヤー・服の立体感・靴と手。引数はv6と同じ） */
+/* v20：人物描画（自然な等身・3/4ビュー・関節つき歩行） */
 let _personUidSeq = 1;
-function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "normal", facingLeft = false) {
+/* v20：自然な等身（約4.2頭身）・3/4ビューの人物描画
+   ・股関節／膝／足首、肩／肘を持つ骨格で歩行を計算（16コマ）
+   ・接地している足に合わせて骨盤が上下し、上体はわずかに前傾
+   ・引数はv6互換。第6引数 opts.map=true のときマップ用の全身、
+     それ以外（UI）は顔が見やすい上半身寄りの構図で描く */
+function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "normal", facingLeft = false, opts = {}) {
     const person = p || {
         skinCol: "#f7d6b5", hairCol: "#2b2623", outfitCol: "#4872b0",
         outfitStyle: 0, hairStyle: 0, accessory: 0, hasGlasses: false, isStaff: false
     };
+    const isMap = !!(opts && opts.map);
     const isStaff = !!person.isStaff;
-    const uidP = `pp${_personUidSeq++}`;
+    const uid = `pp${_personUidSeq++}`;
+    const f1 = n => +n.toFixed(2);
 
+    // ---- 配色 ----
     const skin = person.skinCol || "#f7d6b5";
-    const skinSh = darkenHex(skin, 0.12);
-    const skinLine = darkenHex(skin, 0.42);
+    const skinHi = lightenHex(skin, 0.22), skinSh = darkenHex(skin, 0.15), skinDeep = darkenHex(skin, 0.3), skinLine = darkenHex(skin, 0.5);
     const hair = person.hairCol || "#2b2623";
-    const hairSh = darkenHex(hair, 0.35);
-    const hairHi = lightenHex(hair, 0.42);
+    const hairSh = darkenHex(hair, 0.38), hairHi = lightenHex(hair, 0.38);
     const os = isStaff ? 99 : (person.outfitStyle || 0);
     const top = isStaff ? "#243149" : (person.outfitCol || "#4872b0");
-    const topHi = lightenHex(top, 0.2);
-    const topSh = darkenHex(top, 0.24);
-    const topLine = darkenHex(top, 0.5);
-    const pantsBase = isStaff ? "#1c2433" : (os === 3 ? darkenHex(top, 0.15) : ["#2f3b52", "#4a4f57", "#5b4636", "#2f3b52", "#3b3f46"][os % 5]);
-    const pantsSh = darkenHex(pantsBase, 0.3);
+    const topHi = lightenHex(top, 0.16), topSh = darkenHex(top, 0.22), topDeep = darkenHex(top, 0.4), topLine = darkenHex(top, 0.58);
+    const pants = isStaff ? "#1c2433" : (os === 3 ? darkenHex(top, 0.45) : ["#2f3b52", "#4a4f57", "#5b4636", "#2f3b52", "#3b3f46"][os % 5]);
+    const pantsHi = lightenHex(pants, 0.14), pantsSh = darkenHex(pants, 0.3), pantsLine = darkenHex(pants, 0.55);
     const shoe = isStaff ? "#16181c" : ["#3a2a20", "#f1f1ef", "#2b2b2b", "#7a4a2a", "#e5e7eb"][os % 5];
-    const shoeSole = isStaff ? "#0b0c0e" : (["#f1f1ef", "#e5e7eb"].includes(shoe) ? "#9ca3af" : "#161616");
-    const lw = 1.1;
+    const shoeLight = ["#f1f1ef", "#e5e7eb"].includes(shoe);
+    const shoeSole = isStaff ? "#0b0c0e" : (shoeLight ? "#a8adb5" : "#141414");
+    const shoeLine = darkenHex(shoe, shoeLight ? 0.4 : 0.55);
+    const eyeCol = "#2a211d";
 
-    // v12：8コマの正弦波歩行（脚の踏み出し・腕振り・上下の弾み）
-    const ph = isWalking ? (Math.floor((walkPhase || 0) * 2) % 8) * (Math.PI / 4) : 0;
-    const sw = isWalking ? Math.sin(ph) : 0;
-    const lift = v => (v > 0 ? -5.6 * v : 3.6 * -v);      // 前に出す脚は持ち上げ、後ろ脚は伸ばす
-    const legLOff = lift(sw);
-    const legROff = lift(-sw);
-    const legLX = 1.9 * sw;
-    const legRX = -1.9 * sw;
-    const armLSwing = -8 * sw;
-    const armRSwing = 8 * sw;
-    const bobY = isWalking ? -2.6 * Math.abs(Math.cos(ph)) + 0.6 : 0;
-    const idleClass = isWalking ? "" : "person-breathe";
-    const flipAttr = facingLeft ? `transform="translate(64, 0) scale(-1, 1)"` : "";
+    // ---- 歩行サイクル（0＝前脚の踵接地） ----
+    const TAU = Math.PI * 2, D = Math.PI / 180;
+    const step = isWalking ? (Math.floor((walkPhase || 0) * 4) % 16) : 0;
+    const th = step / 16 * TAU;
+    const wrap = a => ((a % TAU) + TAU) % TAU;
+    const legPose = phi => {
+        phi = wrap(phi);
+        if (!isWalking) return { hip: 0, knee: 3, foot: 0 };
+        const hip = 23 * Math.cos(phi);
+        let knee, foot;
+        if (phi < Math.PI) {
+            knee = 4 + 13 * Math.sin(phi);                       // 立脚期：軽く膝を緩める
+            foot = phi < 0.16 * Math.PI ? 13 * (1 - phi / (0.16 * Math.PI))
+                 : phi < 0.62 * Math.PI ? 0 : -32 * ((phi - 0.62 * Math.PI) / (0.38 * Math.PI));
+        } else {
+            const s = (phi - Math.PI) / Math.PI;
+            knee = 4 + 54 * Math.sin(Math.PI * Math.pow(s, 0.72));  // 遊脚期：膝を大きく曲げて振り出す
+            foot = -32 * (1 - s) + 13 * s;
+        }
+        return { hip, knee, foot };
+    };
+    const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+    const LT = 12.2, LS = 12.6;
+    const legJoints = (hx, hy, pose) => {
+        const a1 = pose.hip * D, a2 = (pose.hip - pose.knee) * D;
+        const K = [hx + LT * Math.sin(a1), hy + LT * Math.cos(a1)];
+        const A = [K[0] + LS * Math.sin(a2), K[1] + LS * Math.cos(a2)];
+        const fr = -pose.foot * D;
+        const footPts = [[-2.3, 0.6], [1.4, -0.8], [4.6, 0.9], [6.1, 2.4], [6.0, 3.3], [-2.4, 3.3]].map(([x, y]) => { const r = rot(x, y, fr); return [A[0] + r[0], A[1] + r[1]]; });
+        return { H: [hx, hy], K, A, footPts, fr };
+    };
+    const legN = legJoints(29.9, 52.2, legPose(th));             // 手前の脚
+    const legF = legJoints(34.3, 51.8, legPose(th + Math.PI));   // 奥の脚
+    const lowest = Math.max(...legN.footPts.map(q => q[1]), ...legF.footPts.map(q => q[1]));
+    const groundY = 80.2;
+    const bodyDy = f1(groundY - lowest);                          // 接地している足に合わせて全身を上下
+    const lean = isWalking ? 3.2 : 0;
+    const twist = isWalking ? Math.cos(th) * 0.7 : 0;           // 肩の逆回旋
+
+    // ---- 汎用：太さが変わる手足のシルエット ----
+    const limbPath = (pts, ws) => {
+        const n = pts.length, Lp = [], Rp = [];
+        for (let i = 0; i < n; i++) {
+            const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+            let dx = b[0] - a[0], dy = b[1] - a[1];
+            const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+            let k = 1;
+            if (i > 0 && i < n - 1) {
+                const d1x = pts[i][0] - pts[i - 1][0], d1y = pts[i][1] - pts[i - 1][1], l1 = Math.hypot(d1x, d1y) || 1;
+                k = 1 / Math.max(0.6, (d1x / l1) * dx + (d1y / l1) * dy);
+            }
+            const nx = -dy * ws[i] / 2 * k, ny = dx * ws[i] / 2 * k;
+            Lp.push([pts[i][0] + nx, pts[i][1] + ny]); Rp.push([pts[i][0] - nx, pts[i][1] - ny]);
+        }
+        const P = q => `${f1(q[0])} ${f1(q[1])}`;
+        const e = pts[n - 1], s = pts[0];
+        let d = `M ${P(Lp[0])}`;
+        for (let i = 1; i < n; i++) d += ` L ${P(Lp[i])}`;
+        const ex = e[0] - pts[n - 2][0], ey = e[1] - pts[n - 2][1], el = Math.hypot(ex, ey) || 1;
+        d += ` Q ${P([e[0] + ex / el * ws[n - 1] * 0.7, e[1] + ey / el * ws[n - 1] * 0.7])} ${P(Rp[n - 1])}`;
+        for (let i = n - 2; i >= 0; i--) d += ` L ${P(Rp[i])}`;
+        return d + " Z";
+    };
+    const polyline = pts => pts.map((q, i) => `${i ? "L" : "M"} ${f1(q[0])} ${f1(q[1])}`).join(" ");
 
     // ---- 脚と靴 ----
-    const leg = (x, off, dx) => {
-        const fx = x + dx, fy = 77 + off;
-        return `
-            <path d="M ${x - 3} 60 L ${x + 3} 60 L ${fx + 2.5} ${fy} L ${fx - 2.5} ${fy} Z" fill="${pantsBase}" stroke="${pantsSh}" stroke-width="${lw}" stroke-linejoin="round"/>
-            <path d="M ${x + 0.8} 61 L ${fx + 1.2} ${fy - 1}" stroke="${pantsSh}" stroke-width="1" opacity="0.6" stroke-linecap="round"/>
-            <path d="M ${fx - 3.4} ${fy + 2.6} Q ${fx - 3.6} ${fy - 1} ${fx} ${fy - 1.2} Q ${fx + 4.6} ${fy - 0.8} ${fx + 5.2} ${fy + 2.6} Z" fill="${shoe}" stroke="${darkenHex(shoe, 0.5)}" stroke-width="0.9" stroke-linejoin="round"/>
-            <path d="M ${fx - 3.4} ${fy + 2.6} L ${fx + 5.2} ${fy + 2.6}" stroke="${shoeSole}" stroke-width="1.4" stroke-linecap="round"/>
-            <path d="M ${fx - 1} ${fy - 0.2} Q ${fx + 1.5} ${fy - 0.9} ${fx + 3.2} ${fy + 0.4}" fill="none" stroke="#ffffff" stroke-width="0.7" opacity="0.45" stroke-linecap="round"/>`;
+    const leg = (J, far) => {
+        const shade = far ? `opacity="0.88"` : "";
+        const hem = [J.A[0], J.A[1] - 0.4];
+        const fp = J.footPts;
+        return `<g ${shade}>
+            <path d="${limbPath([J.H, J.K, hem], [7.8, 5.8, 4.7])}" fill="url(#${uid}_pants)" stroke="${pantsLine}" stroke-width="0.55" stroke-linejoin="round"/>
+            <path d="${polyline([[J.H[0] + 1.6, J.H[1] + 1], [J.K[0] + 1.3, J.K[1]], [hem[0] + 1, hem[1] - 0.6]])}" fill="none" stroke="${pantsSh}" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
+            <path d="M ${f1(fp[0][0])} ${f1(fp[0][1])} C ${f1(fp[1][0])} ${f1(fp[1][1] - 0.6)} ${f1(fp[2][0])} ${f1(fp[2][1] - 0.4)} ${f1(fp[3][0])} ${f1(fp[3][1])} L ${f1(fp[4][0])} ${f1(fp[4][1])} L ${f1(fp[5][0])} ${f1(fp[5][1])} Z" fill="${shoe}" stroke="${shoeLine}" stroke-width="0.55" stroke-linejoin="round"/>
+            <path d="${polyline([fp[5], fp[4]])}" stroke="${shoeSole}" stroke-width="1" stroke-linecap="round"/>
+            <path d="${polyline([[fp[1][0] - 0.6, fp[1][1] + 0.5], [fp[2][0] - 0.4, fp[2][1] + 0.1]])}" stroke="#ffffff" stroke-width="0.5" opacity="${shoeLight ? 0.6 : 0.3}" stroke-linecap="round"/>
+        </g>`;
     };
 
-    // ---- 胴体 ----
-    const torsoPath = "M 23.2 39.4 Q 32 36.8 40.8 39.4 Q 44.6 40.8 44.2 45 L 42.6 60.2 Q 42.2 63.2 39 63.2 L 25 63.2 Q 21.8 63.2 21.4 60.2 L 19.8 45 Q 19.4 40.8 23.2 39.4 Z";
-    let outfitDetailHTML = "";
+    // ---- 腕 ----
+    const armPose = (phi, side) => {
+        if (!isWalking) return { sh: side ? -3 : 4, el: 12 };
+        const sw = -19 * Math.cos(wrap(phi));                    // 同じ側の脚と逆に振る
+        return { sh: sw, el: 12 + Math.max(0, sw) * 1.1 };
+    };
+    const LU = 9.8, LF = 8.8;
+    const armJoints = (sx, sy, pose) => {
+        const a1 = pose.sh * D, a2 = (pose.sh + pose.el) * D;
+        const E = [sx + LU * Math.sin(a1), sy + LU * Math.cos(a1)];
+        const W = [E[0] + LF * Math.sin(a2), E[1] + LF * Math.cos(a2)];
+        return { S: [sx, sy], E, W, a2 };
+    };
+    const armN = armJoints(24.9 - twist, 37.0, armPose(th + Math.PI, 0));
+    const armF = armJoints(39.5 + twist, 36.6, armPose(th, 1));
+    const sleeveFill = os === 4 ? `url(#${uid}_stripe)` : `url(#${uid}_sleeve)`;
+    const arm = (J, far) => {
+        const hx = J.W[0] + Math.sin(J.a2) * 1.7, hy = J.W[1] + Math.cos(J.a2) * 1.7;
+        const cuff = [J.W[0] - Math.sin(J.a2) * 0.2, J.W[1] - Math.cos(J.a2) * 0.2];
+        return `<g ${far ? `opacity="0.9"` : ""}>
+            <ellipse cx="${f1(hx)}" cy="${f1(hy)}" rx="1.9" ry="2.4" transform="rotate(${f1(-J.a2 / D)} ${f1(hx)} ${f1(hy)})" fill="${far ? skinSh : skin}" stroke="${skinLine}" stroke-width="0.45"/>
+            <path d="${limbPath([J.S, J.E, cuff], [6.0, 4.8, 4.1])}" fill="${sleeveFill}" stroke="${topLine}" stroke-width="0.55" stroke-linejoin="round"/>
+            <path d="${polyline([[J.S[0] + 1.3, J.S[1] + 1.2], [J.E[0] + 1.1, J.E[1]], [cuff[0] + 0.9, cuff[1]]])}" fill="none" stroke="${topDeep}" stroke-width="0.9" stroke-linecap="round" opacity="0.4"/>
+            ${isStaff || os === 0 ? `<path d="${polyline([[cuff[0] - 1.5 * Math.cos(J.a2), cuff[1] + 1.5 * Math.sin(J.a2)], [cuff[0] + 1.5 * Math.cos(J.a2), cuff[1] - 1.5 * Math.sin(J.a2)]])}" stroke="#f1f5f9" stroke-width="0.9" stroke-linecap="round"/>` : ""}
+        </g>`;
+    };
+
+    // ---- 胴体（3/4ビュー：正面の中心線は x≈34） ----
+    const torsoPath = `M 30.2 33.6 C 28 34.2 25.4 34.8 24.6 37 C 24.2 39.6 25.4 42.6 26.2 45.4 C 26.8 47.6 27 49.6 26.8 52.8 L 37.6 52.6 C 37.4 49.6 37.4 47.6 37.8 45.4 C 38.6 42.4 39.8 39.6 39.6 37.2 C 39 35 36.8 34.2 35 33.6 Z`;
+    const pelvisPath = `M 25.8 50.6 L 38.8 50.4 L 38.6 55.4 Q 35 57.2 32.2 56.8 Q 28.2 57 26 55.6 Z`;
+    let outfit = "";
+    const placketX = 34;
     if (isStaff) {
-        outfitDetailHTML = `
-            <path d="M 27.6 39 L 32 48.5 L 36.4 39 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.6"/>
-            <path d="M 31 41.2 L 33 41.2 L 33.9 49.5 L 32 52 L 30.1 49.5 Z" fill="#e0a33a" stroke="#9a6a12" stroke-width="0.6" stroke-linejoin="round"/>
-            <path d="M 27.6 39 L 31 50 L 29 62.8" fill="none" stroke="${topLine}" stroke-width="0.9" stroke-linecap="round"/>
-            <path d="M 36.4 39 L 33 50 L 35 62.8" fill="none" stroke="${topLine}" stroke-width="0.9" stroke-linecap="round"/>
-            <rect x="35.6" y="45.2" width="5.6" height="3.2" rx="0.8" fill="#fef9c3" stroke="#ca8a04" stroke-width="0.6"/>
-            <line x1="36.4" y1="46.8" x2="40.4" y2="46.8" stroke="#78350f" stroke-width="0.6"/>
-            <circle cx="32" cy="55.4" r="0.8" fill="#cbd5e1"/>`;
+        outfit = `
+            <path d="M 31.2 33.8 L 34.2 42.4 L 36.4 33.8 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.4"/>
+            <path d="M 33.5 35 L 34.9 35 L 35.3 41.4 L 34.2 43 L 33.2 41.4 Z" fill="#e0a33a" stroke="#9a6a12" stroke-width="0.4" stroke-linejoin="round"/>
+            <path d="M 31 33.8 L 33.4 42.6 L 33 52.4 M 36.6 33.8 L 35.2 42.6 L 36.2 52.4" fill="none" stroke="${topLine}" stroke-width="0.7" stroke-linecap="round"/>
+            <path d="M 31 33.8 L 29.6 37.6 L 32.4 39.2 Z" fill="${topSh}" opacity="0.8"/>
+            <rect x="27.4" y="39.6" width="4.4" height="2.6" rx="0.5" fill="#fef9c3" stroke="#ca8a04" stroke-width="0.45"/>
+            <line x1="28.1" y1="40.9" x2="31.1" y2="40.9" stroke="#78350f" stroke-width="0.5"/>
+            <circle cx="33.6" cy="46.6" r="0.6" fill="#cbd5e1"/><circle cx="33.5" cy="49.6" r="0.6" fill="#cbd5e1"/>`;
     } else if (os === 0) {
-        outfitDetailHTML = `
-            <path d="M 28.4 39 L 32 46 L 35.6 39 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.6"/>
-            <path d="M 31.1 41 L 32.9 41 L 33.6 49 L 32 51 L 30.4 49 Z" fill="#c2413b" stroke="#7f1d1d" stroke-width="0.6" stroke-linejoin="round"/>
-            <path d="M 28.4 39 L 31 48 L 29.6 62.6 M 35.6 39 L 33 48 L 34.4 62.6" fill="none" stroke="${topLine}" stroke-width="0.8" opacity="0.8"/>`;
+        outfit = `
+            <path d="M 31.4 33.8 L 34.2 41.2 L 36.6 33.8 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.4"/>
+            <path d="M 33.5 35 L 34.9 35 L 35.2 40.6 L 34.2 42 L 33.3 40.6 Z" fill="#b8323a" stroke="#7f1d1d" stroke-width="0.4" stroke-linejoin="round"/>
+            <path d="M 31.2 33.8 L 33.4 41.6 L 33 52.4 M 36.6 33.8 L 35.2 41.6 L 36.2 52.4" fill="none" stroke="${topLine}" stroke-width="0.7" stroke-linecap="round"/>
+            <path d="M 31.2 33.8 L 29.8 37.2 L 32.6 38.6 Z" fill="${topSh}" opacity="0.8"/>
+            <circle cx="33.7" cy="46.4" r="0.55" fill="${topLine}"/>
+            <path d="M 27.6 45.6 L 30.8 45.4" stroke="${topLine}" stroke-width="0.5" opacity="0.7"/>`;
     } else if (os === 1) {
-        outfitDetailHTML = `
-            <path d="M 24 40 Q 32 45.5 40 40 Q 38 38 32 38.6 Q 26 38 24 40 Z" fill="${topSh}" stroke="${topLine}" stroke-width="0.7"/>
-            <line x1="30" y1="42.5" x2="29.6" y2="49" stroke="#f8fafc" stroke-width="0.9" stroke-linecap="round"/>
-            <line x1="34" y1="42.5" x2="34.4" y2="49" stroke="#f8fafc" stroke-width="0.9" stroke-linecap="round"/>
-            <path d="M 25.6 55 L 38.4 55 L 37.4 60.6 L 26.6 60.6 Z" fill="none" stroke="${topLine}" stroke-width="0.8" stroke-linejoin="round" opacity="0.8"/>`;
+        outfit = `
+            <path d="M 27.4 34.8 Q 32.6 39.8 38.4 34.6 Q 37.4 32.4 32.8 32.4 Q 28.2 32.6 27.4 34.8 Z" fill="${topSh}" stroke="${topLine}" stroke-width="0.5"/>
+            <path d="M 32.8 37.4 L 32.6 42.4 M 35.4 37.2 L 35.6 42" stroke="#f1f5f9" stroke-width="0.6" stroke-linecap="round"/>
+            <circle cx="32.6" cy="42.6" r="0.45" fill="#f1f5f9"/><circle cx="35.6" cy="42.2" r="0.45" fill="#f1f5f9"/>
+            <path d="M 28.8 46.2 L 37 46 L 36.6 51.2 L 29 51.4 Z" fill="none" stroke="${topLine}" stroke-width="0.55" stroke-linejoin="round" opacity="0.8"/>
+            <path d="M 26.9 51.4 L 37.6 51.2" stroke="${topDeep}" stroke-width="1.3" opacity="0.6"/>`;
     } else if (os === 2) {
-        outfitDetailHTML = `
-            <path d="M 28.6 39.4 L 35.4 39.4 L 35.8 63.2 L 28.2 63.2 Z" fill="#f4efe1"/>
-            <path d="M 28.6 39.4 Q 32 42 35.4 39.4" fill="none" stroke="#cfc6b0" stroke-width="0.8"/>
-            <line x1="28.4" y1="40" x2="28.2" y2="63" stroke="${topLine}" stroke-width="0.9"/>
-            <line x1="35.6" y1="40" x2="35.8" y2="63" stroke="${topLine}" stroke-width="0.9"/>
-            <rect x="37.2" y="44" width="3.4" height="2.4" rx="0.6" fill="none" stroke="${topLine}" stroke-width="0.6"/>`;
+        outfit = `
+            <path d="M 31.6 33.8 L 36.4 33.8 L 36.6 52.6 L 31.8 52.6 Z" fill="#f4efe1"/>
+            <path d="M 31.6 33.8 Q 34 35.8 36.4 33.8" fill="none" stroke="#cfc6b0" stroke-width="0.6"/>
+            <path d="M 31.6 34 L 31.8 52.6 M 36.4 34 L 36.6 52.6" stroke="${topLine}" stroke-width="0.8"/>
+            <circle cx="31.2" cy="40" r="0.5" fill="${topLine}"/><circle cx="31.3" cy="44.4" r="0.5" fill="${topLine}"/><circle cx="31.4" cy="48.6" r="0.5" fill="${topLine}"/>`;
     } else if (os === 3) {
-        outfitDetailHTML = `
-            <path d="M 21.8 54.8 L 42.2 54.8" stroke="${topLine}" stroke-width="1.6" opacity="0.7"/>
-            <rect x="30.4" y="53.8" width="3.2" height="2.2" rx="0.5" fill="#e5c07b"/>
-            <circle cx="32" cy="44.2" r="0.9" fill="#f7e5a8"/>
-            <circle cx="32" cy="49" r="0.9" fill="#f7e5a8"/>
-            <path d="M 28.6 39.2 Q 32 42.4 35.4 39.2" fill="none" stroke="#f8fafc" stroke-width="1.1"/>`;
+        outfit = `
+            <path d="M 30.8 33.6 L 33.8 36.8 L 32 38.2 Z M 37 33.6 L 33.8 36.8 L 35.8 38.2 Z" fill="${topHi}" stroke="${topLine}" stroke-width="0.45" stroke-linejoin="round"/>
+            <path d="M ${placketX} 36.8 L ${placketX + 0.2} 50.6" stroke="${topLine}" stroke-width="0.55" opacity="0.8"/>
+            <circle cx="${placketX - 0.7}" cy="40.2" r="0.45" fill="#f8fafc"/><circle cx="${placketX - 0.6}" cy="43.8" r="0.45" fill="#f8fafc"/><circle cx="${placketX - 0.5}" cy="47.4" r="0.45" fill="#f8fafc"/>
+            <path d="M 35.6 40 L 38.2 39.8 L 38 42.2 L 35.8 42.4 Z" fill="none" stroke="${topLine}" stroke-width="0.45" opacity="0.8"/>`;
     } else {
-        outfitDetailHTML = `
-            <g clip-path="url(#${uidP}_torso)">
-                <rect x="18" y="44" width="28" height="2.6" fill="#ffffff" opacity="0.75"/>
-                <rect x="18" y="50" width="28" height="2.6" fill="#ffffff" opacity="0.75"/>
-                <rect x="18" y="56" width="28" height="2.6" fill="#ffffff" opacity="0.75"/>
-            </g>
-            <path d="M 28.6 39.2 Q 32 42.2 35.4 39.2" fill="none" stroke="${topLine}" stroke-width="0.9"/>`;
+        outfit = `<path d="M 30.8 33.8 Q 33 36 35.4 33.8" fill="none" stroke="${topLine}" stroke-width="0.7"/>`;
     }
+    const belt = (os === 0 || os === 2 || os === 3 || isStaff) ? `
+        <path d="M 26.9 51.2 L 37.6 51" stroke="#1d1a17" stroke-width="1.3"/>
+        <rect x="33" y="50.4" width="1.8" height="1.3" rx="0.3" fill="#c9a24b"/>` : "";
 
-    // ---- 腕と手 ----
-    const arm = (sx, ex, swing) => {
-        const hy = 58.2 + swing;
-        return `
-            <path d="M ${sx} 42.5 Q ${(sx + ex) / 2 + (sx < 32 ? -1.2 : 1.2)} ${(42.5 + hy) / 2} ${ex} ${hy - 1.6}" fill="none" stroke="${topLine}" stroke-width="6.6" stroke-linecap="round"/>
-            <path d="M ${sx} 42.5 Q ${(sx + ex) / 2 + (sx < 32 ? -1.2 : 1.2)} ${(42.5 + hy) / 2} ${ex} ${hy - 1.6}" fill="none" stroke="${top}" stroke-width="4.6" stroke-linecap="round"/>
-            <path d="M ${sx + (sx < 32 ? 0.8 : -0.8)} 43.5 Q ${(sx + ex) / 2} ${(42.5 + hy) / 2} ${ex + (sx < 32 ? 0.6 : -0.6)} ${hy - 3}" fill="none" stroke="${topHi}" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
-            <circle cx="${ex}" cy="${hy}" r="2.5" fill="${skin}" stroke="${skinLine}" stroke-width="0.9"/>`;
-    };
-
-    // ---- 髪（後ろ・前） ----
+    // ---- 頭部（3/4ビュー・右向き。描いた後 1.0 倍して顎を基準に据える） ----
+    const headPath = "M 30.2 29.2 C 28 27.6 27 25.4 27 22.6 C 27 18.2 30 15.2 33.6 15.2 C 37.2 15.2 39.5 18 39.5 21.6 C 39.5 22.8 39.3 23.6 39.6 24.4 L 40 25.7 C 40.1 26.2 39.7 26.4 39.2 26.5 C 39.2 27.3 39.1 28.1 38.6 28.9 C 37.8 30.2 36.2 31 34.4 31 C 32.8 31 31.2 30.3 30.2 29.2 Z";
     const hs = isStaff ? (person.hairStyle === 3 || person.hairStyle === 1 ? 4 : person.hairStyle || 0) : (person.hairStyle || 0);
     let hairBack = "", hairFront = "";
-    if (hs === 0) {
-        hairBack = `<path d="M 18 24 C 17 4, 47 4, 46 24 L 45.6 28 L 18.4 28 Z" fill="${hairSh}"/>`;
-        hairFront = `<path d="M 17.6 25 C 16.5 12, 26 8.2, 33 8.8 C 41 9.2, 47.5 14, 46.4 25 C 45 20, 42.5 17.6, 39.5 16.6 C 35 18.6, 28 18.8, 23.5 16.8 C 20.6 18.5, 18.8 21, 17.6 25 Z" fill="${hair}" stroke="${hairSh}" stroke-width="${lw}" stroke-linejoin="round"/>`;
-    } else if (hs === 1) {
-        hairBack = `<path d="M 16.2 26 C 15 3.6, 49 3.6, 47.8 26 L 48.2 36.4 Q 46 39 42.5 37.4 L 21.5 37.4 Q 18 39 15.8 36.4 Z" fill="${hair}" stroke="${hairSh}" stroke-width="${lw}" stroke-linejoin="round"/>`;
-        hairFront = `<path d="M 17.4 25.5 C 16.8 4.2, 47.2 4.2, 46.6 25.5 C 44 19.5, 40 17.5, 35.5 17 L 34 20.5 L 31.5 17.2 C 26 17.4, 20.6 19.4, 17.4 25.5 Z" fill="${hair}" stroke="${hairSh}" stroke-width="${lw}" stroke-linejoin="round"/>`;
-    } else if (hs === 2) {
-        hairBack = `<path d="M 18 24 C 17 4, 47 4, 46 24 L 45.6 27 L 18.4 27 Z" fill="${hairSh}"/>`;
-        hairFront = `<path d="M 17.8 24 L 16.6 17 L 21 18 L 20.4 11.6 L 25.6 14.6 L 27.6 8.6 L 31.6 13 L 35.6 8.2 L 37.6 13.4 L 42.6 10.6 L 42.2 16.4 L 47.4 16 L 46.2 24 C 42 18.6, 22 18.6, 17.8 24 Z" fill="${hair}" stroke="${hairSh}" stroke-width="${lw}" stroke-linejoin="round"/>`;
-    } else if (hs === 3) {
-        hairBack = `<path d="M 15.6 24 C 15 3, 49 3, 48.4 24 L 49 49 Q 45 52.4 41 50 L 23 50 Q 19 52.4 15 49 Z" fill="${hair}" stroke="${hairSh}" stroke-width="${lw}" stroke-linejoin="round"/>`;
-        hairFront = `<path d="M 17.2 26 C 16.4 4, 47.6 4, 46.8 26 C 44.5 21, 41 18.2, 36 17.4 C 30 19.6, 22.5 19.6, 17.2 26 Z" fill="${hair}" stroke="${hairSh}" stroke-width="${lw}" stroke-linejoin="round"/>`;
-    } else if (hs === 4) {
-        hairBack = `<ellipse cx="47.6" cy="25" rx="4.6" ry="8.6" transform="rotate(24 47.6 25)" fill="${hair}" stroke="${hairSh}" stroke-width="${lw}"/>
-            <circle cx="45" cy="18.6" r="1.8" fill="#e05a6b"/>
-            <path d="M 18 24 C 17 4, 47 4, 46 24 L 45.6 28 L 18.4 28 Z" fill="${hairSh}"/>`;
-        hairFront = `<path d="M 17.6 24.5 C 16.8 4.4, 47.2 4.4, 46.4 24.5 C 43 18.8, 38 17.2, 32 17.4 C 26 17.2, 21 18.8, 17.6 24.5 Z" fill="${hair}" stroke="${hairSh}" stroke-width="${lw}" stroke-linejoin="round"/>`;
-    } else {
-        hairBack = `<path d="M 18 24 C 17 4, 47 4, 46 24 L 45.6 28 L 18.4 28 Z" fill="${hairSh}"/>`;
-        hairFront = `<path d="M 17.4 24.5 C 16.6 11, 30 7.4, 38 9.6 C 44 11.4, 47.6 16.4, 46.6 24.5 C 45.6 20.5, 44 18.4, 42 17.4 C 36 15, 28 16.2, 24.4 19.6 C 21.6 20, 19.4 21.8, 17.4 24.5 Z" fill="${hair}" stroke="${hairSh}" stroke-width="${lw}" stroke-linejoin="round"/>`;
+    const hb = (d) => `<path d="${d}" fill="${hairSh}" stroke="${darkenHex(hair, 0.55)}" stroke-width="0.5" stroke-linejoin="round"/>`;
+    const hf = (d) => `<path d="${d}" fill="url(#${uid}_hair)" stroke="${hairSh}" stroke-width="0.55" stroke-linejoin="round"/>`;
+    if (hs === 0) {          // 短髪
+        hairFront = hf("M 27 24.6 C 25.8 18.4 29.4 14 34 14.2 C 38.2 14.4 40.6 17.2 40 20.6 C 38.8 19.4 37 18.8 35.2 19.2 C 34 19.8 33 20.6 32.4 21.6 L 31.8 24.8 C 30.6 23.8 29.2 23.8 28.4 26 Z");
+    } else if (hs === 1) {   // ボブ
+        hairBack = hb("M 26.2 23 C 25.4 16.6 29.6 13.6 34 13.8 C 38.6 14 40.8 17.6 40.4 21 L 30 31.4 Q 27.4 31.2 26.4 29.8 Z");
+        hairFront = hf("M 26.4 26.6 C 25.2 18.6 29.4 14 34.2 14.2 C 38.6 14.4 41 17.4 40.4 21.4 C 39.4 20.2 38.2 19.6 36.6 19.6 L 35.6 21.2 L 34.6 19.8 C 33 20.4 32 21.6 31.6 23.2 C 31.4 26.4 31.2 28.8 30.2 31 C 28.6 31 27.2 29.4 26.4 26.6 Z");
+    } else if (hs === 2) {   // ツンツン短髪
+        hairFront = hf("M 27 24.4 C 26.2 21 26 19 26.8 17.4 L 26 15.6 L 28.4 15.8 L 28.6 13.4 L 31 14.4 L 32.4 12.2 L 34 14 L 36.2 12.6 L 36.8 14.8 L 39.4 14.4 L 38.8 16.6 L 41 17.6 L 39.8 19.4 L 40.2 20.8 C 38.8 19.6 36.8 19.2 35 19.6 C 33.8 20.2 32.8 21 32.4 22 L 31.8 24.8 C 30.6 23.8 29.2 23.8 28.4 26 Z");
+    } else if (hs === 3) {   // ロング
+        hairBack = hb("M 26 22.4 C 25 16 29.6 13.4 34 13.6 C 38.8 13.8 41 17.4 40.4 21.6 L 37.6 30 L 37.8 40.4 Q 32 42.6 25.6 40.6 Q 24.6 33 25 28 Z");
+        hairFront = hf("M 26.6 27.4 C 25.2 18.6 29.4 14 34.2 14.2 C 38.8 14.4 41.2 17.6 40.4 21.8 C 39 19.8 37.2 19 35.4 19.2 C 33.4 20 32 21.4 31.6 23.2 C 31.2 27 30.8 31.4 29.6 36 C 27.6 34.4 26.8 31 26.6 27.4 Z");
+    } else if (hs === 4) {   // ポニーテール
+        hairBack = `<path d="M 27.4 19.6 C 24.2 19.8 22.6 23.4 23.2 27.6 C 23.6 30.4 22.8 32.6 21.6 34 C 25 33.8 26.8 31 27 27.6 C 27.2 25 27.6 22.2 28.6 20.8 Z" fill="url(#${uid}_hair)" stroke="${hairSh}" stroke-width="0.55" stroke-linejoin="round"/>
+            <ellipse cx="27.6" cy="20.4" rx="1.2" ry="1.4" fill="#e05a6b"/>`;
+        hairFront = hf("M 27 24.4 C 25.8 18 29.6 14 34.2 14.2 C 38.6 14.4 40.8 17.4 40.2 21 C 39 19.6 37.2 19 35.2 19.4 C 33.8 20 32.6 21 32.2 22.2 L 31.8 24.8 C 30.6 23.8 29.2 23.6 28.4 25.6 Z");
+    } else {                 // サイド流し
+        hairFront = hf("M 27 24.6 C 25.6 18.2 29.6 13.8 34.4 14.2 C 38.6 14.6 41 17.6 40.4 21.6 C 39.8 20.4 39 19.6 37.8 19.2 C 36.2 18.6 34 18.8 32.6 20 C 32 21.2 31.8 22.6 31.8 24.8 C 30.6 23.8 29.2 23.8 28.4 26 Z");
     }
     const hasCap = !isStaff && person.accessory === 1;
-    const hairShine = hasCap ? "" : `<path d="M 22.6 14.6 Q 27.6 11.2 33.4 11.6" fill="none" stroke="${hairHi}" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>`;
+    const hairShine = hasCap ? "" : `<path d="M 29.4 16.8 Q 32.6 14.8 36.4 15.6" fill="none" stroke="${hairHi}" stroke-width="0.9" stroke-linecap="round" opacity="0.55"/>`;
     const capFill = "#4a5568";
     const capHTML = hasCap ? `
-        <path d="M 17.4 20 C 18 6.4, 46 6.4, 46.6 20 Z" fill="${capFill}" stroke="${darkenHex(capFill, 0.4)}" stroke-width="${lw}" stroke-linejoin="round"/>
-        <path d="M 30 19.4 Q 44 17.2 51.6 20.4 Q 45 23 30 21.6 Z" fill="${darkenHex(capFill, 0.25)}" stroke="${darkenHex(capFill, 0.45)}" stroke-width="0.9" stroke-linejoin="round"/>
-        <circle cx="32" cy="9.8" r="1.2" fill="${darkenHex(capFill, 0.3)}"/>
-        <path d="M 22 14 Q 27 11.6 31 11.8" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.35" stroke-linecap="round"/>
-    ` : "";
+        <path d="M 26.4 21.6 C 26 16.2 29.6 13.2 34 13.4 C 38.4 13.6 40.6 16.6 40.4 20.4 C 36 19.2 31 19.8 26.4 21.6 Z" fill="${capFill}" stroke="${darkenHex(capFill, 0.45)}" stroke-width="0.55" stroke-linejoin="round"/>
+        <path d="M 36.8 19.6 Q 41.6 18.8 44.2 20.4 Q 42.6 21.8 38.6 21.4 Z" fill="${darkenHex(capFill, 0.25)}" stroke="${darkenHex(capFill, 0.5)}" stroke-width="0.5" stroke-linejoin="round"/>
+        <path d="M 28.6 16.6 Q 31.6 14.6 34.8 14.8" fill="none" stroke="#ffffff" stroke-width="0.7" opacity="0.3" stroke-linecap="round"/>` : "";
+
+    // ---- 表情（3/4ビュー：手前の目 x≈33.8、奥の目 x≈37.7） ----
+    const EN = [33.8, 23.2], EF = [37.7, 23.0];
+    const brow = (dn = 0, df = 0, tilt = 0) => `
+        <path d="M ${EN[0] - 1.6} ${f1(EN[1] - 2.1 + dn + tilt)} Q ${EN[0]} ${f1(EN[1] - 2.9 + dn)} ${EN[0] + 1.5} ${f1(EN[1] - 2.3 + dn - tilt)}" fill="none" stroke="${hairSh}" stroke-width="0.75" stroke-linecap="round"/>
+        <path d="M ${EF[0] - 1.1} ${f1(EF[1] - 2.3 + df - tilt)} Q ${EF[0]} ${f1(EF[1] - 2.9 + df)} ${EF[0] + 1.0} ${f1(EF[1] - 2.2 + df + tilt)}" fill="none" stroke="${hairSh}" stroke-width="0.7" stroke-linecap="round"/>`;
+    const eyesOpen = `
+        <ellipse cx="${EN[0]}" cy="${EN[1]}" rx="0.95" ry="1.15" fill="#fbfaf7"/>
+        <ellipse cx="${EN[0] + 0.25}" cy="${EN[1] + 0.05}" rx="0.72" ry="0.98" fill="${eyeCol}"/>
+        <ellipse cx="${EF[0]}" cy="${EF[1]}" rx="0.7" ry="1.1" fill="#fbfaf7"/>
+        <ellipse cx="${EF[0] + 0.15}" cy="${EF[1] + 0.05}" rx="0.55" ry="0.95" fill="${eyeCol}"/>
+        <circle cx="${EN[0] - 0.05}" cy="${EN[1] - 0.4}" r="0.28" fill="#ffffff"/>
+        <circle cx="${EF[0] - 0.05}" cy="${EF[1] - 0.4}" r="0.22" fill="#ffffff"/>
+        <path d="M ${EN[0] - 1.1} ${EN[1] - 0.8} Q ${EN[0]} ${EN[1] - 1.6} ${EN[0] + 1.1} ${EN[1] - 0.8}" fill="none" stroke="${eyeCol}" stroke-width="0.55" stroke-linecap="round"/>
+        <path d="M ${EF[0] - 0.8} ${EF[1] - 0.8} Q ${EF[0]} ${EF[1] - 1.5} ${EF[0] + 0.8} ${EF[1] - 0.8}" fill="none" stroke="${eyeCol}" stroke-width="0.5" stroke-linecap="round"/>`;
+    const nose = `<path d="M 38.9 23.6 Q 39.7 25 39.3 26.1 Q 38.7 26.5 38.1 26.2" fill="none" stroke="${skinDeep}" stroke-width="0.5" stroke-linecap="round" opacity="0.8"/>`;
+    const cheek = op => `<ellipse cx="33.2" cy="26.2" rx="1.6" ry="0.9" fill="#e8737f" opacity="${op}"/>`;
+    let faceHTML;
+    if (expression === "happy") {
+        faceHTML = `${brow(-0.3, -0.3)}
+            <path d="M ${EN[0] - 1} ${EN[1] + 0.3} Q ${EN[0]} ${EN[1] - 1} ${EN[0] + 1} ${EN[1] + 0.3}" fill="none" stroke="${eyeCol}" stroke-width="0.75" stroke-linecap="round"/>
+            <path d="M ${EF[0] - 0.7} ${EF[1] + 0.3} Q ${EF[0]} ${EF[1] - 0.9} ${EF[0] + 0.7} ${EF[1] + 0.3}" fill="none" stroke="${eyeCol}" stroke-width="0.7" stroke-linecap="round"/>
+            ${nose}${cheek(0.32)}
+            <path d="M 35.4 27.6 Q 37.2 30.4 38.8 27.6 Z" fill="#9e3b45" stroke="${skinLine}" stroke-width="0.45" stroke-linejoin="round"/>
+            <path d="M 35.9 27.8 Q 37.2 28.4 38.4 27.8" fill="none" stroke="#ffffff" stroke-width="0.55"/>`;
+    } else if (expression === "negotiate") {
+        faceHTML = `${brow(0, -0.4)}${eyesOpen}${nose}${cheek(0.22)}
+            <path d="M 35.6 28.1 Q 37.2 28.9 38.6 27.7" fill="none" stroke="${skinLine}" stroke-width="0.6" stroke-linecap="round"/>`;
+    } else if (expression === "trouble") {
+        faceHTML = `${brow(-0.3, -0.3, 0.7)}${eyesOpen}${nose}${cheek(0.15)}
+            <path d="M 35.8 28.9 Q 37.3 27.9 38.6 28.7" fill="none" stroke="${skinLine}" stroke-width="0.6" stroke-linecap="round"/>
+            <path d="M 41.6 18.6 Q 42.8 20.8 41.6 21.8 Q 40.4 20.8 41.6 18.6 Z" fill="#9bdcfb" stroke="#3b82f6" stroke-width="0.4"/>`;
+    } else {
+        faceHTML = `${brow(0, 0)}${eyesOpen}${nose}${cheek(0.2)}
+            <path d="M 35.7 27.9 Q 37.2 28.9 38.6 27.8" fill="none" stroke="${skinLine}" stroke-width="0.6" stroke-linecap="round"/>`;
+    }
+    const glassesHTML = (person.hasGlasses || person.accessory === 2) ? `
+        <rect x="${EN[0] - 1.9}" y="${EN[1] - 1.6}" width="3.8" height="3" rx="1.1" fill="#dbeafe" fill-opacity="0.16" stroke="#2f3640" stroke-width="0.5"/>
+        <rect x="${EF[0] - 1.3}" y="${EF[1] - 1.6}" width="2.7" height="3" rx="1" fill="#dbeafe" fill-opacity="0.16" stroke="#2f3640" stroke-width="0.5"/>
+        <path d="M ${EN[0] + 1.9} ${EN[1] - 0.6} L ${EF[0] - 1.3} ${EF[1] - 0.6} M ${EN[0] - 1.9} ${EN[1] - 0.6} L 30.6 22.8" fill="none" stroke="#2f3640" stroke-width="0.5"/>
+        <path d="M ${EN[0] - 1.2} ${EN[1] - 0.9} L ${EN[0] - 0.3} ${EN[1] - 1.2}" stroke="#ffffff" stroke-width="0.4" opacity="0.7" stroke-linecap="round"/>` : "";
+    const ear = `<path d="M 30.9 22.2 C 29.4 21.6 28.6 22.8 28.9 24.4 C 29.2 25.8 30.2 26.4 31.2 26 Z" fill="${skin}" stroke="${skinLine}" stroke-width="0.45"/>
+        <path d="M 30.4 23.2 Q 29.6 23.8 30.2 25.1" fill="none" stroke="${skinDeep}" stroke-width="0.45" stroke-linecap="round"/>`;
 
     const bagHTML = (!isStaff && person.accessory === 3) ? `
-        <path d="M 24 40 L 43 57" stroke="#6b3d1e" stroke-width="1.4" stroke-linecap="round"/>
-        <rect x="41.6" y="54" width="9" height="9" rx="2.2" fill="#9c5a2b" stroke="#5c3317" stroke-width="0.9"/>
-        <path d="M 41.6 57 L 50.6 57" stroke="#5c3317" stroke-width="0.8"/>
-        <circle cx="46.1" cy="58.4" r="0.8" fill="#e5c07b"/>
-    ` : "";
+        <path d="M 27 35.6 L 38.6 49.4" stroke="#6b3d1e" stroke-width="0.9" stroke-linecap="round"/>
+        <path d="M 37.2 47.4 L 43 47.2 Q 43.8 47.2 43.8 48 L 43.6 53 Q 43.6 53.8 42.8 53.8 L 37.6 53.8 Q 36.8 53.8 36.8 53 L 36.6 48 Q 36.6 47.4 37.2 47.4 Z" fill="url(#${uid}_bag)" stroke="#5c3317" stroke-width="0.55"/>
+        <path d="M 36.7 49.6 L 43.7 49.4" stroke="#5c3317" stroke-width="0.5"/>
+        <circle cx="40.2" cy="50.4" r="0.5" fill="#e5c07b"/>` : "";
 
-    // ---- 顔 ----
-    const eyeCol = "#2a2320";
-    const brow = (dy1 = 0, dy2 = 0) => `
-        <path d="M 24.6 ${21.6 + dy1} Q 27 ${20.4 + dy1} 29.2 ${21.4 + dy2}" fill="none" stroke="${hairSh}" stroke-width="1.2" stroke-linecap="round"/>
-        <path d="M 34.8 ${21.4 + dy2} Q 37 ${20.4 + dy1} 39.4 ${21.6 + dy1}" fill="none" stroke="${hairSh}" stroke-width="1.2" stroke-linecap="round"/>`;
-    const nose = `<path d="M 32.4 28.2 Q 33.4 29.6 32 30.2" fill="none" stroke="${skinLine}" stroke-width="0.8" stroke-linecap="round" opacity="0.55"/>`;
-    const blush = op => `<ellipse cx="23.4" cy="30.2" rx="2.5" ry="1.3" fill="#f47280" opacity="${op}"/><ellipse cx="40.6" cy="30.2" rx="2.5" ry="1.3" fill="#f47280" opacity="${op}"/>`;
-    const openEyes = `
-        <ellipse cx="27" cy="26.4" rx="1.75" ry="2.2" fill="${eyeCol}"/>
-        <ellipse cx="37" cy="26.4" rx="1.75" ry="2.2" fill="${eyeCol}"/>
-        <circle cx="26.4" cy="25.6" r="0.7" fill="#ffffff"/>
-        <circle cx="36.4" cy="25.6" r="0.7" fill="#ffffff"/>`;
-    let faceHTML = "";
-    if (expression === "happy") {
-        faceHTML = `${brow(-0.4, -0.4)}
-            <path d="M 25 26.8 Q 27 24.2 29 26.8" fill="none" stroke="${eyeCol}" stroke-width="1.6" stroke-linecap="round"/>
-            <path d="M 35 26.8 Q 37 24.2 39 26.8" fill="none" stroke="${eyeCol}" stroke-width="1.6" stroke-linecap="round"/>
-            ${nose}${blush(0.6)}
-            <path d="M 28.4 31.4 Q 32 36 35.6 31.4 Z" fill="#b94a55" stroke="${eyeCol}" stroke-width="1" stroke-linejoin="round"/>
-            <path d="M 29.6 32 Q 32 33 34.4 32" fill="none" stroke="#ffffff" stroke-width="0.9" opacity="0.9"/>`;
-    } else if (expression === "negotiate") {
-        faceHTML = `${brow(0, 0)}${openEyes}${nose}${blush(0.5)}
-            <path d="M 29.4 32.2 Q 32 34 34.6 32.2" fill="none" stroke="${eyeCol}" stroke-width="1.2" stroke-linecap="round"/>`;
-    } else if (expression === "trouble") {
-        faceHTML = `${brow(-1.2, 0.8)}${openEyes}${nose}${blush(0.35)}
-            <path d="M 29 33.4 Q 32 31 35 33.4" fill="none" stroke="${eyeCol}" stroke-width="1.3" stroke-linecap="round"/>
-            <path d="M 43.6 18.6 Q 45.4 21.8 43.6 23.4 Q 41.8 21.8 43.6 18.6 Z" fill="#7dd3fc" stroke="#3b82f6" stroke-width="0.7"/>`;
-    } else {
-        faceHTML = `${brow(0, 0)}${openEyes}${nose}${blush(0.45)}
-            <path d="M 29.2 31.6 Q 32 34.2 34.8 31.6" fill="none" stroke="${eyeCol}" stroke-width="1.25" stroke-linecap="round"/>`;
-    }
-
-    const glassesHTML = (person.hasGlasses || person.accessory === 2) ? `
-        <rect x="22.8" y="23.4" width="8" height="5.8" rx="2.4" fill="#dbeafe" fill-opacity="0.18" stroke="#2f3640" stroke-width="1"/>
-        <rect x="33.2" y="23.4" width="8" height="5.8" rx="2.4" fill="#dbeafe" fill-opacity="0.18" stroke="#2f3640" stroke-width="1"/>
-        <line x1="30.8" y1="25.8" x2="33.2" y2="25.8" stroke="#2f3640" stroke-width="1" stroke-linecap="round"/>
-        <line x1="24" y1="24.6" x2="26" y2="24" stroke="#ffffff" stroke-width="0.7" opacity="0.7" stroke-linecap="round"/>
-    ` : "";
+    // ---- 構図 ----
+    const vb = isMap ? "0 0 64 90" : "15 11.5 34 42";
+    const flipAttr = facingLeft ? `transform="translate(64, 0) scale(-1, 1)"` : "";
+    const idleClass = isWalking ? "" : "person-breathe";
+    const upperT = `rotate(${lean} 32 52)`;
 
     return `
-    <svg viewBox="0 0 64 90" class="w-full h-full overflow-visible">
+    <svg viewBox="${vb}" class="w-full h-full overflow-visible">
         <defs>
-            <radialGradient id="${uidP}_skin" cx="40%" cy="35%" r="70%">
-                <stop offset="0%" stop-color="${lightenHex(skin, 0.25)}"/>
-                <stop offset="70%" stop-color="${skin}"/>
+            <radialGradient id="${uid}_skin" cx="62%" cy="34%" r="72%">
+                <stop offset="0%" stop-color="${skinHi}"/>
+                <stop offset="62%" stop-color="${skin}"/>
                 <stop offset="100%" stop-color="${skinSh}"/>
             </radialGradient>
-            <linearGradient id="${uidP}_top" x1="0%" y1="0%" x2="100%" y2="0%">
+            <linearGradient id="${uid}_top" x1="0" y1="0" x2="1" y2="0.35">
                 <stop offset="0%" stop-color="${topHi}"/>
-                <stop offset="55%" stop-color="${top}"/>
+                <stop offset="48%" stop-color="${top}"/>
                 <stop offset="100%" stop-color="${topSh}"/>
             </linearGradient>
-            <clipPath id="${uidP}_torso"><path d="${torsoPath}"/></clipPath>
-            <filter id="${uidP}_blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.8"/></filter>
+            <linearGradient id="${uid}_sleeve" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="${topHi}"/>
+                <stop offset="100%" stop-color="${topSh}"/>
+            </linearGradient>
+            <linearGradient id="${uid}_pants" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="${pantsHi}"/>
+                <stop offset="100%" stop-color="${pantsSh}"/>
+            </linearGradient>
+            <linearGradient id="${uid}_hair" x1="0" y1="0" x2="0.6" y2="1">
+                <stop offset="0%" stop-color="${hairHi}"/>
+                <stop offset="45%" stop-color="${hair}"/>
+                <stop offset="100%" stop-color="${hairSh}"/>
+            </linearGradient>
+            <linearGradient id="${uid}_bag" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#b06a35"/><stop offset="100%" stop-color="#7c4420"/>
+            </linearGradient>
+            <pattern id="${uid}_stripe" width="4" height="3.2" patternUnits="userSpaceOnUse">
+                <rect width="4" height="3.2" fill="${top}"/><rect y="1.9" width="4" height="1.3" fill="#f8fafc" opacity="0.85"/>
+            </pattern>
+            <radialGradient id="${uid}_shadow">
+                <stop offset="0%" stop-color="#0c0a09" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#0c0a09" stop-opacity="0"/>
+            </radialGradient>
+            <clipPath id="${uid}_torso"><path d="${torsoPath}"/></clipPath>
         </defs>
-        <ellipse cx="32" cy="82.6" rx="13" ry="4.2" fill="#0c0a09" opacity="0.4" filter="url(#${uidP}_blur)"/>
+        ${isMap ? `<ellipse cx="32.6" cy="80.4" rx="13" ry="3.8" fill="url(#${uid}_shadow)"/>` : ""}
         <g ${flipAttr}>
-            <g class="${idleClass}" transform="translate(0, ${bobY})">
-                ${leg(27, legLOff, legLX)}
-                ${leg(37, legROff, legRX)}
-                ${arm(20.6, 16.2, armLSwing)}
-                <path d="${torsoPath}" fill="url(#${uidP}_top)" stroke="${topLine}" stroke-width="${lw}" stroke-linejoin="round"/>
-                ${outfitDetailHTML}
-                ${isStaff ? `
-                    <path d="M32 40v20 M24 48h5v5h-5z M35 48h5v5h-5z" fill="none" stroke="#9aafc4" stroke-width=".65"/>
-                    <path d="M22 56h20" stroke="#b2c1cc" stroke-width="1" opacity=".55"/>
-                    <path d="M35 46h5" stroke="#ffbc60" stroke-width="1.2"/>
-                ` : os === 0 ? `
-                    <path d="M26 40l6 11 6-11-6 3z" fill="#e9edf2"/>
-                    <path d="M32 43l1.2 2.1L32 52l-1.2-6.9z" fill="#8d3945"/>
-                    <path d="M25 41l-1 6 7 6 M39 41l1 6-7 6" fill="none" stroke="${topLine}" stroke-width=".9"/>
-                ` : ""}
-                <path d="M 21.6 60.6 Q 32 62.4 42.4 60.6" fill="none" stroke="${topLine}" stroke-width="0.8" opacity="0.5"/>
-                ${bagHTML}
-                ${arm(43.4, 47.8, armRSwing)}
-                <path d="M 29.2 34.6 L 34.8 34.6 L 34.4 39.6 Q 32 41 29.6 39.6 Z" fill="${skinSh}"/>
-                <g transform="translate(8.96,10.5) scale(.72)">
-                ${hairBack}
-                <ellipse cx="18.4" cy="26.6" rx="2.6" ry="3.2" fill="${skin}" stroke="${skinLine}" stroke-width="0.9"/>
-                <ellipse cx="45.6" cy="26.6" rx="2.6" ry="3.2" fill="${skin}" stroke="${skinLine}" stroke-width="0.9"/>
-                <circle cx="32" cy="24.5" r="14" fill="url(#${uidP}_skin)" stroke="${skinLine}" stroke-width="${lw}"/>
-                ${faceHTML}
-                ${hairFront}
-                ${hairShine}
-                ${capHTML}
-                ${glassesHTML}
+            <g class="${idleClass}" transform="translate(0, ${bodyDy})">
+                ${hairBack && hs === 3 ? `<g transform="${upperT}"><g transform="translate(33.4 31) scale(1.0) translate(-33.4 -31)">${hairBack}</g></g>` : ""}
+                <g transform="${upperT}">${arm(armF, true)}</g>
+                ${leg(legF, true)}
+                ${leg(legN, false)}
+                <path d="${pelvisPath}" fill="url(#${uid}_pants)" stroke="${pantsLine}" stroke-width="0.55" stroke-linejoin="round"/>
+                <g transform="${upperT}">
+                    <path d="M 31.4 28.6 L 35.4 28.6 L 35.8 34.6 Q 33.6 35.8 31.2 34.6 Z" fill="${skinSh}"/>
+                    <g transform="translate(32.2 0) scale(1.16 1) translate(-32.2 0)">
+                    <path d="${torsoPath}" fill="${os === 4 ? `url(#${uid}_stripe)` : `url(#${uid}_top)`}" stroke="${topLine}" stroke-width="0.6" stroke-linejoin="round"/>
+                    <g clip-path="url(#${uid}_torso)">
+                        <path d="M 36.4 34 C 38.6 38 38.4 46 37.2 53 L 41 53 L 41 33 Z" fill="${topDeep}" opacity="0.28"/>
+                        <path d="M 25 49.6 L 39 49.4 L 39 53 L 25 53 Z" fill="${topDeep}" opacity="0.18"/>
+                    </g>
+                    ${outfit}
+                    ${belt}
+                    </g>
+                    ${bagHTML}
+                    ${arm(armN, false)}
+                    <g transform="translate(33.4 31) scale(1.0) translate(-33.4 -31)">
+                        ${hs === 3 ? "" : hairBack}
+                        <path d="${headPath}" fill="url(#${uid}_skin)" stroke="${skinLine}" stroke-width="0.55" stroke-linejoin="round"/>
+                        <path d="M 30.6 29.4 C 32.2 30.8 34.6 31.2 36.6 30.6" fill="none" stroke="${skinDeep}" stroke-width="0.7" opacity="0.35" stroke-linecap="round"/>
+                        ${ear}
+                        ${faceHTML}
+                        ${hairFront}
+                        ${hairShine}
+                        ${capHTML}
+                        ${glassesHTML}
+                    </g>
                 </g>
             </g>
         </g>
     </svg>`;
 }
+
 
 /* ============================================================================
    6. ミニチュア質感2.5D展示場マップ描画
@@ -5554,7 +5739,7 @@ function renderTrafficAndVisitors() {
     const placePerson = (key, person, gx, gy, isWalking, walkPhase, expr, facingLeft, opts) => {
         activeVisitorKeys.add(key);
         const pt = isoToScreen(gx, gy);
-        const stepIdx = isWalking ? (Math.floor((walkPhase || 0) * 2) % 8) : 1;
+        const stepIdx = isWalking ? (Math.floor((walkPhase || 0) * 4) % 16) : 1;
         const sig = `${isWalking ? 1 : 0}_${stepIdx}_${facingLeft ? 1 : 0}_${expr}`;
         let el = vLayer.querySelector(`[data-viskey="${key}"]`);
         if (!el) {
@@ -5579,7 +5764,7 @@ function renderTrafficAndVisitors() {
         if (el.dataset.psig !== sig) {
             el.dataset.psig = sig;
             const spr = el.querySelector(".person-sprite");
-            if (spr) spr.innerHTML = renderPersonSVG(person, isWalking, walkPhase || 0, expr, facingLeft);
+            if (spr) spr.innerHTML = renderPersonSVG(person, isWalking, walkPhase || 0, expr, facingLeft, { map: true });
         }
         el.style.left = `${pt.x}px`;
         el.style.top = `${pt.y}px`;
@@ -15753,7 +15938,8 @@ function v13MuseumTabHTML() {
     const nz = era.noseZ + look.nose, tz = era.tailZ + look.nose / 2;
     const rear = dir === "NW" || dir === "NE";
     const right = (dir === "SE" || dir === "NE") ? 1 : -1;   // 車両右側の v 符号
-    const P = (u, v, z) => { const x = rear ? -u : u; return [(80 + (x - v) * 44).toFixed(1), (76 + (x + v) * 22 - z * 42).toFixed(1)]; };
+    const ef = (car.year || 2020) < 1990 ? 0.35 : (car.year || 2020) >= 2019 ? 1.25 : 0.95, rc = Math.min(W * 0.42, 0.07 + 0.08 * ef);
+    const P = (u, v, z) => { u = v12WrapEnd(u, v, L, W, rc); const x = rear ? -u : u; return [(80 + (x - v) * 44).toFixed(1), (76 + (x + v) * 22 - z * 42).toFixed(1)]; };
     const line = (a, b, c, w, extra = "") => { const p = P(...a), q = P(...b); return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`; };
     const dot = (a, r, c, cls = "") => { const p = P(...a); return `<circle class="${cls}" cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${c}"/>`; };
     const end = rear ? -L - .02 : L + .02, ez = rear ? tz : nz, y = car.year || 2020;
@@ -15779,7 +15965,8 @@ function v13MuseumTabHTML() {
       }
       if (!rear) s += [1, -1].map(k => line([end, W * .95 * k, nz - .02], [end, W * .45 * k, nz - .07], "#67e8f9", 2.4)).join("");
       s += line([end, W * .92, ez - .03], [end, -W * .92, ez - .03], rear ? "#fb7185" : "#e0f2fe", 1.3)
-        + line([L * .85, W * 1.02, zB + .21], [-L * .85, W * 1.02, tz - .04], "#fff", .8, 'opacity=".65"');
+        + (() => { const a = P(L * .85, W * 1.02, zB + .21), m = P(0, W * 1.02, (zB + .21 + tz - .04) / 2 + .05), b = P(-L * .85, W * 1.02, tz - .04);
+            return `<path d="M ${a[0]} ${a[1]} Q ${m[0]} ${m[1]} ${b[0]} ${b[1]}" fill="none" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".55"/>`; })();
     }
     if (bt === "suv" || bt === "pickup") s += line([-L * .85, W * 1.02, zB + .03], [L * .85, W * 1.02, zB + .03], "#1f2937", 3.4);
     if (bt === "minivan") s += line([-L * .85, W * 1.02, tz - .05], [-L * .15, W * 1.02, tz - .05], "#e5e7eb", 1.4);
