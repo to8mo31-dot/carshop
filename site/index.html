@@ -11614,6 +11614,7 @@ function v9NegoServiceCost() {
     let c = negoSession.servicePack ? 30000 : 0;
     if (negoSession.v9Warranty) c += negoSession.servicePack ? 20000 : 35000;
     if (negoSession.fullTank) c += 8000;
+    if (negoSession.shakenPack) c += 60000;
     return c;
 }
 function v9SatColor(s) { return s < 40 ? "var(--color-dec)" : s < 70 ? "var(--amber-bright)" : "var(--color-inc)"; }
@@ -13336,51 +13337,212 @@ function v3DailyTick() {
    --------------------------------------------------------------------------- */
 const V3_MAX_TURNS = 5;
 
-// お客様の迷い・反論・要望（type でアクションとの相性が決まる）
+// ---- v14：場面に合った商談（車・お客様に合う気がかりだけを出す／相性の強弱／雑談） ----
+function v14CarAge(car) {
+    const y = gameState.dateObj instanceof Date ? gameState.dateObj.getFullYear() : 2026;
+    return Math.max(0, y - (Number(car.year) || y));
+}
+function v14Pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+const V14_FAMILY_BODY = ["minivan", "suv", "compact", "kei", "sedan", "camper"];
+const V14_FUN_BODY = ["sports", "supercar", "roadster"];
+const V14_BIG_BODY = ["minivan", "suv", "camper", "pickup", "retrovan"];
+const v14IsFamily = v => v.person.job === "子育てファミリー";
+const V14_UPKEEP_TEXT = {
+    kei: "軽とはいえ、税金や車検でどのくらいかかるのか気になって…",
+    compact: "燃費はいいって聞くけど、維持費ってトータルでどのくらいですか？",
+    sedan: "税金とか保険とか、維持費はどのくらい見ておけばいいですか？",
+    minivan: "大きい車だと、自動車税とガソリン代が心配で…",
+    suv: "SUVって燃費が悪いイメージで…。維持費が気になります",
+    sports: "ハイオク指定ですよね？ 税金や保険も含めて、維持費が心配で…",
+    supercar: "正直、維持費がどれくらいかかるのか怖くて…。タイヤ1本いくらとか",
+    camper: "キャンピングカーって、車検や税金は普通の車と違うんですか？",
+    pickup: "ピックアップって、税金や車検の仕組みが違うんですよね？",
+    roadster: "2シーターって、保険が高いって聞いたんですが…",
+    retrovan: "古いバンって、部品代とか維持費が心配で…"
+};
+// お客様の迷い・反論・要望（when(v, car, 性格id)：その場面で言ってもおかしくない気がかりだけを出す）
 const V3_OBJECTIONS = [
-    { id: "other_shop", type: "price",    text: "他店ではもう少し安かったんですよね…", w: { haggler: 3, budget: 3 } },
-    { id: "budget_tight", type: "price",  text: "予算的にあと一歩なんですけど…", w: { budget: 3, haggler: 2 } },
-    { id: "family",    type: "family",   text: "家族の反対が心配で…。妻（夫）にどう説明しよう", w: { cautious: 2 } },
-    { id: "upkeep",    type: "upkeep",   text: "維持費が気になります。税金とかガソリン代とか…", w: { budget: 2, cautious: 1 } },
-    { id: "extra",     type: "extra",    text: "もう少しおまけが欲しいなぁ…なんて", w: { haggler: 3 } },
-    { id: "breakdown", type: "trust",    text: "この年式だと、買ってすぐ故障しないか不安で…", w: { cautious: 3, maniac: 1 } },
-    { id: "history",   type: "trust",    text: "前のオーナーの乗り方って分かりますか？", w: { cautious: 2, enthusiast: 2, maniac: 2 } },
-    { id: "drive",     type: "drive",    text: "実際に運転してみないと決められなくて", w: { cautious: 3, decisive: 1 } },
-    { id: "charm",     type: "passion",  text: "この車ならではの魅力って、どこだと思います？", w: { enthusiast: 4, maniac: 3, decisive: 1 } },
-    { id: "custom",    type: "passion",  text: "ノーマルのままか、いじってあるのか気になります", w: { enthusiast: 4, maniac: 2 } },
-    { id: "hesitate",  type: "hesitate", text: "今日決めなきゃダメですか？もう少し考えたくて…", w: { cautious: 3, browser: 3 } },
-    { id: "tradein",   type: "tradein",  text: "今乗ってる車の処分が面倒で…", w: { decisive: 1 } }
+    { id: "other_shop", type: "price", text: "他店ではもう少し安かったんですよね…", w: { haggler: 3, budget: 3 } },
+    { id: "budget_tight", type: "price", text: (v, car) => `${car.name}、予算的にはあと一歩なんですけど…`, w: { budget: 3, haggler: 2 } },
+    { id: "family", type: "family", when: (v, car) => v14IsFamily(v) || V14_FUN_BODY.includes(car.bodyType),
+      text: (v, car) => V14_FUN_BODY.includes(car.bodyType) ? "家族に「また趣味の車？」って言われそうで…" : "家族にどう説明しようかな…。反対されないか心配で", w: { cautious: 2 } },
+    { id: "upkeep", type: "upkeep", text: (v, car) => V14_UPKEEP_TEXT[car.bodyType] || "維持費が気になります。税金とかガソリン代とか…", w: { budget: 2, cautious: 1 } },
+    { id: "extra", type: "extra", text: "もう少しおまけが欲しいなぁ…なんて", w: { haggler: 3 } },
+    { id: "breakdown", type: "trust", when: (v, car) => v14CarAge(car) >= 10, text: (v, car) => `${car.year}年式だと、買ってすぐ故障しないか不安で…`, w: { cautious: 3, maniac: 1 } },
+    { id: "mileage", type: "trust", when: (v, car) => (Number(car.mileage) || 0) >= 7, text: (v, car) => `走行${car.mileage}万kmって、まだまだ走れますか？`, w: { cautious: 2, budget: 1 } },
+    { id: "accident", type: "trust", when: (v, car) => !!car.accident, text: "修復歴ありって書いてありますけど、どこを直したんですか？", w: { cautious: 3, maniac: 2 } },
+    { id: "history", type: "trust", text: "前のオーナーの乗り方って分かりますか？", w: { cautious: 2, enthusiast: 2, maniac: 2 } },
+    { id: "shaken", type: "shaken", when: (v, car) => (Number(car.shakenMonths) || 24) <= 6, text: (v, car) => `車検があと${car.shakenMonths}ヶ月なんですね…。すぐ費用がかかりそうで`, w: { budget: 2, cautious: 1, haggler: 1 } },
+    { id: "drive", type: "drive", text: "実際に運転してみないと決められなくて", w: { cautious: 3, decisive: 1 } },
+    { id: "size", type: "drive", when: (v, car) => V14_BIG_BODY.includes(car.bodyType), text: "大きい車は初めてで…。うちの駐車場に入るかな", w: { cautious: 2 } },
+    { id: "charm", type: "passion", text: (v, car) => `この${car.name}ならではの魅力って、どこだと思います？`, w: { enthusiast: 4, maniac: 3, decisive: 1 } },
+    { id: "custom", type: "passion", when: (v, car, p) => v3IsCustomCar(car) || (car.customs || []).length > 0 || p === "enthusiast" || p === "maniac",
+      text: "ノーマルのままか、いじってあるのか気になります", w: { enthusiast: 4, maniac: 2 } },
+    { id: "hesitate", type: "hesitate", when: (v, car, p) => p !== "decisive", text: "今日決めなきゃダメですか？もう少し考えたくて…", w: { cautious: 3, browser: 3 } },
+    { id: "delivery", type: "delivery", when: (v, car, p) => p !== "cautious" && p !== "browser", text: "今日決めたら、いつ乗れるようになります？", w: { decisive: 4, enthusiast: 1 } },
+    { id: "tradein", type: "tradein", text: "今乗ってる車の処分が面倒で…", w: { decisive: 1 } }
 ];
 
-// 交渉アクション（types：相性の良い反論タイプ / pers：性格ごとの追加補正 [成約率, 満足度]）
+// 交渉アクション（types：本命の相性 / weak：部分的に合う / pers：性格ごとの追加補正 [成約率, 満足度]）
 const V3_ACTIONS = {
-    test_drive:   { label: "試乗にご案内する", sub: "乗って確かめてもらう", types: ["drive", "family", "hesitate"],
-                    pers: { cautious: [7, 5], decisive: [3, 2], enthusiast: [3, 3] } },
-    records:      { label: "整備記録簿と保証内容を説明", sub: "整備度が高いほど効果大", types: ["trust", "upkeep"],
-                    pers: { cautious: [7, 5], enthusiast: [5, 4], maniac: [4, 3] } },
-    long_warranty:{ label: "長期保証を無料で付帯", sub: "定価に戻す・経費 ¥20,000〜35,000", types: ["trust", "family", "extra"], v9card: "warranty",
-                    pers: {} },
-    full_tank:    { label: "ガソリン満タンで納車", sub: "経費 ¥8,000", types: ["extra", "upkeep"],
-                    pers: { haggler: [3, 3], budget: [2, 2] } },
-    service_pack: { label: "コーティング＆オイル交換を無料に", sub: "満足度＋大・経費 ¥30,000", types: ["extra", "passion"],
-                    pers: { maniac: [2, 4], decisive: [2, 2] } },
-    trade_support:{ label: "今の車の下取り手続きを代行", sub: "成約率＋・まれに下取り車が入庫", types: ["tradein", "hesitate"],
-                    pers: { decisive: [4, 2] } },
-    rarity_push:  { label: "あえて強気に希少性を推す", sub: "価格+3%・刺さる人には刺さる", types: ["passion"],
-                    pers: { enthusiast: [9, 7], maniac: [7, 5], decisive: [2, 0], cautious: [-9, -7], budget: [-10, -8], haggler: [-8, -6] } },
-    custom_appeal:{ label: "こだわりの装備・カスタムを紹介", sub: "マニア向け・予算UPの可能性", types: ["passion"],
-                    pers: { enthusiast: [8, 7], maniac: [5, 4] } },
-    upkeep_sim:   { label: "維持費シミュレーションを見せる", sub: "税金・燃費・保険を一覧に", types: ["upkeep", "family", "price"],
-                    pers: { budget: [5, 4], cautious: [4, 3] } },
-    family_doc:   { label: "安全装備の資料をご家族向けに渡す", sub: "家族の説得材料に", types: ["family", "trust"],
-                    pers: { cautious: [4, 4] } },
-    wait_ok:      { label: "「ゆっくり考えて大丈夫です」と引く", sub: "押さない接客", types: ["hesitate"],
-                    pers: { cautious: [6, 6], decisive: [-6, -3], browser: [2, 2] } },
-    discount:     { label: "値引きに応じる", sub: "店頭価格の約5%引き", types: ["price", "extra"], v9card: "discount",
-                    pers: {} },
-    swap:         { label: "別の在庫車を提案する", sub: "予算や好みに合う1台へ", types: ["price", "passion"], v9card: "swap",
-                    pers: {} }
+    test_drive:    { label: "試乗にご案内する", sub: "乗って確かめてもらう", types: ["drive"], weak: ["family", "hesitate", "passion"], pers: { cautious: [7, 5], decisive: [3, 2], enthusiast: [3, 3] } },
+    records:       { label: "整備記録簿と点検内容を説明", sub: "整備度が高いほど効果大", types: ["trust"], weak: ["shaken", "passion"], pers: { cautious: [7, 5], enthusiast: [5, 4], maniac: [4, 3] } },
+    long_warranty: { label: "保証＋コーティングを無料付帯", sub: "値引きは取り消し・経費¥20,000〜35,000", types: ["trust", "family"], weak: ["extra", "hesitate"], v9card: "warranty", pers: {} },
+    full_tank:     { label: "ガソリン満タンで納車", sub: "経費 ¥8,000", types: ["extra"], weak: ["upkeep"], pers: { haggler: [3, 3], budget: [2, 2] } },
+    service_pack:  { label: "コーティング＆オイル交換を無料に", sub: "満足度＋大・経費 ¥30,000", types: ["extra"], weak: ["passion", "upkeep"], pers: { maniac: [2, 4], decisive: [2, 2] } },
+    shaken_pack:   { label: "車検を通してから納車", sub: "経費 ¥60,000・当面の出費なし", types: ["shaken"], weak: ["trust", "upkeep", "extra"], pers: { budget: [3, 3], cautious: [3, 3] } },
+    trade_support: { label: "今の車の下取り手続きを代行", sub: "成約率＋・まれに下取り車が入庫", types: ["tradein"], weak: ["hesitate", "delivery"], pers: { decisive: [4, 2] } },
+    quick_delivery:{ label: "最短納車の段取りを約束する", sub: "書類と整備を優先手配", types: ["delivery"], weak: ["hesitate", "tradein"], pers: { decisive: [6, 4], cautious: [-2, 0] } },
+    rarity_push:   { label: "あえて強気に希少性を推す", sub: "価格+3%・刺さる人には刺さる", types: ["passion"], weak: [],
+                     pers: { enthusiast: [9, 7], maniac: [7, 5], decisive: [2, 0], cautious: [-9, -7], budget: [-10, -8], haggler: [-8, -6] } },
+    charm_point:   { label: "この車ならではの魅力を語る", sub: "車種の個性をひとことで伝える", types: ["passion"], weak: ["hesitate", "family"], pers: { enthusiast: [4, 4], maniac: [3, 3], decisive: [2, 2] } },
+    custom_appeal: { label: "こだわりの装備・カスタムを紹介", sub: "マニア向け・予算UPの可能性", types: ["passion"], weak: [], pers: { enthusiast: [8, 7], maniac: [5, 4] } },
+    upkeep_sim:    { label: "維持費シミュレーションを見せる", sub: "税金・燃費・保険を一覧に", types: ["upkeep"], weak: ["family", "price", "shaken"], pers: { budget: [5, 4], cautious: [4, 3] } },
+    family_doc:    { label: "安全装備の資料をご家族向けに渡す", sub: "家族の説得材料に", types: ["family"], weak: ["trust"], pers: { cautious: [4, 4] } },
+    wait_ok:       { label: "「ゆっくり考えて大丈夫です」と引く", sub: "押さない接客", types: ["hesitate"], weak: [], pers: { cautious: [6, 6], decisive: [-6, -3], browser: [2, 2] } },
+    discount:      { label: "値引きに応じる", sub: "店頭価格の約5%引き", types: ["price"], weak: ["extra", "shaken", "upkeep"], v9card: "discount", pers: {} },
+    swap:          { label: "別の在庫車を提案する", sub: "予算や好みに合う1台へ", types: ["price"], weak: ["passion"], v9card: "swap", pers: {} }
 };
+// 雑談への返し方（base：[成約率, 満足度]）
+const V14_CHAT_ACTIONS = {
+    chat_listen: { label: "相づちを打って話を聞く", sub: "じっくり傾聴・満足度UP", base: [1, 4], pers: { cautious: [3, 4], normal: [1, 2], budget: [1, 2], decisive: [-2, -2] } },
+    chat_share:  { label: "自分の体験談で盛り上げる", sub: "距離が縮まる・合わないと空回り", base: [1, 3], pers: { enthusiast: [3, 4], maniac: [2, 3], haggler: [2, 2], cautious: [-1, -2], decisive: [-2, -3] } },
+    chat_bridge: { label: "話を車の魅力につなげる", sub: "雑談から自然に本題へ", base: [3, 2], pers: { decisive: [2, 1], enthusiast: [2, 2], normal: [1, 1] } },
+    chat_back:   { label: "「さて、本題ですが」と切り替える", sub: "テンポ重視・慎重派は身構える", base: [2, -2], pers: { decisive: [4, 5], haggler: [1, 1], cautious: [-3, -3], browser: [-2, -2] } }
+};
+function v14MatchLevel(a, type) { return (a.types || []).includes(type) ? 2 : (a.weak || []).includes(type) ? 1 : 0; }
+const V14_TOPIC = { price: "お値段", upkeep: "維持費", family: "家族への説明", extra: "サービス", trust: "車の状態", drive: "運転のしやすさ",
+    passion: "この車の魅力", hesitate: "考える時間", tradein: "今の車の処分", shaken: "車検", delivery: "納車の時期" };
+const V14_DRIVE_FEEL = {
+    kei: "小回りが利いて、街乗りにちょうどいいですね！", compact: "取り回しがラクで、毎日の足にぴったりです。",
+    sedan: "静かで乗り心地がいい…。長距離も疲れなさそう。", minivan: "視点が高くて運転しやすい！ 後ろの席も広いですね。",
+    suv: "目線が高くて安心感があります。段差もへっちゃらですね。", sports: "このハンドリング…！ 思わず遠回りしたくなりました。",
+    supercar: "エンジン音で鳥肌が立ちました…。これは別世界だ。", camper: "大きいけど意外と運転しやすい。旅に出たくなりますね！",
+    pickup: "この迫力、たまらないですね。荷台も使えそう！", roadster: "屋根を開けて走ると最高ですね！ 風が気持ちいい。",
+    retrovan: "このゆったり感、時間の流れが変わりますね。"
+};
+const V14_CHARM_REACT = {
+    kei: "気兼ねなく毎日使える…たしかに、それが一番ですよね", compact: "ちょうどいいサイズ感って、乗ってみると大事なんですよね",
+    sedan: "静かで上質な移動…大人の車って感じがしますね", minivan: "みんなで出かける時間が増えそう…そこが魅力ですよね",
+    suv: "どこへでも行ける安心感、たしかに惹かれます", sports: "運転そのものが楽しい車…そう言われるとたまらないです",
+    supercar: "所有する喜び、ですか…。たしかに夢がありますね", camper: "どこでも泊まれる自由…想像しただけでワクワクします",
+    pickup: "積んで走れるタフさ、まさに求めてたやつです", roadster: "オープンで走る気持ちよさ…一度味わってみたいです",
+    retrovan: "乗るだけで旅気分…この雰囲気は唯一無二ですね"
+};
+function v14MissReply(obj, lead) {
+    const t = V14_TOPIC[obj.type] || "そこ";
+    return `「${lead || "ありがとうございます"}。…ただ、${v14Pick([`気になってるのは${t}のほうなんですよね`, `聞きたかったのは${t}のことで…`, `${t}の件はどうなんでしょう？`])}」`;
+}
+function v14ActionReply(choice, level, obj, v, car, pers) {
+    const fan = pers.id === "enthusiast" || pers.id === "maniac";
+    if (choice === "wait_ok" && pers.id === "decisive") return "「いや、今日決めたいんですけど…」";
+    if (choice === "rarity_push") return fan ? "「わかってますね…！この個体は確かに貴重だ。」" : (level ? "「なるほど、そういう価値があるんですね。」" : "「…ちょっと強気すぎませんか？」");
+    if (level === 0) return v14MissReply(obj);
+    const feel = V14_DRIVE_FEEL[car.bodyType] || "乗り心地はいいですね。";
+    switch (choice) {
+        case "test_drive":
+            if (obj.type === "family") return `「${feel} これなら家族も乗せられそう！」`;
+            if (obj.type === "hesitate") return `「${feel} 乗ってみたら、気持ちが固まってきました。」`;
+            if (obj.id === "size") return `「${feel} 思ったより車幅も気にならないです。」`;
+            return `「${feel}」`;
+        case "records": {
+            const rp = Number(car.repairProgress) || 0;
+            if (rp < 40) return "「整備はこれから…なんですね。ちょっと気になるかな。」";
+            if (obj.id === "accident") return "「直した箇所まで記録に残ってるなら、かえって安心です。」";
+            if (obj.type === "shaken") return "「整備の記録がしっかりしてるなら、車検も心配なさそうですね。」";
+            if (obj.type === "passion") return "「記録を見ると、大事にされてきたのが分かりますね。」";
+            return rp >= 70 ? "「記録簿もしっかり残っていて安心しました。」" : "「なるほど、必要なところは見てあるんですね。」";
+        }
+        case "full_tank": return level === 2 ? "「満タン納車！地味にうれしいです。」" : "「最初の給油代が浮くのは助かります（笑）」";
+        case "service_pack": return level === 2 ? "「無料でそこまで！？ 気持ちよく乗れそうです。」" : (obj.type === "upkeep" ? "「オイル交換が浮くだけでも、ちょっと助かりますね。」" : "「ピカピカで乗り出せるのはうれしいですね。」");
+        case "shaken_pack":
+            if (level === 2) return "「車検を通してもらえるなら、当分は安心ですね！」";
+            return obj.type === "trust" ? "「車検で一通り点検してもらえるなら、安心ですね。」" : "「車検までやってもらえるなら、しばらく出費がなさそうです。」";
+        case "charm_point":
+            if (obj.type === "family") return "「そういう良さがあるなら、家族にも話してみます。」";
+            if (obj.type === "hesitate") return "「魅力を聞いたら、ちょっと前向きになってきました。」";
+            return `「${V14_CHARM_REACT[car.bodyType] || "そう聞くと、ますます気になってきました"}」`;
+        case "trade_support": return level === 2 ? "「面倒な手続きを任せられるのは助かります！」" : "「下取りまでお任せできるなら、話を進めやすいです。」";
+        case "quick_delivery":
+            if (level === 2) return "「来週には乗れるんですか！？ それは助かる！」";
+            return obj.type === "tradein" ? "「下取りと一緒に段取りしてもらえるなら、乗り換えもスムーズですね。」" : "「早く乗れるなら、決めちゃおうかな…」";
+        case "custom_appeal": return pers.id === "enthusiast" ? "「そのパーツ、狙ってたやつです！」" : "「へえ、細かいところまでこだわってるんですね。」";
+        case "upkeep_sim":
+            if (car.bodyType === "supercar") return "「…覚悟はしてましたけど、数字で見ると身が引き締まりますね（笑）」";
+            if (car.bodyType === "kei") return "「年間でこのくらいなら、全然いけますね！」";
+            if (obj.type === "price") return "「総額で考えると、そこまで高くないのかも…」";
+            if (obj.type === "family") return "「この表があれば、家族にも説明しやすいです！」";
+            return "「数字で見ると安心できますね。」";
+        case "family_doc": return level === 2 ? "「これなら家族も納得してくれそうです！」" : "「安全装備がしっかりしてるのは安心材料ですね。」";
+        case "wait_ok": return "「押し売りしないところ、好感が持てます。」";
+    }
+    return level === 2 ? "「それなら安心です！」" : "「なるほど、それは助かります。」";
+}
+// 値引き・保証カードの返事を場面に合わせて上書き（null なら v9 側のセリフのまま）
+function v14CardReply(choice, level, obj, pers) {
+    if (choice === "swap") return null;
+    if (level === 0) return v14MissReply(obj, choice === "discount" ? "お値引きはうれしいです" : "保証まで、ありがとうございます");
+    if (choice === "long_warranty" && pers.id !== "haggler") {
+        if (obj.type === "family") return "「保証が付くなら、家族にも胸を張って説明できます！」";
+        if (obj.type === "extra" || obj.type === "hesitate") return "「保証とコーティングまで…それなら前向きに考えられます。」";
+    }
+    if (choice === "discount" && obj.type === "shaken") return "「値引き分で車検代がまかなえそうです！」";
+    if (choice === "discount" && obj.type === "upkeep") return "「浮いた分を維持費に回せますね。」";
+    return null;
+}
+// 雑談の話題（季節・天気・職業・車の年式や色）
+function v14ChatTopics(v, car) {
+    const out = [];
+    const season = typeof getSeason === "function" ? getSeason() : "spring";
+    const SEASON = {
+        spring: "すっかり暖かくなりましたね。桜もそろそろかなぁ", rainy: "毎日よく降りますね…。洗車してもすぐ汚れちゃって",
+        summer: "いやぁ、今日も暑いですね！ 車のエアコンが恋しいです", autumn: "過ごしやすくなりましたね。紅葉ドライブにでも行きたいなぁ",
+        winter: "冷えますねぇ。今朝、フロントガラスが凍ってて大変でした"
+    };
+    out.push({ id: "season", topic: "weather", text: gameState.weather === "rain" ? "あいにくの雨ですね。来る途中、道が混んでて…" : SEASON[season] });
+    const JOB = {
+        "子育てファミリー": "うちの子、最近ミニカーに夢中で…。今日も「ついていく！」って大騒ぎでした",
+        "アウトドア愛好家": "週末はよくキャンプに行くんです。社長はアウトドアされます？",
+        "車好きドライバー": "このお店、前から気になってたんですよ。展示のセンスがいいなって",
+        "自営業オーナー": "うちも小さい店をやってるんですけど、お客さん商売って大変ですよね",
+        "ベテランドライバー": "この辺も変わりましたねぇ。昔は田んぼばっかりだったんですよ",
+        "会社員": "やっと取れた休みなんです。最近、仕事がバタバタで…"
+    };
+    if (JOB[v.person.job]) out.push({ id: "job", topic: "life", text: JOB[v.person.job] });
+    if (v14CarAge(car) >= 25) out.push({ id: "nostalgia", topic: "car", text: `${car.year}年式かぁ…。子どもの頃、親がこの時代の車に乗ってたんですよ` });
+    if (car.color && car.color.name) out.push({ id: "color", topic: "car", text: `この${car.color.name}、いい色ですね。実物のほうがずっときれいだ` });
+    return out;
+}
+function v14ChatReply(choice, obj, v, car, pers) {
+    const season = { spring: "春", rainy: "梅雨どき", summer: "夏", autumn: "秋", winter: "冬" }[typeof getSeason === "function" ? getSeason() : "spring"] || "";
+    if (choice === "chat_back") return pers.id === "decisive" ? "「ですね、本題にいきましょう。話が早くて助かります」" : "「あ、すみません…つい。そうですね、車の話でしたね」";
+    if (choice === "chat_bridge") {
+        if (obj.topic === "weather") return `「たしかに、この車なら${season}のドライブも快適そうですね」`;
+        if (obj.topic === "life") return "「この車があれば、休みの日がもっと楽しくなりそうです」";
+        return "「そういう話を聞くと、ますます欲しくなっちゃいますね」";
+    }
+    if (choice === "chat_share") {
+        if (pers.id === "decisive" || pers.id === "cautious") return "「へえ…そうなんですね（笑）」";
+        return obj.topic === "car" ? "「社長も車好きなんですね！ 話が合いそうだ」" : "「社長もですか！ 分かります〜」";
+    }
+    if (pers.id === "decisive") return "「…って、雑談が長くなっちゃいましたね」";
+    return obj.topic === "life" ? "「聞いてもらっちゃってすみません。なんだか話しやすいお店ですね」" : "「ですよね〜。…あ、つい世間話しちゃいました（笑）」";
+}
+// 性格・職業・車種に合わせた最初のひとこと
+function v14Opening(v, car) {
+    const p = getPersonality(v.person).id, n = car.name, b = car.bodyType;
+    const pool = [`「こんにちは！ 展示場の${n}を拝見しました。詳しくお話を聞かせてください」`];
+    if (v14IsFamily(v) && V14_FAMILY_BODY.includes(b)) pool.push(`「子どもが大きくなってきたので、乗り換えを考えてまして。この${n}が気になっています」`);
+    if (v.person.job === "アウトドア愛好家" && ["suv", "pickup", "camper", "minivan"].includes(b)) pool.push(`「キャンプ道具をたっぷり積める車を探してるんです。${n}、どうですかね？」`);
+    if (V14_FUN_BODY.includes(b) && (p === "enthusiast" || p === "maniac" || v.person.job === "車好きドライバー")) pool.push(`「表から${n}が見えて、思わず入っちゃいました！」`);
+    if (v14CarAge(car) >= 30) pool.push(`「${car.year}年式の${n}が残ってるなんて…！ 状態を見せてください」`);
+    if (p === "haggler") pool.push(`「${n}、いい車ですね。…で、ぶっちゃけいくらまでいけます？」`);
+    if (p === "budget") pool.push(`「予算は決めてきたんですけど、${n}って総額でいくらになりますか？」`);
+    if (p === "decisive") pool.push(`「${n}、ひと目で気に入りました。条件が合えば今日決めます！」`);
+    if (p === "cautious") pool.push(`「${n}を検討してるんですが、中古車は初めてで…。いろいろ教えてください」`);
+    if (p === "browser" || p === "normal") pool.push(`「近くまで来たので、ちょっと寄ってみました。${n}、見せてもらえます？」`);
+    return pool.length > 1 && Math.random() < 0.75 ? pool[1 + Math.floor(Math.random() * (pool.length - 1))] : pool[0];
+}
 
 function v3IsSpecialCar(car) {
     const g = v9GradeIdx(v9CarGrade(car));
@@ -13403,43 +13565,74 @@ function v3ActionAvailable(id, v, car) {
     if (id === "rarity_push") return v3IsSpecialCar(car);
     if (id === "custom_appeal") return v3IsCustomCar(car);
     if (id === "family_doc") return ["minivan", "suv", "compact", "kei", "camper", "sedan"].includes(car.bodyType);
+    if (id === "shaken_pack") return !s.shakenPack && (Number(car.shakenMonths) || 24) <= 8;
+    if (id === "quick_delivery") return getPersonality(v.person).id === "decisive" || !!(s.objection && ["delivery", "hesitate", "tradein"].includes(s.objection.type));
     return true;
 }
 
-function v3PickObjection(v) {
+function v3PickObjection(v, car) {
     const pers = getPersonality(v.person).id;
-    const usedIds = negoSession.usedObjections || [];
-    let pool = V3_OBJECTIONS.filter(o => !usedIds.includes(o.id));
-    if (!pool.length) pool = V3_OBJECTIONS.slice();
+    const s = negoSession;
+    const usedIds = s.usedObjections || [];
+    // 2〜4ターン目に、ときどき雑談をはさむ（1商談1回まで）
+    if (car && s.turn >= 2 && s.turn < s.maxTurns && !(s.chatCount > 0)) {
+        const p = { cautious: 0.32, normal: 0.28, browser: 0.3, enthusiast: 0.25, haggler: 0.2, budget: 0.18, maniac: 0.15, decisive: 0.1 }[pers] || 0.22;
+        const topics = v14ChatTopics(v, car).filter(t => !usedIds.includes("chat_" + t.id));
+        if (topics.length && Math.random() < p) {
+            const t = v14Pick(topics);
+            s.chatCount = 1;
+            s.usedObjections = [...usedIds, "chat_" + t.id];
+            return { id: "chat_" + t.id, type: "chat", topic: t.topic, text: t.text };
+        }
+    }
+    const fits = o => !o.when || !car || o.when(v, car, pers);
+    let pool = V3_OBJECTIONS.filter(o => !usedIds.includes(o.id) && fits(o));
+    if (!pool.length) pool = V3_OBJECTIONS.filter(fits);
+    // 本命の応え方がもう残っていない気がかりは、なるべく出さない（同じ話の蒸し返しを防ぐ）
+    if (car) {
+        const prevObj = s.objection;
+        const hasStrong = type => { s.objection = { type }; return Object.keys(V3_ACTIONS).some(id => V3_ACTIONS[id].types.includes(type) && v3ActionAvailable(id, v, car)); };
+        const answerable = pool.filter(o => hasStrong(o.type));
+        s.objection = prevObj;
+        if (answerable.length) pool = answerable;
+    }
     // 1ターン目はお客様の重視点（focus）に寄せる
     const focusType = { safety: "trust", style: "passion", price: "upkeep" }[v.person.focus];
-    const weightOf = o => 1 + ((o.w && o.w[pers]) || 0) + (negoSession.turn === 1 && o.type === focusType ? 4 : 0);
+    const weightOf = o => 1 + ((o.w && o.w[pers]) || 0) + (s.turn === 1 && o.type === focusType ? 4 : 0);
     let r = Math.random() * pool.reduce((t, o) => t + weightOf(o), 0);
     const pick = pool.find(o => (r -= weightOf(o)) < 0) || pool[0];
-    negoSession.usedObjections = [...usedIds, pick.id];
-    if (pick.type === "price" && pers === "haggler") negoSession.discountAsked = true;
-    return pick;
+    s.usedObjections = [...usedIds, pick.id];
+    if (pick.type === "price" && pers === "haggler") s.discountAsked = true;
+    return { id: pick.id, type: pick.type, text: typeof pick.text === "function" ? pick.text(v, car) : pick.text };
 }
 
 function v3BuildOffer(v, car) {
-    const avail = Object.keys(V3_ACTIONS).filter(id => v3ActionAvailable(id, v, car));
     const type = negoSession.objection ? negoSession.objection.type : "";
-    const matches = v3Shuffle(avail.filter(id => V3_ACTIONS[id].types.includes(type)));
-    const others = v3Shuffle(avail.filter(id => !V3_ACTIONS[id].types.includes(type)));
+    if (type === "chat") { negoSession.offer = v3Shuffle(Object.keys(V14_CHAT_ACTIONS)); return; }
+    const avail = Object.keys(V3_ACTIONS).filter(id => v3ActionAvailable(id, v, car));
+    const lv = id => v14MatchLevel(V3_ACTIONS[id], type);
+    const strong = v3Shuffle(avail.filter(id => lv(id) === 2));
+    const weak = v3Shuffle(avail.filter(id => lv(id) === 1));
+    const others = v3Shuffle(avail.filter(id => lv(id) === 0));
     const total = Math.min(avail.length, Math.random() < 0.5 ? 3 : 4);
-    const nMatch = Math.min(matches.length, total >= 4 ? 2 : 1 + (Math.random() < 0.3 ? 1 : 0));
-    const offer = [...matches.slice(0, nMatch), ...others.slice(0, total - nMatch)];
-    if (offer.length < total) offer.push(...matches.slice(nMatch, nMatch + (total - offer.length)));
+    // 本命1（ときどき2）＋部分的に合う1＋もっともらしい外し
+    const offer = strong.slice(0, total >= 4 && Math.random() < 0.4 ? 2 : 1);
+    if (weak.length && offer.length < total) offer.push(weak[0]);
+    const rest = [...others, ...weak.slice(1), ...strong.filter(id => !offer.includes(id))];
+    while (offer.length < total && rest.length) { const id = rest.shift(); if (!offer.includes(id)) offer.push(id); }
     negoSession.offer = v3Shuffle(offer);
 }
 
 function v3StartTurn(v, car) {
     if (negoSession.turn > negoSession.maxTurns) {
-        negoSession.objection = { id: "final", type: "final", text: "…よし、最後に条件を聞かせてください。" };
+        const sat = v && car ? computeNegoState(v, car).sat : 50;
+        const text = sat >= 70 ? "…うん、気持ちはほぼ固まりました。最後に条件を聞かせてください。"
+            : sat >= 45 ? "…よし、最後に条件を聞かせてください。" : "正直、まだ迷ってます…。最後の条件次第ですね。";
+        negoSession.objection = { id: "final", type: "final", text };
         negoSession.offer = [];
         return;
     }
-    negoSession.objection = v3PickObjection(v);
+    negoSession.objection = v3PickObjection(v, car);
     v3BuildOffer(v, car);
 }
 
@@ -13456,7 +13649,7 @@ function v3CreateBuySession(v, car) {
         + (v.referralFrom ? 10 : 0) + (v.isLoyalRepeat ? 8 : 0) + pers.baseAdj + getPresidentNegoBonus();
     let opening = v.referralFrom
         ? `「${v.referralFrom}様からのご紹介で伺いました！この${car.name}が気になっていて…」`
-        : `「こんにちは！展示場の ${car.name} を拝見しました。詳しくお話を聞かせてください。」`;
+        : v14Opening(v, car);
 
     // 実装2：再来店のお客様は専用セリフとボーナス
     const rt = v.returning;
@@ -13492,6 +13685,8 @@ function v3CreateBuySession(v, car) {
         budget: v.budget,
         budget0: v.budget,
         servicePack: false,
+        shakenPack: false,
+        chatCount: 0,
         tradeSupport: false,
         fullTank: false,
         discountAsked: false,
@@ -13515,15 +13710,15 @@ function advanceNegotiation(choice) {
     let car = gameState.inventory.find(c => c.id === negoSession.carId);
     if (!v || !car) return;
     if (negoSession.turn > negoSession.maxTurns) return;
-    const a = V3_ACTIONS[choice];
+    const obj = negoSession.objection || { type: "" };
+    const isChat = obj.type === "chat";
+    const a = isChat ? V14_CHAT_ACTIONS[choice] : V3_ACTIONS[choice];
     if (!a || !(negoSession.offer || []).includes(choice)) return;
     v9NegoInit(v, car);
     const pers = getPersonality(v.person);
-    const obj = negoSession.objection || { type: "" };
-    const match = a.types.includes(obj.type);
 
     // 冷やかし客は1ターン目で帰ってしまうことがある（従来どおり）
-    if (pers.id === "browser" && negoSession.turn === 1 && Math.random() < 0.35) {
+    if (!isChat && pers.id === "browser" && negoSession.turn === 1 && Math.random() < 0.35) {
         const name = v.person.name;
         negoSession = null;
         v.nego = null;
@@ -13534,6 +13729,24 @@ function advanceNegotiation(choice) {
         return;
     }
 
+    // 雑談ターン
+    if (isChat) {
+        playSound("tap");
+        let dRate = a.base[0], dSat = a.base[1];
+        const pm = a.pers[pers.id];
+        if (pm) { dRate += pm[0]; dSat += pm[1]; }
+        let reply = v14ChatReply(choice, obj, v, car, pers);
+        if (pers.id === "browser" && (choice === "chat_listen" || choice === "chat_share") && !negoSession.browserRevealed) {
+            negoSession.browserRevealed = true;
+            dRate += 4;
+            reply += "「…実は今日、下見のつもりだったんです。でも話してたら、ちょっと本気になってきました」";
+        }
+        negoSession.lastReply = reply;
+        v14EndTurn(v, car, choice, a.label, obj, true, dRate, dSat);
+        return;
+    }
+
+    const level = v14MatchLevel(a, obj.type);   // 2:本命 1:部分的 0:外れ
     // 既存の v9 決め手カード（値引き・保証・別車提案）の効果をそのまま使う
     if (a.v9card) {
         v9NegoCard(a.v9card);
@@ -13543,64 +13756,62 @@ function advanceNegotiation(choice) {
         playSound("tap");
     }
 
-    let dRate = match ? 6 : 1;
-    let dSat = match ? 5 : -2;
+    let dRate = [1, 3, 6][level];
+    let dSat = [-2, 1, 5][level];
     const pm = a.pers[pers.id];
-    if (pm) { dRate += pm[0]; dSat += pm[1]; }
-    let reply = "";
-
+    if (pm) {
+        const k = level === 0 && pm[0] > 0 ? 0.5 : 1;   // 外れの場面では性格ボーナスも半減
+        dRate += Math.round(pm[0] * k);
+        dSat += Math.round(pm[1] * k);
+    }
     if (choice === "records") {
         const rp = Number(car.repairProgress) || 0;
-        if (rp >= 70) { dRate += 3; dSat += 2; reply = "「記録簿もしっかり残っていて安心しました。」"; }
-        else if (rp < 40) { dRate -= 3; dSat -= 3; reply = "「整備はこれから…なんですね。ちょっと気になるかな。」"; }
+        if (rp >= 70) { dRate += 3; dSat += 2; } else if (rp < 40) { dRate -= 3; dSat -= 3; }
     } else if (choice === "test_drive") {
-        const wash = Number(car.washProgress) || 0;
-        if (wash >= 80) dSat += 2;
-        reply = match ? "「運転しやすい！これなら家族も乗せられそう。」" : "「乗り心地はいいですね。」";
+        if ((Number(car.washProgress) || 0) >= 80) dSat += 2;
     } else if (choice === "full_tank") {
         negoSession.fullTank = true;
-        reply = "「満タン納車！地味にうれしいです。」";
     } else if (choice === "service_pack") {
         negoSession.servicePack = true;
         dSat += 3;
-        reply = "「無料でそこまで！？ 気持ちよく乗れそうです。」";
+    } else if (choice === "shaken_pack") {
+        negoSession.shakenPack = true;
+        dSat += 2;
     } else if (choice === "trade_support") {
         negoSession.tradeSupport = true;
         dRate += 3;
-        reply = "「面倒な手続きを任せられるのは助かります！」";
     } else if (choice === "rarity_push") {
         const listPrice = calculateSellValue(car);
-        const up = Math.max(10000, v9Man(listPrice * 0.03));
-        negoSession.priceDelta += up;
+        negoSession.priceDelta += Math.max(10000, v9Man(listPrice * 0.03));
         const fan = pers.id === "enthusiast" || pers.id === "maniac";
-        if (!fan && !match) { dRate -= 4; dSat -= 3; }
-        reply = fan ? "「わかってますね…！この個体は確かに貴重だ。」" : (match ? "「なるほど、そういう価値があるんですね。」" : "「…ちょっと強気すぎませんか？」");
-    } else if (choice === "custom_appeal") {
-        reply = pers.id === "enthusiast" ? "「そのパーツ、狙ってたやつです！」" : "「へえ、細かいところまでこだわってるんですね。」";
-    } else if (choice === "upkeep_sim") {
-        reply = match ? "「数字で見ると安心できますね。」" : "「ふむふむ、参考になります。」";
-    } else if (choice === "family_doc") {
-        reply = match ? "「これなら家族も納得してくれそうです！」" : "「資料、もらっておきますね。」";
-    } else if (choice === "wait_ok") {
-        reply = pers.id === "decisive" ? "「いや、今日決めたいんですけど…」" : "「押し売りしないところ、好感が持てます。」";
+        if (!fan && level === 0) { dRate -= 4; dSat -= 3; }
+    }
+
+    let reply;
+    if (a.v9card) {
+        reply = v14CardReply(choice, level, obj, pers);
+        if (level === 0) dRate -= 1;
+    } else {
+        reply = v14ActionReply(choice, level, obj, v, car, pers);
     }
     // 車マニアは「刺さる」アピールで予算の上限が上がる（最大+15%）
     if (pers.id === "enthusiast" && ["rarity_push", "custom_appeal", "records"].includes(choice)) {
         negoSession.budget = Math.min(Math.round(negoSession.budget0 * 1.15), Math.round(negoSession.budget * 1.05 / 10000) * 10000);
-        if (!reply.includes("予算")) reply += "（予算を少し上げてくれそうだ）";
+        const base = reply || negoSession.lastReply || "";
+        reply = base.includes("予算") ? base : base + "（予算を少し上げてくれそうだ）";
     }
-    if (!a.v9card) {
-        if (!reply) reply = match ? "「それなら安心です！」" : "「うーん、聞きたいのはそこじゃないんだけどな…」";
-        negoSession.lastReply = reply;
-    } else if (!match) {
-        dRate -= 1;
-    }
+    if (reply) negoSession.lastReply = reply;
+    v14EndTurn(v, car, choice, a.label, obj, level === 2, dRate, dSat);
+}
 
+function v14EndTurn(v, car, choice, label, obj, match, dRate, dSat) {
     negoSession.v9RateAdj = (negoSession.v9RateAdj || 0) + dRate;
     negoSession.v9Sat = v9Clamp((negoSession.v9Sat || 50) + dSat, 0, 100);
     negoSession.mood = dSat >= 4 ? "happy" : dSat >= 0 ? "negotiate" : "trouble";
+    negoSession.usedActions = negoSession.usedActions || {};
     negoSession.usedActions[choice] = true;
-    negoSession.history.push({ turn: negoSession.turn, objection: obj.text, action: a.label, match, dRate, dSat });
+    negoSession.history = negoSession.history || [];
+    negoSession.history.push({ turn: negoSession.turn, objection: obj.text, action: label, match, dRate, dSat });
     negoSession.lastEffect = { dRate, dSat };
     negoSession.turn += 1;
     v3StartTurn(v, car);
@@ -13620,6 +13831,7 @@ function renderBuyNegoModal(animate = true) {
     const profit = st.price - car.buyCost - v9NegoServiceCost();
     const isFinal = negoSession.turn > negoSession.maxTurns;
     const turnShown = Math.min(negoSession.turn, negoSession.maxTurns);
+    const isChat = !isFinal && !!negoSession.objection && negoSession.objection.type === "chat";
 
     const pips = Array.from({ length: negoSession.maxTurns }, (_, i) => {
         const done = i < negoSession.turn - 1;
@@ -13632,10 +13844,11 @@ function renderBuyNegoModal(animate = true) {
 
     const actionsHtml = isFinal ? `
         <div class="v3-final-box">5ターンの駆け引きが終わりました。価格を決めて、最終条件で申し込みましょう。</div>` : `
-        <div class="text-[11px] font-extrabold mb-1.5" style="color: var(--text-secondary);">どう応える？（1つ選ぶとターンが進みます）</div>
+        <div class="text-[11px] font-extrabold mb-1.5" style="color: var(--text-secondary);">${isChat ? "どう返す？（付き合えば満足度、切り上げればテンポ重視）" : "どう応える？（1つ選ぶとターンが進みます）"}</div>
         <div class="grid grid-cols-2 gap-1.5 mb-2.5">
             ${(negoSession.offer || []).map(id => {
-                const a = V3_ACTIONS[id];
+                const a = V3_ACTIONS[id] || V14_CHAT_ACTIONS[id];
+                if (!a) return "";
                 return `<button onclick="advanceNegotiation('${id}')" class="ui-btn ui-btn-secondary v3-act flex-col items-start px-2.5 py-1.5 text-left">
                     <span class="text-[12px] font-extrabold leading-snug">${a.label}</span>
                     <span class="text-[10px] font-bold" style="color: var(--text-muted);">${a.sub}</span>
@@ -13646,7 +13859,7 @@ function renderBuyNegoModal(animate = true) {
     const autoBtn = isRelax() && !isFinal ? `
         <button onclick="v8AutoNegotiate()" class="ui-btn ui-btn-ghost w-full text-xs mb-2">🤝 おまかせ（残りのターンを自動で進める）</button>` : "";
 
-    const persLabel = st.pers.id === "browser" ? "ふつう" : st.pers.label;
+    const persLabel = st.pers.id === "browser" ? (negoSession.browserRevealed ? "下見中" : "ふつう") : st.pers.label;
     const persHint = st.pers.hint ? `<div class="text-[10px] mt-0.5" style="color: var(--amber-bright);">${st.pers.hint}</div>` : "";
     const rtBadge = v.returning ? `<span class="v3-rt-badge">🔁 再来店</span>` : "";
 
@@ -13669,7 +13882,7 @@ function renderBuyNegoModal(animate = true) {
             </div>
         </div>
         <div class="v3-objection ${isFinal ? "final" : ""}">
-            <span class="v3-obj-tag">${isFinal ? "最後のひとこと" : "お客様の気がかり"}</span>
+            <span class="v3-obj-tag">${isFinal ? "最後のひとこと" : isChat ? "💬 お客様の雑談" : "お客様の気がかり"}</span>
             <span>「${negoSession.objection ? negoSession.objection.text : ""}」</span>
         </div>
 
@@ -13724,9 +13937,11 @@ function v8AutoNegotiate() {
         const pers = getPersonality(v.person).id;
         const type = negoSession.objection ? negoSession.objection.type : "";
         const score = id => {
+            if (type === "chat") { const c = V14_CHAT_ACTIONS[id]; const cp = c.pers[pers] || [0, 0]; return c.base[0] + c.base[1] + cp[0] + cp[1]; }
             const a = V3_ACTIONS[id];
+            if (!a) return -99;
             const pm = a.pers[pers] || [0, 0];
-            return (a.types.includes(type) ? 10 : 0) + pm[0] + pm[1] - (id === "swap" ? 6 : 0) - (id === "rarity_push" ? 3 : 0);
+            return v14MatchLevel(a, type) * 5 + pm[0] + pm[1] - (id === "swap" ? 6 : 0) - (id === "rarity_push" ? 3 : 0) - (id === "shaken_pack" ? 2 : 0);
         };
         const best = (negoSession.offer || []).slice().sort((x, y) => score(y) - score(x))[0];
         if (!best) break;
