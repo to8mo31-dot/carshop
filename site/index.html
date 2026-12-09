@@ -1405,6 +1405,8 @@
         .v4-found-icon { font-size: 28px; line-height: 1; }
         @keyframes v4FoundPop { 0% { transform: scale(0.85); opacity: 0; } 60% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); } }
         .v4-tag-story { background: #fde68a !important; color: #78350f !important; border-color: #f59e0b !important; }
+        .v13-tag-trophy { background: linear-gradient(90deg,#fde047,#f59e0b) !important; color: #422006 !important; border-color: #b45309 !important; }
+        .v13-tag-museum { background: rgba(167,139,250,0.2) !important; color: #ddd6fe !important; border-color: #7c3aed !important; }
         .v4-tag-home { background: #bbf7d0 !important; color: #14532d !important; border-color: #22c55e !important; }
         .v4-home-banner { display: flex; align-items: center; gap: 6px; padding: 6px 10px; margin-bottom: 8px; border-radius: 12px; font-size: 11px; font-weight: 800; background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.5); color: #bbf7d0; }
     </style>
@@ -1649,6 +1651,9 @@
                 </button>
                 <button onclick="switchOfficeTab('leisure', event)" id="otab-leisure" class="ui-btn ui-btn-ghost relative text-xs px-1 col-span-3">
                     <span>社長の休日（食事・運動・遊び・夜の街・ギャンブル）</span>
+                </button>
+                <button onclick="switchOfficeTab('museum', event)" id="otab-museum" class="ui-btn ui-btn-ghost relative text-xs px-1 col-span-3">
+                    <span>🏛️ ミュージアム・大会（殿堂入り展示／月例コンテスト）</span>
                 </button>
             </div>
             <div id="office-tab-content"></div>
@@ -2723,6 +2728,14 @@ function createInitialGameState() {
         staffRivalNextDay: 0,
         franchiseRoyaltyTotal: 0,
         soldCarHistory: [],
+        // v13：私設カーミュージアム（殿堂入り展示）と月例カスタムコンテスト
+        museumCars: [],
+        museumCapacity: 3,
+        museumFameProgress: 0,
+        museumIncomeTotal: 0,
+        contestWins: 0,
+        lastContestMonth: 0,
+        contestHistory: [],
         // v8：プレイモード（relax=のんびり / pro=じっくり経営）と解放・広告の記録
         mode: "relax",
         v8: { unlockShown: {}, adRewardDay: null, interstitialCount: 0 },
@@ -2920,6 +2933,7 @@ function loadGame() {
         snsEnsureState();  // 旧セーブ（snsPosts 未定義）でも口コミSNSを自動初期化
         v3EnsureState();   // 旧セーブでも再来店・応募者データを自動初期化
         v4EnsureState();   // 旧セーブでも独立ドラマ・販売記録データを自動初期化
+        v13EnsureState();  // 旧セーブでもミュージアム・コンテストデータを自動初期化
 
         if (Array.isArray(gameState.inventory)) {
             let maxId = 99;
@@ -3060,7 +3074,7 @@ function calculateSellValue(car) {
     const beautyBonus = 1 + gameState.beauty * 0.0015;
 
     const raw = (v9SellBase(car) * 1.36 * condMult * trendMult + customAdd) * (1 + facBonus) * themeObj.mult * stageObj.bonus * beautyBonus
-        * getAgingMult(car) * getExtraPriceMult(car) * v9ValueMult(car);
+        * getAgingMult(car) * getExtraPriceMult(car) * v9ValueMult(car) * v13ContestMult(car);
     return Math.round((raw + v4LostItemBonus(car)) / 10000) * 10000;  // v4：忘れ物（物語）の分だけ価値アップ
 }
 
@@ -5930,6 +5944,8 @@ function openCarDetailModal(carId, ev) {
         <div class="text-xs font-extrabold mb-1.5" style="color: var(--amber-bright);">カスタムパーツ装着</div>
         <div class="space-y-1.5 mb-3">${customHtml}</div>
 
+        ${v13MuseumButtonHTML(car)}
+
         <button onclick="quickSellCar(${car.id})" class="ui-btn ui-btn-ghost w-full text-xs num-tabular" style="color: var(--text-secondary);">
             業者オークションへ即売却（受取：${fmtYen(quickSellVal)}）
         </button>
@@ -8274,8 +8290,8 @@ function switchOfficeTab(tab, ev) {
     if (lockMsg) { playSound("error"); showToast(lockMsg, "info"); return; }
     playSound("tap");
     currentOfficeTab = tab;
-    const spans = { leisure: " col-span-3", companylife: " col-span-2", sns: " col-span-3" };
-    ["staff", "facility", "branch", "finance", "catalog", "achievements", "leisure", "companylife", "ir", "sns"].forEach(t => {
+    const spans = { leisure: " col-span-3", companylife: " col-span-2", sns: " col-span-3", museum: " col-span-3" };
+    ["staff", "facility", "branch", "finance", "catalog", "achievements", "leisure", "companylife", "ir", "sns", "museum"].forEach(t => {
         const b = document.getElementById(`otab-${t}`);
         if (b) b.className = `ui-btn ${t === tab ? "ui-btn-primary" : "ui-btn-ghost"} relative text-xs px-1${spans[t] || ""}`;
     });
@@ -8488,10 +8504,13 @@ function renderOfficeView() {
                         <div class="w-24 h-16 mx-auto ${found ? '' : 'opacity-25 grayscale'}">${renderIsoCarSVG(sample, "SW", false)}</div>
                         <div class="text-[11px] font-extrabold truncate mt-1">${found ? m.name : "？？？"}</div>
                         <div class="text-[10px] num-tabular" style="color: var(--text-muted);">RANK ${m.rank}</div>
+                        ${v13IsModelEnshrined(m.id) ? `<div class="mt-1"><span class="v9-tag v13-tag-museum">👑 殿堂入り済</span></div>` : ""}
                     </div>`;
                 }).join("")}
             </div>
         `;
+    } else if (currentOfficeTab === "museum") {
+        box.innerHTML = v13MuseumTabHTML();
     } else if (currentOfficeTab === "companylife") {
         const v6 = gameState.v6 || createInitialGameState().v6;
         const company = v6.company || {};
@@ -9931,6 +9950,7 @@ function advanceDay() {
     snsDailyTick();
     v3DailyTick();
     v4DailyTick();
+    v13DailyTick();
     updateHUD();
     saveGame();
     tryShowQueuedPopup();
@@ -12948,6 +12968,20 @@ function snsComposeContent(trigger, meta) {
     const car = meta.carName || "クルマ";
     const facs = gameState.facilities || [];
 
+    if (trigger === "contest_win") {
+        // v13：コンテスト優勝は必ずバズ投稿（viral）として流れる
+        return { tone: "viral", tags: ["#カーコンテスト", "#優勝"], text: snsPick([
+            `まちかどカーショップの車がコンテスト優勝！${meta.themeName || ""}で${car}が1位だって。仕上げのレベルが違う`,
+            `まちかどカーショップの車がコンテスト優勝！会場で見た${car}、ツヤも内装も完璧だった…欲しい`,
+            `【速報】${meta.themeName || "月例カーコンテスト"}、優勝はまちかどカーショップの${car}！あの店ほんとに強い`
+        ]) };
+    }
+    if (trigger === "museum_enshrine") {
+        return { tone: "good", tags: ["#カーミュージアム", "#殿堂入り"], text: snsPick([
+            `まちかどカーショップのミュージアムに${car}が殿堂入りしたらしい。週末見に行こう`,
+            `あの店の私設ミュージアム、${car}が新しく展示されてた。社長のこだわりがすごい`
+        ]) };
+    }
     if (trigger === "homecoming") {
         return { tone: "good", tags: ["#里帰り", "#愛車"], text: snsPick([
             `昔ここで買った車をまた同じ店に買い取ってもらった。愛車を大切にしてくれるいい店だ`,
@@ -14607,6 +14641,422 @@ function v4HomecomingBannerHTML(v, car) {
     const hf = car.homecomingFrom || {};
     return `<div class="v4-home-banner">🏠 当店で${v4YearsAgoText(v.homecoming.soldDay)}前に販売した車です（販売時 ${hf.prevMileage ?? "?"}万km → 現在 ${car.mileage}万km・当時の販売価格 ${fmtYen(v.homecoming.soldPrice || 0)}）</div>`;
 }
+
+/* ===========================================================================
+   v13：やりこみ要素
+   実装1：私設カーミュージアム（愛車の殿堂入りコレクション）
+   実装2：月例カスタム＆レストアコンテスト
+   ※セーブデータへの追加プロパティは createInitialGameState() と v13EnsureState() で初期化
+   =========================================================================== */
+const V13_MUSEUM_MAX = 12;
+const V13_MUSEUM_EXPAND = { 3: 3000000, 6: 6000000, 9: 12000000 };  // 現在の枠数 → 次の+3枠の増設費
+const V13_CONTEST_FEE = 50000;
+const V13_CONTEST_PRIZE = { 1: 500000, 2: 150000, 3: 150000 };
+const V13_CONTEST_FAME = { 1: 10, 2: 3, 3: 3 };
+const V13_CONTEST_THEMES = [
+    { id: "kei", name: "軽・コンパクトドレスアップ杯", desc: "軽自動車・コンパクトカーが主役。カスタムパーツで差をつけよう",
+      match: c => ["kei", "compact"].includes(c.bodyType) ? 1 : 0 },
+    { id: "retro", name: "昭和・平成レトロ名車大賞", desc: "1999年式以前の名車が高評価（2000〜2008年式も一部加点）",
+      match: c => { const y = Number(c.year) || 2020; return (y <= 1999 || c.classic) ? 1 : y <= 2008 ? 0.4 : 0; } },
+    { id: "vip", name: "VIP・ラグジュアリー部門", desc: "セダン・ミニバン・スーパーカー、RANK S/A の高級車が有利",
+      match: c => { const t = ["sedan", "minivan", "supercar"].includes(c.bodyType); const r = ["S", "A"].includes(c.rank); return t && r ? 1 : (t || r) ? 0.5 : 0; } },
+    { id: "sports", name: "スポーツ＆オープン走り屋杯", desc: "スポーツ・オープンカー・スーパーカーの走りの美しさを競う",
+      match: c => ["sports", "roadster", "supercar"].includes(c.bodyType) ? 1 : 0 },
+    { id: "outdoor", name: "アウトドア・キャンパー部門", desc: "SUV・キャンピングカー・ピックアップ・レトロバンが対象",
+      match: c => ["suv", "camper", "pickup", "retrovan"].includes(c.bodyType) ? 1 : 0 },
+    { id: "all", name: "オールジャンル総合杯", desc: "車種は問わない！純粋に仕上がりで勝負（全車テーマ点は半分）",
+      match: () => 0.5 }
+];
+const V13_RIVAL_SHOPS = ["オートギャラリー北斗", "カーファクトリー疾風", "モーターラボ・コメット", "ガレージ銀狼", "カーサロン流星", "ブリリアント自動車", "くるま工房まほろば"];
+
+function v13Num(v, def) { const n = Number(v); return Number.isFinite(n) ? n : def; }
+function v13Rand(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+
+/* 旧セーブ互換：足りないプロパティを安全に補う */
+function v13EnsureState() {
+    if (!gameState) return;
+    if (!Array.isArray(gameState.museumCars)) gameState.museumCars = [];
+    gameState.museumCars = gameState.museumCars.filter(c => c && typeof c === "object" && typeof c.name === "string");
+    if (gameState.museumCars.length > V13_MUSEUM_MAX) gameState.museumCars = gameState.museumCars.slice(0, V13_MUSEUM_MAX);
+    let cap = Math.round(v13Num(gameState.museumCapacity, 3) / 3) * 3;
+    cap = Math.max(cap, Math.ceil(gameState.museumCars.length / 3) * 3);
+    gameState.museumCapacity = Math.min(V13_MUSEUM_MAX, Math.max(3, cap));
+    gameState.museumFameProgress = Math.max(0, v13Num(gameState.museumFameProgress, 0));
+    gameState.museumIncomeTotal = Math.max(0, v13Num(gameState.museumIncomeTotal, 0));
+    gameState.contestWins = Math.max(0, Math.floor(v13Num(gameState.contestWins, 0)));
+    gameState.lastContestMonth = Math.max(0, Math.floor(v13Num(gameState.lastContestMonth, 0)));
+    if (!Array.isArray(gameState.contestHistory)) gameState.contestHistory = [];
+    gameState.contestHistory = gameState.contestHistory.filter(h => h && typeof h === "object").slice(0, 12);
+}
+
+/* ---------------------------------------------------------------------------
+   実装1：ミュージアム
+   --------------------------------------------------------------------------- */
+function v13IsModelEnshrined(modelId) {
+    return Array.isArray(gameState.museumCars) && gameState.museumCars.some(c => c.modelId === modelId);
+}
+function v13CanEnshrine(car) {
+    if (!car) return { ok: false, reason: "車両が見つかりません" };
+    const g = v9CarGrade(car);
+    if (g !== "S" && g !== "A") return { ok: false, reason: `状態グレードA以上が条件です（現在 ${g}）` };
+    if ((gameState.museumCars || []).length >= (gameState.museumCapacity || 3)) return { ok: false, reason: `展示枠がいっぱいです（${gameState.museumCapacity}枠）。メニュー「ミュージアム・大会」で増設できます` };
+    if (typeof negoSession !== "undefined" && negoSession && negoSession.carId === car.id) return { ok: false, reason: "商談中の車は殿堂入りできません" };
+    return { ok: true, reason: "" };
+}
+function v13MuseumButtonHTML(car) {
+    try {
+        v13EnsureState();
+        const chk = v13CanEnshrine(car);
+        return `
+        <div class="p-2.5 rounded-xl border mb-3" style="background: #1a1530; border-color: #6d28d9;">
+            <button onclick="v13ConfirmEnshrine(${car.id})" class="ui-btn ui-btn-secondary w-full text-xs" ${chk.ok ? "" : "disabled"}>🏛️ ミュージアムへ殿堂入りさせる</button>
+            <div class="text-[10px] font-bold mt-1 text-center" style="color: ${chk.ok ? "#c4b5fd" : "var(--text-muted)"};">
+                ${chk.ok ? `展示 ${gameState.museumCars.length}/${gameState.museumCapacity}枠・入館料 毎日 約${fmtYen(v13CarDailyFee(car))}（販売在庫からは外れます）` : snsEsc(chk.reason)}
+            </div>
+        </div>`;
+    } catch (e) { console.error(e); return ""; }
+}
+function v13ConfirmEnshrine(carId) {
+    const car = gameState.inventory.find(c => c.id === carId);
+    const chk = v13CanEnshrine(car);
+    if (!chk.ok) { playSound("error"); showToast(chk.reason, "info"); return; }
+    playSound("pop");
+    openModal(`
+        <h3 class="text-base font-black text-center mb-2">🏛️ 殿堂入りの確認</h3>
+        <div class="w-40 h-24 mx-auto">${renderIsoCarSVG(car, "SW", false)}</div>
+        <p class="text-xs text-center font-bold mb-2">${snsEsc(car.name)}（${car.year}年式・グレード${v9CarGrade(car)}）</p>
+        <p class="text-[11px] mb-3" style="color: var(--text-secondary);">この車は販売在庫から外れ、ミュージアムに<b>永久保存</b>されます（売却はできなくなります）。代わりに毎日の入館料と名声が得られます。</p>
+        <div class="grid grid-cols-2 gap-2">
+            <button onclick="openCarDetailModal(${car.id})" class="ui-btn ui-btn-ghost text-xs">やめておく</button>
+            <button onclick="v13DoEnshrine(${car.id})" class="ui-btn ui-btn-primary text-xs">殿堂入りさせる</button>
+        </div>
+    `);
+}
+function v13DoEnshrine(carId) {
+    try {
+        v13EnsureState();
+        const idx = gameState.inventory.findIndex(c => c.id === carId);
+        if (idx === -1) return;
+        const car = gameState.inventory[idx];
+        const chk = v13CanEnshrine(car);
+        if (!chk.ok) { playSound("error"); showToast(chk.reason, "info"); return; }
+        const snap = JSON.parse(JSON.stringify(car));
+        delete snap.tileId;
+        delete snap._lostJustFound;
+        snap.grade = v9CarGrade(car);
+        snap.enshrinedDay = gameState.day;
+        snap.enshrinedDate = snsDateStr();
+        snap.valueAtEnshrine = calculateSellValue(car);
+        gameState.inventory.splice(idx, 1);
+        gameState.museumCars.push(snap);
+        if (typeof selectedMapCarId !== "undefined" && selectedMapCarId === carId) selectedMapCarId = null;
+        if (car.modelId) registerDiscovery(car.modelId);
+        gameState.reputation += 2;
+        addSnsPost("museum_enshrine", { carName: car.name });
+        playSound("build");
+        closeModal();
+        renderTilesAndCars();
+        renderMapLabels();
+        if (currentMainView === "inventory") renderInventoryView();
+        if (currentMainView === "office" && currentOfficeTab === "museum") renderOfficeView();
+        updateHUD();
+        saveGame();
+        const themes = v13MuseumThemes();
+        showToast(`『${car.name}』がミュージアムに殿堂入りしました！（名声+2${themes.length ? "・テーマ展示ボーナス発動中" : ""}）`, "good");
+    } catch (e) { console.error(e); }
+}
+
+/* 1台あたりの入館料（¥15,000〜¥50,000）：RANK・グレード・カスタム・物語・優勝歴・昭和車 */
+function v13CarDailyFee(c) {
+    let fee = { S: 32000, A: 24000, B: 18000, C: 15000 }[c.rank] || 15000;
+    const g = c.grade || v9CarGrade(c);
+    if (g === "S") fee += 4000;
+    fee += Math.min(3, (c.customs || []).length) * 3000;
+    if (c.lostItem && c.lostItem.found) fee += 6000;
+    if (c.contestWinner) fee += 5000;
+    if ((Number(c.year) || 2020) <= 1989) fee += 3000;
+    return Math.max(15000, Math.min(50000, fee));
+}
+/* テーマ展示（同じボディタイプ3台以上／1989年以前の昭和車3台以上） */
+function v13MuseumThemes() {
+    const cars = gameState.museumCars || [];
+    const out = [];
+    const byType = {};
+    cars.forEach(c => { if (c.bodyType) byType[c.bodyType] = (byType[c.bodyType] || 0) + 1; });
+    Object.keys(byType).forEach(bt => { if (byType[bt] >= 3) out.push(`${BODY_TYPE_LABELS[bt] || bt}特集（${byType[bt]}台）`); });
+    const showa = cars.filter(c => (Number(c.year) || 2020) <= 1989).length;
+    if (showa >= 3) out.push(`昭和の名車特集（${showa}台）`);
+    return out;
+}
+function v13MuseumDailyIncome() {
+    const cars = gameState.museumCars || [];
+    const base = cars.reduce((s, c) => s + v13CarDailyFee(c), 0);
+    const themes = v13MuseumThemes();
+    const mult = themes.length ? 1.3 : 1;
+    return { base, themes, mult, total: Math.round(base * mult / 1000) * 1000 };
+}
+function v13DailyTick() {
+    try {
+        v13EnsureState();
+        const n = gameState.museumCars.length;
+        if (!n) return;
+        const inc = v13MuseumDailyIncome();
+        gameState.money += inc.total;
+        gameState.monthlyProfit = (gameState.monthlyProfit || 0) + inc.total;
+        gameState.museumIncomeTotal += inc.total;
+        // 名声は少しずつ上昇（端数を貯めて1以上になったら加算）
+        gameState.museumFameProgress += n * 0.03 + (inc.themes.length ? 0.05 : 0);
+        const whole = Math.floor(gameState.museumFameProgress);
+        if (whole >= 1) {
+            gameState.reputation += whole;
+            gameState.museumFameProgress -= whole;
+        }
+        if (gameState.day % 7 === 0) {
+            showToast(`🏛️ ミュージアム入館料 本日 +${fmtYen(inc.total)}（展示${n}台${inc.themes.length ? "・テーマ展示+30%" : ""}）`, "good");
+        }
+    } catch (e) { console.error(e); }
+}
+function v13ExpandMuseum() {
+    v13EnsureState();
+    const cap = gameState.museumCapacity;
+    const cost = V13_MUSEUM_EXPAND[cap];
+    if (!cost || cap >= V13_MUSEUM_MAX) { showToast("展示枠はすでに最大です", "info"); return; }
+    if (gameState.money < cost) { playSound("error"); showToast("資金が足りません", "info"); return; }
+    gameState.money -= cost;
+    gameState.museumCapacity = Math.min(V13_MUSEUM_MAX, cap + 3);
+    playSound("build");
+    showToast(`ミュージアムを増築しました！展示枠 ${cap} → ${gameState.museumCapacity}枠`, "good");
+    updateHUD();
+    saveGame();
+    renderOfficeView();
+}
+
+/* ---------------------------------------------------------------------------
+   実装2：月例コンテスト
+   --------------------------------------------------------------------------- */
+function v13MonthKey() {
+    const d = gameState.dateObj instanceof Date ? gameState.dateObj : new Date(2027, 0, 1);
+    return d.getFullYear() * 12 + d.getMonth() + 1;
+}
+function v13ThemeForKey(k) { return V13_CONTEST_THEMES[((k % V13_CONTEST_THEMES.length) + V13_CONTEST_THEMES.length) % V13_CONTEST_THEMES.length]; }
+function v13CurrentTheme() { return v13ThemeForKey(v13MonthKey()); }
+function v13ContestMult(car) { return car && car.contestWinner ? 1.25 : 1; }
+
+/* 審査スコア：整備30・ツヤ25・内装25・カスタム18・忘れ物8・テーマ20（最大126点） */
+function v13ContestScore(car, theme) {
+    const int = typeof car.interiorProgress === "number" ? car.interiorProgress : 65;
+    const parts = {
+        repair: Math.round((Number(car.repairProgress) || 0) * 0.30),
+        wash: Math.round((Number(car.washProgress) || 0) * 0.25),
+        interior: Math.round(int * 0.25),
+        custom: Math.min(3, (car.customs || []).length) * 6,
+        story: car.lostItem && car.lostItem.found ? 8 : 0,
+        theme: Math.round(theme.match(car) * 20)
+    };
+    parts.total = parts.repair + parts.wash + parts.interior + parts.custom + parts.story + parts.theme;
+    return parts;
+}
+function v13OpenContestModal() {
+    v13EnsureState();
+    playSound("pop");
+    const theme = v13CurrentTheme();
+    const key = v13MonthKey();
+    const done = gameState.lastContestMonth === key;
+    const next = v13ThemeForKey(key + 1);
+    const cars = gameState.inventory.slice().map(c => ({ c, s: v13ContestScore(c, theme) })).sort((a, b) => b.s.total - a.s.total);
+    const list = done
+        ? `<div class="p-3 rounded-xl text-xs text-center" style="background:#141210;color:var(--text-secondary);">今月はすでに出場済みです。来月のテーマは「${next.name}」。</div>`
+        : !cars.length
+        ? `<div class="p-3 rounded-xl text-xs text-center" style="background:#141210;color:var(--text-secondary);">エントリーできる在庫車がありません。</div>`
+        : cars.map(({ c, s }) => `
+            <div class="p-2.5 rounded-xl border mb-1.5" style="background:#141210;border-color:#44403c;">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-xs font-extrabold truncate">${snsEsc(c.name)} ${v9GradeBadge(c)}</div>
+                        <div class="text-[10px] num-tabular" style="color:var(--text-muted);">整備${s.repair}／ツヤ${s.wash}／内装${s.interior}／カスタム${s.custom}／物語${s.story}／テーマ${s.theme}</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="text-sm font-black num-tabular" style="color:var(--amber-bright);">${s.total}点</div>
+                        <button onclick="v13EnterContest(${c.id})" class="ui-btn ui-btn-primary !min-h-[32px] px-2 text-[11px]" ${gameState.money < V13_CONTEST_FEE ? "disabled" : ""}>エントリー</button>
+                    </div>
+                </div>
+            </div>`).join("");
+    openModal(`
+        <h3 class="text-base font-black text-center mb-1">🏆 今月のカーコンテスト</h3>
+        <div class="p-3 rounded-2xl border mb-3" style="background:#221a08;border-color:#b45309;">
+            <div class="text-sm font-black" style="color:#fde047;">${theme.name}</div>
+            <div class="text-[11px] mt-0.5" style="color:var(--text-secondary);">${theme.desc}</div>
+            <div class="text-[10px] mt-1.5 num-tabular" style="color:var(--text-muted);">出品料 ${fmtYen(V13_CONTEST_FEE)}／優勝 ${fmtYen(V13_CONTEST_PRIZE[1])}＋名声+10＋「🏆 コンテスト優勝車」（店頭価格+25%）／2・3位 ${fmtYen(V13_CONTEST_PRIZE[2])}＋名声+3</div>
+            <div class="text-[10px] mt-0.5" style="color:var(--text-muted);">※表示の点数は目安。当日は審査員の好みで±4点ほど変動し、ライバル店3台と競います。</div>
+        </div>
+        <div class="text-xs font-extrabold mb-1.5" style="color:var(--amber-bright);">エントリーする車を選ぶ（目安点が高い順）</div>
+        <div class="max-h-[46vh] overflow-y-auto">${list}</div>
+        <button onclick="closeModal()" class="ui-btn ui-btn-ghost w-full text-xs mt-2">閉じる</button>
+    `);
+}
+function v13EnterContest(carId) {
+    try {
+        v13EnsureState();
+        const key = v13MonthKey();
+        if (gameState.lastContestMonth === key) { showToast("今月はすでに出場済みです", "info"); return; }
+        const car = gameState.inventory.find(c => c.id === carId);
+        if (!car) return;
+        if (gameState.money < V13_CONTEST_FEE) { playSound("error"); showToast("出品料が足りません", "info"); return; }
+        const theme = v13CurrentTheme();
+        gameState.money -= V13_CONTEST_FEE;
+        gameState.monthlyProfit = (gameState.monthlyProfit || 0) - V13_CONTEST_FEE;
+        gameState.lastContestMonth = key;
+
+        const s = v13ContestScore(car, theme);
+        const judge = v13Rand(-4, 4);
+        const entries = [{ shop: "まちかどカーショップ（当店）", carName: car.name, score: Math.max(0, s.total + judge), me: true }];
+        const lv = Math.min(6, gameState.stage || 1);
+        const shops = V13_RIVAL_SHOPS.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+        const themeModels = CAR_MODELS.filter(m => theme.match({ bodyType: m.bodyType, rank: m.rank, year: m.from || 2010 }) > 0);
+        shops.forEach(shop => {
+            const pool = themeModels.length ? themeModels : CAR_MODELS;
+            const m = pool[Math.floor(Math.random() * pool.length)];
+            entries.push({ shop, carName: m ? m.name : "名車", score: 62 + lv * 4 + v13Rand(0, 28), me: false });
+        });
+        // 同点はライバル優先（ほんの少しだけ厳しめ）
+        entries.sort((a, b) => b.score - a.score || (a.me ? 1 : -1));
+        const rank = entries.findIndex(e => e.me) + 1;
+
+        const prize = V13_CONTEST_PRIZE[rank] || 0;
+        const fame = V13_CONTEST_FAME[rank] || 0;
+        if (prize) {
+            gameState.money += prize;
+            gameState.monthlyProfit += prize;
+            gameState.reputation += fame;
+        }
+        let priceNote = "";
+        if (rank === 1) {
+            gameState.contestWins += 1;
+            if (!car.contestWinner) {
+                if (car.customPrice) car.customPrice = Math.round(car.customPrice * 1.25 / 10000) * 10000;
+                car.contestWinner = { theme: theme.name, dateStr: snsDateStr(), day: gameState.day, count: 1 };
+                priceNote = "店頭販売価格が +25% アップしました！";
+            } else {
+                car.contestWinner.count = (Number(car.contestWinner.count) || 1) + 1;
+                car.contestWinner.theme = theme.name;
+                priceNote = "連覇達成！（価格ボーナスは+25%のまま）";
+            }
+            addSnsPost("contest_win", { carName: car.name, themeName: theme.name });
+        }
+        gameState.contestHistory.unshift({ key, dateStr: snsDateStr(), theme: theme.name, carName: car.name, rank, score: entries.find(e => e.me).score });
+        if (gameState.contestHistory.length > 12) gameState.contestHistory.length = 12;
+
+        if (prize) triggerJuiceByAmount(prize, { sound: "register" }); else playSound(rank === 4 ? "error" : "pop");
+        const rows = entries.map((e, i) => `
+            <div class="flex justify-between items-center text-xs px-2.5 py-2 rounded-lg mb-1 num-tabular" style="background:${e.me ? "rgba(253,224,71,0.16)" : "#141210"};border:1px solid ${e.me ? "#ca8a04" : "#292524"};">
+                <span class="font-black w-8">${["🥇", "🥈", "🥉", "4位"][i]}</span>
+                <span class="flex-1 min-w-0 truncate font-bold">${snsEsc(e.shop)}<span class="text-[10px] font-normal" style="color:var(--text-muted);">／${snsEsc(e.carName)}</span></span>
+                <span class="font-black">${e.score}点</span>
+            </div>`).join("");
+        const headline = rank === 1 ? "🏆 優勝！おめでとうございます！" : rank <= 3 ? `🎖️ ${rank}位入賞！` : "惜しくも入賞ならず…";
+        openModal(`
+            <h3 class="text-base font-black text-center mb-1">${headline}</h3>
+            <p class="text-[11px] text-center mb-2" style="color:var(--text-secondary);">${theme.name}｜エントリー：${snsEsc(car.name)}</p>
+            ${rows}
+            <div class="p-2.5 rounded-xl text-[11px] mt-2 num-tabular" style="background:#141210;color:var(--text-secondary);">
+                審査内訳：整備${s.repair}＋ツヤ${s.wash}＋内装${s.interior}＋カスタム${s.custom}＋物語${s.story}＋テーマ${s.theme}（審査員の好み ${judge >= 0 ? "+" : ""}${judge}）
+            </div>
+            ${prize ? `<div class="text-xs font-black text-center mt-2" style="color:var(--color-inc);">賞金 +${fmtYen(prize)}・名声 +${fame}</div>` : `<div class="text-[11px] text-center mt-2" style="color:var(--text-muted);">整備・ツヤ・内装を100%に近づけ、テーマに合う車で再挑戦しよう。</div>`}
+            ${priceNote ? `<div class="text-xs font-bold text-center mt-1" style="color:#fde047;">${priceNote}</div>` : ""}
+            <button onclick="closeModal()" class="ui-btn ui-btn-primary w-full text-xs mt-3">閉じる</button>
+        `);
+        updateHUD();
+        renderMapLabels();
+        if (currentMainView === "inventory") renderInventoryView();
+        if (currentMainView === "office" && currentOfficeTab === "museum") renderOfficeView();
+        saveGame();
+    } catch (e) { console.error(e); }
+}
+
+/* ---------------------------------------------------------------------------
+   メニュー「ミュージアム・大会」タブ
+   --------------------------------------------------------------------------- */
+function v13MuseumTabHTML() {
+    v13EnsureState();
+    const cars = gameState.museumCars;
+    const cap = gameState.museumCapacity;
+    const inc = v13MuseumDailyIncome();
+    const expandCost = V13_MUSEUM_EXPAND[cap];
+    const slots = [];
+    for (let i = 0; i < V13_MUSEUM_MAX; i++) {
+        const c = cars[i];
+        if (c) {
+            const tags = [];
+            if ((c.customs || []).length) tags.push(`<span class="v9-tag">カスタム${c.customs.length}</span>`);
+            if (c.lostItem && c.lostItem.found) tags.push(`<span class="v9-tag v4-tag-story">物語あり</span>`);
+            if (c.contestWinner) tags.push(`<span class="v9-tag v13-tag-trophy">🏆 優勝車</span>`);
+            if ((Number(c.year) || 2020) <= 1989) tags.push(`<span class="v9-tag v9-tag-classic">昭和</span>`);
+            slots.push(`
+            <div class="steel-panel rounded-2xl p-2 text-center" style="border:1px solid #6d28d9;">
+                <div class="w-24 h-16 mx-auto">${renderIsoCarSVG(c, "SW", false)}</div>
+                <div class="text-[11px] font-extrabold truncate">${snsEsc(c.name)}</div>
+                <div class="text-[10px] num-tabular" style="color:var(--text-muted);">${c.year}年式・RANK ${c.rank || "-"}・${BODY_TYPE_LABELS[c.bodyType] || ""}</div>
+                <div class="flex flex-wrap gap-0.5 justify-center my-1">${v9GradeBadge(c)}${tags.join("")}</div>
+                <div class="text-[10px] font-bold num-tabular" style="color:#c4b5fd;">入館料 ${fmtYen(v13CarDailyFee(c))}/日</div>
+                <div class="text-[9px]" style="color:var(--text-muted);">殿堂入り ${snsEsc(c.enshrinedDate || "")}</div>
+            </div>`);
+        } else if (i < cap) {
+            slots.push(`<div class="rounded-2xl p-2 flex items-center justify-center text-center text-[10px]" style="min-height:120px;border:2px dashed #57534e;color:var(--text-muted);">空き枠<br>在庫車の詳細から<br>殿堂入りできます</div>`);
+        } else {
+            slots.push(`<div class="rounded-2xl p-2 flex items-center justify-center text-[11px]" style="min-height:120px;background:#0f0d0b;color:#57534e;">🔒 未増設</div>`);
+        }
+    }
+    const theme = v13CurrentTheme();
+    const key = v13MonthKey();
+    const done = gameState.lastContestMonth === key;
+    const hist = gameState.contestHistory.slice(0, 6).map(h => `
+        <div class="flex justify-between text-[10px] px-2 py-1 rounded num-tabular" style="background:#141210;">
+            <span class="truncate">${snsEsc(h.dateStr || "")}｜${snsEsc(h.theme || "")}｜${snsEsc(h.carName || "")}</span>
+            <span class="font-black shrink-0 ml-1" style="color:${h.rank === 1 ? "#fde047" : h.rank <= 3 ? "var(--color-inc)" : "var(--text-muted)"};">${h.rank === 1 ? "🏆優勝" : h.rank + "位"}</span>
+        </div>`).join("");
+    return `
+        <div class="steel-panel rounded-2xl p-3 mb-3">
+            <div class="flex justify-between items-center mb-1">
+                <span class="text-xs font-extrabold">🏛️ 私設カーミュージアム</span>
+                <span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded num-tabular">展示 ${cars.length} / ${cap} 台</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] num-tabular mt-2">
+                <div class="rounded-lg p-2" style="background:#141210;"><div style="color:var(--text-muted);">本日の入館料（見込み）</div><b style="color:var(--color-inc);">${fmtYen(inc.total)}</b></div>
+                <div class="rounded-lg p-2" style="background:#141210;"><div style="color:var(--text-muted);">累計入館料</div><b>${fmtYen(gameState.museumIncomeTotal)}</b></div>
+            </div>
+            <div class="text-[11px] mt-2 font-bold" style="color:${inc.themes.length ? "#fde047" : "var(--text-muted)"};">
+                ${inc.themes.length ? `✨ テーマ展示ボーナス発動中（入館料+30%）：${inc.themes.join("・")}` : "テーマ展示ボーナス：同じボディタイプ3台、または1989年以前の昭和車3台をそろえると入館料+30%"}
+            </div>
+            <div class="text-[10px] mt-1" style="color:var(--text-muted);">殿堂入り条件：状態グレードA以上（在庫車の詳細画面から）。入館料は1台 ¥15,000〜¥50,000/日（RANK・カスタム・物語・優勝歴で上昇）、名声も少しずつ上がります。</div>
+            ${expandCost ? `<button onclick="v13ExpandMuseum()" class="ui-btn ui-btn-secondary w-full text-xs num-tabular mt-2" ${gameState.money < expandCost ? "disabled" : ""}>展示枠を増設 ${cap} → ${cap + 3}枠（${fmtYen(expandCost)}）</button>` : `<div class="text-[11px] text-center mt-2" style="color:var(--color-inc);">展示枠は最大（12枠）です</div>`}
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 mb-3">${slots.join("")}</div>
+
+        <div class="steel-panel rounded-2xl p-3 mb-3" style="border:1px solid #b45309;">
+            <div class="flex justify-between items-center mb-1">
+                <span class="text-xs font-extrabold">🏆 月例カスタム＆レストアコンテスト</span>
+                <span class="text-[11px] font-black num-tabular" style="color:#fde047;">通算優勝 ${gameState.contestWins}回</span>
+            </div>
+            <div class="text-sm font-black mt-1" style="color:#fde047;">今月：${theme.name}</div>
+            <div class="text-[11px]" style="color:var(--text-secondary);">${theme.desc}</div>
+            <button onclick="v13OpenContestModal()" class="ui-btn ui-btn-primary w-full text-xs mt-2" ${done ? "disabled" : ""}>${done ? `今月は出場済み（来月：${v13ThemeForKey(key + 1).name}）` : `今月のカーコンテストに出場する（出品料 ${fmtYen(V13_CONTEST_FEE)}）`}</button>
+            ${hist ? `<div class="text-[11px] font-extrabold mt-3 mb-1" style="color:var(--amber-bright);">出場の記録</div><div class="space-y-1">${hist}</div>` : ""}
+        </div>
+    `;
+}
+
+/* 既存関数への組み込み（ラップ）：車両タグに「🏆 コンテスト優勝車」 */
+(function v13Install() {
+    if (window._v13Installed) return;
+    window._v13Installed = true;
+    const _tags = v9CarTags;
+    v9CarTags = function (car) {
+        const base = _tags.apply(this, arguments);
+        if (!car || !car.contestWinner) return base;
+        const extra = `<span class="v9-tag v13-tag-trophy" title="${snsEsc(car.contestWinner.theme || "")}">🏆 コンテスト優勝車</span>`;
+        return base ? base.replace(/<\/span>$/, `${extra}</span>`) : `<span class="v9-tags">${extra}</span>`;
+    };
+})();
 </script>
 <style id="p2-style">
 @keyframes p2Idle{50%{transform:translateY(-.6px)}}
