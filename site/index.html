@@ -4926,6 +4926,12 @@ function createInitialGameState() {
         // ucp：買取査定交渉・売却ルート拡張（リビルト部品ストック／売却ルート未決定の買取車）
         rebuiltPartsStock: 0,
         ucpPendingCar: null,
+        // p4：日替わり目玉車・全国ディーラー番付・レストア実績・朝礼ダイジェスト
+        dailyFeature: null,
+        rankRewardsClaimed: {},
+        bestDealerRank: 100,
+        ucpRestoreDone: 0,
+        lastDigestDay: 0,
         // v8：プレイモード（relax=のんびり / pro=じっくり経営）と解放・広告の記録
         mode: "relax",
         v8: { unlockShown: {}, adRewardDay: null, interstitialCount: 0 },
@@ -5136,6 +5142,7 @@ function loadGame() {
         updateGridConnectivity();
         v13EnsureState();  // 旧セーブでもミュージアム・コンテストデータを自動初期化
         ucpEnsureState();  // 旧セーブでもリビルト部品ストック・買取車の売却ルートを自動初期化
+        if (typeof ucp4EnsureState === "function") ucp4EnsureState();  // p4：目玉車・番付・常連カルテを自動初期化
 
         if (Array.isArray(gameState.inventory)) {
             let maxId = 99;
@@ -7950,7 +7957,7 @@ const TROUBLE_TYPES = [
     { id: "noise",    title: "足回り異音・ショックアブソーバー交換", line: "段差を越えるたびにゴトゴト音がして、乗り心地もフワフワなんです。", reward: 110000, needsGarage: false, level: "ふつう",     severity: "mid",   minPitLv: 2, estMin: 180000, estMax: 300000, costRate: 0.5 },
     { id: "elec",     title: "電装系トラブル診断・修理",         line: "メーターに警告灯がついたり消えたり…。電気系がおかしいみたいで。",  reward: 100000, needsGarage: false, level: "ふつう",     severity: "mid",   minPitLv: 2, estMin: 160000, estMax: 280000, costRate: 0.45 },
     { id: "panel",    title: "板金塗装（バンパー・ドア）",       line: "ぶつけてしまって…。保険で直したいのですが対応できますか？",       reward: 120000, needsGarage: false, level: "ふつう",     severity: "mid",   minPitLv: 2, estMin: 200000, estMax: 320000, costRate: 0.45 },
-    { id: "shaken",   title: "車検整備一式",                     line: "そろそろ車検なので、まとめてお願いしたいです。",                   reward: 100000, needsGarage: false, level: "ふつう",     severity: "mid",   minPitLv: 2, estMin: 150000, estMax: 240000, costRate: 0.5 },
+    { id: "shaken",   title: "車検整備一式",                     line: "そろそろ車検なので、まとめてお願いしたいです。",                   reward: 100000, needsGarage: false, level: "ふつう",     severity: "light", minPitLv: 1, estMin: 150000, estMax: 240000, costRate: 0.5 },   // 車検は「認証整備・車検ピット」Lv.1から対応
     { id: "engine",   title: "エンジンブロー・焼き付き修理",     line: "高速道路で急にエンジンから煙が出て止まってしまって…。",           reward: 300000, needsGarage: false, level: "むずかしい", severity: "heavy", minPitLv: 3, estMin: 650000, estMax: 950000, costRate: 0.55 },
     { id: "mission",  title: "AT/CVTミッション載せ替え",         line: "アクセルを踏んでも空回りする感じで、ギアが入らないんです。",       reward: 250000, needsGarage: false, level: "むずかしい", severity: "heavy", minPitLv: 3, estMin: 450000, estMax: 750000, costRate: 0.55 },
     { id: "accident", title: "事故修理（フレーム歪み修正）",     line: "事故でフレームまで曲がってしまったみたいで…。直せますか？",       reward: 280000, needsGarage: false, level: "むずかしい", severity: "heavy", minPitLv: 3, estMin: 520000, estMax: 900000, costRate: 0.5 }
@@ -19905,5 +19912,1170 @@ function v13MuseumTabHTML() {
   renderBuildings = function () { baseBld(); scenery(); };
 })();
 </script>
+<style id="p3-style">
+/* ===== p3：車と人物のリッチ演出（表示専用・セーブデータには書き込まない） ===== */
+/* --- 加減速サスペンション（ボディだけを傾ける：svg > 外側g > class付きg＝ボディ） --- */
+@keyframes car-brake-dip{0%{transform:none}30%{transform:translateY(1.3px) rotate(calc(var(--p3s,1) * 2.6deg))}62%{transform:translateY(-.3px) rotate(calc(var(--p3s,1) * -.8deg))}100%{transform:none}}
+@keyframes car-accel-squat{0%{transform:none}30%{transform:translateY(.8px) rotate(calc(var(--p3s,1) * -2.4deg))}65%{transform:rotate(calc(var(--p3s,1) * .6deg))}100%{transform:none}}
+@keyframes car-brake-dip-big{0%{transform:none}35%{transform:translateY(1px) rotate(calc(var(--p3s,1) * 1.2deg))}100%{transform:none}}
+@keyframes car-accel-squat-big{0%{transform:none}35%{transform:rotate(calc(var(--p3s,1) * -1.1deg))}100%{transform:none}}
+.car-brake-dip svg > g > g[class]{animation:car-brake-dip .62s cubic-bezier(.3,.6,.4,1);transform-box:fill-box;transform-origin:50% 92%}
+.car-accel-squat svg > g > g[class]{animation:car-accel-squat .66s cubic-bezier(.3,.6,.4,1);transform-box:fill-box;transform-origin:50% 92%}
+.p3-big.car-brake-dip > svg{animation:car-brake-dip-big .7s ease-out;transform-origin:50% 85%}
+.p3-big.car-accel-squat > svg{animation:car-accel-squat-big .7s ease-out;transform-origin:50% 85%}
+/* 旧来の「車全体を回す」ピッチ演出は p3 のボディ挙動に置き換え */
+#traffic-layer [data-pitch="go"] svg,#traffic-layer [data-pitch="stop"] svg{animation:none}
+/* --- ウインカー・ハザードの発光 --- */
+.p2-turnL,.p2-turnR{filter:drop-shadow(0 0 1.6px #ffb020) drop-shadow(0 0 3.5px #ff8c00)}
+.v16-hazard{filter:drop-shadow(0 0 3px #ffb020)}
+/* --- 光沢シマー --- */
+@keyframes p3Shim{0%{transform:translateX(0)}55%,100%{transform:translateX(240px)}}
+.p3-shimmer{animation:p3Shim 3.4s ease-in-out infinite}
+/* --- 人物：観察・接客・感情 --- */
+@keyframes p3Peek{0%,100%{transform:none}30%,62%{transform:translateY(2.2px) scaleY(.95) rotate(3deg)}}
+@keyframes p3Look{0%,16%,100%{transform:rotate(0)}32%,46%{transform:rotate(-10deg)}62%,78%{transform:rotate(9deg)}}
+@keyframes p3Listen{0%,100%{transform:none}50%{transform:translateY(1.5px) rotate(2deg)}}
+@keyframes p3Talk{0%,100%{transform:rotate(0) translateY(0)}25%{transform:rotate(-3deg) translateY(-1px)}75%{transform:rotate(3deg) translateY(-.5px)}}
+@keyframes p3GestA{0%,45%{opacity:1;transform:rotate(-15deg)}50%,100%{opacity:0;transform:rotate(20deg)}}
+@keyframes p3GestB{0%,45%{opacity:0;transform:rotate(10deg)}50%,95%{opacity:1;transform:rotate(-12deg)}}
+@keyframes person-joy-jump{0%{transform:none}25%{transform:translateY(-10px) scaleY(1.06)}45%{transform:translateY(-12px)}70%{transform:translateY(0) scaleY(.9)}85%{transform:scaleY(1.03)}100%{transform:none}}
+@keyframes person-slump{0%{transform:none}35%,100%{transform:translateY(3px) scaleY(.92) rotate(-4deg)}}
+@keyframes p3EmoteUp{0%{transform:translate(-50%,0) scale(.3);opacity:0}18%{transform:translate(-50%,-6px) scale(1.2);opacity:1}100%{transform:translate(calc(-50% + var(--dx,0px)),-38px) scale(.9);opacity:0}}
+@keyframes p3Fade{0%,70%{opacity:1}100%{opacity:0}}
+#visitors-layer [data-p3="peek"] .person-sprite{animation:p3Peek 2.6s ease-in-out infinite;transform-origin:50% 100%}
+#visitors-layer [data-p3="look"] .p3-head{animation:p3Look 2.8s ease-in-out infinite;transform-box:view-box;transform-origin:33.4px 33px}
+#visitors-layer [data-p3="listen"] .person-sprite{animation:p3Listen 1.3s ease-in-out infinite;transform-origin:50% 100%}
+#visitors-layer [data-p3="talk"] .person-sprite{animation:p3Talk 1s ease-in-out infinite;transform-origin:50% 100%}
+#visitors-layer .p3-joy .person-sprite,#p3-fx-layer .p3-joy .person-sprite{animation:person-joy-jump .55s ease-out 3;transform-origin:50% 100%}
+#p3-fx-layer .p3-slump .person-sprite{animation:person-slump 1.2s ease forwards;transform-origin:50% 100%}
+#p3-fx-layer .p3-slump .p3-head{transform:rotate(12deg);transform-box:view-box;transform-origin:33.4px 33px;transition:transform .6s}
+.p3-ghost{position:absolute;pointer-events:none;transform:translate(-50%,-78%);animation:p3Fade 1.7s ease forwards}
+.p3-emote{position:absolute;pointer-events:none;font-size:15px;font-weight:900;line-height:1;text-shadow:0 1px 0 #fff,0 0 4px rgba(255,255,255,.9);animation:p3EmoteUp 1.5s ease-out forwards;white-space:nowrap}
+.p3-say{position:absolute;pointer-events:none;left:50%;top:-14px;transform:translateX(-90%);font-size:9px;font-weight:900;line-height:1;background:#fff;color:#1c1917;border:1px solid #57534e;border-radius:8px 8px 2px 8px;padding:2px 4px;white-space:nowrap}
+.p3-gest{position:absolute;pointer-events:none;right:-4px;top:34%;font-size:11px;line-height:1}
+.p3-gest .a{position:absolute;animation:p3GestA 1.1s ease-in-out infinite}
+.p3-gest .b{position:absolute;animation:p3GestB 1.1s ease-in-out infinite}
+/* --- 作業完了パーティクル --- */
+@keyframes p3Burst{0%{transform:translate(-50%,-50%) scale(.2) rotate(0);opacity:0}15%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(var(--sc,1)) rotate(var(--rot,0deg));opacity:0}}
+@keyframes p3Ring{0%{transform:translate(-50%,-50%) scale(.2);opacity:.9}100%{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+.p3-burst{position:absolute;pointer-events:none;width:0;height:0}
+.p3-burst i{position:absolute;left:0;top:0;font-style:normal;font-size:14px;line-height:1;animation:p3Burst 1.15s cubic-bezier(.2,.7,.3,1) forwards}
+.p3-burst .ring{width:70px;height:70px;border-radius:50%;border:3px solid var(--rc,#fde68a);animation:p3Ring .7s ease-out forwards}
+.p3-burst .bub{width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 25%,#bae6fd 45%,rgba(125,211,252,.35) 70%);border:1px solid #e0f2fe}
+.p3-burst .spk{width:4px;height:4px;border-radius:50%;background:#fde047;box-shadow:0 0 5px #fb923c}
+.p3-burst .cf{width:5px;height:8px;border-radius:1px}
+.low-p2 .p3-shimmer,.low-p2 #visitors-layer [data-p3] .person-sprite,.low-p2 #visitors-layer [data-p3] .p3-head{animation:none!important}
+@media (prefers-reduced-motion:reduce){.p3-shimmer,.p3-burst i,[data-p3] .person-sprite,[data-p3] .p3-head,.car-brake-dip svg *,.car-accel-squat svg *{animation:none!important}}
+</style>
+<script id="p3-script">
+/* ===== p3：車両デザインの造形強化・物理挙動・人物の仕草と感情（既存関数を外側から包むだけ） ===== */
+(function () {
+  if (window._p3Installed) return;
+  window._p3Installed = true;
+  const SPECS = {
+    kei:      { L: 0.84, W: 0.48, zB: 0.14, noseZ: 0.42, tailZ: 0.46, zR: 0.86, uCF: 0.44, uCR: -0.78, uRF: 0.24, uRR: -0.74, isSport: false },
+    compact:  { L: 0.92, W: 0.50, zB: 0.14, noseZ: 0.40, tailZ: 0.44, zR: 0.76, uCF: 0.42, uCR: -0.82, uRF: 0.14, uRR: -0.70, isSport: false },
+    sedan:    { L: 1.04, W: 0.52, zB: 0.13, noseZ: 0.39, tailZ: 0.42, zR: 0.72, uCF: 0.44, uCR: -0.70, uRF: 0.14, uRR: -0.46, isSport: false },
+    minivan:  { L: 1.08, W: 0.55, zB: 0.15, noseZ: 0.46, tailZ: 0.50, zR: 0.92, uCF: 0.58, uCR: -0.98, uRF: 0.30, uRR: -0.94, isSport: false },
+    suv:      { L: 1.02, W: 0.56, zB: 0.21, noseZ: 0.53, tailZ: 0.55, zR: 0.90, uCF: 0.42, uCR: -0.90, uRF: 0.16, uRR: -0.84, isSport: false },
+    sports:   { L: 1.04, W: 0.54, zB: 0.11, noseZ: 0.32, tailZ: 0.38, zR: 0.63, uCF: 0.34, uCR: -0.72, uRF: 0.02, uRR: -0.50, isSport: true },
+    supercar: { L: 1.08, W: 0.58, zB: 0.10, noseZ: 0.27, tailZ: 0.36, zR: 0.57, uCF: 0.40, uCR: -0.80, uRF: 0.04, uRR: -0.56, isSport: true },
+    camper:   { L: 1.12, W: 0.58, zB: 0.17, noseZ: 0.48, tailZ: 0.52, zR: 1.06, uCF: 0.62, uCR: -1.06, uRF: 0.72, uRR: -1.02, isSport: false },
+    pickup:   { L: 1.10, W: 0.56, zB: 0.20, noseZ: 0.52, tailZ: 0.54, zR: 0.86, uCF: 0.44, uCR: -0.22, uRF: 0.20, uRR: -0.18, isSport: false },
+    roadster: { L: 0.98, W: 0.52, zB: 0.11, noseZ: 0.33, tailZ: 0.37, zR: 0.58, uCF: 0.30, uCR: -0.56, uRF: 0.14, uRR: -0.50, isSport: true },
+    retrovan: { L: 1.02, W: 0.54, zB: 0.15, noseZ: 0.50, tailZ: 0.52, zR: 0.90, uCF: 0.88, uCR: -0.96, uRF: 0.74, uRR: -0.90, isSport: false }
+  };
+  const ROUND_EYE_MODELS = ["k_retro", "k_jim", "sp_vwbus", "x_kei12", "x_kei13"];
+  const lum = hex => { const n = parseInt(String(hex || "#888").slice(1), 16); return (((n >> 16) & 255) * .299 + ((n >> 8) & 255) * .587 + (n & 255) * .114) / 255; };
+  const f2 = n => (+n).toFixed(2);
+
+  /* 本体の renderIsoCarSVG と同じ式で車体寸法を求める */
+  function carGeo(car, dir) {
+    const bt = car.bodyType || "sedan", y = car.year || 2015;
+    const spec = v10EraSpec(SPECS[bt] || SPECS.sedan, y);
+    const look = v11Look(car.modelId);
+    ["L", "uCF", "uCR", "uRF", "uRR"].forEach(k => { spec[k] *= look.len; });
+    spec.zR = spec.noseZ + (spec.zR - spec.noseZ) * look.hgt;
+    spec.noseZ += look.nose; spec.tailZ += look.nose / 2;
+    const rear = dir === "NW" || dir === "NE", uSign = rear ? -1 : 1;
+    const W = spec.W, L = spec.L, ef = y < 1990 ? 0.35 : y >= 2019 ? 1.25 : 0.95, rc = Math.min(W * 0.42, 0.07 + 0.08 * ef);
+    const P0 = (u, v, z) => [80 + (u * uSign - v) * 44, 76 + (u * uSign + v) * 22 - z * 42];
+    const P = (u, v, z) => P0(v12WrapEnd(u, v, L, W, rc), v, z);
+    const pts = arr => arr.map(p => `${f2(p[0])},${f2(p[1])}`).join(" ");
+    /* (v,z) 平面（前後面）上の円を描くためのアフィン行列 */
+    const vzMatrix = (u, v, z, r) => {
+      const o = P0(u, v, z), e1 = P0(u, v + 1, z), e2 = P0(u, v, z + 1);
+      return `matrix(${f2((e1[0] - o[0]) * r)},${f2((e1[1] - o[1]) * r)},${f2((e2[0] - o[0]) * r)},${f2((e2[1] - o[1]) * r)},${f2(o[0])},${f2(o[1])})`;
+    };
+    return { ...spec, bt, y, rear, W, L, wR: W * 0.8, ef, rc, zM: (spec.noseZ + spec.tailZ) / 2, P, P0, pts, vzMatrix };
+  }
+
+  /* --- 1. 丸目2灯＋メッキベゼル --- */
+  function roundEyesSVG(car, g, uid) {
+    if (g.rear) return "";
+    const isRound = (car.year || 2015) < 1990 || ROUND_EYE_MODELS.includes(car.modelId) || g.bt === "retrovan";
+    if (!isRound) return "";
+    const { L, W, P, pts, noseZ, zB } = g;
+    const hlTop = noseZ - 0.02, hlBot = noseZ - (g.isSport ? 0.11 : 0.15);
+    const zc = (hlTop + hlBot) / 2;
+    let s = "";
+    // 元の角目ライト・LEDラインをボディ同色で塞ぐ
+    [1, -1].forEach(k => {
+      s += `<polygon points="${pts([P(L + 0.02, W * 0.98 * k, hlTop + 0.012), P(L + 0.02, W * 0.4 * k, hlTop + 0.012), P(L + 0.02, W * 0.4 * k, Math.max(zB + 0.08, hlBot - 0.03)), P(L + 0.02, W * 0.98 * k, Math.max(zB + 0.08, hlBot - 0.03))])}" fill="url(#${uid}_front)" stroke-linejoin="round"/>`;
+    });
+    const r = Math.min(0.09, (hlTop - hlBot) * 0.62 + 0.02);
+    [0.7, -0.7].forEach(k => {
+      const v = W * k, u = v12WrapEnd(L + 0.03, v, L, W, g.rc);
+      s += `<g transform="${g.vzMatrix(u, v, zc, r)}">
+        <circle r="1.18" fill="url(#${uid}_p3chrome)" stroke="#4b5563" stroke-width=".9" vector-effect="non-scaling-stroke"/>
+        <circle r=".92" fill="url(#${uid}_p3lens)" stroke="#94a3b8" stroke-width=".5" vector-effect="non-scaling-stroke"/>
+        <circle r=".55" fill="none" stroke="#fde68a" stroke-width=".5" opacity=".75" vector-effect="non-scaling-stroke"/>
+        <path d="M -.62 -.18 L .62 -.18 M -.68 .2 L .68 .2" stroke="#e2e8f0" stroke-width=".35" opacity=".55" vector-effect="non-scaling-stroke"/>
+        <circle cx="-.35" cy=".38" r=".22" fill="#fff" opacity=".9"/>
+      </g>`;
+    });
+    // メッキバンパーのアクセント（旧車らしさ）
+    if ((car.year || 2015) < 1990) s += `<line x1="${f2(P(L + 0.022, W * .96, zB + .05)[0])}" y1="${f2(P(L + 0.022, W * .96, zB + .05)[1])}" x2="${f2(P(L + 0.022, -W * .96, zB + .05)[0])}" y2="${f2(P(L + 0.022, -W * .96, zB + .05)[1])}" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round"/>`;
+    return s;
+  }
+
+  /* --- 2. 背面スペアタイヤ（SUV・ジムリー） --- */
+  function spareTireSVG(car, g, uid, behind) {
+    if (!(g.bt === "suv" || car.modelId === "k_jim")) return "";
+    const c = car.color || CAR_COLORS[0];
+    const { L, zB, tailZ } = g;
+    const r = g.bt === "kei" ? 0.16 : 0.2;
+    const zc = Math.max(zB + r + 0.02, (zB + tailZ) / 2 + 0.05);
+    const u = -L - 0.07, v = g.W * 0.12;
+    if (behind) {
+      // 斜め前から：車体の陰からのぞくタイヤの側面
+      return `<g transform="${g.vzMatrix(u, v, zc, r)}"><circle r="1" fill="#15171a"/><circle r=".78" fill="${c.mid}" stroke="${darkenHex(c.dark, .3)}" stroke-width=".8" vector-effect="non-scaling-stroke"/></g>`;
+    }
+    return `<g transform="${g.vzMatrix(-L - 0.03, v, zc, r)}"><circle r="1.04" fill="#0b0c0e"/></g>
+      <g transform="${g.vzMatrix(u, v, zc, r)}">
+        <circle r="1" fill="#1a1c20"/>
+        ${Array.from({ length: 14 }, (_, i) => `<path d="M 0 -1 L 0 -.86" transform="rotate(${i * 25.7})" stroke="#4b5058" stroke-width=".9" vector-effect="non-scaling-stroke"/>`).join("")}
+        <circle r=".8" fill="url(#${uid}_p3cover)" stroke="${darkenHex(c.dark, .35)}" stroke-width=".9" vector-effect="non-scaling-stroke"/>
+        <circle r=".62" fill="none" stroke="${lightenHex(c.hex, .35)}" stroke-width=".6" opacity=".6" vector-effect="non-scaling-stroke"/>
+        <circle r=".2" fill="#e5e7eb" stroke="#6b7280" stroke-width=".5" vector-effect="non-scaling-stroke"/>
+        <path d="M -.55 -.42 A .7 .7 0 0 1 .2 -.68" fill="none" stroke="#fff" stroke-width="1.1" opacity=".55" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      </g>`;
+  }
+
+  /* --- 3. ツートンルーフ＆レーシングストライプ --- */
+  function sportyLook(car) {
+    return (car.customs || []).length > 0 || /RS|GT-R|Type R|アニバーサリー/.test(car.name || "");
+  }
+  function twoToneSVG(car, g) {
+    if (!sportyLook(car) || g.bt === "camper") return "";
+    const c = car.color || CAR_COLORS[0], l = lum(c.hex);
+    const { P, pts, L, W, wR, zR, uRF, uRR, uCF, uCR, noseZ, tailZ, zM, ef } = g;
+    const stripe = l > 0.72 ? "#1d4ed8" : l < 0.3 ? "#f59e0b" : "#f8fafc";
+    const stripeEdge = l > 0.72 ? "#1e3a8a" : l < 0.3 ? "#b45309" : "#cbd5e1";
+    let s = "";
+    // ツートンルーフ（ボディが明るければ黒、暗ければ白）
+    if (g.bt !== "roadster" && g.bt !== "retrovan") {
+      const roofCol = l > 0.45 ? "#1c1f24" : "#f3f4f6";
+      s += `<polygon points="${pts([P(uRF, wR, zR + 0.003), P(uRR, wR, zR + 0.003), P(uRR, -wR, zR + 0.003), P(uRF, -wR, zR + 0.003)])}" fill="${roofCol}" stroke="${l > 0.45 ? "#0b0d10" : "#cbd5e1"}" stroke-width=".7" stroke-linejoin="round"/>
+        <line x1="${f2(P(uRF, wR * .96, zR + .006)[0])}" y1="${f2(P(uRF, wR * .96, zR + .006)[1])}" x2="${f2(P(uRR, wR * .96, zR + .006)[0])}" y2="${f2(P(uRR, wR * .96, zR + .006)[1])}" stroke="#fff" stroke-width=".8" opacity=".35"/>`;
+    }
+    // ボンネット・ルーフ・トランクのストライプ（2本）
+    const strip = (uA, uB, zf) => [[0.07, 0.19], [-0.19, -0.07]].map(([a, b]) => {
+      const n = 6, side1 = [], side2 = [];
+      for (let i = 0; i <= n; i++) {
+        const t = i / n, u = uA + (uB - uA) * t, z = zf(t) + 0.008;
+        side1.push(P(u, W * a, z)); side2.push(P(u, W * b, z));
+      }
+      return `<polygon points="${pts(side1.concat(side2.reverse()))}" fill="${stripe}" stroke="${stripeEdge}" stroke-width=".4" stroke-linejoin="round" opacity=".95"/>`;
+    }).join("");
+    const bulge = (t, amp) => amp * 4 * t * (1 - t);
+    if (!g.rear) s += strip(L - 0.02, uCF + 0.02, t => noseZ + (zM - noseZ) * t + bulge(t, 0.03 * ef));
+    if (g.bt !== "roadster") s += strip(uRF - 0.01, uRR + 0.01, () => zR - 0.004);
+    if (g.rear && g.bt !== "pickup" && Math.abs(uCR + L) > 0.12) s += strip(uCR - 0.02, -L + 0.02, t => zM + (tailZ - zM) * t + bulge(t, 0.02 * ef));
+    return s;
+  }
+
+  /* --- 4. 高級塗装のシマー（側面クリップ内を斜めの光の帯が走る） --- */
+  function shimmerSVG(car, uid) {
+    const wash = typeof car.washProgress === "number" ? car.washProgress : 80;
+    if (!(wash >= 90 || (car.customs || []).includes("coat"))) return "";
+    return `<defs><linearGradient id="${uid}_p3shim" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+      <g clip-path="url(#${uid}_sideclip)" style="mix-blend-mode:screen"><path class="p3-shimmer" d="M -46 0 L -30 0 L -66 112 L -82 112 Z" fill="url(#${uid}_p3shim)"/>
+      <path class="p3-shimmer" style="animation-delay:.18s" d="M -60 0 L -55 0 L -91 112 L -96 112 Z" fill="#fff" opacity=".35"/></g>`;
+  }
+
+  const baseCar = renderIsoCarSVG;
+  renderIsoCarSVG = function (car, dir = "SW", isMoving = false) {
+    const html = baseCar.apply(this, arguments);
+    try {
+      if (!car) return html;
+      if (dir === false) dir = "SW";
+      if (dir === true) dir = "SE";
+      const m = /id="([^"]+)_sideclip"/.exec(html);
+      if (!m) return html;
+      const uid = m[1], g = carGeo(car, dir), c = car.color || CAR_COLORS[0];
+      const defs = `<defs>
+          <radialGradient id="${uid}_p3chrome" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#cbd5e1"/><stop offset="1" stop-color="#64748b"/></radialGradient>
+          <radialGradient id="${uid}_p3lens" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#fffbeb"/><stop offset=".6" stop-color="#fde68a"/><stop offset="1" stop-color="#a8a29e"/></radialGradient>
+          <radialGradient id="${uid}_p3cover" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="${lightenHex(c.hex, .3)}"/><stop offset=".6" stop-color="${c.hex}"/><stop offset="1" stop-color="${c.mid}"/></radialGradient>
+        </defs>`;
+      let out = html;
+      const front = g.rear ? "" : spareTireSVG(car, g, uid, true);
+      if (front) out = out.replace(/(<\/defs>\s*<g[^>]*>)/, `$1${front}`);
+      const add = defs + twoToneSVG(car, g) + roundEyesSVG(car, g, uid) + (g.rear ? spareTireSVG(car, g, uid, false) : "") + shimmerSVG(car, uid);
+      return out.replace(/<\/g>\s*<\/svg>\s*$/, `${add}</g></svg>`);
+    } catch (e) { return html; }
+  };
+
+  /* --- 人物：頭部グループに class を付けて「首振り」できるようにする --- */
+  const HEAD_G = `<g transform="translate(33.4 31) scale(1.0) translate(-33.4 -31)">`;
+  const basePerson = renderPersonSVG;
+  renderPersonSVG = function () {
+    const html = basePerson.apply(this, arguments);
+    const i = html.lastIndexOf(HEAD_G);
+    return i < 0 ? html : html.slice(0, i) + `<g class="p3-head" transform="translate(33.4 31) scale(1.0) translate(-33.4 -31)">` + html.slice(i + HEAD_G.length);
+  };
+
+  /* --- 演出用レイヤー（来客レイヤーと同じ座標系） --- */
+  function fxLayer() {
+    let el = document.getElementById("p3-fx-layer");
+    if (!el) {
+      const world = document.getElementById("iso-world"), vis = document.getElementById("visitors-layer");
+      if (!world || !vis) return null;
+      el = document.createElement("div");
+      el.id = "p3-fx-layer";
+      el.className = "absolute inset-0 pointer-events-none";
+      vis.insertAdjacentElement("afterend", el);
+    }
+    return el;
+  }
+
+  /* --- 加減速サスペンション --- */
+  const pitchMem = new Map();
+  function pitch(tLayer, key, speed, rearDir, big) {
+    const el = tLayer.querySelector(`[data-carkey="${key}"]`);
+    if (!el) return;
+    const now = performance.now();
+    let m = pitchMem.get(key);
+    if (!m) { m = { speed, until: 0, seen: now }; pitchMem.set(key, m); }
+    m.seen = now;
+    el.style.setProperty("--p3s", rearDir ? -1 : 1);
+    if (big) el.classList.add("p3-big");
+    const moving = speed > .005, was = m.speed > .005;
+    let cls = null;
+    if (was && !moving) cls = "car-brake-dip";
+    else if (!was && moving) cls = "car-accel-squat";
+    else if (moving && m.speed - speed > .004 && speed < m.speed * .82) cls = "car-brake-dip";
+    if (cls && now > m.until) {
+      el.classList.remove("car-brake-dip", "car-accel-squat");
+      void el.offsetWidth;
+      el.classList.add(cls);
+      m.until = now + 700;
+    } else if (!cls && now > m.until && (el.classList.contains("car-brake-dip") || el.classList.contains("car-accel-squat"))) {
+      el.classList.remove("car-brake-dip", "car-accel-squat");
+    }
+    m.speed = speed;
+  }
+
+  /* --- 接客：営業スタッフの割り当て --- */
+  function staffServe(saved) {
+    const vLayer = document.getElementById("visitors-layer");
+    const served = new Set();
+    const waiting = activeVisitors.filter(v => v.phase === "waiting" && v.expression !== "happy");
+    const sales = [];
+    showroomStaffWalkers.forEach((sw, i) => {
+      const role = gameState.hiredStaff[i] && gameState.hiredStaff[i].role;
+      if (role === "sales") sales.push({ sw, i });
+      else sw.p3Assign = null;
+    });
+    // 既存の割り当てを維持し、空いているお客様に一番近い営業スタッフを割り当てる
+    sales.forEach(({ sw }) => { if (!waiting.some(v => v.id === sw.p3Assign)) sw.p3Assign = null; });
+    waiting.forEach(v => {
+      if (sales.some(({ sw }) => sw.p3Assign === v.id)) return;
+      let best = null, bd = Infinity;
+      sales.forEach(({ sw }) => {
+        if (sw.p3Assign != null) return;
+        const d = Math.hypot(sw.gx - v.walkGx, sw.gy - v.walkGy);
+        if (d < bd) { bd = d; best = sw; }
+      });
+      if (best) best.p3Assign = v.id;
+    });
+    sales.forEach(({ sw, i }) => {
+      const el = vLayer && vLayer.querySelector(`[data-viskey="${sw.id}"]`);
+      const v = sw.p3Assign != null ? waiting.find(x => x.id === sw.p3Assign) : null;
+      if (!v) {
+        // 既存演出（p2）が先頭のお客様へ向けた目的地を元に戻し、巡回を続けさせる
+        if (saved[i]) { sw.targetGx = saved[i][0]; sw.targetGy = saved[i][1]; sw.pauseTimer = saved[i][2]; }
+        setStaffMode(el, "");
+        return;
+      }
+      const tx = v.walkGx + 0.3, ty = v.walkGy - 0.3;   // お客様の画面右隣
+      sw.targetGx = tx; sw.targetGy = ty;
+      const dx = tx - sw.gx, dy = ty - sw.gy, dist = Math.hypot(dx, dy);
+      if (dist > 0.12) {
+        // 小走りで駆け寄る（通常の巡回より速く）
+        const st = Math.min(dist, 0.014);
+        sw.gx += dx / dist * st; sw.gy += dy / dist * st;
+        sw.walkPhase += 0.25;
+        sw.pauseTimer = 0;
+        sw.facingLeft = (dx - dy) < 0;
+        setStaffMode(el, "");
+      } else {
+        sw.pauseTimer = Math.max(sw.pauseTimer, 3);
+        const staffX = sw.gx - sw.gy, custX = v.walkGx - v.walkGy;
+        sw.facingLeft = staffX > custX;       // 向かい合う
+        v.facingLeft = !(staffX > custX);
+        served.add(v.id);
+        setStaffMode(el, "talk");
+      }
+    });
+    return served;
+  }
+  const SAY = ["いらっしゃいませ♪", "こちらの車は…", "試乗もできます！", "人気の1台です"];
+  function setStaffMode(el, mode) {
+    if (!el) return;
+    if ((el.dataset.p3 || "") === mode) return;
+    el.dataset.p3 = mode;
+    el.querySelectorAll(".p3-say,.p3-gest").forEach(n => n.remove());
+    if (mode === "talk") {
+      el.insertAdjacentHTML("beforeend", `<span class="p3-say">${SAY[Math.floor(Math.random() * SAY.length)]}</span><span class="p3-gest"><span class="a">👉</span><span class="b">👐</span></span>`);
+    }
+  }
+
+  const baseTraffic = renderTrafficAndVisitors;
+  renderTrafficAndVisitors = function () {
+    const saved = showroomStaffWalkers.map(sw => [sw.targetGx, sw.targetGy, sw.pauseTimer]);
+    baseTraffic.apply(this, arguments);
+    try {
+      const tLayer = document.getElementById("traffic-layer"), vLayer = document.getElementById("visitors-layer");
+      if (!tLayer || !vLayer) return;
+      // 車：減速・停止でノーズダイブ、発進でスクワット
+      roadTraffic.forEach(t => pitch(tLayer, t.veh ? `rtruck-${t.id}` : `road-${t.id}`, t.curSpeed || 0, t.dir === -1, !!t.veh));
+      activeVisitors.forEach(v => {
+        const driving = v.phase === "driving_in" || v.phase === "driving_out";
+        pitch(tLayer, `vcar-${v.id}`, driving ? (v.curSpeed || 0) : 0, v.carDir === "NW" || v.carDir === "NE", false);
+      });
+      activeDeliveries.forEach(d => pitch(tLayer, `deliv-car-${d.id}`, d.phase === "driving_out" ? .03 : 0, d.carDir === "NW" || d.carDir === "NE", false));
+      carrierDeliveries.forEach(cd => { if (cd.phase !== "queued") pitch(tLayer, `carrier-${cd.id}`, cd.speed || 0, cd.tdir === "NW" || cd.tdir === "NE", true); });
+      if (pitchMem.size > 120) { const now = performance.now(); pitchMem.forEach((m, k) => { if (now - m.seen > 5000) pitchMem.delete(k); }); }
+
+      // 人物：接客・観察モーション
+      const served = staffServe(saved);
+      const now = performance.now();
+      activeVisitors.forEach(v => {
+        const el = vLayer.querySelector(`[data-viskey="vis-${v.id}"]`);
+        if (!el) return;
+        let mode = "";
+        if (v.phase === "waiting" && v.expression !== "happy") {
+          const wait = v.waitTicks / (v.maxWaitTicks || 1);
+          if (served.has(v.id)) mode = "listen";
+          else if (wait < 0.4) mode = ["peek", "look", "", "look", "peek"][(Math.floor(now / 3400) + v.id * 3) % 5];
+        }
+        if ((el.dataset.p3 || "") !== mode) el.dataset.p3 = mode;
+      });
+    } catch (e) { /* 演出の失敗でゲームを止めない */ }
+  };
+
+  /* --- 感情エモート（成約：♪♥✨＋ジャンプ／見送り：💦＋肩を落とす） --- */
+  function spawnEmotes(layer, left, top, z, happy) {
+    const syms = happy ? ["♪", "♥", "✨"] : ["💦", "…"];
+    const colors = { "♪": "#f59e0b", "♥": "#ec4899", "✨": "#eab308", "💦": "#38bdf8", "…": "#64748b" };
+    syms.forEach((s, i) => {
+      const e = document.createElement("span");
+      e.className = "p3-emote";
+      e.textContent = s;
+      e.style.left = left; e.style.top = `calc(${top} - 46px)`;
+      e.style.zIndex = z + 60;
+      e.style.color = colors[s] || "#1c1917";
+      e.style.setProperty("--dx", `${(i - (syms.length - 1) / 2) * 14}px`);
+      e.style.animationDelay = `${i * 0.16}s`;
+      layer.appendChild(e);
+      setTimeout(() => e.remove(), 1900 + i * 160);
+    });
+  }
+  const baseDismiss = dismissVisitor;
+  dismissVisitor = function (visitorId, expression = "happy") {
+    let snap = null;
+    try {
+      const v = activeVisitors.find(x => x.id === visitorId);
+      if (v && v.phase !== "driving_in" && v.phase !== "driving_out") {
+        const el = document.querySelector(`#visitors-layer [data-viskey="vis-${visitorId}"]`);
+        const spr = el && el.querySelector(".person-sprite");
+        if (el && spr) snap = { left: el.style.left, top: el.style.top, z: parseInt(el.style.zIndex, 10) || 0, html: spr.outerHTML, person: v.person };
+      }
+    } catch (e) {}
+    const r = baseDismiss.apply(this, arguments);
+    try {
+      const layer = snap && fxLayer();
+      if (layer) {
+        const happy = expression === "happy";
+        spawnEmotes(layer, snap.left, snap.top, snap.z, happy);
+        const deliv = happy && activeDeliveries.find(d => d.buyerPerson === snap.person);
+        if (deliv) {
+          // 購入客：納車へ歩いていく本人が跳ねる
+          let tries = 0;
+          const attach = () => {
+            const b = document.querySelector(`#visitors-layer [data-viskey="deliv-buyer-${deliv.id}"]`);
+            if (b) { b.classList.add("p3-joy"); setTimeout(() => b.classList.remove("p3-joy"), 1800); }
+            else if (++tries < 30) requestAnimationFrame(attach);
+          };
+          requestAnimationFrame(attach);
+        } else {
+          // その場に一瞬だけ残像を残して喜ぶ／肩を落とす
+          const gh = document.createElement("div");
+          gh.className = `p3-ghost flex flex-col items-center ${happy ? "p3-joy" : "p3-slump"}`;
+          gh.style.left = snap.left; gh.style.top = snap.top; gh.style.zIndex = snap.z;
+          gh.innerHTML = snap.html;
+          layer.appendChild(gh);
+          setTimeout(() => gh.remove(), 1750);
+        }
+      }
+    } catch (e) {}
+    return r;
+  };
+
+  /* --- 作業完了パーティクル --- */
+  const BURST = {
+    wash:    { ring: "#7dd3fc", items: () => [..."✨✨✨"].map(t => ["", t]).concat(Array.from({ length: 10 }, () => ["bub", ""])) },
+    repair:  { ring: "#fb923c", items: () => [["", "🔧"], ["", "🔧"], ["", "🔩"], ["", "✨"]].concat(Array.from({ length: 8 }, () => ["spk", ""])) },
+    shine:   { ring: "#fde68a", items: () => [..."✨✨✨⭐✨"].map(t => ["", t]).concat(Array.from({ length: 4 }, () => ["spk", ""])) },
+    restore: { ring: "#facc15", items: () => [..."⭐✨🌟✨⭐🏆"].map(t => ["", t]).concat(Array.from({ length: 10 }, () => ["cf", ""])) }
+  };
+  const CF = ["#f43f5e", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7", "#facc15"];
+  function burstAt(parent, x, y, kind, z) {
+    if (!parent) return;
+    const def = BURST[kind] || BURST.shine;
+    const b = document.createElement("div");
+    b.className = "p3-burst";
+    b.style.left = `${x}px`; b.style.top = `${y}px`;
+    if (z != null) b.style.zIndex = z;
+    let h = `<i class="ring" style="--rc:${def.ring}"></i>`;
+    def.items().forEach(([cls, t], i, arr) => {
+      const a = (i / arr.length) * Math.PI * 2 + Math.random() * 0.5;
+      const d = 30 + Math.random() * 34;
+      const dx = Math.cos(a) * d, dy = Math.sin(a) * d * 0.8 - 18;
+      const extra = cls === "cf" ? `background:${CF[i % CF.length]};` : "";
+      h += `<i class="${cls}" style="${extra}--dx:${dx.toFixed(0)}px;--dy:${dy.toFixed(0)}px;--rot:${((Math.random() - .5) * 540).toFixed(0)}deg;--sc:${(0.8 + Math.random() * .5).toFixed(2)};animation-delay:${(Math.random() * .12).toFixed(2)}s">${t}</i>`;
+    });
+    b.innerHTML = h;
+    parent.appendChild(b);
+    setTimeout(() => b.remove(), 1500);
+  }
+  function burstForCar(carId, kind) {
+    try {
+      // 車両詳細モーダルの車の上
+      const img = document.querySelector("#modal-card .w-44.h-28");
+      if (img) {
+        img.style.position = "relative";
+        img.style.overflow = "visible";
+        burstAt(img, img.clientWidth / 2, img.clientHeight * 0.45, kind, 5);
+      }
+      // マップ上の展示車の上
+      const car = gameState.inventory.find(c => c.id === carId);
+      const tile = car && gameState.tiles.find(t => t.id === car.tileId);
+      const layer = fxLayer();
+      if (tile && layer) { const p = isoToScreen(tile.gx + 0.5, tile.gy + 0.5); burstAt(layer, p.x, p.y - 26, kind, Math.round(p.y) + 80); }
+    } catch (e) {}
+  }
+  const wrapWork = (name, kindOf) => {
+    const base = window[name];
+    if (typeof base !== "function") return;
+    window[name] = function () {
+      const m0 = gameState.money, args = arguments;
+      const car = gameState.inventory.find(c => c.id === args[0]);
+      const before = car ? JSON.stringify([car.washProgress, car.repairProgress, car.interiorProgress, car.panelDone, (car.customs || []).length, car.ucpRestored, car.ucpConcours, car.ucpOverhauled, car.ucpAccidentRepaired]) : "";
+      const r = base.apply(this, args);
+      try {
+        const after = car ? JSON.stringify([car.washProgress, car.repairProgress, car.interiorProgress, car.panelDone, (car.customs || []).length, car.ucpRestored, car.ucpConcours, car.ucpOverhauled, car.ucpAccidentRepaired]) : "";
+        if (car && (before !== after || gameState.money < m0)) burstForCar(args[0], kindOf(args[1]));
+      } catch (e) {}
+      return r;
+    };
+  };
+  wrapWork("performCarAction", k => k === "wash" ? "wash" : "repair");
+  wrapWork("v9PerformCarWork", k => k === "interior" ? "shine" : k === "wash" ? "wash" : "repair");
+  wrapWork("ucpPerformPitWork", k => k === "restore" || k === "concours" ? "restore" : "repair");
+  wrapWork("toggleCarCustomPart", k => k === "coat" ? "shine" : "repair");
+  if (typeof completeServiceRequest === "function") {
+    const baseSvc = completeServiceRequest;
+    completeServiceRequest = function () {
+      const n0 = gameState.serviceDone;
+      const r = baseSvc.apply(this, arguments);
+      try {
+        if (gameState.serviceDone > n0) {
+          const card = document.getElementById("modal-card");
+          if (card) burstAt(card, card.clientWidth / 2, 70, "repair", 50);
+          const pit = v16FindItem("pit"), layer = fxLayer();
+          if (pit && layer) { const p = isoToScreen(pit.gx + 1, pit.gy + 1); burstAt(layer, p.x, p.y - 30, "repair", Math.round(p.y) + 80); }
+        }
+      } catch (e) {}
+      return r;
+    };
+  }
+})();
+</script>
+
+<style id="p4-style">
+/* ===== p4：毎日遊びたくなる引き込み要素 ===== */
+.p4-feature{position:relative;border:2px solid #facc15!important;box-shadow:0 0 0 1px #713f12,0 0 14px rgba(250,204,21,.35)}
+.p4-feature-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:900;padding:2px 8px;border-radius:999px;background:linear-gradient(90deg,#facc15,#f59e0b);color:#1c1917;white-space:nowrap}
+@keyframes p4Glow{0%,100%{box-shadow:0 0 0 1px #713f12,0 0 8px rgba(250,204,21,.25)}50%{box-shadow:0 0 0 1px #713f12,0 0 18px rgba(250,204,21,.55)}}
+.p4-feature.p4-open{animation:p4Glow 2.2s ease-in-out infinite}
+.p4-digest{width:100%;max-width:430px;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:linear-gradient(180deg,#292524,#1c1917);border:1px solid #b45309;box-shadow:0 6px 18px rgba(0,0,0,.45);color:#fafaf9;font-size:11px;font-weight:800;line-height:1.35;transition:opacity .4s,transform .4s}
+.p4-digest .p4-dg-body{flex:1;min-width:0}
+.p4-digest .p4-dg-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p4-digest button{flex-shrink:0;min-height:30px;padding:3px 8px;border-radius:8px;font-size:10px;font-weight:900;background:#f59e0b;color:#1c1917}
+.p4-digest .p4-dg-x{background:transparent;color:#a8a29e;padding:3px 4px}
+.p4-karte{font-size:10px;line-height:1.45;padding:6px 8px;border-radius:10px;background:#141210;border:1px solid #44403c;margin-bottom:6px}
+.p4-due{display:inline-block;font-size:10px;font-weight:900;padding:1px 7px;border-radius:999px;margin-right:4px}
+@keyframes p4Pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.p4-due-pulse{animation:p4Pulse 1.2s ease-in-out infinite}
+.p4-rank-row{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:9px;font-size:11px}
+.p4-rank-me{background:linear-gradient(90deg,#713f12,#422006);border:1px solid #f59e0b}
+@media (prefers-reduced-motion:reduce){.p4-feature.p4-open,.p4-due-pulse{animation:none}}
+</style>
+<script id="p4-script">
+/* ===========================================================================
+   p4：① 日替わりお宝オークション ② 全国ディーラー番付 ③ 常連カルテ＆DM ④ 朝礼ダイジェスト
+   ・セーブへの追加：dailyFeature / rankRewardsClaimed / bestDealerRank / ucpRestoreDone / lastDigestDay
+     ＋ loyalCustomers[*].lastPurchaseDay / carSnap / shakenNextDay / switchNextDay / dmDay / pendingVisit
+   ・すべて ucp4EnsureState() で安全に初期化（旧セーブ互換）
+   =========================================================================== */
+const P4_RANK_TIERS = [
+    { rank: 50, reward: 500000,   title: "全国50位以内", msg: "地域で評判の実力店として番付入り！" },
+    { rank: 20, reward: 2000000,  title: "全国20位以内", msg: "業界誌に取り上げられる注目店に！" },
+    { rank: 10, reward: 5000000,  title: "全国10位以内", msg: "全国トップ10の名店に仲間入り！" },
+    { rank: 1,  reward: 10000000, title: "全国1位",       msg: "日本一の中古車ディーラーに輝きました！" }
+];
+const P4_SHAKEN_DAYS = 30, P4_SWITCH_DAYS = 90, P4_DM_COST = 10000;
+
+function ucp4Num(v, d) { const n = Number(v); return Number.isFinite(n) ? n : d; }
+
+/* ---------- 旧セーブ互換：新規プロパティを安全に補う ---------- */
+function ucp4EnsureState() {
+    if (!gameState) return;
+    const df = gameState.dailyFeature;
+    if (df && (typeof df !== "object" || typeof df.day !== "number")) gameState.dailyFeature = null;
+    if (gameState.dailyFeature && gameState.dailyFeature.car && typeof gameState.dailyFeature.car.name !== "string") gameState.dailyFeature.car = null;
+    if (gameState.dailyFeature === undefined) gameState.dailyFeature = null;
+    if (!gameState.rankRewardsClaimed || typeof gameState.rankRewardsClaimed !== "object" || Array.isArray(gameState.rankRewardsClaimed)) gameState.rankRewardsClaimed = {};
+    gameState.bestDealerRank = Math.max(1, Math.min(100, Math.round(ucp4Num(gameState.bestDealerRank, 100))));
+    gameState.ucpRestoreDone = Math.max(0, Math.floor(ucp4Num(gameState.ucpRestoreDone, 0)));
+    gameState.lastDigestDay = Math.floor(ucp4Num(gameState.lastDigestDay, 0));
+    if (!Array.isArray(gameState.loyalCustomers)) gameState.loyalCustomers = [];
+    gameState.loyalCustomers.forEach(lc => {
+        if (!lc || typeof lc !== "object") return;
+        const base = Math.floor(ucp4Num(lc.lastContactDay, gameState.day || 1));
+        if (lc.lastPurchaseDay !== null && typeof lc.lastPurchaseDay !== "number") lc.lastPurchaseDay = null;
+        if (typeof lc.shakenNextDay !== "number") lc.shakenNextDay = (typeof lc.lastPurchaseDay === "number" ? lc.lastPurchaseDay : base) + P4_SHAKEN_DAYS;
+        if (typeof lc.switchNextDay !== "number") lc.switchNextDay = (typeof lc.lastPurchaseDay === "number" ? lc.lastPurchaseDay : base) + P4_SWITCH_DAYS;
+        if (typeof lc.dmDay !== "number") lc.dmDay = -999;
+        if (!lc.carSnap || typeof lc.carSnap !== "object" || typeof lc.carSnap.name !== "string") lc.carSnap = null;
+        if (lc.pendingVisit !== "shaken" && lc.pendingVisit !== "switch") lc.pendingVisit = null;
+    });
+}
+
+/* ===========================================================================
+   ① 日替わり「本日の目玉・お宝スポット入札」
+   =========================================================================== */
+const P4_FEATURE_TYPES = [
+    { id: "gokujo", label: "低走行の極上ワンオーナー車", icon: "💎" },
+    { id: "showa",  label: "希少な昭和レトロ名車",       icon: "📻" },
+    { id: "wakeari", label: "高価カスタム装着の訳あり格安車", icon: "🔧" }
+];
+function p4MakeFeatureCar(typeId) {
+    let car;
+    if (typeId === "gokujo") {
+        car = generateCar(Math.random() < 0.5 ? "A" : "B");
+        car.mileage = +(0.6 + Math.random() * 1.8).toFixed(1);
+        car.accident = false; car.oneOwner = true;
+        car.washProgress = 94; car.repairProgress = 95; car.interiorProgress = 96;
+        car.popularity = Math.max(4, car.popularity || 3);
+        car.extCond = "屋内保管・艶あり極上ボディ"; car.intCond = "禁煙ワンオーナー・新車同様"; car.mechCond = "ディーラー点検記録簿完備";
+        car.v9Base = Math.max(100000, Math.round(car.buyCost * 1.22 / 10000) * 10000);   // 店頭相場は仕入れ相場より高い＝お宝
+    } else if (typeId === "showa") {
+        const olds = CAR_MODELS.filter(m => (m.from || 1978) <= 1985 && (typeof V9_CLASSIC_TYPES === "undefined" || V9_CLASSIC_TYPES.includes(m.bodyType)));
+        const model = olds.length ? olds[Math.floor(Math.random() * olds.length)] : CAR_MODELS[0];
+        car = generateCar();
+        Object.assign(car, { modelId: model.id, bodyType: model.bodyType, rank: model.rank, name: `${model.name} G` });
+        if (typeof v9MakeClassic === "function") v9MakeClassic(car, model);
+        car.popularity = 5;
+        car.v9Base = Math.max(100000, Math.round(car.buyCost * 1.12 / 10000) * 10000);
+    } else {
+        car = generateCar(Math.random() < 0.5 ? "B" : "A");
+        const parts = ["aero", "wheel", "lowdown", "coat"].filter(id => CUSTOM_PARTS.some(p => p.id === id));
+        car.customs = parts.slice(0, 2 + Math.floor(Math.random() * (parts.length - 1)));
+        if (Math.random() < 0.6) { car.accident = true; car.oneOwner = false; car.panelDone = false; }
+        else car.mileage = +Math.max(car.mileage, 10.5 + Math.random() * 3).toFixed(1);
+        car.v9Deal = "wakeari";
+        car.buyCost = Math.max(100000, Math.round(car.buyCost * 0.78 / 10000) * 10000);   // 訳ありで仕入れ相場が安い
+        car.v9Base = Math.max(100000, Math.round(car.buyCost * 1.18 / 10000) * 10000);
+    }
+    car.ucpFeature = typeId;
+    car.tileId = null;
+    return car;
+}
+function p4EnsureDailyFeature() {
+    ucp4EnsureState();
+    const df = gameState.dailyFeature;
+    if (df && df.day === gameState.day) return df;
+    const t = P4_FEATURE_TYPES[Math.floor(Math.random() * P4_FEATURE_TYPES.length)];
+    gameState.dailyFeature = { day: gameState.day, type: t.id, status: "open", car: p4MakeFeatureCar(t.id) };
+    return gameState.dailyFeature;
+}
+function p4FeatureCarId() {
+    const df = gameState && gameState.dailyFeature;
+    return df && df.day === gameState.day && df.status === "open" && df.car ? df.car.id : null;
+}
+function p4FeatureType(id) { return P4_FEATURE_TYPES.find(t => t.id === id) || P4_FEATURE_TYPES[0]; }
+function p4FeatureCardHTML() {
+    const df = p4EnsureDailyFeature();
+    const t = p4FeatureType(df.type);
+    if (df.status !== "open" || !df.car) {
+        const msg = df.status === "won" ? "本日の目玉車は落札済みです！" : "本日の目玉車の競りは終了しました";
+        return `<div class="steel-panel p4-feature rounded-2xl p-3 mb-2.5 text-center">
+            <span class="p4-feature-badge">🌟 本日の目玉車（日替わり特選枠）</span>
+            <div class="text-xs font-extrabold mt-1.5">${msg}</div>
+            <div class="text-[10px]" style="color: var(--text-muted);">明日また新しいお宝が出品されます</div>
+        </div>`;
+    }
+    const car = df.car;
+    const start = auctionStartBid(car);
+    const est = calculateSellValue(car);
+    const profit = est - start - AUCTION_FEE;
+    return `<div onclick="p4OpenFeature(event)" class="steel-panel p4-feature p4-open rounded-2xl p-3 mb-2.5 cursor-pointer active:scale-[0.99] transition-transform">
+        <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="p4-feature-badge">🌟 本日の目玉車（日替わり特選枠）</span>
+            <span class="text-[10px] font-black" style="color: #fde047;">1日1回限定・特別競り</span>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="w-28 h-20 shrink-0">${renderIsoCarSVG(car, "SW", false)}</div>
+            <div class="flex-1 min-w-0">
+                <div class="text-[11px] font-black" style="color: #fde68a;">${t.icon} ${t.label}</div>
+                <div class="flex items-center gap-1.5 mb-0.5">${v9GradeBadge(car)}<span class="price-tag-plate text-[10px] font-black px-1.5 py-px rounded shrink-0">RANK ${car.rank}</span><span class="text-xs font-extrabold truncate">${car.name}</span></div>
+                <div class="text-[11px] num-tabular" style="color: var(--text-secondary);">${v9SpecLine(car)}</div>
+                ${v9CarTags(car)}
+                <div class="flex justify-between text-xs font-extrabold mt-1 num-tabular">
+                    <span style="color: var(--amber-bright);">特別開始 ${fmtYen(start)}</span>
+                    <span style="color: ${profit >= 0 ? "var(--color-inc)" : "var(--color-dec)"};">見込 ${profit >= 0 ? "+" : ""}${fmtYen(profit)}</span>
+                </div>
+            </div>
+        </div>
+    </div>`;
+}
+function p4OpenFeature(ev) {
+    const id = p4FeatureCarId();
+    if (id === null) return;
+    if (!auctionListings.some(c => c.id === id)) auctionListings.unshift(gameState.dailyFeature.car);
+    currentAuctionSubTab = "live";
+    openAuctionDetail(id, ev);
+}
+function p4CloseFeature(status) {
+    const df = gameState.dailyFeature;
+    if (!df || df.status !== "open") return;
+    df.status = status;
+    if (status === "won") df.car = null;   // 落札車は在庫へ（二重保存しない）
+    const id = df.car ? df.car.id : null;
+    if (id !== null) auctionListings = auctionListings.filter(c => c.id !== id);
+}
+
+/* ===========================================================================
+   ② 全国中古車ディーラー番付
+   =========================================================================== */
+const P4_REGIONS = ["札幌", "仙台", "盛岡", "新潟", "金沢", "宇都宮", "前橋", "千葉", "横浜", "川崎", "静岡", "浜松", "名古屋", "岐阜", "京都", "大阪", "神戸", "奈良", "岡山", "広島", "松江", "高松", "松山", "福岡", "北九州", "熊本", "鹿児島", "那覇", "青森", "秋田", "山形", "福島", "水戸", "甲府", "長野", "富山", "大宮", "八王子", "堺", "姫路"];
+const P4_SHOPNAMES = ["オートギャラリー", "カープラザ", "モータース", "カーファクトリー", "オートステーション", "自動車商会", "カーランド", "ガレージ", "オートサロン", "カーステージ", "モーターワークス", "カーセレクト"];
+let _p4Rivals = null;
+function p4Rivals() {
+    if (_p4Rivals) return _p4Rivals;
+    const used = new Set(), list = [];
+    let h = 20271;
+    for (let j = 1; j <= 99; j++) {
+        let name;
+        do {
+            h = (h * 1103515245 + 12345) >>> 0;
+            name = `${P4_SHOPNAMES[h % P4_SHOPNAMES.length]}${P4_REGIONS[(h >>> 8) % P4_REGIONS.length]}`;
+        } while (used.has(name));
+        used.add(name);
+        list.push({ name, base: 60 + 14000 * Math.pow((99 - j) / 98, 3) });
+    }
+    _p4Rivals = list;
+    return list;
+}
+function p4RivalScore(r) { return Math.round(r.base * (1 + Math.min(0.5, (gameState.day || 1) / 7300))); }
+function p4PlayerScoreParts() {
+    const sh = gameState.satisfactionHistory || [];
+    const sat = sh.length ? sh.reduce((a, b) => a + b, 0) / sh.length : 0;
+    return [
+        ["累計売上", Math.round((gameState.totalRevenue || 0) / 100000)],
+        ["名声", Math.round((gameState.reputation || 0) * 3)],
+        ["満足度", Math.round(sat * 2)],
+        ["図鑑発見", (gameState.discoveredIds || []).length * 8],
+        ["レストア実績", (gameState.ucpRestoreDone || 0) * 25],
+        ["販売台数", (gameState.soldCount || 0) * 2]
+    ];
+}
+function p4PlayerScore() { return p4PlayerScoreParts().reduce((s, [, v]) => s + v, 0); }
+function p4DealerRank() {
+    const me = p4PlayerScore();
+    return Math.min(100, 1 + p4Rivals().filter(r => p4RivalScore(r) > me).length);
+}
+/* 昇格チェック：初めて到達した段位の報奨金を授与して祝う */
+function p4CheckRankRewards(silent) {
+    ucp4EnsureState();
+    const rank = p4DealerRank();
+    if (rank < gameState.bestDealerRank) gameState.bestDealerRank = rank;
+    const got = P4_RANK_TIERS.filter(t => rank <= t.rank && !gameState.rankRewardsClaimed[t.rank]);
+    if (!got.length) return;
+    let total = 0;
+    got.forEach(t => { gameState.rankRewardsClaimed[t.rank] = gameState.day; total += t.reward; });
+    gameState.money += total;
+    gameState.reputation += got.length * 3;
+    if (typeof updateHUD === "function") updateHUD();
+    const top = got[got.length - 1];
+    if (silent) return;
+    queuePopup(() => {
+        try { playSound("cheers"); spawnConfettiBurst(); } catch (e) {}
+        openModal(`
+            <div class="text-center">
+                <div class="text-4xl mb-1">🏆</div>
+                <div class="price-tag-plate inline-block text-xs font-black px-3 py-0.5 rounded mb-2">全国中古車ディーラー番付</div>
+                <div class="text-xl font-black mb-1" style="color: #fde047;">${top.title} 昇格！</div>
+                <p class="text-xs mb-2" style="color: var(--text-secondary);">${top.msg}<br>現在 <strong style="color: var(--text-primary);">全国${rank}位</strong></p>
+                <div class="steel-panel rounded-2xl p-3 mb-3">
+                    ${got.map(t => `<div class="flex justify-between text-xs num-tabular"><span>${t.title} 特別報奨金</span><span class="font-black" style="color: var(--color-inc);">+${fmtYen(t.reward)}</span></div>`).join("")}
+                    <div class="text-[10px] mt-1" style="color: var(--text-muted);">名声 +${got.length * 3}</div>
+                </div>
+                <button onclick="closeModal(); switchMainView('office'); switchOfficeTab('achievements');" class="ui-btn ui-btn-primary w-full text-xs mb-1.5">番付表を見る</button>
+                <button onclick="closeModal()" class="ui-btn ui-btn-ghost w-full text-xs">閉じる</button>
+            </div>`);
+    });
+}
+function p4RankingHTML() {
+    p4CheckRankRewards(false);
+    const me = p4PlayerScore(), rank = p4DealerRank();
+    const rivals = p4Rivals().map(r => ({ name: r.name, score: p4RivalScore(r) })).sort((a, b) => b.score - a.score);
+    const rows = rivals.slice();
+    rows.splice(rank - 1, 0, { name: "まちかどカーショップ（あなた）", score: me, me: true });
+    const show = new Set([0, 1, 2]);
+    for (let i = rank - 3; i <= rank + 1; i++) if (i >= 0 && i < rows.length) show.add(i);
+    let html = "", prev = -1;
+    [...show].sort((a, b) => a - b).forEach(i => {
+        if (prev >= 0 && i > prev + 1) html += `<div class="text-center text-[10px]" style="color: var(--text-muted);">⋮</div>`;
+        const r = rows[i], pos = i + 1;
+        const medal = pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : `${pos}位`;
+        html += `<div class="p4-rank-row ${r.me ? "p4-rank-me" : ""}" style="${r.me ? "" : "background:#141210;"}">
+            <span class="w-9 text-center font-black num-tabular shrink-0" style="color: ${pos <= 3 ? "#fde047" : "var(--text-secondary)"};">${medal}</span>
+            <span class="flex-1 min-w-0 truncate font-extrabold">${r.name}</span>
+            <span class="font-black num-tabular shrink-0" style="color: ${r.me ? "#fde047" : "var(--text-secondary)"};">${r.score.toLocaleString("ja-JP")}pt</span>
+        </div>`;
+        prev = i;
+    });
+    const above = rank > 1 ? rows[rank - 2] : null;
+    const nextTier = P4_RANK_TIERS.find(t => rank > t.rank);
+    const tierChips = P4_RANK_TIERS.map(t => {
+        const ok = !!gameState.rankRewardsClaimed[t.rank];
+        return `<div class="rounded-xl p-1.5 text-center" style="background: ${ok ? "#14532d" : "#141210"}; border: 1px solid ${ok ? "#22c55e" : "#44403c"};">
+            <div class="text-[10px] font-black">${t.rank === 1 ? "全国1位" : `${t.rank}位以内`}</div>
+            <div class="text-[9px] num-tabular" style="color: ${ok ? "#bbf7d0" : "var(--text-muted)"};">${ok ? "達成！" : fmtYen(t.reward)}</div>
+        </div>`;
+    }).join("");
+    const parts = p4PlayerScoreParts().map(([k, v]) => `<span class="whitespace-nowrap">${k} ${v.toLocaleString("ja-JP")}</span>`).join("・");
+    return `
+        <div class="steel-panel rounded-2xl p-3 mb-3" style="border: 1px solid #b45309;">
+            <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-extrabold">🏆 全国中古車ディーラー番付</span>
+                <span class="text-[10px] font-bold" style="color: var(--text-muted);">最高 ${gameState.bestDealerRank}位</span>
+            </div>
+            <div class="flex items-end gap-2 mb-1">
+                <span class="text-3xl font-black num-tabular" style="color: #fde047;">${rank}</span><span class="text-sm font-black mb-1">位 / 100店</span>
+                <span class="text-[11px] font-bold mb-1 ml-auto num-tabular" style="color: var(--text-secondary);">総合 ${me.toLocaleString("ja-JP")}pt</span>
+            </div>
+            ${above ? `<div class="text-[11px] mb-2 num-tabular" style="color: var(--amber-bright);">次の目標：${above.name} まであと ${(above.score - me + 1).toLocaleString("ja-JP")}pt${nextTier ? `／「${nextTier.title}」で報奨金 ${fmtYen(nextTier.reward)}` : ""}</div>` : `<div class="text-[11px] mb-2" style="color: var(--color-inc);">あなたが日本一のディーラーです！</div>`}
+            <div class="grid grid-cols-4 gap-1.5 mb-2">${tierChips}</div>
+            <div class="space-y-1 mb-2">${html}</div>
+            <div class="text-[10px] leading-relaxed" style="color: var(--text-muted);">スコア内訳：${parts}</div>
+        </div>`;
+}
+
+/* ===========================================================================
+   ③ 常連カルテ＆車検・乗り換えリマインド
+   =========================================================================== */
+function p4CarSnap(car) {
+    if (!car) return null;
+    return { modelId: car.modelId, name: car.name, bodyType: car.bodyType, rank: car.rank, color: car.color, year: car.year, mileage: car.mileage };
+}
+function p4RecordPurchase(name, car, carName) {
+    ucp4EnsureState();
+    const lc = gameState.loyalCustomers.find(c => c.name === name);
+    if (!lc) return;
+    lc.lastPurchaseDay = gameState.day;
+    lc.shakenNextDay = gameState.day + P4_SHAKEN_DAYS;
+    lc.switchNextDay = gameState.day + P4_SWITCH_DAYS;
+    lc.dmDay = -999;
+    if (car) lc.carSnap = p4CarSnap(car);
+    else if (carName) lc.carSnap = { name: carName };
+}
+function p4DueOf(lc) {
+    if (!lc || typeof lc.switchNextDay !== "number") return null;
+    if (gameState.day >= lc.switchNextDay) return "switch";
+    if (gameState.day >= lc.shakenNextDay) return "shaken";
+    return null;
+}
+function p4DueCounts() {
+    ucp4EnsureState();
+    let shaken = 0, sw = 0;
+    gameState.loyalCustomers.forEach(lc => { const d = p4DueOf(lc); if (d === "switch") sw++; else if (d === "shaken") shaken++; });
+    return { shaken, sw };
+}
+/* 愛車データから来店用の車を作る（年数ぶん走行距離を足す） */
+function p4CarFromSnap(lc) {
+    const car = generateCar();
+    const s = lc.carSnap;
+    if (s && s.modelId) {
+        Object.assign(car, { modelId: s.modelId, name: s.name, bodyType: s.bodyType, rank: s.rank || car.rank, color: s.color || car.color, year: s.year || car.year });
+        const days = Math.max(0, gameState.day - (lc.lastPurchaseDay || gameState.day));
+        car.mileage = +Math.min(18, (Number(s.mileage) || car.mileage) + days * 0.004).toFixed(1);
+    }
+    return car;
+}
+function p4SpawnDmVisit(lc, kind) {
+    const v = spawnVisitor(kind === "shaken" ? "trouble" : "buy", { person: lc.person, isLoyalRepeat: true });
+    if (!v) return null;
+    v.visitorCar = p4CarFromSnap(lc);
+    if (kind === "shaken") {
+        v.troubleType = "shaken";
+        v.ucpLoyalBoost = true;
+        v.repairCase = null;
+    } else {
+        const value = Math.max(50000, Math.round(ucpBaseMarket(v.visitorCar) * 0.8 / 10000) * 10000);
+        v.ucpTradeIn = { car: v.visitorCar, value, loyalId: lc.id };
+    }
+    v.ucpDmKind = kind;
+    return v;
+}
+function p4SendDM(loyalId) {
+    ucp4EnsureState();
+    const lc = gameState.loyalCustomers.find(x => x.id === loyalId);
+    const due = p4DueOf(lc);
+    if (!lc || !due || lc.dmDay === gameState.day || lc.pendingVisit) return;
+    if (gameState.money < P4_DM_COST) { playSound("error"); showToast("資金が足りません", "warn"); return; }
+    gameState.money -= P4_DM_COST;
+    lc.dmDay = gameState.day;
+    lc.lastContactDay = gameState.day;
+    playSound("pop");
+    if (Math.random() < 0.85) {
+        if (due === "shaken") lc.shakenNextDay = gameState.day + P4_SHAKEN_DAYS;
+        else { lc.switchNextDay = gameState.day + P4_SWITCH_DAYS; lc.shakenNextDay = Math.max(lc.shakenNextDay, gameState.day + P4_SHAKEN_DAYS); }
+        const v = p4SpawnDmVisit(lc, due);
+        if (v) {
+            showToast(due === "shaken" ? `📮 ${lc.name} 様が車検のご相談で来店されました！` : `📮 ${lc.name} 様が乗り換えのご相談で来店されました！（下取り ${fmtYen(v.ucpTradeIn.value)} 予定）`, "good");
+            switchMainView("showroom");
+        } else {
+            lc.pendingVisit = due;
+            showToast(`📮 ${lc.name} 様から「明日伺います！」とお返事がありました（駐車場満車）`, "info");
+        }
+    } else {
+        showToast(`📮 ${lc.name} 様へ案内を送りました（今は検討中とのこと…）`, "info");
+    }
+    updateHUD();
+    if (currentMainView === "negotiation") renderNegotiationView();
+}
+/* 名簿カードへカルテ・通知バッジ・DMボタンを追加 */
+function p4KarteHTML(lc) {
+    const due = p4DueOf(lc);
+    const known = typeof lc.lastPurchaseDay === "number";
+    const carName = lc.carSnap && lc.carSnap.name ? lc.carSnap.name : "ご愛車";
+    const dShaken = lc.shakenNextDay - gameState.day, dSwitch = lc.switchNextDay - gameState.day;
+    const badge = due === "switch" ? `<span class="p4-due p4-due-pulse" style="background:#7c2d12;color:#fed7aa;">🔥 乗り換え検討中！</span>`
+        : due === "shaken" ? `<span class="p4-due p4-due-pulse" style="background:#1e3a8a;color:#bfdbfe;">🔔 車検時期到来！</span>` : "";
+    const sentToday = lc.dmDay === gameState.day;
+    const btn = due ? `<button onclick="p4SendDM('${lc.id}')" class="ui-btn ui-btn-primary w-full !min-h-[36px] text-[11px] mt-1.5 num-tabular" ${sentToday || lc.pendingVisit || gameState.money < P4_DM_COST ? "disabled" : ""}>
+            ${lc.pendingVisit ? "明日ご来店予定" : sentToday ? "本日DM送付済み" : `📮 ${due === "switch" ? "乗り換え" : "車検"}の案内DMを送る（${fmtYen(P4_DM_COST)}）`}</button>` : "";
+    return `<div class="p4-karte">
+        <div class="flex items-center justify-between mb-0.5"><span class="font-black" style="color: var(--amber-bright);">📋 常連カルテ</span>${badge}</div>
+        <div style="color: var(--text-secondary);">前回購入：${known ? `${Math.max(0, gameState.day - lc.lastPurchaseDay)}日前（${carName}）` : "記録なし（来店実績のみ）"}</div>
+        <div class="num-tabular" style="color: var(--text-muted);">車検時期：${dShaken > 0 ? `あと${dShaken}日` : "到来"}　乗り換え時期：${dSwitch > 0 ? `あと${dSwitch}日` : "到来"}</div>
+        ${btn}
+    </div>`;
+}
+
+/* ===========================================================================
+   ④ 朝礼ダイジェスト（非ブロッキング・通知帯）
+   =========================================================================== */
+let _p4DigestTimer = null, _p4LastTrend = null, _p4LastDue = null;
+function p4ShortTrend() {
+    const t = MARKET_TRENDS[gameState.trendIdx];
+    if (!t) return "相場は落ち着いています";
+    return String(t.text).replace(/（.*?）/g, "").slice(0, 24);
+}
+function p4ShowDigest(force) {
+    ucp4EnsureState();
+    const stack = document.getElementById("v9-notice-stack");
+    if (!stack || !gameStarted) return;
+    const dc = p4DueCounts();
+    const dueTotal = dc.shaken + dc.sw;
+    const trendChanged = _p4LastTrend !== null && _p4LastTrend !== gameState.trendIdx;
+    const dueUp = _p4LastDue !== null && dueTotal > _p4LastDue;
+    _p4LastTrend = gameState.trendIdx; _p4LastDue = dueTotal;
+    if (!force && !trendChanged && !dueUp && (gameState.day - gameState.lastDigestDay) < 3) return;
+    gameState.lastDigestDay = gameState.day;
+    const df = p4EnsureDailyFeature();
+    const stock = gameState.rebuiltPartsStock || 0;
+    const goNego = dueTotal > 0;
+    const old = document.getElementById("p4-digest");
+    if (old) old.remove();
+    const el = document.createElement("div");
+    el.id = "p4-digest";
+    el.className = "p4-digest";
+    el.setAttribute("role", "status");
+    el.innerHTML = `
+        <span class="text-lg shrink-0">☀️</span>
+        <div class="p4-dg-body">
+            <div class="p4-dg-line">朝礼｜${trendChanged ? "🆕 " : ""}相場：${p4ShortTrend()}</div>
+            <div class="p4-dg-line" style="color:#d6d3d1;">${dueTotal ? `🔔 時期のお客様 ${dueTotal}名（乗換${dc.sw}・車検${dc.shaken}）` : "🔔 時期のお客様 0名"}／🔧部品 ${stock}個${df && df.status === "open" ? "／🌟目玉車あり" : ""}</div>
+        </div>
+        <button onclick="p4DigestGo('${goNego ? "negotiation" : "auction"}')">${goNego ? "名簿へ" : "目玉車へ"}</button>
+        <button class="p4-dg-x" aria-label="閉じる" onclick="p4HideDigest()">✕</button>`;
+    stack.insertBefore(el, stack.firstChild);
+    clearTimeout(_p4DigestTimer);
+    _p4DigestTimer = setTimeout(p4HideDigest, 8000);
+}
+function p4HideDigest() {
+    const el = document.getElementById("p4-digest");
+    if (!el) return;
+    el.style.opacity = "0"; el.style.transform = "translateY(-6px)";
+    setTimeout(() => el.remove(), 400);
+}
+function p4DigestGo(view) {
+    p4HideDigest();
+    switchMainView(view);
+    if (view === "auction" && currentAuctionSubTab !== "live") switchAuctionSubTab("live");
+}
+
+/* ===========================================================================
+   既存関数への組み込み（ラップ）
+   =========================================================================== */
+(function p4Install() {
+    if (window._p4Installed) return;
+    window._p4Installed = true;
+    try { ucp4EnsureState(); } catch (e) {}
+
+    /* --- 1日の始まり --- */
+    const baseDay = advanceDay;
+    advanceDay = function () {
+        const r = baseDay.apply(this, arguments);
+        try {
+            if (document.getElementById("gameover-overlay")) return r;
+            ucp4EnsureState();
+            p4EnsureDailyFeature();
+            if (currentMainView === "auction" && !auctionDetail) renderAuctionView();
+            // 満車で来店できなかったDMのお客様が来店
+            gameState.loyalCustomers.forEach(lc => {
+                if (!lc.pendingVisit) return;
+                const v = p4SpawnDmVisit(lc, lc.pendingVisit);
+                if (v) { showToast(`📮 ${lc.name} 様がご案内どおり来店されました！`, "good"); lc.pendingVisit = null; }
+            });
+            p4CheckRankRewards(false);
+            p4ShowDigest(false);
+        } catch (e) { console.error(e); }
+        return r;
+    };
+
+    /* --- オークション：目玉車を最上段に表示（通常一覧には重複させない） --- */
+    const baseAucRender = renderAuctionView;
+    renderAuctionView = function () {
+        const fid = p4FeatureCarId();
+        const hidden = fid !== null && !auctionDetail ? auctionListings.filter(c => c.id === fid) : [];
+        if (hidden.length) auctionListings = auctionListings.filter(c => c.id !== fid);
+        let r;
+        try { r = baseAucRender.apply(this, arguments); }
+        finally { if (hidden.length) auctionListings = hidden.concat(auctionListings); }
+        try {
+            if (!auctionDetail && currentAuctionSubTab === "live") {
+                const box = document.getElementById("auction-list-container");
+                if (box) box.insertAdjacentHTML("afterbegin", p4FeatureCardHTML());
+            }
+        } catch (e) { console.error(e); }
+        return r;
+    };
+    const baseDetail = buildAuctionDetailHTML;
+    buildAuctionDetailHTML = function () {
+        const html = baseDetail.apply(this, arguments);
+        const d = auctionDetail;
+        if (!d || !d.car || !d.car.ucpFeature || d.car.id !== (gameState.dailyFeature && gameState.dailyFeature.car && gameState.dailyFeature.car.id)) return html;
+        const t = p4FeatureType(d.car.ucpFeature);
+        return `<div class="steel-panel p4-feature rounded-2xl p-2.5 mb-2 flex items-center justify-between gap-2"><span class="p4-feature-badge">🌟 本日の目玉車（日替わり特選枠）</span><span class="text-[10px] font-black" style="color:#fde68a;">${t.icon} ${t.label}</span></div>` + html;
+    };
+    const baseStart = auctionStartBid;
+    auctionStartBid = function (car) {
+        const v = baseStart.apply(this, arguments);
+        return car && car.ucpFeature ? Math.max(10000, Math.round(v * 0.9 / 10000) * 10000) : v;
+    };
+    const baseWin = winAuction;
+    winAuction = function () {
+        const d = auctionDetail, isF = d && d.car && d.car.id === p4FeatureCarId();
+        const r = baseWin.apply(this, arguments);
+        if (isF && d.result && d.result.type === "win") { p4CloseFeature("won"); showToast("🌟 本日の目玉車を落札しました！", "good"); }
+        return r;
+    };
+    const baseLose = loseAuction;
+    loseAuction = function () {
+        const d = auctionDetail, isF = d && d.car && d.car.id === p4FeatureCarId();
+        const r = baseLose.apply(this, arguments);
+        if (isF) p4CloseFeature("lost");
+        return r;
+    };
+    // 入札後に見送った・離れた場合も本日の特別競りは終了
+    const baseAbandon = abandonAuctionIfBidding;
+    abandonAuctionIfBidding = function () {
+        const d = auctionDetail;
+        if (d && !d.result && d.bidCount > 0 && d.car && d.car.id === p4FeatureCarId()) p4CloseFeature("passed");
+        return baseAbandon.apply(this, arguments);
+    };
+    const baseCancel = cancelAuctionBattle;
+    cancelAuctionBattle = function () {
+        const d = auctionDetail;
+        if (d && !d.result && d.bidCount > 0 && d.car && d.car.id === p4FeatureCarId()) p4CloseFeature("passed");
+        return baseCancel.apply(this, arguments);
+    };
+    // リスト更新でも目玉車は消えない（renderAuctionView が最上段に描く）
+
+    /* --- 実績・社長室：番付 --- */
+    const baseOffice = renderOfficeView;
+    renderOfficeView = function () {
+        const r = baseOffice.apply(this, arguments);
+        if (currentOfficeTab === "achievements") {
+            const box = document.getElementById("office-tab-content");
+            if (box) { try { box.insertAdjacentHTML("afterbegin", p4RankingHTML()); } catch (e) { console.error(e); } }
+        }
+        return r;
+    };
+
+    /* --- 販売記録 → 常連カルテ --- */
+    let saleFlag = null;
+    const baseRecordSale = recordSale;
+    recordSale = function (price, carName) {
+        saleFlag = { carName };
+        setTimeout(() => { saleFlag = null; }, 0);
+        return baseRecordSale.apply(this, arguments);
+    };
+    const baseSat = recordCustomerSatisfaction;
+    recordCustomerSatisfaction = function (name) {
+        const r = baseSat.apply(this, arguments);
+        try { if (saleFlag) { p4RecordPurchase(name, null, saleFlag.carName); saleFlag = null; } } catch (e) {}
+        return r;
+    };
+    if (typeof v4RecordSoldCar === "function") {
+        const baseSold = v4RecordSoldCar;
+        v4RecordSoldCar = function (car, person) {
+            const r = baseSold.apply(this, arguments);
+            try { if (person && person.name) p4RecordPurchase(person.name, car); } catch (e) {}
+            return r;
+        };
+    }
+    if (typeof ucpPerformPitWork === "function") {
+        const basePit = ucpPerformPitWork;
+        ucpPerformPitWork = function (carId, id) {
+            const car = gameState.inventory.find(c => c.id === carId);
+            const before = car ? !!(car.ucpRestored || car.ucpConcours) + "|" + !!car.ucpConcours : "";
+            const r = basePit.apply(this, arguments);
+            try {
+                const after = car ? !!(car.ucpRestored || car.ucpConcours) + "|" + !!car.ucpConcours : "";
+                if (car && before !== after && (id === "restore" || id === "concours")) gameState.ucpRestoreDone = (gameState.ucpRestoreDone || 0) + 1;
+            } catch (e) {}
+            return r;
+        };
+    }
+
+    /* --- 名簿：カルテ・バッジ・DM --- */
+    const baseNego = renderNegotiationView;
+    renderNegotiationView = function () {
+        const r = baseNego.apply(this, arguments);
+        try {
+            ucp4EnsureState();
+            const cList = document.getElementById("customers-list-container");
+            if (cList && gameState.loyalCustomers.length) {
+                const cards = Array.from(cList.children).filter(el => el.classList.contains("steel-panel"));
+                cards.forEach((card, i) => {
+                    const lc = gameState.loyalCustomers[i];
+                    if (!lc) return;
+                    const grid = card.querySelector(".grid");
+                    if (grid) grid.insertAdjacentHTML("beforebegin", p4KarteHTML(lc));
+                });
+                // 時期のお客様を名簿の先頭へ（並びだけ変更）
+                cards.filter((c, i) => p4DueOf(gameState.loyalCustomers[i])).reverse().forEach(c => cList.insertBefore(c, cList.firstChild));
+            }
+        } catch (e) { console.error(e); }
+        return r;
+    };
+
+    /* --- 乗り換え商談：下取り額ぶん予算アップ＆成約で下取り車を引き取り --- */
+    if (typeof v3CreateBuySession === "function") {
+        const baseSession = v3CreateBuySession;
+        v3CreateBuySession = function (v) {
+            const r = baseSession.apply(this, arguments);
+            try {
+                if (v && v.ucpTradeIn && negoSession) {
+                    if (!v.ucpTradeIn.boosted) { v.ucpTradeIn.boosted = true; v.budget = (v.budget || 0) + v.ucpTradeIn.value; }
+                    negoSession.budget = v.budget;
+                    negoSession.baseRate = (negoSession.baseRate || 50) + 6;
+                    negoSession.lastReply = `「そろそろ乗り換え時期なので、今の車（下取り ${fmtYen(v.ucpTradeIn.value)}）と入れ替えで考えています！」`;
+                }
+            } catch (e) {}
+            return r;
+        };
+    }
+    const baseFinal = finalizeBuyDeal;
+    finalizeBuyDeal = function () {
+        const v = negoSession && activeVisitors.find(x => x.id === negoSession.visitorId);
+        const trade = v && v.ucpTradeIn;
+        const sold0 = gameState.soldCount;
+        const r = baseFinal.apply(this, arguments);
+        try {
+            if (trade && gameState.soldCount > sold0) {
+                const car = trade.car;
+                car.buyCost = trade.value;
+                gameState.money -= trade.value;
+                gameState.reputation += 2;
+                registerDiscovery(car.modelId);
+                showToast(`🔄 下取り成立！${car.name} を ${fmtYen(trade.value)} で引き取りました（名声+2）`, "good");
+                setTimeout(() => {
+                    try {
+                        if (gameState.ucpPendingCar) ucpAutoResolvePending();
+                        gameState.ucpPendingCar = car;
+                        ucpOpenRouteModal(true);
+                    } catch (e) { console.error(e); }
+                }, 1600);
+                updateHUD();
+            }
+        } catch (e) { console.error(e); }
+        return r;
+    };
+
+    /* --- 車検DMのお客様：常連なので愛着・予算が高め --- */
+    if (typeof ucpCreateRepairCase === "function") {
+        const baseCase = ucpCreateRepairCase;
+        ucpCreateRepairCase = function (v) {
+            const rc = baseCase.apply(this, arguments);
+            if (v && v.ucpLoyalBoost && rc) {
+                rc.attachment = Math.max(rc.attachment, 70 + Math.floor(Math.random() * 20));
+                rc.budget = Math.round(rc.budget * 1.35 / 10000) * 10000;
+                rc.reply = "「いつもお世話になっています！案内をもらったので、車検をお願いしに来ました」";
+            }
+            return rc;
+        };
+    }
+
+    /* --- ゲーム開始時：今日の目玉車を用意して朝礼を出す --- */
+    const baseStartSession = startGameSession;
+    startGameSession = function () {
+        const r = baseStartSession.apply(this, arguments);
+        try { ucp4EnsureState(); p4EnsureDailyFeature(); p4CheckRankRewards(false); setTimeout(() => p4ShowDigest(true), 2500); } catch (e) {}
+        return r;
+    };
+})();
+</script>
+
 </body>
 </html>
