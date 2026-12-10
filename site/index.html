@@ -4932,6 +4932,13 @@ function createInitialGameState() {
         bestDealerRank: 100,
         ucpRestoreDone: 0,
         lastDigestDay: 0,
+        // p5：福引きガラポン・割引クーポン・突発運試しイベント
+        rouletteLastDay: 0,
+        rouletteAdUsedDay: 0,
+        discountCoupon: 0,
+        luckyEventLastDay: 0,
+        luckyEventCooldown: 20,
+        luckyBoost: null,
         // v8：プレイモード（relax=のんびり / pro=じっくり経営）と解放・広告の記録
         mode: "relax",
         v8: { unlockShown: {}, adRewardDay: null, interstitialCount: 0 },
@@ -5143,6 +5150,10 @@ function loadGame() {
         v13EnsureState();  // 旧セーブでもミュージアム・コンテストデータを自動初期化
         ucpEnsureState();  // 旧セーブでもリビルト部品ストック・買取車の売却ルートを自動初期化
         if (typeof ucp4EnsureState === "function") ucp4EnsureState();  // p4：目玉車・番付・常連カルテを自動初期化
+        if (typeof ucp5EnsureState === "function") {   // p5：福引き・クーポン・突発イベント・広告視聴回数を自動初期化
+            if (!Object.prototype.hasOwnProperty.call(parsed, "luckyEventLastDay")) gameState.luckyEventLastDay = gameState.day || 0;   // 旧セーブはロード日からクールダウン
+            ucp5EnsureState();
+        }
 
         if (Array.isArray(gameState.inventory)) {
             let maxId = 99;
@@ -21075,6 +21086,640 @@ function p4DigestGo(view) {
         return r;
     };
 })();
+</script>
+
+<style id="p5-style">
+/* ===== p5：福引きガラポン・突発運試し・リワード広告導線 ===== */
+.p5-map-btn{position:relative}
+.p5-dot{position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px #1c1917,0 0 6px #ef4444}
+.p5-wheel-wrap{position:relative;width:236px;height:236px;margin:4px auto 8px}
+.p5-wheel{width:100%;height:100%;transition:transform 3.6s cubic-bezier(.12,.72,.18,1);will-change:transform}
+.p5-pointer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:22px solid #fde047;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6));z-index:2}
+.p5-hub{position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff7ed,#f59e0b 55%,#92400e);border:3px solid #1c1917;display:flex;align-items:center;justify-content:center;font-size:20px;z-index:2}
+@keyframes p5Pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+.p5-result{animation:p5Pop .45s ease-out}
+.p5-adnote{font-size:10px;font-weight:700;color:var(--text-muted);text-align:center;margin-top:4px}
+@media (prefers-reduced-motion:reduce){.p5-wheel{transition-duration:.6s}}
+</style>
+<script id="p5-script">
+/* ===========================================================================
+   p5：① 福引きガラポン ② 低頻度の突発運試しイベント ③ リワード広告導線（showRewardedAd）
+   ・セーブへの追加：rouletteLastDay / rouletteAdUsedDay / discountCoupon / luckyEventLastDay /
+     luckyEventCooldown / luckyBoost / v8.adLog（ucp5EnsureState() で安全に初期化）
+   =========================================================================== */
+const P5_AD_DAILY_MAX = 4;
+const P5_AD_LIMITS = { roulette: 1, nego_extend: 1, sponsor: 2, daily_bonus: 1 };
+const P5_AD_LABELS = { roulette: "福引きおかわり", nego_extend: "粘りの1ターン延長", sponsor: "スポンサー協賛金", daily_bonus: "応援ボーナス" };
+// Web版（AdMobなし）でも #v8-ad-overlay のカウントダウン枠を表示して報酬を渡す。アプリ版ではAdMobが優先される
+if (typeof V8_AD_CONFIG === "object") V8_AD_CONFIG.webFallback = true;
+
+function ucp5Num(v, d) { const n = Number(v); return Number.isFinite(n) ? n : d; }
+function ucp5EnsureState() {
+    if (!gameState) return;
+    gameState.rouletteLastDay = Math.max(0, Math.floor(ucp5Num(gameState.rouletteLastDay, 0)));
+    gameState.rouletteAdUsedDay = Math.max(0, Math.floor(ucp5Num(gameState.rouletteAdUsedDay, 0)));
+    gameState.discountCoupon = Math.max(0, Math.floor(ucp5Num(gameState.discountCoupon, 0)));
+    // 旧セーブ：突発イベントはロードした日からクールダウンを数える
+    if (typeof gameState.luckyEventLastDay !== "number" || !Number.isFinite(gameState.luckyEventLastDay)) gameState.luckyEventLastDay = gameState.day || 0;
+    gameState.luckyEventCooldown = Math.max(18, Math.min(28, Math.floor(ucp5Num(gameState.luckyEventCooldown, 18))));
+    const lb = gameState.luckyBoost;
+    if (!lb || typeof lb !== "object" || typeof lb.until !== "number") gameState.luckyBoost = null;
+    if (!gameState.v8 || typeof gameState.v8 !== "object") gameState.v8 = { unlockShown: {}, adRewardDay: null, interstitialCount: 0 };
+    const log = gameState.v8.adLog;
+    if (!log || typeof log !== "object" || typeof log.day !== "number" || !log.byType || typeof log.byType !== "object") gameState.v8.adLog = { day: 0, total: 0, byType: {} };
+}
+
+/* ===========================================================================
+   ③ リワード広告の共通関数（SDK差し替えポイント）
+   =========================================================================== */
+function p5AdLog() {
+    ucp5EnsureState();
+    const log = gameState.v8.adLog;
+    if (log.day !== gameState.day) { log.day = gameState.day; log.total = 0; log.byType = {}; }
+    return log;
+}
+function p5AdRemaining(rewardType) {
+    const log = p5AdLog();
+    const total = Math.max(0, P5_AD_DAILY_MAX - log.total);
+    const per = Math.max(0, (P5_AD_LIMITS[rewardType] || 1) - (log.byType[rewardType] || 0));
+    return Math.min(total, per);
+}
+function p5AdAvailable(rewardType) { return p5AdRemaining(rewardType) > 0; }
+function p5AdNoteHTML(rewardType) {
+    const log = p5AdLog();
+    return `<div class="p5-adnote num-tabular">本日の広告 残り ${Math.max(0, P5_AD_DAILY_MAX - log.total)}/${P5_AD_DAILY_MAX} 回（${P5_AD_LABELS[rewardType] || ""} 残り ${p5AdRemaining(rewardType)} 回）・見なくてもゲームは進められます</div>`;
+}
+let _p5AdBusy = false;
+/**
+ * リワード広告を表示し、最後まで視聴されたら onComplete() を呼ぶ。
+ * アプリ版：AdService（Capacitor AdMob）→ 将来ほかのSDKへ替えるときは「広告を出す」部分だけを差し替える。
+ * Web版：#v8-ad-overlay の数秒カウントダウンで代替。
+ * 戻り値：Promise<boolean>（報酬を付与したら true）
+ */
+async function showRewardedAd(rewardType, onComplete) {
+    if (_p5AdBusy) return false;
+    if (!p5AdAvailable(rewardType)) {
+        showToast("本日の広告視聴の上限に達しました（また明日どうぞ）", "info");
+        return false;
+    }
+    _p5AdBusy = true;
+    let ok = false;
+    try {
+        // ---- ここから：広告SDKの呼び出し（差し替えポイント） ----
+        if (AdService._plugin() || AdService._testMode()) {
+            ok = await AdService.showRewarded(rewardType);
+        } else if (V8_AD_CONFIG.webFallback) {
+            ok = await AdService._withPause(() => AdService._fakeAd(`スポンサー広告（${P5_AD_LABELS[rewardType] || "報酬"}）`, 3));
+        }
+        // ---- ここまで ----
+    } catch (e) { ok = false; }
+    _p5AdBusy = false;
+    if (!ok) { showToast("広告を読み込めませんでした。時間をおいてお試しください", "info"); return false; }
+    const log = p5AdLog();
+    log.total += 1;
+    log.byType[rewardType] = (log.byType[rewardType] || 0) + 1;
+    try { if (typeof onComplete === "function") onComplete(); } catch (e) { console.error(e); }
+    try { saveGame(); updateHUD(); } catch (e) {}
+    return true;
+}
+
+/* ===========================================================================
+   ① 1日1回限定「まちかど・福引きガラポン」
+   =========================================================================== */
+const P5_PRIZES = [
+    { id: "toku", rank: "特等", w: 5,  color: "#dc2626", text: "#fff",    icon: "💰", desc: "現金ボーナス +¥500,000 ＆ 名声 +5" },
+    { id: "itto", rank: "1等",  w: 15, color: "#f59e0b", text: "#1c1917", icon: "🎟️", desc: "仕入れ・改装 20%OFFクーポン +1枚" },
+    { id: "nito", rank: "2等",  w: 30, color: "#2563eb", text: "#fff",    icon: "🔧", desc: "リビルト部品ストック +2個" },
+    { id: "santo", rank: "3等", w: 30, color: "#16a34a", text: "#fff",    icon: "📰", desc: "チラシ販促期間 +1日 ＆ 美観 +2" },
+    { id: "yonto", rank: "4等", w: 20, color: "#7c3aed", text: "#fff",    icon: "☕", desc: "社長のストレス -10 ＆ 小銭 +¥50,000" }
+];
+function p5PrizeSectors() {
+    let a = 0;
+    return P5_PRIZES.map(p => { const s = { ...p, a0: a, a1: a + p.w * 3.6 }; a = s.a1; return s; });
+}
+function p5ApplyPrize(p) {
+    if (p.id === "toku") { gameState.money += 500000; gameState.reputation += 5; }
+    else if (p.id === "itto") gameState.discountCoupon = (gameState.discountCoupon || 0) + 1;
+    else if (p.id === "nito") gameState.rebuiltPartsStock = (gameState.rebuiltPartsStock || 0) + 2;
+    else if (p.id === "santo") { gameState.promoDaysLeft = (gameState.promoDaysLeft || 0) + 1; gameState.beauty = (gameState.beauty || 0) + 2; }
+    else { addStress(-10); gameState.money += 50000; }
+}
+function p5RouletteStatus() {
+    ucp5EnsureState();
+    const freeLeft = gameState.rouletteLastDay !== gameState.day;
+    const adLeft = !freeLeft && gameState.rouletteAdUsedDay !== gameState.day;
+    return { freeLeft, adLeft };
+}
+function p5WheelSVG() {
+    const R = 112, cx = 118, cy = 118;
+    const pt = (deg, r) => { const t = (deg - 90) * Math.PI / 180; return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; };
+    return `<svg viewBox="0 0 236 236" width="236" height="236">
+        <circle cx="${cx}" cy="${cy}" r="${R + 4}" fill="#1c1917" stroke="#fde68a" stroke-width="3"/>
+        ${p5PrizeSectors().map(s => {
+            const [x0, y0] = pt(s.a0, R), [x1, y1] = pt(s.a1, R), large = s.a1 - s.a0 > 180 ? 1 : 0;
+            const mid = (s.a0 + s.a1) / 2, [tx, ty] = pt(mid, R * 0.64), [ix, iy] = pt(mid, R * 0.86);
+            return `<path d="M ${cx} ${cy} L ${x0.toFixed(1)} ${y0.toFixed(1)} A ${R} ${R} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${s.color}" stroke="#1c1917" stroke-width="2"/>
+                <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="${s.text}" font-size="${s.w <= 5 ? 10 : 13}" font-weight="900" text-anchor="middle" dominant-baseline="middle" transform="rotate(${mid.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})">${s.rank}</text>
+                <text x="${ix.toFixed(1)}" y="${iy.toFixed(1)}" font-size="${s.w <= 5 ? 9 : 12}" text-anchor="middle" dominant-baseline="middle">${s.icon}</text>`;
+        }).join("")}
+        ${Array.from({ length: 24 }, (_, i) => { const [x, y] = pt(i * 15, R + 1); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="${i % 2 ? "#fde68a" : "#fff"}"/>`; }).join("")}
+    </svg>`;
+}
+let _p5WheelDeg = 0, _p5Spinning = false;
+function p5ActionAreaHTML() {
+    const st = p5RouletteStatus();
+    if (st.freeLeft) return `<button onclick="p5Spin('free')" class="ui-btn ui-btn-primary w-full text-sm">🎡 回す！（本日1回無料）</button>`;
+    if (st.adLeft) return `<button onclick="p5SpinWithAd()" class="ui-btn ui-btn-secondary w-full text-xs" ${p5AdAvailable("roulette") ? "" : "disabled"}>📺 広告を見て＋1回おかわり（1日1回）</button>${p5AdNoteHTML("roulette")}`;
+    return `<div class="text-xs text-center p-2 rounded-xl" style="background:#141210; color: var(--text-secondary);">本日の福引きは終了しました。また明日どうぞ！</div>`;
+}
+function p5OpenRoulette(ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    ucp5EnsureState();
+    playSound("pop");
+    openModal(`
+        <div class="flex items-center justify-between mb-1">
+            <span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">🎡 本日の福引きガラポン</span>
+            <button onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">${svgIcon("x", 16)}</button>
+        </div>
+        <p class="text-[11px] text-center mb-1" style="color: var(--text-secondary);">1日1回無料・ハズレなし！</p>
+        <div class="p5-wheel-wrap">
+            <div class="p5-pointer"></div>
+            <div id="p5-wheel" class="p5-wheel" style="transform: rotate(${_p5WheelDeg}deg);">${p5WheelSVG()}</div>
+            <div class="p5-hub">🎁</div>
+        </div>
+        <div id="p5-roulette-result" class="mb-2"></div>
+        <div id="p5-roulette-actions" class="mb-2">${p5ActionAreaHTML()}</div>
+        <div class="steel-panel rounded-2xl p-2.5 text-[10px] leading-relaxed" style="color: var(--text-secondary);">
+            ${P5_PRIZES.map(p => `<div class="flex gap-1.5"><span class="font-black shrink-0" style="color:${p.color === "#2563eb" ? "#93c5fd" : p.color === "#7c3aed" ? "#c4b5fd" : p.color};">${p.rank}（${p.w}%）</span><span>${p.icon} ${p.desc}</span></div>`).join("")}
+            <div class="mt-1 num-tabular" style="color: var(--text-muted);">所持クーポン ${gameState.discountCoupon}枚（次の仕入れ・改装で自動適用）／部品ストック ${gameState.rebuiltPartsStock || 0}個</div>
+        </div>`);
+}
+function p5Spin(mode) {
+    if (_p5Spinning) return;
+    const st = p5RouletteStatus();
+    if (mode === "free" && !st.freeLeft) return;
+    if (mode === "ad" && gameState.rouletteAdUsedDay !== gameState.day) return;   // 広告完了時に記録済みであること
+    // 抽選 → 賞品を先に確定・保存してから演出（リロードによるやり直しを防ぐ）
+    let r = Math.random() * 100, prize = P5_PRIZES[P5_PRIZES.length - 1];
+    for (const p of P5_PRIZES) { r -= p.w; if (r < 0) { prize = p; break; } }
+    if (mode === "free") gameState.rouletteLastDay = gameState.day;
+    p5ApplyPrize(prize);
+    try { saveGame(); } catch (e) {}
+    const sec = p5PrizeSectors().find(s => s.id === prize.id);
+    const width = sec.a1 - sec.a0;
+    const target = (sec.a0 + sec.a1) / 2 + (Math.random() - 0.5) * Math.max(0, width - 8);
+    const cur = ((_p5WheelDeg % 360) + 360) % 360;
+    _p5WheelDeg += 360 * 5 + ((360 - target) - cur + 720) % 360;
+    _p5Spinning = true;
+    const wheel = document.getElementById("p5-wheel");
+    const actions = document.getElementById("p5-roulette-actions");
+    if (actions) actions.innerHTML = `<div class="text-xs text-center font-black p-2" style="color: var(--amber-bright);">ガラガラガラ…！</div>`;
+    playSound("tap");
+    const done = () => {
+        _p5Spinning = false;
+        try {
+            playSound(prize.id === "toku" ? "fanfare" : "coin");
+            if (prize.id === "toku" && typeof spawnConfettiBurst === "function") spawnConfettiBurst();
+            const res = document.getElementById("p5-roulette-result");
+            if (res) res.innerHTML = `<div class="p5-result steel-panel rounded-2xl p-3 text-center" style="border: 2px solid ${prize.color};">
+                <div class="text-2xl">${prize.icon}</div>
+                <div class="text-base font-black" style="color: #fde047;">${prize.rank} 当選！</div>
+                <div class="text-xs font-bold" style="color: var(--text-secondary);">${prize.desc}</div></div>`;
+            const act = document.getElementById("p5-roulette-actions");
+            if (act) act.innerHTML = p5ActionAreaHTML();
+            showToast(`🎡 福引き ${prize.rank}：${prize.desc}`, "good");
+            updateHUD();
+        } catch (e) { console.error(e); }
+    };
+    if (wheel) {
+        void wheel.offsetWidth;
+        wheel.style.transform = `rotate(${_p5WheelDeg}deg)`;
+        let fired = false;
+        const fin = () => { if (!fired) { fired = true; done(); } };
+        wheel.addEventListener("transitionend", fin, { once: true });
+        setTimeout(fin, 4000);
+    } else done();
+    p5RefreshBadges();
+}
+function p5SpinWithAd() {
+    const st = p5RouletteStatus();
+    if (!st.adLeft || _p5Spinning) return;
+    showRewardedAd("roulette", () => {
+        gameState.rouletteAdUsedDay = gameState.day;
+        const wheel = document.getElementById("p5-wheel");
+        if (!wheel) p5OpenRoulette();
+        p5Spin("ad");
+    });
+}
+/* 未実施の日だけ小さなバッジ（強制ポップアップはしない） */
+function p5RefreshBadges() {
+    try {
+        const st = p5RouletteStatus();
+        const dot = document.getElementById("p5-map-dot");
+        if (dot) dot.style.display = st.freeLeft ? "" : "none";
+    } catch (e) {}
+}
+function p5OfficeCardHTML() {
+    const st = p5RouletteStatus();
+    return `<div class="steel-panel rounded-2xl p-2.5 mb-3 flex items-center gap-2.5" style="border:1px solid #b45309;">
+        <span class="text-2xl">🎡</span>
+        <div class="flex-1 min-w-0">
+            <div class="text-xs font-extrabold">本日の福引きガラポン ${st.freeLeft ? `<span class="text-[10px] font-black px-1.5 rounded-full" style="background:#ef4444;color:#fff;">未実施</span>` : ""}</div>
+            <div class="text-[10px] num-tabular" style="color: var(--text-muted);">クーポン ${gameState.discountCoupon}枚・部品 ${gameState.rebuiltPartsStock || 0}個</div>
+        </div>
+        <button onclick="p5OpenRoulette(event)" class="ui-btn ${st.freeLeft ? "ui-btn-primary" : "ui-btn-secondary"} !min-h-[36px] px-3 text-xs shrink-0">${st.freeLeft ? "回す" : "ひらく"}</button>
+    </div>`;
+}
+
+/* ---------- 割引クーポン：次の仕入れ・改装で支払額の20%を返金 ---------- */
+function p5WrapCoupon(name, label) {
+    const base = window[name];
+    if (typeof base !== "function") return;
+    window[name] = function () {
+        const m0 = gameState.money, inv0 = gameState.inventory.slice();
+        const r = base.apply(this, arguments);
+        try {
+            const spent = m0 - gameState.money;
+            if (spent > 0 && (gameState.discountCoupon || 0) > 0) {
+                const refund = Math.round(spent * 0.2 / 1000) * 1000;
+                if (refund > 0) {
+                    gameState.discountCoupon -= 1;
+                    gameState.money += refund;
+                    const newCar = gameState.inventory.find(c => !inv0.includes(c));
+                    if (newCar) newCar.buyCost = Math.max(0, (newCar.buyCost || 0) - refund);
+                    setTimeout(() => showToast(`🎟️ 20%OFFクーポンを使用（${label}：${fmtYen(refund)} 割引・残り${gameState.discountCoupon}枚）`, "good"), 300);
+                    updateHUD();
+                }
+            }
+        } catch (e) { console.error(e); }
+        return r;
+    };
+}
+
+/* ===========================================================================
+   ② 低頻度の突発運試しイベント（前回から18〜28日経過後、1日約12%）
+   =========================================================================== */
+function p5BoostActive(kind) {
+    const b = gameState.luckyBoost;
+    return !!(b && b.kind === kind && gameState.day <= b.until);
+}
+function p5SpawnExtra(n, preferFamily) {
+    for (let i = 0; i < n; i++) {
+        setTimeout(() => {
+            try {
+                if (!preferFamily) { spawnVisitor("buy"); return; }
+                const base = v9PickWeightedCar;
+                v9PickWeightedCar = function () {
+                    const fam = gameState.inventory.filter(c => ["kei", "minivan"].includes(c.bodyType));
+                    return fam.length ? fam[Math.floor(Math.random() * fam.length)] : base.apply(this, arguments);
+                };
+                const fam = generatePerson(false);
+                try { spawnVisitor("buy", { person: fam }); } finally { v9PickWeightedCar = base; }
+            } catch (e) {}
+        }, 900 + i * 1700);
+    }
+}
+function p5TriggerLuckyEvent() {
+    gameState.luckyEventLastDay = gameState.day;
+    gameState.luckyEventCooldown = 18 + Math.floor(Math.random() * 11);
+    const kinds = ["tv", "collector", "local"];
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    queuePopup(() => {
+        try { playSound("fanfare"); } catch (e) {}
+        if (kind === "tv") {
+            eventModal("📺 テレビ番組の街角突撃取材！", "地元局の人気番組が突然お店にやってきました！カメラが回っています。どうアピールしますか？", [
+                { label: "自慢の在庫車を熱くPR！", sub: "55%で大成功（名声+10＆3日間来客急増）／45%で空回り（ストレス+5）", run: () => {
+                    if (Math.random() < 0.55) {
+                        gameState.reputation += 10;
+                        gameState.luckyBoost = { kind: "tv", until: gameState.day + 3 };
+                        showToast("🎉 放送後に大反響！名声+10・3日間お客様が急増します", "good");
+                        p5SpawnExtra(2, false);
+                    } else {
+                        addStress(5);
+                        showToast("😅 緊張して空回り…。オンエアは短めでした（ストレス+5）", "warn");
+                    }
+                } },
+                { label: "堅実に店の雰囲気を紹介", sub: "確実に名声+4＆満足度+3%", run: () => {
+                    gameState.reputation += 4;
+                    gameState.satisfactionHistory = (gameState.satisfactionHistory || []).map(s => Math.min(100, s + 3));
+                    if (!gameState.satisfactionHistory.length) gameState.satisfactionHistory.push(83);
+                    showToast("📺 落ち着いた接客が好印象！名声+4・満足度+3%", "good");
+                } }
+            ]);
+        } else if (kind === "collector") {
+            const car = p5MakeCollectorCar();
+            const free = getAvailableDisplayTiles()[0];
+            const can = !!free && gameState.money >= car.buyCost;
+            window._p5CollectorCar = car;
+            eventModal("🚗 旧車コレクターからの特別オファー", `
+                <div class="w-40 h-24 mx-auto">${renderIsoCarSVG(car, "SW", false)}</div>
+                <div class="text-center text-xs font-extrabold mb-1" style="color: var(--text-primary);">${car.name}（${car.year}年式・RANK ${car.rank}）</div>
+                「長年大切にしてきた一台を、信頼できるお店に託したい」とコレクターから連絡が。市場にめったに出ない希少車を特別価格で譲ってくれるそうです。<br>
+                <span class="num-tabular">特別価格 <strong style="color: var(--amber-bright);">${fmtYen(car.buyCost)}</strong>（店頭見込み ${fmtYen(calculateSellValue(car))}）</span>
+                ${!free ? `<br><span style="color: var(--color-dec);">※展示枠に空きがありません</span>` : gameState.money < car.buyCost ? `<br><span style="color: var(--color-dec);">※資金が足りません</span>` : ""}`, [
+                { label: `${fmtYen(car.buyCost)} で譲ってもらう`, sub: "即仕入れ（展示場へ搬入）", disabled: !can, run: () => p5BuyCollectorCar() },
+                { label: "今回は見送る", sub: "", run: () => showToast("コレクターに丁寧にお断りしました", "info") }
+            ]);
+        } else {
+            eventModal("🎪 地域イベントの協賛依頼", "週末の「まちかど親子フェスタ」の実行委員会から協賛の依頼がありました。協賛するとファミリー層にお店を知ってもらえます。", [
+                { label: "¥100,000 で協賛する", sub: "5日間、軽・ミニバン目当てのファミリー客が毎日来店", disabled: gameState.money < 100000, run: () => {
+                    gameState.money -= 100000;
+                    gameState.luckyBoost = { kind: "local", until: gameState.day + 5 };
+                    showToast("🎪 協賛しました！5日間ファミリー客が増えます", "good");
+                    p5SpawnExtra(1, true);
+                } },
+                { label: "今回は見送る", sub: "", run: () => showToast("今回の協賛は見送りました", "info") }
+            ]);
+        }
+    });
+}
+function p5MakeCollectorCar() {
+    const olds = CAR_MODELS.filter(m => (m.from || 1978) <= 1985 && ["A", "S"].includes(m.rank));
+    const pool = olds.length ? olds : CAR_MODELS.filter(m => m.rank === "S");
+    const model = pool[Math.floor(Math.random() * pool.length)];
+    const car = generateCar();
+    Object.assign(car, { modelId: model.id, bodyType: model.bodyType, rank: model.rank, name: `${model.name} G` });
+    if ((model.from || 1978) <= 1985 && typeof v9MakeClassic === "function") v9MakeClassic(car, model);
+    car.washProgress = Math.max(car.washProgress, 80);
+    car.interiorProgress = Math.max(car.interiorProgress || 0, 75);
+    car.extCond = "コレクター屋内保管・当時物の極上コンディション";
+    car.popularity = 5;
+    car.v9Base = Math.max(100000, Math.round(car.buyCost / 10000) * 10000);
+    car.buyCost = Math.max(100000, Math.round(car.buyCost * 0.72 / 10000) * 10000);   // 特別価格（約7割）
+    car.tileId = null;
+    return car;
+}
+function p5BuyCollectorCar() {
+    const car = window._p5CollectorCar;
+    window._p5CollectorCar = null;
+    const free = getAvailableDisplayTiles()[0];
+    if (!car || !free || gameState.money < car.buyCost) { showToast("仕入れできませんでした（資金・展示枠を確認してください）", "warn"); return; }
+    gameState.money -= car.buyCost;
+    car.tileId = free.id;
+    car.listedDay = gameState.day;
+    gameState.inventory.push(car);
+    registerDiscovery(car.modelId);
+    try { v16OnCarStocked(car); } catch (e) {}
+    playSound("build");
+    showToast(`🚗 ${car.name} を特別価格で仕入れました！`, "good");
+}
+
+/* ===========================================================================
+   ③-1 交渉決裂時の「粘りの1ターン延長」
+   =========================================================================== */
+let p5Intercept = null, p5ExtendPending = null;
+function p5WrapNegoEnd(name, kind) {
+    const base = window[name];
+    if (typeof base !== "function") return;
+    window[name] = function () {
+        const s = negoSession;
+        const v = s && activeVisitors.find(x => x.id === s.visitorId);
+        const eligible = v && s && !s.p5Extended && p5AdAvailable("nego_extend") && (kind === "buy" ? s.kind !== "appraise" : s.kind === "appraise");
+        if (!eligible) return base.apply(this, arguments);
+        const buf = [], T = showToast;
+        showToast = function (m, t) { buf.push([m, t]); };
+        p5Intercept = { vid: v.id, kind, saved: s, hit: false };
+        let r;
+        try { r = base.apply(this, arguments); }
+        finally { showToast = T; }
+        const ic = p5Intercept;
+        p5Intercept = null;
+        if (ic && ic.hit) p5OpenExtendPanel(ic);
+        else buf.forEach(([m, t]) => showToast(m, t));
+        return r;
+    };
+}
+function p5OpenExtendPanel(ic) {
+    const v = activeVisitors.find(x => x.id === ic.vid);
+    if (!v) return;
+    p5ExtendPending = ic;
+    v.inModal = true;
+    activeModalVisitorId = v.id;
+    const isBuy = ic.kind === "buy";
+    openModal(`
+        <div class="flex items-center justify-between mb-2">
+            <span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">${isBuy ? "商談" : "買取査定"}が決裂寸前…</span>
+        </div>
+        <div class="flex items-center gap-3 p-3 rounded-2xl border mb-3" style="background: #141210; border-color: #44403c;">
+            <div class="w-12 h-16 shrink-0">${renderPersonSVG(v.person, false, 0, "trouble", false)}</div>
+            <div class="text-xs">
+                <div class="font-extrabold">${v.person.name} 様</div>
+                <p style="color: var(--text-secondary);">「${isBuy ? "うーん…やっぱり今回は見送ろうかな…" : "その金額だと、ちょっと手放せないですね…"}」<br>お客様が帰りかけています。</p>
+            </div>
+        </div>
+        <button onclick="p5ExtendWithAd()" class="ui-btn ui-btn-primary w-full text-xs mb-1" ${p5AdAvailable("nego_extend") ? "" : "disabled"}>📺 広告を見て粘りの1ターン延長（1日1回）</button>
+        <p class="text-[10px] text-center mb-2" style="color: var(--text-muted);">${isBuy ? "成約率が少し回復し" : "納得度が少し回復し"}、もう1ターン交渉して最終提示に再挑戦できます</p>
+        ${p5AdNoteHTML("nego_extend")}
+        <button onclick="p5DeclineExtend()" class="ui-btn ui-btn-ghost w-full text-xs mt-2">諦めて見送る</button>
+    `);
+}
+function p5DeclineExtend() {
+    const ic = p5ExtendPending;
+    p5ExtendPending = null;
+    if (!ic) { closeModal(); return; }
+    const v = activeVisitors.find(x => x.id === ic.vid);
+    if (v) {
+        v.nego = null; v.appraiseNego = null;
+        dismissVisitor(v.id, "trouble");
+        showToast(ic.kind === "buy" ? `${v.person.name} 様は今回は見送りとなりました` : "査定額に納得いただけず買取不成立となりました", "warn");
+    }
+    negoSession = null;
+    closeModal();
+    renderTilesAndCars(); renderMapLabels(); updateHUD();
+}
+function p5ExtendWithAd() {
+    const ic = p5ExtendPending;
+    if (!ic) return;
+    showRewardedAd("nego_extend", () => {
+        p5ExtendPending = null;
+        const v = activeVisitors.find(x => x.id === ic.vid);
+        if (!v) return;
+        const s = ic.saved;
+        s.p5Extended = true;
+        // 決裂時に記録された「後日の再来店」は取り消す（その場で交渉を続けるため）
+        if (Array.isArray(gameState.returningCustomers)) gameState.returningCustomers = gameState.returningCustomers.filter(r => !r.person || r.person.name !== v.person.name);
+        negoSession = s;
+        v.inModal = true;
+        activeModalVisitorId = v.id;
+        if (ic.kind === "buy") {
+            s.baseRate = (s.baseRate || 50) + 8;
+            if (typeof s.turn === "number" && typeof s.maxTurns === "number" && s.turn > s.maxTurns) s.maxTurns = s.turn;
+            else if (typeof s.maxTurns === "number") s.maxTurns += 1;
+            s.lastReply = "「…わかりました。もう少しだけ話を聞かせてください」";
+            v.nego = s;
+            renderBuyNegoModal(false);
+        } else {
+            s.appraiseTrust = Math.min(100, (s.appraiseTrust || 0) + 12);
+            if (s.turn > s.maxTurns) s.maxTurns = s.turn;
+            else s.maxTurns += 1;
+            s.lastEffect = { exp: 0, trust: 12 };
+            s.appraiseReply = "「…そこまで言ってくれるなら、もう少しだけ相談させてください」";
+            v.appraiseNego = s;
+            renderAppraiseModal(false);
+        }
+        showToast("📺 粘りの1ターン延長！お客様が席に戻りました", "good");
+    });
+}
+
+/* ===========================================================================
+   既存関数への組み込み（ラップ）
+   =========================================================================== */
+(function p5Install() {
+    if (window._p5Installed) return;
+    window._p5Installed = true;
+    try { ucp5EnsureState(); } catch (e) {}
+
+    // マップ右下の操作列に「🎡 福引き」ボタン
+    try {
+        const ctl = document.querySelector(".v9-map-ctl");
+        if (ctl && !document.getElementById("btn-p5-roulette")) {
+            const b = document.createElement("button");
+            b.id = "btn-p5-roulette";
+            b.className = "ui-btn ui-btn-secondary v9-map-btn p5-map-btn";
+            b.title = "本日の福引きガラポン";
+            b.setAttribute("aria-label", "本日の福引きガラポン");
+            b.innerHTML = `<span style="font-size:16px; line-height:1;">🎡</span><span class="v9-map-btn-label">福引き</span><span id="p5-map-dot" class="p5-dot" style="display:none;"></span>`;
+            b.addEventListener("pointerdown", e => e.stopPropagation());
+            b.addEventListener("click", e => p5OpenRoulette(e));
+            const build = document.getElementById("btn-v16-build");
+            ctl.insertBefore(b, build || null);
+        }
+    } catch (e) {}
+
+    const baseHUD = updateHUD;
+    updateHUD = function () { const r = baseHUD.apply(this, arguments); p5RefreshBadges(); return r; };
+
+    // メニュー：実績・社長室／販促・銀行に福引きカード
+    const baseOffice = renderOfficeView;
+    renderOfficeView = function () {
+        const r = baseOffice.apply(this, arguments);
+        if (currentOfficeTab === "achievements" || currentOfficeTab === "finance") {
+            const box = document.getElementById("office-tab-content");
+            if (box) { try { box.insertAdjacentHTML("afterbegin", p5OfficeCardHTML()); } catch (e) {} }
+        }
+        return r;
+    };
+
+    // 朝礼ダイジェストに福引きリンク
+    if (typeof p4ShowDigest === "function") {
+        const baseDigest = p4ShowDigest;
+        p4ShowDigest = function () {
+            const r = baseDigest.apply(this, arguments);
+            try {
+                const el = document.getElementById("p4-digest");
+                if (el && !el.querySelector(".p5-dg-btn") && p5RouletteStatus().freeLeft) {
+                    const x = el.querySelector(".p4-dg-x");
+                    const btn = document.createElement("button");
+                    btn.className = "p5-dg-btn";
+                    btn.textContent = "🎡福引き";
+                    btn.style.background = "#fde047";
+                    btn.onclick = () => { p4HideDigest(); p5OpenRoulette(); };
+                    el.insertBefore(btn, x);
+                }
+            } catch (e) {}
+            return r;
+        };
+    }
+
+    // 1日の始まり：突発運試しイベント・イベント効果の来客
+    const baseDay = advanceDay;
+    advanceDay = function () {
+        const r = baseDay.apply(this, arguments);
+        try {
+            if (document.getElementById("gameover-overlay")) return r;
+            ucp5EnsureState();
+            if (p5BoostActive("tv")) p5SpawnExtra(2, false);
+            else if (p5BoostActive("local")) p5SpawnExtra(1, true);
+            else if (gameState.luckyBoost && gameState.day > gameState.luckyBoost.until) gameState.luckyBoost = null;
+            if (gameState.day - gameState.luckyEventLastDay >= gameState.luckyEventCooldown && Math.random() < 0.12) p5TriggerLuckyEvent();
+            p5RefreshBadges();
+        } catch (e) { console.error(e); }
+        return r;
+    };
+
+    // 割引クーポン：仕入れ・改装
+    p5WrapCoupon("winAuction", "オークション仕入れ");
+    p5WrapCoupon("buyFromNetwork", "同業者仕入れ");
+    p5WrapCoupon("buyFacility", "施設改装");
+    p5WrapCoupon("v16UpgradeItem", "グレードアップ改装");
+    p5WrapCoupon("selectShopTheme", "店舗スタイル改装");
+
+    // 交渉決裂時：その場の退店を一時保留して「粘りの1ターン延長」を提案
+    const baseDismiss = dismissVisitor;
+    dismissVisitor = function (visitorId, expression = "happy") {
+        if (p5Intercept && p5Intercept.vid === visitorId && expression === "trouble") { p5Intercept.hit = true; return; }
+        return baseDismiss.apply(this, arguments);
+    };
+    p5WrapNegoEnd("finalizeBuyDeal", "buy");
+    p5WrapNegoEnd("confirmAppraiseDeal", "appraise");
+    // 延長パネルを ✕・戻る操作で閉じたら通常どおり見送り
+    const baseClose = closeModal;
+    closeModal = function () {
+        if (p5ExtendPending) { const ic = p5ExtendPending; p5ExtendPending = null; const r = baseClose.apply(this, arguments); p5ExtendPending = ic; p5DeclineExtendAfterClose(); return r; }
+        return baseClose.apply(this, arguments);
+    };
+
+    // 資金繰りモーダル：スポンサー協賛金
+    if (typeof v9OpenRescue === "function") {
+        const baseRescue = v9OpenRescue;
+        v9OpenRescue = function () {
+            const r = baseRescue.apply(this, arguments);
+            try {
+                const card = document.getElementById("modal-card");
+                if (card) card.insertAdjacentHTML("beforeend", `
+                    <div class="steel-panel rounded-2xl p-3 mt-2" style="border:1px solid #b45309;">
+                        <div class="text-xs font-extrabold mb-0.5">📺 スポンサー協賛金（1日2回まで）</div>
+                        <p class="text-[11px] mb-2" style="color: var(--text-secondary);">短い広告を見ると、地元企業から協賛金 ${fmtYen(300000)} を受け取れます。</p>
+                        <button onclick="p5SponsorAd()" class="ui-btn ui-btn-primary w-full text-xs" ${p5AdAvailable("sponsor") ? "" : "disabled"}>📺 広告を見てスポンサー協賛金 ¥300,000 を受け取る</button>
+                        ${p5AdNoteHTML("sponsor")}
+                    </div>`);
+            } catch (e) {}
+            return r;
+        };
+    }
+
+    // 既存の応援ボーナス（v8）も共通関数経由にして1日4回の上限に含める
+    if (typeof v8WatchRewardAd === "function") {
+        v8WatchRewardAd = async function () {
+            ucp5EnsureState();
+            if (gameState.v8.adRewardDay === gameState.day) return;
+            await showRewardedAd("daily_bonus", () => {
+                const amt = v8RewardAmount();
+                gameState.v8.adRewardDay = gameState.day;
+                gameState.money += amt;
+                addStress(-10);
+                triggerJuiceByAmount(amt, { sound: "register" });
+                showToast(`応援ボーナス ${fmtYen(amt)} を受け取りました`, "good");
+                if (currentMainView === "office") renderOfficeView();
+            });
+        };
+    }
+
+    const baseStart = startGameSession;
+    startGameSession = function () { const r = baseStart.apply(this, arguments); try { ucp5EnsureState(); p5RefreshBadges(); } catch (e) {} return r; };
+})();
+function p5DeclineExtendAfterClose() {
+    // closeModal 経由（✕・戻る）で延長パネルが閉じられた場合
+    const ic = p5ExtendPending;
+    p5ExtendPending = null;
+    if (!ic) return;
+    const v = activeVisitors.find(x => x.id === ic.vid);
+    if (v) {
+        v.nego = null; v.appraiseNego = null;
+        dismissVisitor(v.id, "trouble");
+        showToast(ic.kind === "buy" ? `${v.person.name} 様は今回は見送りとなりました` : "査定額に納得いただけず買取不成立となりました", "warn");
+    }
+    negoSession = null;
+    try { renderTilesAndCars(); renderMapLabels(); updateHUD(); } catch (e) {}
+}
+function p5SponsorAd() {
+    showRewardedAd("sponsor", () => {
+        gameState.money += 300000;
+        triggerJuiceByAmount(300000, { sound: "register" });
+        showToast("📺 スポンサー協賛金 ¥300,000 を受け取りました！", "good");
+        if (typeof v9OpenRescue === "function") v9OpenRescue();
+    });
+}
 </script>
 
 </body>
