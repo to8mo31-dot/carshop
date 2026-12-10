@@ -1169,6 +1169,20 @@
         }
         #v16-build-banner.hidden { display: none; }
         .v16-bb-t { flex: 1; min-width: 0; font-size: 11px; font-weight: 800; color: var(--text-primary); }
+        /* v16.4：建築バナーを2段（案内文＋操作ボタン列）にしてスマホでも押しやすく */
+        #v16-build-banner { flex-wrap: wrap; row-gap: 6px; padding: 6px 8px 6px 10px; }
+        #v16-build-banner .v16-bb-t { flex: 1 1 100%; line-height: 1.35; }
+        .v16-bb-row { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; }
+        #game-shell :is(main) .v16-bb-row .v16-bb-btn { flex: 1 1 auto; min-height: 34px !important; padding: 0 8px; font-size: 11px !important; }
+        #game-shell :is(main) .v16-bb-btn.v16-paint-on { background: linear-gradient(180deg, #22c55e, #15803d) !important; color: #fff !important; border-color: #86efac !important; }
+        #game-shell :is(main) .v16-bb-btn:disabled { opacity: .45; }
+        /* v16.4：＋／－ズームボタン（親指で押せる縦並びの小型ボタン） */
+        .v16-zoom-ctl { display: flex; flex-direction: column; gap: 2px; }
+        #game-shell :is(main) .v16-zoom-btn { width: 52px; min-width: 52px; min-height: 38px; height: 38px; padding: 0; font-size: 20px !important; font-weight: 900; line-height: 1; }
+        .v16-zoom-ctl .v16-zoom-btn:first-child { border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; }
+        .v16-zoom-ctl .v16-zoom-btn:last-child { border-top-left-radius: 6px; border-top-right-radius: 6px; }
+        @keyframes v16ghostPulse { 0%,100% { opacity: 1; } 50% { opacity: .62; } }
+        .v16-ghost { animation: v16ghostPulse 1s ease-in-out infinite; }
         #game-shell :is(main) .v16-bb-btn { min-height: 34px !important; padding: 0 12px; font-size: 11px !important; white-space: nowrap; }
         .v16-warn {
             transform: translate(-50%, -100%); white-space: nowrap; font-size: 10px; font-weight: 900; line-height: 1;
@@ -1572,6 +1586,11 @@
             <!-- v16：建築・配置モードの案内帯 -->
             <div id="v16-build-banner" class="hidden"></div>
             <div class="v9-map-ctl">
+                <!-- v16.4：片手操作用のズームボタン -->
+                <div class="v16-zoom-ctl" role="group" aria-label="ズーム">
+                    <button onclick="v16ZoomStep(1, event)" class="ui-btn ui-btn-secondary v16-zoom-btn" title="拡大" aria-label="拡大">＋</button>
+                    <button onclick="v16ZoomStep(-1, event)" class="ui-btn ui-btn-secondary v16-zoom-btn" title="縮小" aria-label="縮小">－</button>
+                </div>
                 <button onclick="v16ToggleBuildMode(null, event)" id="btn-v16-build" class="ui-btn ui-btn-secondary v9-map-btn" title="建築・配置" aria-label="建築・配置モード">
                     <span style="font-size: 16px; line-height: 1;">🏗️</span>
                     <span id="v16-build-label" class="v9-map-btn-label">建築</span>
@@ -1601,6 +1620,8 @@
                     <div id="visitors-layer" class="absolute inset-0 pointer-events-none"></div>
                     <div id="parcels-layer" class="absolute inset-0 pointer-events-none"></div>
                     <div id="labels-layer" class="absolute inset-0 pointer-events-none" style="z-index: 2500;"></div>
+                    <!-- v16.4：建築モードの配置プレビュー（ゴースト枠：緑＝配置可／赤＝不可） -->
+                    <svg id="v16-ghost-svg" viewBox="0 0 2400 1420" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 2550;"></svg>
                     <!-- v16：建築・配置モード中だけマス目のタップを受け取る透明レイヤー -->
                     <div id="v16-build-layer" class="hidden absolute inset-0" style="z-index: 2600; cursor: crosshair;" onclick="v16OnBuildTap(event)"></div>
                 </div>
@@ -1967,6 +1988,7 @@ function toggleBgm(ev) {
 }
 
 function playSound(type = "tap") {
+    if (type === "error") triggerHaptic("error");   // v16.4：エラー時は触覚でも知らせる（効果音OFFでも）
     if (!soundEnabled) return;
     try {
         const ctx = getAudioCtx();
@@ -2131,6 +2153,26 @@ function toggleSound(ev) {
     const btn = document.getElementById("btn-sound");
     if (btn) btn.innerHTML = svgIcon(soundEnabled ? "volumeOn" : "volumeOff", 14);
     if (soundEnabled) playSound("pop");
+}
+
+/* v16.4：📳 触覚フィードバック（バイブレーション）
+   pattern：プリセット名（"tick" | "done" | "success" | "error"）、ミリ秒の数値、または [振動, 休み, 振動…] の配列
+   ・設定「バイブレーション」が OFF、または navigator.vibrate 非対応の端末（iPhone の Safari など）では何もしない
+   ・短時間に連打されないよう 45ms 以内の連続呼び出しは間引く */
+const V16_HAPTIC = { tick: 8, done: 20, success: [25, 40, 35], error: [40, 30, 40] };
+let _v16HapticLast = 0;
+function v16HapticSupported() { return typeof navigator !== "undefined" && typeof navigator.vibrate === "function"; }
+function triggerHaptic(pattern = "done") {
+    try {
+        if (typeof appSettings !== "undefined" && appSettings.haptic === false) return false;
+        if (!v16HapticSupported()) return false;
+        const p = typeof pattern === "string" ? V16_HAPTIC[pattern] : pattern;
+        if (p === undefined || p === null) return false;
+        const now = performance.now();
+        if (now - _v16HapticLast < 45) return false;
+        _v16HapticLast = now;
+        return navigator.vibrate(p);
+    } catch (e) { return false; }
 }
 
 function triggerScreenShake(level = "light") {
@@ -2989,7 +3031,9 @@ function v16AfterGridChange(opts = {}) {
     updateHUD();
     scheduleSave();
 }
-function v16PlaceNew(type, gx, gy) {
+/* opts.quiet：なぞり敷設用（1マスごとのトースト・金額表示を出さない） ／ opts.noUndo：「1手戻す」に記録しない
+   戻り値：成功したら新しい uid（真）、失敗したら false */
+function v16PlaceNew(type, gx, gy, opts = {}) {
     const d = v16Def(type);
     const chk = v16CanPlace(type, gx, gy);
     if (!chk.ok) { playSound("error"); showToast(chk.reason, "warn"); return false; }
@@ -3003,12 +3047,20 @@ function v16PlaceNew(type, gx, gy) {
         item.tileId = id;
     }
     gameState.gridItems.push(item);
+    if (opts.quiet) {
+        playSound("tap");
+        triggerHaptic("tick");
+        v16AfterGridChange();
+        return item.uid;
+    }
     playSound("build");
+    triggerHaptic("done");
     if (d.cost) spawnSFX(`-${fmtYen(d.cost)}`, "dec");
     v16AfterGridChange();
+    if (!opts.noUndo && v16BuildMode.on) v16PushUndo({ uids: [item.uid], label: d.name });
     const st = v16Conn.status[item.uid];
     showToast(st && !st.ok ? `${d.name} を設置しました（⚠️ まだ通路につながっていません）` : `${d.name} を設置しました！`, st && !st.ok ? "warn" : "good");
-    return true;
+    return item.uid;
 }
 function v16RemoveItem(uid, silent = false) {
     const it = v16Items().find(x => x.uid === uid);
@@ -3037,6 +3089,7 @@ function v16MoveItem(uid, gx, gy) {
         if (t) { t.gx = gx; t.gy = gy; t.parcel = v16CellParcel(gx, gy); }
     }
     playSound("build");
+    triggerHaptic("done");
     v16AfterGridChange({ buildings: it.type === "showroom" || it.type === "pit" });
     if (it.type === "showroom") { showroomStaffWalkers = []; syncStaffWalkers(); }
     showToast(`${v16Def(it.type).name} を移動しました`, "good");
@@ -3674,11 +3727,13 @@ function carrierRender(tLayer, placeCar, activeCarKeys) {
 /* ============================================================================
    v16：🏗️ 建築・配置モード
    ============================================================================ */
-let v16BuildMode = { on: false, moving: null, sel: null };
+let v16BuildMode = { on: false, moving: null, sel: null, paint: null };
 function v16ToggleBuildMode(force = null, ev = null) {
     if (ev && ev.stopPropagation) ev.stopPropagation();
     const on = force === null ? !v16BuildMode.on : !!force;
-    v16BuildMode = { on, moving: null, sel: null };
+    v16BuildMode = { on, moving: null, sel: null, paint: null };
+    if (!on) v16UndoStack = [];   // 「1手戻す」は建築モード中だけ有効（あとから全額返金で撤去できないように）
+    v16GhostClear();
     playSound(on ? "pop" : "tap");
     const layer = document.getElementById("v16-build-layer");
     if (layer) layer.classList.toggle("hidden", !on);
@@ -3703,13 +3758,28 @@ function v16UpdateBuildBanner() {
     if (!v16BuildMode.on) { el.classList.add("hidden"); return; }
     el.classList.remove("hidden");
     const mv = v16BuildMode.moving ? v16Items().find(x => x.uid === v16BuildMode.moving) : null;
-    el.innerHTML = mv
-        ? `<span class="v16-bb-t">📦 「${v16Def(mv.type).name}」の移動先をタップ</span><button class="ui-btn ui-btn-ghost v16-bb-btn" onclick="v16CancelMove(event)">やめる</button>`
-        : `<span class="v16-bb-t">🏗️ 空きマス：建設 ／ 配置済み：移動・撤去</span><button class="ui-btn ui-btn-primary v16-bb-btn" onclick="v16ToggleBuildMode(false, event)">完了</button>`;
+    const pt = v16BuildMode.paint;
+    const last = v16UndoStack[v16UndoStack.length - 1];
+    const undoBtn = `<button class="ui-btn ui-btn-secondary v16-bb-btn" onclick="v16Undo(event)" ${last ? "" : "disabled"} title="${last ? `「${last.label}」を取り消して全額返金` : "取り消せる建設はありません"}">↩ 1手戻す</button>`;
+    const paintBtn = (type, label) => `<button class="ui-btn ${pt === type ? "ui-btn-primary v16-paint-on" : "ui-btn-secondary"} v16-bb-btn" onclick="v16SetPaint('${type}', event)" aria-pressed="${pt === type}">${label}</button>`;
+    let text, tail;
+    if (mv) {
+        text = `📦 「${v16Def(mv.type).name}」：指でドラッグ→離した所へ移動（タップでもOK・2本指でスクロール）`;
+        tail = `<button class="ui-btn ui-btn-ghost v16-bb-btn" onclick="v16CancelMove(event)">やめる</button>`;
+    } else if (pt) {
+        text = `${pt === "road_tile" ? "🖌️ 車道" : "🚶 歩道"}なぞり中：なぞった空きマスに${v16Def(pt).name}（${fmtYen(v16Def(pt).cost || 0)}/マス）を敷設 ／ 2本指でスクロール`;
+        tail = `<button class="ui-btn ui-btn-primary v16-bb-btn" onclick="v16ToggleBuildMode(false, event)">完了</button>`;
+    } else {
+        text = `🏗️ 空きマス：建設 ／ 配置済み：移動・撤去`;
+        tail = `<button class="ui-btn ui-btn-primary v16-bb-btn" onclick="v16ToggleBuildMode(false, event)">完了</button>`;
+    }
+    el.innerHTML = `<span class="v16-bb-t">${text}</span>
+        <div class="v16-bb-row">${mv ? "" : paintBtn("road_tile", "🖌️ 車道なぞり") + paintBtn("sidewalk_tile", "🚶 歩道なぞり")}${undoBtn}${tail}</div>`;
 }
 function v16CancelMove(ev) {
     if (ev && ev.stopPropagation) ev.stopPropagation();
     v16BuildMode.moving = null;
+    v16GhostClear();
     v16UpdateBuildBanner();
     v16RenderGridSvg();
 }
@@ -3725,6 +3795,7 @@ function v16CellFromEvent(e) {
 function v16OnBuildTap(e) {
     if (!v16BuildMode.on) return;
     e.stopPropagation();
+    if (v16BuildMode.paint) return;   // なぞり敷設中のタップは initCameraControls 側で敷設済み
     const cell = v16CellFromEvent(e);
     if (!cell) return;
     const occ = v16BuildOcc();
@@ -3734,7 +3805,7 @@ function v16OnBuildTap(e) {
         if (!mv) { v16CancelMove(); return; }
         if (it && it.uid === mv.uid) { v16CancelMove(); return; }
         // 2×2・2×1 はタップしたマスを左上（北端）として置く
-        if (v16MoveItem(mv.uid, cell.gx, cell.gy)) { v16BuildMode.moving = null; v16UpdateBuildBanner(); v16RenderGridSvg(); }
+        if (v16MoveItem(mv.uid, cell.gx, cell.gy)) { v16BuildMode.moving = null; v16GhostClear(); v16UpdateBuildBanner(); v16RenderGridSvg(); }
         return;
     }
     if (it) { v16OpenItemMenu(it.uid); return; }
@@ -3838,17 +3909,192 @@ function v16StartMove(uid) {
     closeModal();
     if (!v16BuildMode.on) v16ToggleBuildMode(true);
     v16BuildMode.moving = uid;
+    v16BuildMode.paint = null;
+    v16GhostClear();
     v16UpdateBuildBanner();
     v16RenderGridSvg();
+}
+
+/* ============================================================================
+   v16.4：📱 スマホ建築操作
+   ・ゴースト枠：移動中・なぞり敷設中に、指（ポインター）の下のマスへ半透明の枠（緑＝配置可／赤＝不可）
+   ・なぞり連続敷設：「🖌️ 車道なぞり」「🚶 歩道なぞり」ONでドラッグした軌跡の空きマスに通路を敷く
+   ・↩ 1手戻す：直前の建設（なぞり敷設は1回のなぞり＝1手）を撤去して建設費を全額返金
+   ============================================================================ */
+function v16CellAt(clientX, clientY) { return v16CellFromEvent({ clientX, clientY }); }
+
+let v16Ghost = null;   // { gx, gy, w, h, ok, skip }
+function v16GhostCalc(cell) {
+    if (!cell || !v16BuildMode.on) return null;
+    if (v16BuildMode.moving) {
+        const mv = v16Items().find(x => x.uid === v16BuildMode.moving);
+        if (!mv) return null;
+        const [w, h] = v16ItemSize(mv);
+        const ok = !v16MoveBlockReason(mv) && v16CanPlace(mv.type, cell.gx, cell.gy, mv.uid, w, h).ok;
+        return { gx: cell.gx, gy: cell.gy, w, h, ok, skip: false };
+    }
+    if (v16BuildMode.paint) {
+        const type = v16BuildMode.paint;
+        const d = v16Def(type);
+        const here = v16BuildOcc().get(v16Key(cell.gx, cell.gy));
+        if (here && here.type === type) return { gx: cell.gx, gy: cell.gy, w: 1, h: 1, ok: true, skip: true };   // 敷設済み：素通り
+        const ok = v16CanPlace(type, cell.gx, cell.gy).ok && gameState.money >= (d.cost || 0);
+        return { gx: cell.gx, gy: cell.gy, w: 1, h: 1, ok, skip: false };
+    }
+    return null;
+}
+function v16RenderGhost() {
+    const svg = document.getElementById("v16-ghost-svg");
+    if (!svg) return;
+    const g = v16Ghost;
+    if (!g || !v16BuildMode.on) { if (svg.innerHTML) svg.innerHTML = ""; return; }
+    const fill = g.skip ? "rgba(148,163,184,0.18)" : g.ok ? "rgba(34,197,94,0.36)" : "rgba(239,68,68,0.36)";
+    const stroke = g.skip ? "#94a3b8" : g.ok ? "#22c55e" : "#ef4444";
+    const c = isoToScreen(g.gx + g.w / 2, g.gy + g.h / 2);
+    const mark = g.skip ? "" : `<circle cx="${c.x}" cy="${c.y}" r="11" fill="${stroke}" fill-opacity=".9"/><text x="${c.x}" y="${c.y + 5}" text-anchor="middle" font-size="14" font-weight="900" fill="#fff">${g.ok ? "✓" : "✕"}</text>`;
+    svg.innerHTML = `<g class="v16-ghost"><polygon points="${v16Poly(g.gx, g.gy, g.gx + g.w, g.gy + g.h)}" fill="${fill}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>${mark}</g>`;
+}
+function v16GhostAt(clientX, clientY) {
+    const g = v16GhostCalc(v16CellAt(clientX, clientY));
+    const o = v16Ghost;
+    if (g && o && g.gx === o.gx && g.gy === o.gy && g.w === o.w && g.h === o.h && g.ok === o.ok && g.skip === o.skip) return;
+    if (g && (!o || g.gx !== o.gx || g.gy !== o.gy) && !g.ok && !g.skip && v16BuildMode.moving) triggerHaptic(6);   // 置けないマスに入ったら軽く知らせる
+    v16Ghost = g;
+    v16RenderGhost();
+}
+function v16GhostClear() {
+    v16Ghost = null;
+    v16RenderGhost();
+}
+/* ゴースト枠をドラッグして離した所へ移動 */
+function v16GhostDrop(clientX, clientY) {
+    const mv = v16BuildMode.moving ? v16Items().find(x => x.uid === v16BuildMode.moving) : null;
+    const cell = v16CellAt(clientX, clientY);
+    if (!mv || !cell) { v16GhostClear(); return; }
+    if (cell.gx === mv.gx && cell.gy === mv.gy) { v16GhostClear(); return; }   // 元の場所：何もしない（移動は続ける）
+    if (v16MoveItem(mv.uid, cell.gx, cell.gy)) {
+        v16BuildMode.moving = null;
+        v16GhostClear();
+        v16UpdateBuildBanner();
+        v16RenderGridSvg();
+    }
+    // 置けなかったときは赤いゴースト枠を残したまま移動先選びを続ける（v16MoveItem がエラー表示・振動）
+}
+
+/* ---------- なぞり連続敷設 ---------- */
+function v16SetPaint(type, ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    if (!v16BuildMode.on) v16ToggleBuildMode(true);
+    const on = v16BuildMode.paint !== type;
+    v16BuildMode.paint = on ? type : null;
+    v16BuildMode.moving = null;
+    v16BuildMode.sel = null;
+    playSound(on ? "pop" : "tap");
+    triggerHaptic("tick");
+    v16GhostClear();
+    v16UpdateBuildBanner();
+    v16RenderGridSvg();
+    if (on) showToast(`${type === "road_tile" ? "車道" : "歩道"}なぞり：指でなぞった空きマスに敷設します（スクロールは2本指）`, "info");
+}
+let v16PaintStroke = null;   // { type, uids, cost, tried, warned }
+function v16PaintBegin() {
+    if (v16PaintStroke || !v16BuildMode.paint) return;
+    v16PaintStroke = { type: v16BuildMode.paint, uids: [], cost: 0, tried: new Set(), warned: false };
+}
+function v16PaintCell(gx, gy) {
+    const st = v16PaintStroke;
+    if (!st) return;
+    const k = v16Key(gx, gy);
+    if (st.tried.has(k)) return;
+    st.tried.add(k);
+    const d = v16Def(st.type);
+    if (!v16CanPlace(st.type, gx, gy).ok) return;   // 既存の通路・施設、敷地外は黙って素通り
+    if (gameState.money < (d.cost || 0)) {
+        if (!st.warned) { st.warned = true; playSound("error"); showToast("資金が足りないため、ここで敷設を止めました", "warn"); }
+        return;
+    }
+    const uid = v16PlaceNew(st.type, gx, gy, { quiet: true, noUndo: true });
+    if (uid) { st.uids.push(uid); st.cost += d.cost || 0; }
+}
+function v16PaintAt(clientX, clientY) {
+    const cell = v16CellAt(clientX, clientY);
+    if (!cell) return;
+    v16PaintCell(cell.gx, cell.gy);
+    v16GhostAt(clientX, clientY);
+}
+/* 速くなぞって飛ばしたマスも埋まるよう、前回の位置から今回の位置までを細かく区切って敷設 */
+function v16PaintLine(x0, y0, x1, y1) {
+    const dist = Math.hypot(x1 - x0, y1 - y0);
+    const step = Math.max(4, TILE_H * camState.scale * 0.3);
+    const n = Math.max(1, Math.ceil(dist / step));
+    for (let i = 1; i <= n; i++) {
+        const cell = v16CellAt(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n);
+        if (cell) v16PaintCell(cell.gx, cell.gy);
+    }
+    v16GhostAt(x1, y1);
+}
+/* 指を離したら、そのなぞり1回を「1手」として記録 */
+function v16PaintEnd() {
+    const st = v16PaintStroke;
+    v16PaintStroke = null;
+    if (!st || !st.uids.length) return;
+    const d = v16Def(st.type);
+    v16PushUndo({ uids: st.uids.slice(), label: `${d.name}×${st.uids.length}マス` });
+    playSound("build");
+    triggerHaptic("done");
+    if (st.cost) spawnSFX(`-${fmtYen(st.cost)}`, "dec");
+    const bad = st.uids.filter(uid => { const s = v16Conn.status[uid]; return s && !s.ok; }).length;
+    showToast(`${d.name}を${st.uids.length}マス敷設しました（${fmtYen(st.cost)}）${bad ? "　⚠️ まだ通路につながっていない所があります" : ""}`, bad ? "warn" : "good");
+}
+
+/* ---------- ↩ 1手戻す ---------- */
+let v16UndoStack = [];   // { uids: [], label }（建築モード中のみ保持・最大20手）
+function v16PushUndo(act) {
+    v16UndoStack.push(act);
+    if (v16UndoStack.length > 20) v16UndoStack.shift();
+    v16UpdateBuildBanner();
+}
+function v16Undo(ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    const act = v16UndoStack[v16UndoStack.length - 1];
+    if (!act) { playSound("error"); showToast("取り消せる建設はありません", "warn"); return; }
+    const items = act.uids.map(uid => v16Items().find(x => x.uid === uid)).filter(Boolean);
+    if (!items.length) {   // すでに撤去済み
+        v16UndoStack.pop();
+        v16UpdateBuildBanner();
+        showToast("取り消す対象はすでに撤去されています", "info");
+        return;
+    }
+    for (const it of items) {
+        const why = v16RemoveBlockReason(it);
+        if (why) { playSound("error"); showToast(`1手戻せません：${why}`, "warn"); return; }
+    }
+    v16UndoStack.pop();
+    let refund = 0;
+    items.slice().reverse().forEach(it => {
+        const cost = v16Def(it.type).cost || 0;
+        if (v16RemoveItem(it.uid, true)) refund += cost;
+    });
+    gameState.money += refund;
+    v16GhostClear();
+    playSound("pop");
+    triggerHaptic("done");
+    if (refund) spawnSFX(`+${fmtYen(refund)}`, "inc");
+    showToast(`「${act.label}」を取り消しました（${fmtYen(refund)} 返金）`, "good");
+    v16UpdateBuildBanner();
+    updateHUD();
+    scheduleSave();
 }
 
 /* ============================================================================
    v16：スマホで自然なピンチ拡大縮小・慣性スクロール
    ============================================================================ */
 const V16_ZOOM_MIN = 0.28, V16_ZOOM_MAX = 1.6;
+/* (cx, cy) は #iso-viewport の getBoundingClientRect() を引いた「ビューポート内の相対座標」 */
 function v16ZoomAt(newScale, cx = null, cy = null) {
     const vp = document.getElementById("iso-viewport");
     if (!vp) return;
+    v16StopCamAnim();
     const s0 = camState.scale;
     const s1 = Math.max(V16_ZOOM_MIN, Math.min(V16_ZOOM_MAX, newScale));
     const px = cx === null ? vp.clientWidth / 2 : cx, py = cy === null ? vp.clientHeight / 2 : cy;
@@ -7004,40 +7250,139 @@ function renderParcels() {
    ============================================================================ */
 let camState = { x: -160, y: -40, scale: 0.6, isOverview: false };
 
-/* v16：見渡せる範囲（所有地＋周囲の道路・家並み）をワールド座標で返す */
+/* v16.4：見渡せる範囲（所有地＋周囲の道路・家並み）をワールド座標で返す
+   ・マス→画面座標は isoToScreen と同じ式（ISO_ORIGIN_X/Y・TILE_W/H 基準）で、ひし形の4隅から直接求める
+       西端＝(x0, 南端) ／ 東端＝(x1, y0) ／ 北端＝(x0, y0) ／ 南端＝(x1, 南端)
+   ・南端は「所有地の南端」と「公道・向かいの家並み（gy≒15.8）」の遠いほう
+   ・上は建物・看板の高さ分の余白、ワールド（V16_WORLD_W × V16_WORLD_H）の外は描画されないので切る */
+const V16_VIEW_PAD = 1.2;          // 所有地の外側に見せるマス数
+const V16_VIEW_ROAD_GY = 15.8;     // 南側の公道・向かいの家並みまで
+const V16_VIEW_SKY = 150;          // 北端の建物・看板の高さ分（px）
 function v16ViewBounds() {
-    const b = typeof v16OwnedBounds === "function" && gameState ? v16OwnedBounds() : { x0: 0, x1: 12, y0: 0, y1: 12 };
-    const pts = [isoToScreen(b.x0 - 1.2, b.y0 - 1.2), isoToScreen(b.x1 + 1.2, b.y0 - 1.2), isoToScreen(b.x0 - 1.6, 15.4), isoToScreen(b.x1 + 1.6, 15.4)];
+    const b = (typeof v16OwnedBounds === "function" && gameState) ? v16OwnedBounds() : { x0: 0, x1: 12, y0: 0, y1: 12 };
+    const hw = TILE_W * 0.5, hh = TILE_H * 0.5, P = V16_VIEW_PAD;
+    const gx0 = b.x0 - P, gx1 = b.x1 + P, gy0 = b.y0 - P;
+    const gyS = Math.max(b.y1 + P, V16_VIEW_ROAD_GY);
+    const left = ISO_ORIGIN_X + (gx0 - gyS) * hw;
+    const right = ISO_ORIGIN_X + (gx1 - gy0) * hw;
+    const top = ISO_ORIGIN_Y + (gx0 + gy0) * hh - V16_VIEW_SKY;
+    const bottom = ISO_ORIGIN_Y + (gx1 + gyS) * hh + 30;
     return {
-        left: Math.max(0, Math.min(...pts.map(p => p.x))),
-        right: Math.min(V16_WORLD_W, Math.max(...pts.map(p => p.x))),
-        top: Math.max(0, Math.min(...pts.map(p => p.y)) - 150),
-        bottom: Math.min(V16_WORLD_H, Math.max(...pts.map(p => p.y)) + 30)
+        left: Math.max(0, Math.min(V16_WORLD_W, left)),
+        right: Math.max(0, Math.min(V16_WORLD_W, right)),
+        top: Math.max(0, Math.min(V16_WORLD_H, top)),
+        bottom: Math.max(0, Math.min(V16_WORLD_H, bottom))
     };
 }
 
-function clampCamera() {
+/* v16.4：カメラの可動域（translate の x, y の下限・上限）
+   ・マップが画面より大きいとき：端から画面の22%（最大140px）まで外側を見せてスクロールを止める
+   ・マップが画面より小さいとき：中央に固定せず、画面内なら自由に置ける（縮小中に中央へ飛ばない）
+   ・どちらの場合も式は同じで、倍率をまたいでも範囲が連続的に変わるので押し戻されない */
+const V16_CAM_EDGE = 0.22, V16_CAM_EDGE_MAX = 140;
+function v16CamRange(vw, vh, s = camState.scale) {
+    const vb = v16ViewBounds();
+    const L = vb.left * s, R = vb.right * s, T = vb.top * s, B = vb.bottom * s;
+    const mx = Math.min(V16_CAM_EDGE_MAX, vw * V16_CAM_EDGE), my = Math.min(V16_CAM_EDGE_MAX, vh * V16_CAM_EDGE);
+    const ax = vw - R - mx, bx = mx - L, ay = vh - B - my, by = my - T;
+    return { x0: Math.min(ax, bx), x1: Math.max(ax, bx), y0: Math.min(ay, by), y1: Math.max(ay, by) };
+}
+/* soft=true：指で操作している間だけ、範囲外へゴムのように少しはみ出せる（離すと v16CamSettle で戻る） */
+function v16Rubber(over, dim) { const c = dim * 0.28; return (1 - 1 / (over * 0.55 / c + 1)) * c; }
+function clampCamera(soft = false) {
     const vp = document.getElementById("iso-viewport");
     if (!vp) return;
     const vw = vp.clientWidth || 440;
     const vh = vp.clientHeight || 560;
-    const s = camState.scale;
-    const vb = v16ViewBounds();
-    const L = vb.left * s, R = vb.right * s, T = vb.top * s, B = vb.bottom * s;
-    // ワールドが画面より小さいときは中央寄せ、大きいときは端が少しだけ見える所までスクロール可能
-    if (R - L <= vw - 16) camState.x = (vw - (R - L)) / 2 - L;
-    else camState.x = Math.max(vw - R - 24, Math.min(24 - L, camState.x));
-    if (B - T <= vh - 16) camState.y = (vh - (B - T)) / 2 - T;
-    else camState.y = Math.max(vh - B - 24, Math.min(24 - T, camState.y));
-    camState.x = Math.round(camState.x);
-    camState.y = Math.round(camState.y);
+    const r = v16CamRange(vw, vh, camState.scale);
+    const fit = (v, lo, hi, dim) => {
+        if (v < lo) return soft ? lo - v16Rubber(lo - v, dim) : lo;
+        if (v > hi) return soft ? hi + v16Rubber(v - hi, dim) : hi;
+        return v;
+    };
+    camState.x = fit(camState.x, r.x0, r.x1, vw);
+    camState.y = fit(camState.y, r.y0, r.y1, vh);
+    if (!soft) {
+        camState.x = Math.round(camState.x);
+        camState.y = Math.round(camState.y);
+    }
+}
+function v16CamOutOfRange() {
+    const vp = document.getElementById("iso-viewport");
+    if (!vp) return false;
+    const r = v16CamRange(vp.clientWidth || 440, vp.clientHeight || 560, camState.scale);
+    return camState.x < r.x0 - 0.5 || camState.x > r.x1 + 0.5 || camState.y < r.y0 - 0.5 || camState.y > r.y1 + 0.5;
 }
 
-function applyCameraTransform() {
+function applyCameraTransform(soft = false) {
     const world = document.getElementById("iso-world");
     if (!world) return;
-    clampCamera();
+    clampCamera(soft);
     world.style.transform = `translate(${camState.x}px, ${camState.y}px) scale(${camState.scale})`;
+}
+
+/* v16.4：カメラのアニメーション（ズーム・範囲内へ戻す）。指が触れたら即中断 */
+let v16CamAnimRaf = null;
+function v16StopCamAnim() { if (v16CamAnimRaf) cancelAnimationFrame(v16CamAnimRaf); v16CamAnimRaf = null; }
+function v16RunCamAnim(dur, frame) {
+    v16StopCamAnim();
+    const t0 = performance.now();
+    const step = now => {
+        const k = Math.min(1, (now - t0) / dur);
+        frame(1 - Math.pow(1 - k, 3));   // easeOutCubic
+        if (k < 1) v16CamAnimRaf = requestAnimationFrame(step);
+        else v16CamAnimRaf = null;
+    };
+    v16CamAnimRaf = requestAnimationFrame(step);
+}
+/* はみ出したカメラを範囲内へ滑らかに戻す */
+function v16CamSettle() {
+    if (!v16CamOutOfRange()) { applyCameraTransform(); return; }
+    const x0 = camState.x, y0 = camState.y;
+    clampCamera();
+    const x1 = camState.x, y1 = camState.y;
+    camState.x = x0; camState.y = y0;
+    v16RunCamAnim(200, k => {
+        camState.x = x0 + (x1 - x0) * k;
+        camState.y = y0 + (y1 - y0) * k;
+        applyCameraTransform(true);
+        if (k >= 1) applyCameraTransform();
+    });
+}
+/* (cx, cy)＝ビューポート内の相対座標を基点に、newScale までなめらかにズーム */
+function v16AnimateZoom(newScale, cx = null, cy = null, dur = 220) {
+    const vp = document.getElementById("iso-viewport");
+    if (!vp) return;
+    const px = cx === null ? vp.clientWidth / 2 : cx, py = cy === null ? vp.clientHeight / 2 : cy;
+    const s0 = camState.scale;
+    const s1 = Math.max(V16_ZOOM_MIN, Math.min(V16_ZOOM_MAX, newScale));
+    const wx = (px - camState.x) / s0, wy = (py - camState.y) / s0;   // 基点の下にあるワールド座標
+    v16MarkZoomed();
+    v16RunCamAnim(dur, k => {
+        const s = s0 * Math.pow(s1 / s0, k);
+        camState.scale = s;
+        camState.x = px - wx * s;
+        camState.y = py - wy * s;
+        applyCameraTransform();
+    });
+}
+/* 指やボタンで拡大縮小したら「全体」ボタンの表示を戻す */
+function v16MarkZoomed() {
+    if (!camState.isOverview) return;
+    camState.isOverview = false;
+    const lbl = document.getElementById("btn-zoom-label");
+    const ico = document.getElementById("ico-cam-zoom");
+    if (lbl) lbl.textContent = "全体";
+    if (ico) ico.innerHTML = svgIcon("zoomOut", 15);
+}
+/* 片手操作用の＋／－ボタン */
+const V16_ZOOM_STEP = 1.25;
+function v16ZoomStep(dir, ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    const s1 = Math.max(V16_ZOOM_MIN, Math.min(V16_ZOOM_MAX, camState.scale * (dir > 0 ? V16_ZOOM_STEP : 1 / V16_ZOOM_STEP)));
+    if (Math.abs(s1 - camState.scale) < 0.001) { playSound("error"); return; }
+    playSound("tap");
+    v16AnimateZoom(s1, null, null, 180);
 }
 
 function v16CenterScale(vw, vh) {
@@ -7086,70 +7431,133 @@ function toggleCameraZoom() {
     applyCameraTransform();
 }
 
-/* v16：1本指ドラッグ＝スクロール（慣性つき）／2本指ピンチ＝拡大縮小／ダブルタップ＝拡大
-        PC：ホイール・トラックパッド2本指＝スクロール、Ctrl+ホイール・トラックパッドのピンチ＝拡大縮小 */
+/* v16.4：スマホのカメラ・建築操作
+   ・1本指ドラッグ＝スクロール（慣性つき）／2本指ピンチ＝拡大縮小（2本指の中点が基点・パンも同時）
+   ・ダブルタップ＝標準倍率付近ならその地点を拡大、拡大中なら標準倍率へ
+   ・建築モード：移動中は1本指でゴースト枠をドラッグ（離すと配置）、なぞり敷設ONなら指でなぞって連続敷設
+     どちらも画面端40px以内に指を寄せると自動スクロール。2本指はどのモードでもピンチ（＝スクロール）を優先
+   ・PC：ホイール・トラックパッド2本指＝スクロール、Ctrl+ホイール・トラックパッドのピンチ＝拡大縮小
+
+   【ピンチが効かなかった原因と対策】
+   展示車・建物・来客・ラベルには onpointerdown="event.stopPropagation()" が付いていて、
+   バブリング段階の pointerdown では #iso-viewport に届かなかった。
+   → pointerdown を「キャプチャ段階」で受け取り、すべての指を pointerId ごとに Map で追跡する。
+     2本目が触れたら両方の指を viewport に setPointerCapture し、子要素のタップ（click）は抑止する。 */
+const V16_ZOOM_STD = 0.95;        // ダブルタップの「標準倍率」
+const V16_ZOOM_DBL = 1.35;        // ダブルタップで拡大する倍率
+const V16_EDGE_PX = 40;           // 画面端オートスクロールが効く幅
+const V16_EDGE_SPEED = 9;         // 端ぎりぎりでの速さ（px/フレーム）
 function initCameraControls() {
     const vp = document.getElementById("iso-viewport");
-    if (!vp) return;
-    const pointers = new Map();
+    if (!vp || vp.dataset.v16Cam) return;
+    vp.dataset.v16Cam = "1";
+    const pointers = new Map();          // pointerId → { x, y }（クライアント座標）
+    let mode = null;                     // null | "pan" | "pinch" | "ghost" | "paint"
     let moved = false;
     let suppressClick = false;
     let dragId = null;
     let startX = 0, startY = 0, origX = 0, origY = 0;
+    let lastPX = 0, lastPY = 0;          // なぞり敷設の直前の指の位置
     let pinch = null;
     let vel = { x: 0, y: 0 }, lastX = 0, lastY = 0, lastT = 0;
     let inertiaRaf = null;
     let lastTap = { t: 0, x: 0, y: 0 };
+    const edge = { raf: null, dx: 0, dy: 0, cx: 0, cy: 0 };
     const vpPt = (cx, cy) => { const r = vp.getBoundingClientRect(); return { x: cx - r.left, y: cy - r.top }; };
-    const stopInertia = () => { if (inertiaRaf) cancelAnimationFrame(inertiaRaf); inertiaRaf = null; };
-    const markZoomed = () => {
-        if (!camState.isOverview) return;
-        camState.isOverview = false;
-        const lbl = document.getElementById("btn-zoom-label");
-        const ico = document.getElementById("ico-cam-zoom");
-        if (lbl) lbl.textContent = "全体";
-        if (ico) ico.innerHTML = svgIcon("zoomOut", 15);
-    };
+    const stopInertia = () => { if (inertiaRaf) cancelAnimationFrame(inertiaRaf); inertiaRaf = null; v16StopCamAnim(); };
+    const capture = id => { try { vp.setPointerCapture(id); } catch (err) {} };
     const beginSingle = (id, p) => {
         dragId = id; startX = p.x; startY = p.y; origX = camState.x; origY = camState.y;
         lastX = p.x; lastY = p.y; lastT = performance.now(); vel = { x: 0, y: 0 };
+        lastPX = p.x; lastPY = p.y;
     };
+    const twoPointers = () => { const it = pointers.values(); return [it.next().value, it.next().value]; };
     const beginPinch = () => {
-        const [a, b] = [...pointers.values()];
+        const [a, b] = twoPointers();
         const mid = vpPt((a.x + b.x) / 2, (a.y + b.y) / 2);
         pinch = { dist: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), scale: camState.scale, wx: (mid.x - camState.x) / camState.scale, wy: (mid.y - camState.y) / camState.scale };
     };
 
+    /* ---- 画面端オートスクロール（ゴースト枠ドラッグ・なぞり敷設中） ---- */
+    const stopEdge = () => { if (edge.raf) cancelAnimationFrame(edge.raf); edge.raf = null; edge.dx = edge.dy = 0; };
+    const edgeTick = () => {
+        if (!edge.dx && !edge.dy) { edge.raf = null; return; }
+        camState.x += edge.dx;
+        camState.y += edge.dy;
+        applyCameraTransform();
+        // 指は止まっていても下のマップが動くので、指の下のマスを更新する
+        if (mode === "ghost") v16GhostAt(edge.cx, edge.cy);
+        else if (mode === "paint") v16PaintAt(edge.cx, edge.cy);
+        edge.raf = requestAnimationFrame(edgeTick);
+    };
+    const edgeCheck = (cx, cy) => {
+        const r = vp.getBoundingClientRect();
+        const f = d => d >= V16_EDGE_PX ? 0 : Math.max(1.5, (1 - Math.max(0, d) / V16_EDGE_PX) * V16_EDGE_SPEED);
+        // 指が左端にある → 左側を見たい → マップを右へ（camState.x を増やす）
+        edge.dx = f(cx - r.left) - f(r.right - cx);
+        edge.dy = f(cy - r.top) - f(r.bottom - cy);
+        edge.cx = cx; edge.cy = cy;
+        if ((edge.dx || edge.dy) && !edge.raf) edge.raf = requestAnimationFrame(edgeTick);
+        if (!edge.dx && !edge.dy) stopEdge();
+    };
+
     vp.addEventListener("pointerdown", e => {
         if (e.pointerType === "mouse" && e.button !== undefined && e.button !== 0) return;
-        if (pointers.size === 0 && e.target && e.target.closest && e.target.closest("button")) return;
         stopInertia();
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pointers.size === 1) {
             moved = false;
             suppressClick = false;
+            pinch = null;
             beginSingle(e.pointerId, { x: e.clientX, y: e.clientY });
-        } else if (pointers.size === 2) {
-            beginPinch();
-            moved = true;
-            suppressClick = true;
-            try { vp.setPointerCapture(e.pointerId); } catch (err) {}
+            if (v16BuildMode.on && v16BuildMode.moving) {
+                mode = "ghost";
+                v16GhostAt(e.clientX, e.clientY);
+            } else if (v16BuildMode.on && v16BuildMode.paint) {
+                // 敷設は「動き出した時」か「指を離した時（タップ）」に始める。
+                // すぐに2本目が触れた（＝ピンチしたかった）ときに誤って敷設しないため
+                mode = "paint";
+                suppressClick = true;   // 建設メニューは開かない
+                v16GhostAt(e.clientX, e.clientY);
+            } else {
+                mode = "pan";
+            }
+            return;
         }
-    });
+        // 2本目以降：どのモードでもピンチを最優先（子要素のタップ・ゴースト・敷設は取り消す）
+        if (mode === "paint") v16PaintEnd();
+        if (mode === "ghost" || mode === "paint") v16GhostClear();
+        stopEdge();
+        mode = "pinch";
+        moved = true;
+        suppressClick = true;
+        dragId = null;
+        beginPinch();
+        pointers.forEach((_, id) => capture(id));
+        if (e.cancelable) e.preventDefault();
+    }, { capture: true });
 
     window.addEventListener("pointermove", e => {
-        if (!pointers.has(e.pointerId)) return;
+        if (!pointers.has(e.pointerId)) {
+            // マウスのホバー：建築モード（移動中・なぞり敷設中）のゴースト枠
+            if (e.pointerType === "mouse" && pointers.size === 0 && v16BuildMode.on && (v16BuildMode.moving || v16BuildMode.paint)) {
+                if (vp.contains(e.target)) v16GhostAt(e.clientX, e.clientY);
+                else if (v16Ghost) v16GhostClear();
+            }
+            return;
+        }
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (pinch && pointers.size >= 2) {
-            const [a, b] = [...pointers.values()];
+        if (mode === "pinch") {
+            if (pointers.size < 2 || !pinch) return;
+            const [a, b] = twoPointers();
             const d = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y));
-            const mid = vpPt((a.x + b.x) / 2, (a.y + b.y) / 2);
+            const mid = vpPt((a.x + b.x) / 2, (a.y + b.y) / 2);   // ビューポート内の相対座標
             const s1 = Math.max(V16_ZOOM_MIN, Math.min(V16_ZOOM_MAX, pinch.scale * d / pinch.dist));
             camState.scale = s1;
-            camState.x = mid.x - pinch.wx * s1;   // 指の中心の地点を指に追従させる（拡大しながら移動もできる）
+            camState.x = mid.x - pinch.wx * s1;   // 2本指の中点の地点を指に追従させる（拡大しながら移動もできる）
             camState.y = mid.y - pinch.wy * s1;
-            markZoomed();
-            applyCameraTransform();
+            v16MarkZoomed();
+            applyCameraTransform(true);
             return;
         }
         if (e.pointerId !== dragId) return;
@@ -7158,12 +7566,24 @@ function initCameraControls() {
         if (!moved && Math.hypot(dx, dy) > 6) {
             moved = true;
             suppressClick = true;
-            try { vp.setPointerCapture(e.pointerId); } catch (err) {}
+            capture(e.pointerId);
+            if (mode === "paint") { v16PaintBegin(); v16PaintAt(startX, startY); }
         }
         if (!moved) return;
+        if (mode === "ghost") {
+            v16GhostAt(e.clientX, e.clientY);
+            edgeCheck(e.clientX, e.clientY);
+            return;
+        }
+        if (mode === "paint") {
+            v16PaintLine(lastPX, lastPY, e.clientX, e.clientY);
+            lastPX = e.clientX; lastPY = e.clientY;
+            edgeCheck(e.clientX, e.clientY);
+            return;
+        }
         camState.x = origX + dx;
         camState.y = origY + dy;
-        applyCameraTransform();
+        applyCameraTransform(true);
         const now = performance.now(), dt = Math.max(1, now - lastT);
         vel.x = 0.75 * ((e.clientX - lastX) / dt) + 0.25 * vel.x;
         vel.y = 0.75 * ((e.clientY - lastY) / dt) + 0.25 * vel.y;
@@ -7171,6 +7591,7 @@ function initCameraControls() {
     });
 
     const startInertia = () => {
+        if (v16CamOutOfRange()) { v16CamSettle(); return; }   // はみ出していたら慣性ではなく範囲内へ戻す
         if (Math.hypot(vel.x, vel.y) < 0.12 || performance.now() - lastT > 90) return;
         let prev = performance.now();
         const step = now => {
@@ -7181,55 +7602,77 @@ function initCameraControls() {
             vel.x *= decay; vel.y *= decay;
             const bx = camState.x, by = camState.y;
             applyCameraTransform();
-            if (camState.x !== Math.round(bx)) vel.x = 0;   // 端に当たったら止める
-            if (camState.y !== Math.round(by)) vel.y = 0;
+            if (Math.abs(camState.x - bx) > 1) vel.x = 0;   // 端に当たったら止める
+            if (Math.abs(camState.y - by) > 1) vel.y = 0;
             if (Math.hypot(vel.x, vel.y) < 0.02) { inertiaRaf = null; return; }
             inertiaRaf = requestAnimationFrame(step);
         };
         inertiaRaf = requestAnimationFrame(step);
     };
 
-    const endDrag = e => {
+    const endPointer = (e, cancelled) => {
         if (!pointers.has(e.pointerId)) return;
         pointers.delete(e.pointerId);
         try { vp.releasePointerCapture(e.pointerId); } catch (err) {}
-        if (pinch) {
+        if (mode === "pinch") {
             if (pointers.size >= 2) { beginPinch(); return; }
             pinch = null;
-            if (pointers.size === 1) {   // 1本指が残ったらそのままスクロールに戻る
-                const [id, p] = [...pointers.entries()][0];
+            if (pointers.size === 1) {
+                // 1本指が残ったらそのままスクロールに戻る（建築の移動・敷設には戻さない＝誤操作防止）
+                const [id, p] = pointers.entries().next().value;
                 beginSingle(id, p);
+                mode = "pan";
+                moved = true;
+                return;
             }
+            mode = null;
+            dragId = null;
+            v16CamSettle();
             return;
         }
         if (pointers.size > 0) return;
-        if (!moved) {
+        stopEdge();
+        const m = mode;
+        mode = null;
+        dragId = null;
+        if (m === "paint") {
+            if (!cancelled && !moved) { v16PaintBegin(); v16PaintAt(e.clientX, e.clientY); }   // タップ＝1マスだけ敷設
+            v16PaintEnd();
+            if (e.pointerType !== "mouse") v16GhostClear();
+            return;
+        }
+        if (m === "ghost") {
+            if (cancelled) { v16GhostClear(); return; }
+            if (moved) v16GhostDrop(e.clientX, e.clientY);   // ドラッグして離した所へ配置
+            // 動かさずに離した（タップ）ときは、これまで通り click → v16OnBuildTap で配置する
+            return;
+        }
+        if (!moved && !cancelled) {
             if (selectedMapCarId !== null && (!e.target || !e.target.closest || !e.target.closest(".pointer-events-auto"))) {
                 selectedMapCarId = null;
                 renderTilesAndCars();
                 renderMapLabels();
             }
-            // ダブルタップ：その場所を拡大（拡大済みなら元の倍率へ）
+            // ダブルタップ：標準倍率付近（以下）ならその地点を中心に拡大、拡大中なら標準倍率へ戻す
             const onUi = e.target && e.target.closest && e.target.closest(".pointer-events-auto, button");
             const now = performance.now();
             if (!onUi && !v16BuildMode.on && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
                 const p = vpPt(e.clientX, e.clientY);
-                const vw = vp.clientWidth || 440, vh = vp.clientHeight || 560;
-                const base = v16CenterScale(vw, vh);
-                v16ZoomAt(camState.scale >= base * 1.45 ? base : camState.scale * 1.6, p.x, p.y);
-                markZoomed();
+                const zoomedIn = camState.scale > V16_ZOOM_STD * 1.12;
+                v16AnimateZoom(zoomedIn ? V16_ZOOM_STD : Math.max(V16_ZOOM_DBL, camState.scale), p.x, p.y, 240);
                 lastTap.t = 0;
             } else {
                 lastTap = { t: now, x: e.clientX, y: e.clientY };
             }
+        } else if (cancelled) {
+            v16CamSettle();
         } else {
             startInertia();
         }
-        dragId = null;
     };
 
-    window.addEventListener("pointerup", endDrag);
-    window.addEventListener("pointercancel", e => { vel = { x: 0, y: 0 }; endDrag(e); });
+    window.addEventListener("pointerup", e => endPointer(e, false));
+    window.addEventListener("pointercancel", e => { vel = { x: 0, y: 0 }; endPointer(e, true); });
 
     vp.addEventListener("click", e => {
         if (suppressClick) {
@@ -7239,6 +7682,11 @@ function initCameraControls() {
         }
     }, true);
 
+    // 2本指以上のタッチはブラウザのページ拡大・スクロールに渡さない（iOS/Android 共通の保険）
+    const blockMulti = e => { if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault(); };
+    vp.addEventListener("touchstart", blockMulti, { passive: false, capture: true });
+    vp.addEventListener("touchmove", blockMulti, { passive: false, capture: true });
+
     vp.addEventListener("wheel", e => {
         e.preventDefault();
         stopInertia();
@@ -7247,7 +7695,7 @@ function initCameraControls() {
             const p = vpPt(e.clientX, e.clientY);
             const k = e.deltaMode === 1 ? 0.06 : 0.0045;
             v16ZoomAt(camState.scale * Math.exp(-e.deltaY * k), p.x, p.y);
-            markZoomed();
+            v16MarkZoomed();
             return;
         }
         const unit = e.deltaMode === 1 ? 32 : 1;
@@ -8907,6 +9355,7 @@ function finalizeBuyDeal() {
         startCarDeliverySequence(car, soldTile, v);
         triggerJuiceByAmount(finalPrice, { sound: "register" });
         v9SaleBanner(finalPrice, car.name);
+        triggerHaptic("success");
         showToast(`${v.person.name} 様へ ${car.name} が成約！（満足度 ${satScore}%）`, "good");
 
         // 下取り代行：まれに下取り車が安く入庫する
@@ -9713,6 +10162,7 @@ function winAuction(bidVal) {
     triggerScreenShake("medium");
     spawnConfettiBurst();
     spawnSFX(`落札 -${fmtYen(totalCost)}`, "dec");
+    triggerHaptic("success");
     showToast(`${car.name} を落札しました！（展示場へ搬入完了）`, "good");
     v16OnCarStocked(car);   // v16：大型搬入ゲートがあれば積載車で構内へ直接搬入
     advanceTutorialStep(0);
@@ -9757,6 +10207,7 @@ function buyFromNetwork(carId) {
 
     playSound("build");
     spawnSFX(`-${fmtYen(directPrice)}`, "dec");
+    triggerHaptic("success");
     showToast(`${car.name} を同業者から仕入れました！`, "good");
     v16OnCarStocked(car);
     advanceTutorialStep(0);
@@ -12692,7 +13143,7 @@ function updateHUD() {
    ============================================================================ */
 
 // ---------- 設定 ----------
-let appSettings = { lowFx: false, shake: true };
+let appSettings = { lowFx: false, shake: true, haptic: true };
 try {
     const s = JSON.parse(localStorage.getItem("uct_settings") || "null");
     if (s && typeof s === "object") appSettings = { ...appSettings, ...s };
@@ -12710,6 +13161,7 @@ function toggleAppSetting(key) {
         _weatherFxKey = "";
         updateWeatherFx();
     }
+    if (key === "haptic" && appSettings.haptic) triggerHaptic("success");   // ONにしたら試しに振動
     openSettingsModal();
 }
 
@@ -12745,6 +13197,8 @@ function openSettingsModal(ev) {
         <div class="text-[11px] font-extrabold mt-3 mb-1.5 px-1" style="color: var(--amber-bright);">表示</div>
         ${settingRow("軽量モード", "季節・天気の演出を止め、紙吹雪を減らします（古いスマホ向け）", appSettings.lowFx, "toggleAppSetting('lowFx')")}
         ${settingRow("画面の揺れ", "成約や落札のときに画面を揺らします", appSettings.shake, "toggleAppSetting('shake')")}
+        <div class="text-[11px] font-extrabold mt-3 mb-1.5 px-1" style="color: var(--amber-bright);">操作</div>
+        ${settingRow("バイブレーション（触覚フィードバック）", v16HapticSupported() ? "建設完了・成約・落札・エラーのときに短く振動します" : "この端末・ブラウザは振動に対応していません（iPhoneのSafariなど）", appSettings.haptic !== false, "toggleAppSetting('haptic')")}
         <div class="text-[11px] font-extrabold mt-3 mb-1.5 px-1" style="color: var(--amber-bright);">あそびかた</div>
         ${fromTitle ? "" : settingRow("のんびりモード", isRelax() ? "ON：ゆったりテンポ・固定費2割引・機能は段階的に解放" : "OFF：じっくり経営モード（全機能・通常テンポ）", isRelax(), "toggleGameMode()")}
         ${settingRow("ギャンブル系ミニゲーム", "社長の休日にパチンコ・競馬・ハイ＆ローを表示します", !!appSettings.gamble, "toggleAppSetting('gamble')")}
