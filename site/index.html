@@ -4923,6 +4923,9 @@ function createInitialGameState() {
         contestWins: 0,
         lastContestMonth: 0,
         contestHistory: [],
+        // ucp：買取査定交渉・売却ルート拡張（リビルト部品ストック／売却ルート未決定の買取車）
+        rebuiltPartsStock: 0,
+        ucpPendingCar: null,
         // v8：プレイモード（relax=のんびり / pro=じっくり経営）と解放・広告の記録
         mode: "relax",
         v8: { unlockShown: {}, adRewardDay: null, interstitialCount: 0 },
@@ -5132,6 +5135,7 @@ function loadGame() {
         v16EnsureState();
         updateGridConnectivity();
         v13EnsureState();  // 旧セーブでもミュージアム・コンテストデータを自動初期化
+        ucpEnsureState();  // 旧セーブでもリビルト部品ストック・買取車の売却ルートを自動初期化
 
         if (Array.isArray(gameState.inventory)) {
             let maxId = 99;
@@ -5490,7 +5494,8 @@ function calculateSellValue(car) {
 
     const raw = (v9SellBase(car) * 1.36 * condMult * trendMult + customAdd) * (1 + facBonus) * themeObj.mult * stageObj.bonus * beautyBonus
         * getAgingMult(car) * getExtraPriceMult(car) * v9ValueMult(car) * v13ContestMult(car) * v15YearDropMult(car)
-        * v16CarPriceMult(car);   // v16.1：展示ブースのLv・周囲の装飾（のぼり旗・LED照明など）で相場アップ
+        * v16CarPriceMult(car)    // v16.1：展示ブースのLv・周囲の装飾（のぼり旗・LED照明など）で相場アップ
+        * ucpPitWorkMult(car);    // ucp：整備ピットLvの高度修理・フルレストアによる相場アップ
     return Math.round((raw + v4LostItemBonus(car)) / 10000) * 10000;  // v4：忘れ物（物語）の分だけ価値アップ
 }
 
@@ -7935,13 +7940,20 @@ function syncStaffWalkers() {
 }
 
 // 故障・整備相談の種類
+// ucp：重症度（light/mid/heavy）・必要ピットLv・見積もり目安（estMin〜estMax）・修理原価率（costRate）を追加
+// reward は自動メカニック対応時の目安粗利（既存互換）
 const TROUBLE_TYPES = [
-    { id: "battery", title: "バッテリー上がり＆充電系点検", line: "朝エンジンがかからなくて…。バッテリーを見ていただけますか？", reward: 60000,  needsGarage: false, level: "かんたん" },
-    { id: "oil",     title: "オイル漏れ修理＆パッキン交換",  line: "駐車場の地面にオイルのシミができていて心配です。",           reward: 120000, needsGarage: false, level: "ふつう" },
-    { id: "noise",   title: "エンジン異音点検＆消耗品交換",  line: "走行中にエンジンルームから異音がして不安なんです。",         reward: 180000, needsGarage: false, level: "ふつう" },
-    { id: "ac",      title: "エアコン修理＆ガス補充",        line: "エアコンから生ぬるい風しか出なくて…。",                   reward: 150000, needsGarage: false, level: "ふつう" },
-    { id: "accident",title: "事故修理（板金・フレーム修正）", line: "ぶつけてしまって…。保険で直したいのですが対応できますか？", reward: 420000, needsGarage: true,  level: "むずかしい" },
-    { id: "shaken",  title: "車検整備一式",                  line: "そろそろ車検なので、まとめてお願いしたいです。",           reward: 260000, needsGarage: true,  level: "むずかしい" }
+    { id: "battery",  title: "バッテリー上がり＆充電系点検",     line: "朝エンジンがかからなくて…。バッテリーを見ていただけますか？",       reward: 30000,  needsGarage: false, level: "かんたん",   severity: "light", minPitLv: 1, estMin: 40000,  estMax: 70000,  costRate: 0.45 },
+    { id: "oil",      title: "オイル漏れ修理＆パッキン交換",      line: "駐車場の地面にオイルのシミができていて心配です。",                 reward: 50000,  needsGarage: false, level: "かんたん",   severity: "light", minPitLv: 1, estMin: 70000,  estMax: 120000, costRate: 0.45 },
+    { id: "tire",     title: "タイヤパンク修理・ブレーキパッド交換", line: "ブレーキからキーキー音がして、タイヤも空気が抜けやすくて…。",     reward: 40000,  needsGarage: false, level: "かんたん",   severity: "light", minPitLv: 1, estMin: 50000,  estMax: 110000, costRate: 0.5 },
+    { id: "ac",       title: "エアコンコンプレッサー交換",       line: "エアコンから生ぬるい風しか出なくて…。",                           reward: 90000,  needsGarage: false, level: "ふつう",     severity: "mid",   minPitLv: 2, estMin: 150000, estMax: 260000, costRate: 0.5 },
+    { id: "noise",    title: "足回り異音・ショックアブソーバー交換", line: "段差を越えるたびにゴトゴト音がして、乗り心地もフワフワなんです。", reward: 110000, needsGarage: false, level: "ふつう",     severity: "mid",   minPitLv: 2, estMin: 180000, estMax: 300000, costRate: 0.5 },
+    { id: "elec",     title: "電装系トラブル診断・修理",         line: "メーターに警告灯がついたり消えたり…。電気系がおかしいみたいで。",  reward: 100000, needsGarage: false, level: "ふつう",     severity: "mid",   minPitLv: 2, estMin: 160000, estMax: 280000, costRate: 0.45 },
+    { id: "panel",    title: "板金塗装（バンパー・ドア）",       line: "ぶつけてしまって…。保険で直したいのですが対応できますか？",       reward: 120000, needsGarage: false, level: "ふつう",     severity: "mid",   minPitLv: 2, estMin: 200000, estMax: 320000, costRate: 0.45 },
+    { id: "shaken",   title: "車検整備一式",                     line: "そろそろ車検なので、まとめてお願いしたいです。",                   reward: 100000, needsGarage: false, level: "ふつう",     severity: "mid",   minPitLv: 2, estMin: 150000, estMax: 240000, costRate: 0.5 },
+    { id: "engine",   title: "エンジンブロー・焼き付き修理",     line: "高速道路で急にエンジンから煙が出て止まってしまって…。",           reward: 300000, needsGarage: false, level: "むずかしい", severity: "heavy", minPitLv: 3, estMin: 650000, estMax: 950000, costRate: 0.55 },
+    { id: "mission",  title: "AT/CVTミッション載せ替え",         line: "アクセルを踏んでも空回りする感じで、ギアが入らないんです。",       reward: 250000, needsGarage: false, level: "むずかしい", severity: "heavy", minPitLv: 3, estMin: 450000, estMax: 750000, costRate: 0.55 },
+    { id: "accident", title: "事故修理（フレーム歪み修正）",     line: "事故でフレームまで曲がってしまったみたいで…。直せますか？",       reward: 280000, needsGarage: false, level: "むずかしい", severity: "heavy", minPitLv: 3, estMin: 520000, estMax: 900000, costRate: 0.5 }
 ];
 
 function hasGarage() {
@@ -9010,20 +9022,21 @@ function openCarDetailModal(carId, ev) {
 
         ${v9WorkPanelHTML(car)}
 
+        ${ucpPitMenuHTML(car)}
+
         ${customHtml}
 
         ${v13MuseumButtonHTML(car)}
 
-        <button onclick="quickSellCar(${car.id})" class="ui-btn ui-btn-ghost w-full text-xs num-tabular" style="color: var(--text-secondary);">
-            業者オークションへ即売却（受取：${fmtYen(quickSellVal)}）
-        </button>
+        ${ucpRouteMenuHTML(car)}
     `);
 }
 
 function performCarAction(carId, kind) {
     const car = gameState.inventory.find(c => c.id === carId);
     if (!car) return;
-    const cost = getCarActionCost(kind);
+    const baseCost = getCarActionCost(kind);
+    const cost = kind === "repair" ? ucpPartsCost(baseCost) : baseCost;   // ucp：リビルト部品ストックで整備費30%オフ
     const gain = getCarActionGain();
     if (kind === "wash") {
         if (gameState.money < cost || car.washProgress >= 100) return;
@@ -9037,8 +9050,9 @@ function performCarAction(carId, kind) {
         gameState.money -= cost;
         car.repairProgress = Math.min(100, car.repairProgress + gain);
         car.mechCond = "機関絶好調・整備記録簿付き";
+        const usedPart = cost < baseCost && ucpUsePart();
         playSound("build");
-        showToast("点検整備を実施しました！", "good");
+        showToast(usedPart ? `リビルト部品で点検整備を実施しました！（作業費30%オフ・残り${gameState.rebuiltPartsStock}個）` : "点検整備を実施しました！", "good");
     }
     renderTilesAndCars();
     renderMapLabels();
@@ -9118,7 +9132,7 @@ function openServicePitModal(ev) {
                     <span class="text-xs font-extrabold">${req.title}</span>
                     <span class="text-xs font-black num-tabular" style="color: var(--color-inc);">+${fmtYen(req.reward)}</span>
                 </div>
-                <p class="text-[11px] mb-2" style="color: var(--text-secondary);">依頼主：${req.customerName} 様（${req.carName}）</p>
+                <p class="text-[11px] mb-2" style="color: var(--text-secondary);">依頼主：${req.customerName} 様（${req.carName}）${req.planLabel ? `<br><span style="color: var(--amber-bright);">${req.planLabel}・見積 ${fmtYen(req.price || 0)}</span>` : ""}</p>
                 <button onclick="completeServiceRequest('${req.id}')" class="ui-btn ui-btn-primary w-full text-xs">整備作業を完了する</button>
             </div>
         `).join("");
@@ -9142,9 +9156,9 @@ function completeServiceRequest(reqId) {
     gameState.serviceRequests.splice(idx, 1);
     gameState.money += reward;
     gameState.monthlyProfit += reward;
-    gameState.reputation += 2;
+    gameState.reputation += 2 + (req.fameBonus || 0);   // ucp：純正新品プランは名声ボーナス
     gameState.serviceDone += 1;
-    recordCustomerSatisfaction(req.customerName, 88, null);
+    recordCustomerSatisfaction(req.customerName, req.sat || 88, null);
     addSnsPost("service", { title: req.title, carName: req.carName });
 
     triggerJuiceByAmount(reward, { sound: "register" });
@@ -9221,39 +9235,12 @@ function openVisitorModal(visitorId, ev) {
         }
         renderBuyNegoModal(false);
     } else if (v.type === "appraise") {
-        const appraiseCar = v.visitorCar;
-        const marketBuy = appraiseCar.buyCost;
-        negoSession = {
-            visitorId: v.id,
-            car: appraiseCar,
-            marketBuy,
-            offerAmount: Math.round((marketBuy * 0.88) / 10000) * 10000
-        };
+        // ucp：ターン制の買取査定交渉（途中まで進めた交渉はモーダルを閉じても再開する）
+        if (!v.appraiseNego || v.appraiseNego.car !== v.visitorCar) v.appraiseNego = ucpCreateAppraiseSession(v);
+        negoSession = v.appraiseNego;
         renderAppraiseModal(false);
     } else {
-        const tt = getTroubleType(v);
-        openModal(`
-            <div class="flex items-center justify-between mb-3">
-                <h3 class="text-sm font-extrabold">整備・故障相談のご来店</h3>
-                <button onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">${svgIcon("x", 16)}</button>
-            </div>
-            <div class="flex items-center gap-3 p-3 rounded-2xl border mb-3" style="background: #141210; border-color: #44403c;">
-                <div class="w-14 h-18 shrink-0">${renderPersonSVG(v.person, false, 0, "trouble", false)}</div>
-                <div>
-                    <div class="text-xs font-extrabold mb-1">${v.person.name} 様（${v.person.job}）</div>
-                    <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">「${tt.line}」</p>
-                </div>
-            </div>
-            <div class="flex justify-between text-xs font-bold mb-2 px-1 num-tabular">
-                <span>${tt.title}（難易度：${tt.level}）</span>
-                <span style="color: var(--color-inc);">報酬 ${fmtYen(tt.reward)}</span>
-            </div>
-            ${tt.needsGarage && !hasGarage() ? `<p class="text-[11px] mb-2 px-1" style="color: var(--color-dec);">※この作業には「サービスガレージ棟」が必要です（空き区画に建設できます）</p>` : ""}
-            <div class="grid grid-cols-2 gap-2">
-                <button onclick="dismissVisitor(${v.id}, 'trouble'); closeModal();" class="ui-btn ui-btn-ghost text-xs">お断りする</button>
-                <button onclick="acceptTroubleRequest(${v.id})" class="ui-btn ui-btn-primary text-xs" ${tt.needsGarage && !hasGarage() ? "disabled" : ""}>ピットで受付する</button>
-            </div>
-        `);
+        ucpOpenTroubleModal(v);   // ucp：重症度別の点検・見積もり提示・買い替え提案
     }
 }
 
@@ -12983,7 +12970,7 @@ function advanceDay() {
                 dismissVisitor(v.id, "happy");
                 renderTilesAndCars();
             }
-        } else if (v.type === "appraise" && buyerStaff > 0 && gameState.autoSettings.buyer && Math.random() < getAutoChance("buyer", 0.35)) {
+        } else if (v.type === "appraise" && !v.appraiseNego && buyerStaff > 0 && gameState.autoSettings.buyer && Math.random() < getAutoChance("buyer", 0.35)) {
             const freeDisplay = getAvailableDisplayTiles()[0];
             const offer = Math.round((v.visitorCar.buyCost * 0.90) / 10000) * 10000;
             if (freeDisplay && gameState.money >= offer) {
@@ -12999,6 +12986,7 @@ function advanceDay() {
                 renderTilesAndCars();
             }
         } else if (v.type === "trouble" && mechCount > 0 && gameState.autoSettings.mechanic && Math.random() < getAutoChance("mechanic", 0.45)
+                   && !v.repairCase && ucpPitLv() >= (getTroubleType(v).minPitLv || 1)
                    && !(getTroubleType(v).needsGarage && !hasGarage())) {
             const reward = getTroubleType(v).reward;
             gameState.money += reward;
@@ -14509,13 +14497,16 @@ function v9GradeScore(car) {
     const int = typeof car.interiorProgress === "number" ? car.interiorProgress : 65;
     const km = v9Clamp(100 - (Number(car.mileage) || 0) * 8, 0, 100);
     const yr = car.classic ? 72 : v9Clamp((14 - (v15CurYear() - (Number(car.year) || 2018))) * 8, 0, 100);
-    let s = rep * 0.28 + wash * 0.17 + int * 0.20 + km * 0.20 + yr * 0.15;
-    if (car.accident) s -= car.panelDone ? 5 : 13;
+    const kmEff = car.ucpOverhauled ? Math.max(km, 88) : km;   // ucp：オーバーホール済みは走行距離の減点を解消
+    let s = rep * 0.28 + wash * 0.17 + int * 0.20 + kmEff * 0.20 + yr * 0.15;
+    if (car.accident) s -= car.ucpAccidentRepaired ? 2 : car.panelDone ? 5 : 13;   // ucp：修復歴リペアで減点を大幅緩和
     return s;
 }
 function v9CarGrade(car) {
+    if (car && car.ucpConcours) return "S";   // ucp：コンクールコンディション仕上げ
     const s = v9GradeScore(car);
-    return s >= 84 ? "S" : s >= 72 ? "A" : s >= 58 ? "B" : s >= 44 ? "C" : "D";
+    const g = s >= 84 ? "S" : s >= 72 ? "A" : s >= 58 ? "B" : s >= 44 ? "C" : "D";
+    return car && car.ucpRestored && "BCD".includes(g) ? "A" : g;   // ucp：フルレストア車は最低A
 }
 function v9GradeMult(g) { return { S: 1.03, A: 1.015, B: 1.00, C: 0.975, D: 0.94 }[g] || 1; }
 
@@ -14552,6 +14543,9 @@ function v9CarTags(car) {
     if (car.popularity >= 5) tags.push(`<span class="v9-tag">人気車</span>`);
     if (car.accident && !car.panelDone) tags.push(`<span class="v9-tag v9-tag-warn">修復歴</span>`);
     if (car.accident && car.panelDone) tags.push(`<span class="v9-tag">板金済</span>`);
+    if (car.ucpConcours) tags.push(`<span class="v9-tag v9-tag-good">✨ 極上フルレストア車</span>`);
+    else if (car.ucpRestored) tags.push(`<span class="v9-tag v9-tag-good">フルレストア</span>`);
+    if (car.ucpOverhauled) tags.push(`<span class="v9-tag">OH済</span>`);
     if (v9OrderMatchesType(car)) tags.push(`<span class="v9-tag v9-tag-vip">VIP条件</span>`);
     return tags.length ? `<span class="v9-tags">${tags.join("")}</span>` : "";
 }
@@ -14617,7 +14611,8 @@ function v9WorkPanelHTML(car) {
     ];
     const rows = kinds.map(({ k, label, val }) => {
         const avail = v9WorkAvailable(car, k);
-        const cost = v9WorkCost(car, k);
+        const rawCost = v9WorkCost(car, k);
+        const cost = (k === "repair" || k === "panel") ? ucpPartsCost(rawCost) : rawCost;   // ucp：部品ストック割引
         let effect = `<span style="color: var(--text-muted);">${k === "panel" && !car.accident ? "修復歴なし" : "完了"}</span>`;
         if (avail) {
             const pv = v9Preview(car, k);
@@ -14630,7 +14625,7 @@ function v9WorkPanelHTML(car) {
         return `
         <div class="v9-work-row">
             <div class="min-w-0">
-                <div class="text-xs font-extrabold">${label} <span class="text-[10px] font-bold" style="color: var(--text-muted);">${val}</span></div>
+                <div class="text-xs font-extrabold">${label} <span class="text-[10px] font-bold" style="color: var(--text-muted);">${val}</span>${avail && cost < rawCost ? ` <span class="text-[10px] font-black" style="color: var(--color-inc);">🔧部品30%オフ</span>` : ""}</div>
                 <div class="v9-work-effect num-tabular">${effect}</div>
             </div>
             <button onclick="${onclick}" class="ui-btn ui-btn-secondary !min-h-[40px] px-2.5 text-xs num-tabular shrink-0" ${!avail || gameState.money < cost ? "disabled" : ""}>${fmtYen(cost)}</button>
@@ -14639,6 +14634,7 @@ function v9WorkPanelHTML(car) {
     return `
         <div class="text-xs font-extrabold mb-1.5 flex items-center justify-between" style="color: var(--amber-bright);">
             <span>仕上げ作業（グレードと店頭価格の変化）</span>
+            ${(gameState.rebuiltPartsStock || 0) > 0 ? `<span class="text-[10px] font-black" style="color: var(--color-inc);">🔧リビルト部品 ${gameState.rebuiltPartsStock}個</span>` : ""}
         </div>
         <div class="space-y-1.5 mb-3">${rows}</div>`;
 }
@@ -14664,10 +14660,12 @@ function v9CarSummaryHTML(car) {
 function v9PerformCarWork(carId, kind) {
     const car = gameState.inventory.find(c => c.id === carId);
     if (!car || !v9WorkAvailable(car, kind)) return;
-    const cost = v9WorkCost(car, kind);
+    const baseCost = v9WorkCost(car, kind);
+    const cost = kind === "panel" ? ucpPartsCost(baseCost) : baseCost;   // ucp：リビルト部品ストックで板金30%オフ
     if (gameState.money < cost) { playSound("error"); return; }
     const before = v9CarGrade(car);
     gameState.money -= cost;
+    if (kind === "panel" && cost < baseCost && ucpUsePart()) setTimeout(() => showToast(`リビルト部品を使用（板金費30%オフ・残り${gameState.rebuiltPartsStock}個）`, "info"), 600);
     v9ApplyWork(car, kind);
     if (kind === "interior") { car.intCond = "ルームクリーニング・消臭済み"; v4CheckLostItem(car); }
     if (kind === "panel") car.extCond = "板金塗装仕上げ済み・色ムラなし";
@@ -16092,6 +16090,20 @@ function snsComposeContent(trigger, meta) {
     const car = meta.carName || "クルマ";
     const facs = gameState.facilities || [];
 
+    if (trigger === "ucp_switch") {
+        // ucp：故障車からの買い替え成約は大きな口コミに
+        return { tone: "viral", tags: ["#乗り換え", "#神対応"], text: snsPick([
+            `愛車が故障して途方に暮れてたら、まちかどカーショップで${car}に乗り換え提案してもらえた。下取りも高くて神対応すぎる`,
+            `修理見積もりを聞きに行ったら、修理代より安く${car}に乗り換えられるプランを出してくれた。正直に提案してくれる店は信頼できる`,
+            `故障車を下取りして${car}へ即日乗り換え！まちかどカーショップ、修理も販売もワンストップで助かる`
+        ]) };
+    }
+    if (trigger === "ucp_genuine") {
+        return { tone: "good", tags: ["#整備", "#純正部品"], text: snsPick([
+            `${car}を純正新品パーツでリフレッシュしてもらった。新車の頃の乗り味が戻ってきて感動`,
+            `ちょっと奮発して純正部品で直してもらったけど、説明が丁寧で大満足。${car}とまだまだ走れる`
+        ]) };
+    }
     if (trigger === "contest_win") {
         // v13：コンテスト優勝は必ずバズ投稿（viral）として流れる
         return { tone: "viral", tags: ["#カーコンテスト", "#優勝"], text: snsPick([
@@ -17261,99 +17273,393 @@ function v3AppraiseTalk(key) {
     renderAppraiseModal(false);
 }
 
+/* ===========================================================================
+   ucp：綿密なターン制・買取査定交渉 ＆ 買取車・在庫車の多様な売却ルート
+   ・査定交渉の状態は visitor.appraiseNego（= negoSession）に保持
+   ・セーブへの追加プロパティ：rebuiltPartsStock（数値）／ucpPendingCar（売却ルート未決定の買取車）
+     → createInitialGameState() と ucpEnsureState() で初期化
+   =========================================================================== */
+const UCP_EXPORT_TYPES = ["suv", "minivan", "pickup", "sports", "camper"];
+const UCP_ROUTES = ["display", "auction", "parts", "export"];
+
+/* 旧セーブ互換：足りないプロパティを安全に補う */
+function ucpEnsureState() {
+    if (!gameState) return;
+    const n = Number(gameState.rebuiltPartsStock);
+    gameState.rebuiltPartsStock = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    const pc = gameState.ucpPendingCar;
+    if (!pc || typeof pc !== "object" || typeof pc.name !== "string") {
+        gameState.ucpPendingCar = null;
+        return;
+    }
+    // 買取後に売却ルートを選ばないまま終了していた車は、ロード時に自動で振り分ける（車も代金も消えない）
+    setTimeout(() => { try { ucpAutoResolvePending(); } catch (e) {} }, 1500);
+}
+
+/* 車ごとに固定の疑似乱数（モーダルを開き直しても売却査定額が変わらない） */
+function ucpHash(car, salt) {
+    const str = `${car && car.id}|${car && car.name}|${salt}`;
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return ((h >>> 0) % 10000) / 10000;
+}
+function ucpMan(n) { return Math.max(0, Math.round(n / 10000) * 10000); }
+function ucpCarAge(car) { return Math.max(0, v15CurYear() - (Number(car.year) || v15CurYear())); }
+function ucpTrendHit(car) {
+    const trend = MARKET_TRENDS[gameState.trendIdx] || MARKET_TRENDS[0];
+    return trend && trend.cats.includes(car.bodyType) ? trend : null;
+}
+function ucpBuyerCount() {
+    return (gameState.hiredStaff || []).filter(s => s.role === "buyer").length;
+}
+
+/* 基準相場（業者間の取引相場）：状態・年式落ち・流行を反映 */
+function ucpBaseMarket(car) {
+    if (!car) return 0;
+    const base = typeof v9SellBase === "function" ? v9SellBase(car) : car.buyCost;
+    const cond = 0.94 + (((Number(car.repairProgress) || 70) + (Number(car.washProgress) || 70)) / 200) * 0.08;
+    let yr = 1;
+    try { yr = typeof v15YearDropMult === "function" ? v15YearDropMult(car) : 1; } catch (e) {}
+    const tr = ucpTrendHit(car);
+    const trendMult = tr ? 1 + (tr.mult - 1) * 0.5 : 1;
+    const broken = car.ucpBroken && (car.repairProgress || 0) < 100 ? (UCP_BROKEN_MULT[car.ucpBroken] || 1) : 1;   // ucp2：下取りした故障車
+    return Math.max(50000, ucpMan(base * cond * yr * trendMult * broken));
+}
+
+/* ---------- リビルト部品ストック（整備・板金の費用30%オフ） ---------- */
+function ucpPartsActive() { return !!gameState && (gameState.rebuiltPartsStock || 0) > 0; }
+function ucpPartsCost(cost) { return ucpPartsActive() ? Math.round(cost * 0.7 / 1000) * 1000 : cost; }
+function ucpUsePart() {
+    if (!ucpPartsActive()) return false;
+    gameState.rebuiltPartsStock -= 1;
+    return true;
+}
+
+/* ===========================================================================
+   実装1：ターン制・買取査定交渉
+   =========================================================================== */
+/* 簡易査定チェック：減額・加点ポイントを車両データから抽出 */
+function ucpInspect(car, v) {
+    const pts = [];
+    const age = ucpCarAge(car);
+    const minus = (label, note) => pts.push({ t: "minus", label, note });
+    const plus = (label, note) => pts.push({ t: "plus", label, note });
+    if (car.accident) minus("修復歴あり", "骨格まわりに板金修理の跡");
+    if (car.mileage >= 10) minus(`走行距離多め（${car.mileage}万km）`, "10万km超は業販相場で大きく減額");
+    if (age >= 13) minus(`年式が古め（${age}年落ち）`, "部品供給・税金面で敬遠されがち");
+    if (typeof car.shakenMonths === "number" && car.shakenMonths <= 6) minus(`車検残りわずか（残り${car.shakenMonths}ヶ月）`, "再販前に車検費用がかかる");
+    if ((car.washProgress || 0) < 65) minus("外装に小傷・くすみ", "磨き・タッチアップが必要");
+    if ((car.repairProgress || 0) < 70) minus("消耗品の交換時期", "オイル・ベルト類の交換が必要");
+    if (car.oneOwner) plus("禁煙ワンオーナー", "内装がきれいで再販しやすい");
+    if (car.mileage <= 3 && age <= 6) plus(`低走行（${car.mileage}万km）`, "距離の少なさは大きな強み");
+    try {
+        const e = typeof v15Equip === "function" ? v15Equip(car) : {};
+        if (e.navi === "oem") plus("純正ナビ装着", "後付けより評価が高い");
+        if (e.aeb && (e.esc || e.sonar || e.airbag)) plus("安全装備充実", "衝突被害軽減ブレーキほか");
+    } catch (er) {}
+    const tr = ucpTrendHit(car);
+    if (tr) plus(`今が売り時（${BODY_TYPE_LABELS[car.bodyType] || "人気ジャンル"}が流行中）`, "相場が上がっている");
+    if (v && v.homecoming) plus("当店販売の里帰り車", "整備履歴がはっきりしている");
+    if (pts.length === 0) plus("年式相応で目立つ減点なし", "標準的なコンディション");
+    return pts;
+}
+
+function ucpCreateAppraiseSession(v) {
+    const car = v.visitorCar;
+    const marketBuy = ucpBaseMarket(car);
+    const expectedPrice = ucpMan(marketBuy * (0.82 + Math.random() * 0.16));
+    return {
+        kind: "appraise",
+        visitorId: v.id,
+        car,
+        marketBuy,
+        turn: 1,
+        maxTurns: 4,
+        expectedPrice: Math.max(100000, expectedPrice),
+        initialExpected: Math.max(100000, expectedPrice),
+        appraiseTrust: v.homecoming ? 65 : 55,
+        inspectedPoints: ucpInspect(car, v),
+        offerAmount: Math.max(100000, ucpMan(marketBuy * 0.80)),
+        bonusAdd: 0,
+        used: {},
+        counterUsed: false,
+        log: [],
+        appraiseReply: null,
+        lastEffect: null
+    };
+}
+
+const UCP_APPRAISE_ACTIONS = {
+    explain: { icon: "📋", label: "減額ポイントを丁寧に説明", max: 2 },
+    praise:  { icon: "💬", label: "プラス査定・愛着を褒める", max: 2 },
+    data:    { icon: "📊", label: "市場相場データを見せる",   max: 1 },
+    bonus:   { icon: "🤝", label: "即決買取ボーナスを約束",   max: 1 }
+};
+
+function ucpActionSub(key, s) {
+    const car = s.car;
+    const uses = s.used[key] || 0;
+    const half = uses >= 1 ? "（2回目は効果半減）" : "";
+    if (key === "explain") {
+        const n = s.inspectedPoints.filter(p => p.t === "minus").length;
+        return `希望額 -6〜-10%${ucpBuyerCount() > 0 ? "（バイヤー同席で効果UP）" : ""}・納得度が下がることも／減額材料 ${n}件${half}`;
+    }
+    if (key === "praise") return `納得度 +15〜+22%・高めの提示でも成約しやすく${half}`;
+    if (key === "data") return ucpTrendHit(car) ? "希望額 -2.5%・納得度 +8%（流行中で相場が強い）" : "希望額 -4%・納得度 +8%";
+    if (key === "bonus") return `納得度 +20%・提示額に ${fmtYen(ucpBonusAmount(s))} 上乗せして一気に決める`;
+    return "";
+}
+function ucpBonusAmount(s) { return Math.max(10000, ucpMan(s.marketBuy * 0.03)); }
+
+/* このターンに出す交渉カード（2〜3枚） */
+function ucpActionOptions(s) {
+    const usable = k => (s.used[k] || 0) < UCP_APPRAISE_ACTIONS[k].max;
+    const opts = [];
+    if (s.turn >= s.maxTurns - 1 && usable("bonus")) opts.push("bonus");
+    const hasMinus = s.inspectedPoints.some(p => p.t === "minus");
+    ["explain", "praise", "data"].forEach(k => {
+        if (opts.length >= 3 || !usable(k)) return;
+        if (k === "explain" && !hasMinus) return;
+        opts.push(k);
+    });
+    return opts;
+}
+
+/* 成約率：提示額と希望額の差 × 納得度 */
+function ucpAppraiseAcceptProb(s) {
+    if (!s) return 0;
+    const v = activeVisitors.find(x => x.id === s.visitorId);
+    const gap = (s.offerAmount + s.bonusAdd) / Math.max(1, s.expectedPrice);
+    let p = gap >= 1 ? 82 + Math.min(15, (gap - 1) * 150) : 82 - (1 - gap) * 380;
+    p += (s.appraiseTrust - 55) * 0.55;
+    if (presField("appraisal")) p += 5;
+    if (v && v.homecoming) p += 5;
+    return Math.round(Math.max(3, Math.min(97, p)));
+}
+
+function ucpAppraiseAction(key) {
+    const s = negoSession;
+    if (!s || s.kind !== "appraise" || s.turn > s.maxTurns) return;
+    if (!ucpActionOptions(s).includes(key)) return;
+    const uses = s.used[key] || 0;
+    const scale = uses >= 1 ? 0.5 : 1;
+    const before = { exp: s.expectedPrice, trust: s.appraiseTrust };
+    let reply = "";
+    if (key === "explain") {
+        const minusPts = s.inspectedPoints.filter(p => p.t === "minus");
+        let pct = 0.06 + Math.min(0.03, (minusPts.length - 1) * 0.012) + Math.random() * 0.01;
+        if (ucpBuyerCount() > 0) pct *= 1.3;          // 査定バイヤー雇用中は説得力UP
+        if (presField("appraisal")) pct *= 1.1;
+        pct *= scale;
+        s.expectedPrice = Math.max(100000, ucpMan(s.expectedPrice * (1 - pct)));
+        let drop = 0;
+        if (uses >= 1) drop = 6 + Math.floor(Math.random() * 5);
+        else if (Math.random() < (s.appraiseTrust >= 75 ? 0.25 : 0.45)) drop = 2 + Math.floor(Math.random() * 5);
+        s.appraiseTrust = Math.max(0, s.appraiseTrust - drop);
+        const topic = minusPts[uses % minusPts.length];
+        reply = drop >= 6
+            ? `「…悪いところばかり言われると、ちょっと寂しいですね」`
+            : `「${topic ? topic.label.replace(/（.*?）/, "") : "そこ"}…確かに言われてみればそうですね。わかりました」`;
+    } else if (key === "praise") {
+        const plusN = s.inspectedPoints.filter(p => p.t === "plus").length;
+        const gain = Math.round((15 + Math.min(5, plusN * 2) + Math.floor(Math.random() * 3)) * scale);
+        s.appraiseTrust = Math.min(100, s.appraiseTrust + gain);
+        reply = "「そう言ってもらえると、大事に乗ってきた甲斐があります…！」";
+    } else if (key === "data") {
+        const trend = ucpTrendHit(s.car);
+        s.expectedPrice = Math.max(100000, ucpMan(s.expectedPrice * (trend ? 0.975 : 0.96)));
+        s.appraiseTrust = Math.min(100, s.appraiseTrust + 8);
+        reply = trend
+            ? "「流行りで相場が上がってるのは知ってますよ。でも数字で見ると納得感はありますね」"
+            : "「なるほど、相場ってこのくらいなんですね。冷静に考えられました」";
+    } else if (key === "bonus") {
+        s.bonusAdd = ucpBonusAmount(s);
+        s.appraiseTrust = Math.min(100, s.appraiseTrust + 20);
+        reply = "「今日決めればボーナスまで！？ それなら前向きに考えたいです！」";
+    }
+    s.used[key] = uses + 1;
+    s.lastEffect = {
+        exp: s.expectedPrice - before.exp,
+        trust: s.appraiseTrust - before.trust
+    };
+    s.log.push(`${s.turn}T：${UCP_APPRAISE_ACTIONS[key].label}`);
+    s.appraiseReply = reply;
+    s.turn += 1;
+    playSound(key === "explain" && s.lastEffect.trust < 0 ? "tap" : "pop");
+    renderAppraiseModal(false);
+}
+
+function ucpSetOfferToExpected() {
+    const s = negoSession;
+    if (!s || s.kind !== "appraise") return;
+    playSound("tap");
+    s.offerAmount = Math.max(100000, s.expectedPrice - s.bonusAdd);
+    renderAppraiseModal(false);
+}
+
+function ucpAppraiseGiveUp() {
+    const s = negoSession;
+    if (!s || s.kind !== "appraise") return;
+    const v = activeVisitors.find(x => x.id === s.visitorId);
+    playSound("tap");
+    if (v) {
+        v.appraiseNego = null;
+        showToast(`${v.person.name} 様「今回はほかのお店にも聞いてみます」`, "info");
+        dismissVisitor(v.id, "normal");
+    }
+    negoSession = null;
+    closeModal();
+    renderMapLabels();
+    updateHUD();
+}
+
 function renderAppraiseModal(animate = true) {
-    if (!negoSession) return;
-    const v = activeVisitors.find(x => x.id === negoSession.visitorId);
+    const s = negoSession;
+    if (!s || s.kind !== "appraise") return;
+    const v = activeVisitors.find(x => x.id === s.visitorId);
     if (!v) { closeModal(); return; }
-    const car = negoSession.car;
-    const freeDisplay = getAvailableDisplayTiles()[0];
-    const prob = Math.round(v3AppraiseAcceptProb());
+    const car = s.car;
+    const prob = ucpAppraiseAcceptProb(s);
     const gaugeColor = prob < 40 ? "var(--color-dec)" : (prob < 70 ? "var(--amber-bright)" : "var(--color-inc)");
-    const used = negoSession.talkUsed || {};
-    const count = negoSession.talkCount || 0;
-    const talkBtns = Object.keys(V3_APPRAISE_TALKS).map(k => {
-        const t = V3_APPRAISE_TALKS[k];
-        const dis = used[k] || count >= 2;
-        return `<button onclick="v3AppraiseTalk('${k}')" class="ui-btn ${used[k] ? "ui-btn-ghost" : "ui-btn-secondary"} w-full flex-col items-start px-3 py-1.5 text-left" ${dis ? "disabled" : ""}>
-            <span class="text-[12px] font-extrabold">${t.label}${used[k] ? "（済）" : ""}</span>
-            <span class="text-[10px] font-bold" style="color: var(--text-muted);">${t.sub}</span>
-        </button>`;
+    const trustColor = s.appraiseTrust < 40 ? "var(--color-dec)" : (s.appraiseTrust < 70 ? "var(--amber-bright)" : "var(--color-inc)");
+    const pay = s.offerAmount + s.bonusAdd;
+    const turnsLeft = s.turn <= s.maxTurns;
+    const age = ucpCarAge(car);
+    const tr = ucpTrendHit(car);
+    const mood = prob >= 70 || (s.lastEffect && s.lastEffect.trust > 0) ? "happy" : (prob >= 40 ? "negotiate" : "trouble");
+    let equipText = "";
+    try { equipText = `${v15NaviText(car)}・装備 ${v15EquipCount(car)}点`; } catch (e) { equipText = "標準装備"; }
+
+    const pips = Array.from({ length: s.maxTurns }, (_, i) => {
+        const done = i + 1 < s.turn, cur = i + 1 === s.turn;
+        return `<span class="inline-block w-5 h-1.5 rounded-full" style="background: ${done ? "var(--amber-main)" : cur ? "var(--amber-bright)" : "#3f3a35"}; ${cur ? "box-shadow: 0 0 0 1px #fde68a;" : ""}"></span>`;
     }).join("");
+
+    const ptsHtml = s.inspectedPoints.map(p => `
+        <div class="flex items-start gap-1.5 text-[11px] leading-snug">
+            <span class="shrink-0 font-black" style="color: ${p.t === "minus" ? "var(--color-dec)" : "var(--color-inc)"};">${p.t === "minus" ? "▼減額" : "▲加点"}</span>
+            <span><span class="font-bold">${p.label}</span> <span style="color: var(--text-muted);">${p.note}</span></span>
+        </div>`).join("");
+
+    const effectHtml = s.lastEffect ? `
+        <div class="flex gap-3 justify-center text-[10px] font-black num-tabular mt-1">
+            ${s.lastEffect.exp ? `<span style="color: ${s.lastEffect.exp < 0 ? "var(--color-inc)" : "var(--color-dec)"};">希望額 ${s.lastEffect.exp > 0 ? "+" : ""}${fmtYen(s.lastEffect.exp)}</span>` : ""}
+            ${s.lastEffect.trust ? `<span style="color: ${s.lastEffect.trust > 0 ? "var(--color-inc)" : "var(--color-dec)"};">納得度 ${s.lastEffect.trust > 0 ? "+" : ""}${s.lastEffect.trust}%</span>` : ""}
+        </div>` : "";
+
+    const opts = turnsLeft ? ucpActionOptions(s) : [];
+    const actionHtml = turnsLeft ? (opts.length ? opts.map(k => {
+        const a = UCP_APPRAISE_ACTIONS[k];
+        return `<button onclick="ucpAppraiseAction('${k}')" class="ui-btn ${k === "bonus" ? "ui-btn-primary" : "ui-btn-secondary"} w-full flex-col items-start px-3 py-1.5 text-left">
+            <span class="text-[12px] font-extrabold">${a.icon} ${a.label}</span>
+            <span class="text-[10px] font-bold" style="color: ${k === "bonus" ? "#1c1917" : "var(--text-muted)"};">${ucpActionSub(k, s)}</span>
+        </button>`;
+    }).join("") : `<p class="text-[11px] text-center" style="color: var(--text-muted);">使える交渉カードがありません。金額を決めて提示しましょう。</p>`)
+        : `<p class="text-[11px] text-center p-2 rounded-xl" style="background: #1c1917; color: var(--amber-bright);">交渉ターン終了。最終の買取金額を提示してください。</p>`;
 
     openModal(`
         <div class="flex items-center justify-between mb-2">
             <span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">愛車の買取査定</span>
+            <div class="flex items-center gap-1">${pips}<span class="text-[10px] font-black ml-1 num-tabular" style="color: var(--text-secondary);">${turnsLeft ? `${s.turn}/${s.maxTurns}T` : "最終提示"}</span></div>
             <button onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">${svgIcon("x", 16)}</button>
         </div>
 
         <div class="flex items-center gap-3 p-2.5 rounded-2xl border mb-2" style="background: #141210; border-color: #44403c;">
-            <div class="w-12 h-16 shrink-0">${renderPersonSVG(v.person, false, 0, negoSession.appraiseReply ? "happy" : "negotiate", false)}</div>
-            <div class="text-xs">
+            <div class="w-12 h-16 shrink-0">${renderPersonSVG(v.person, false, 0, mood, false)}</div>
+            <div class="text-xs min-w-0">
                 <div class="font-extrabold">${v.person.name} 様</div>
-                <p style="color: var(--text-secondary);">${negoSession.appraiseReply || v4AppraiseOpening(v, car)}</p>
+                <p style="color: var(--text-secondary);">${s.appraiseReply || v4AppraiseOpening(v, car)}</p>
+                ${effectHtml}
             </div>
         </div>
 
         ${v4HomecomingBannerHTML(v, car)}
-        <div class="w-40 h-24 mx-auto">${renderIsoCarSVG(car, "SW", false)}</div>
-        <div class="text-center mb-2">
-            <div class="text-xs font-extrabold">${car.name}</div>
-            <div class="text-[11px] num-tabular" style="color: var(--text-secondary);">${car.year}年式 / ${car.mileage}万km / 業者相場 ${fmtYen(negoSession.marketBuy)}</div>
+        <div class="flex items-center gap-2 mb-2">
+            <div class="w-28 h-16 shrink-0">${renderIsoCarSVG(car, "SW", false)}</div>
+            <div class="min-w-0">
+                <div class="text-xs font-extrabold">${car.name}</div>
+                <div class="text-[10px] num-tabular" style="color: var(--text-secondary);">${BODY_TYPE_LABELS[car.bodyType] || ""} / ${car.color && car.color.name ? car.color.name : ""}</div>
+            </div>
         </div>
 
-        <div class="p-3 rounded-2xl border mb-2.5" style="background: #141210; border-color: #44403c;">
-            <div class="flex justify-between items-center mb-2 num-tabular">
-                <span class="text-xs" style="color: var(--text-secondary);">提示買取金額</span>
-                <span class="text-base font-black" style="color: var(--amber-bright);">${fmtYen(negoSession.offerAmount)}</span>
+        <div class="p-2.5 rounded-2xl border mb-2" style="background: #141210; border-color: #44403c;">
+            <div class="text-[11px] font-extrabold mb-1.5" style="color: var(--amber-bright);">簡易査定チェック結果</div>
+            <div class="grid grid-cols-2 gap-y-0.5 text-[11px] num-tabular mb-2" style="column-gap: 18px;">
+                <div class="flex justify-between"><span style="color: var(--text-muted);">年式</span><span class="font-bold">${car.year}年（${age}年落ち）</span></div>
+                <div class="flex justify-between"><span style="color: var(--text-muted);">走行距離</span><span class="font-bold">${car.mileage}万km</span></div>
+                <div class="flex justify-between"><span style="color: var(--text-muted);">修復歴</span><span class="font-bold" style="color: ${car.accident ? "var(--color-dec)" : "var(--text-primary)"};">${car.accident ? "あり" : "なし"}</span></div>
+                <div class="flex justify-between"><span style="color: var(--text-muted);">装備</span><span class="font-bold">${equipText}</span></div>
+                <div class="flex justify-between col-span-2"><span style="color: var(--text-muted);">業者相場</span><span class="font-bold">${fmtYen(s.marketBuy)}${tr ? `<span class="ml-1" style="color: var(--color-inc);">（流行中）</span>` : ""}</span></div>
             </div>
-            <div class="grid grid-cols-2 gap-2 mb-2">
-                <button onclick="adjustAppraiseOffer(-40000)" class="ui-btn ui-btn-ghost !min-h-[38px] text-xs num-tabular">-4万円</button>
-                <button onclick="adjustAppraiseOffer(40000)" class="ui-btn ui-btn-ghost !min-h-[38px] text-xs num-tabular">+4万円</button>
+            <div class="space-y-1">${ptsHtml}</div>
+        </div>
+
+        <div class="p-3 rounded-2xl border mb-2" style="background: #141210; border-color: #44403c;">
+            <div class="flex justify-between items-center mb-1 num-tabular">
+                <span class="text-xs" style="color: var(--text-secondary);">お客様の希望売却額</span>
+                <span class="text-sm font-black">${fmtYen(s.expectedPrice)} <span class="text-[10px] font-bold" style="color: var(--text-muted);">（相場比 ${Math.round(s.expectedPrice / s.marketBuy * 100)}%）</span></span>
             </div>
             <div class="flex justify-between text-[10px] num-tabular mb-1" style="color: var(--text-muted);">
-                <span>成立見込み</span><span class="font-black" style="color: ${gaugeColor};">${prob}%</span>
+                <span>査定への納得度</span><span class="font-black" style="color: ${trustColor};">${s.appraiseTrust}%</span>
+            </div>
+            <div class="h-2 rounded-full overflow-hidden mb-2" style="background: #262320; border: 1px solid #44403c;">
+                <div class="h-full rounded-full transition-all duration-300" style="width: ${s.appraiseTrust}%; background: ${trustColor};"></div>
+            </div>
+
+            <div class="flex justify-between items-center mb-2 num-tabular pt-1" style="border-top: 1px dashed #44403c;">
+                <span class="text-xs" style="color: var(--text-secondary);">提示買取金額${s.bonusAdd ? `<br><span class="text-[10px]" style="color: var(--color-inc);">＋即決ボーナス ${fmtYen(s.bonusAdd)}</span>` : ""}</span>
+                <span class="text-base font-black" style="color: var(--amber-bright);">${fmtYen(pay)}</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 mb-1.5">
+                <button onclick="adjustAppraiseOffer(-50000)" class="ui-btn ui-btn-ghost !min-h-[36px] text-[11px] num-tabular">-5万</button>
+                <button onclick="adjustAppraiseOffer(-10000)" class="ui-btn ui-btn-ghost !min-h-[36px] text-[11px] num-tabular">-1万</button>
+                <button onclick="adjustAppraiseOffer(10000)" class="ui-btn ui-btn-ghost !min-h-[36px] text-[11px] num-tabular">+1万</button>
+                <button onclick="adjustAppraiseOffer(50000)" class="ui-btn ui-btn-ghost !min-h-[36px] text-[11px] num-tabular">+5万</button>
+            </div>
+            <button onclick="ucpSetOfferToExpected()" class="ui-btn ui-btn-ghost w-full !min-h-[32px] text-[11px] mb-2">希望額ぴったりに合わせる</button>
+            <div class="flex justify-between text-[10px] num-tabular mb-1" style="color: var(--text-muted);">
+                <span>この金額での成約見込み</span><span class="font-black" style="color: ${gaugeColor};">${prob}%</span>
             </div>
             <div class="h-2 rounded-full overflow-hidden" style="background: #262320; border: 1px solid #44403c;">
                 <div class="h-full rounded-full transition-all duration-300" style="width: ${prob}%; background: ${gaugeColor};"></div>
             </div>
+            <div class="text-[10px] mt-1 num-tabular" style="color: var(--text-muted);">オークション業販の目安 ${fmtYen(ucpRouteQuote(car, "auction").price)}／海外輸出 ${ucpExportEligible(car) ? "対象車" : "対象外"}</div>
         </div>
 
         <div class="flex items-center justify-between mb-1.5">
-            <span class="text-[11px] font-extrabold" style="color: var(--text-secondary);">査定トーク（申し込み前に最大2回）</span>
-            <span class="text-[10px] font-black num-tabular" style="color: var(--amber-bright);">残り ${Math.max(0, 2 - count)} 回</span>
+            <span class="text-[11px] font-extrabold" style="color: var(--text-secondary);">交渉カード（1ターンに1枚）</span>
+            <span class="text-[10px] font-black num-tabular" style="color: var(--amber-bright);">${turnsLeft ? `残り ${s.maxTurns - s.turn + 1} ターン` : "ターン終了"}</span>
         </div>
-        <div class="space-y-1.5 mb-3">${talkBtns}</div>
+        <div class="space-y-1.5 mb-3">${actionHtml}</div>
 
-        ${!freeDisplay ? `<p class="text-xs text-center mb-2" style="color: var(--color-dec);">※展示枠に空きがないため買取できません</p>` : ""}
-        <button onclick="confirmAppraiseDeal()" class="ui-btn ui-btn-primary w-full text-xs num-tabular" ${!freeDisplay || gameState.money < negoSession.offerAmount ? "disabled" : ""}>
-            ${fmtYen(negoSession.offerAmount)} で買取を申し込む
+        <button onclick="confirmAppraiseDeal()" class="ui-btn ui-btn-primary w-full text-xs num-tabular mb-1.5" ${gameState.money < pay ? "disabled" : ""}>
+            ${fmtYen(pay)} で買取を提示する
         </button>
+        ${gameState.money < pay ? `<p class="text-[10px] text-center mb-1" style="color: var(--color-dec);">※資金が足りません</p>` : ""}
+        <button onclick="ucpAppraiseGiveUp()" class="ui-btn ui-btn-ghost w-full !min-h-[34px] text-[11px]" style="color: var(--text-secondary);">今回は買取を見送る</button>
     `, animate);
 }
 
 function confirmAppraiseDeal() {
-    if (!negoSession) return;
-    const v = activeVisitors.find(x => x.id === negoSession.visitorId);
-    const freeDisplay = getAvailableDisplayTiles()[0];
-    if (!v || !freeDisplay || gameState.money < negoSession.offerAmount) return;
+    const s = negoSession;
+    if (!s || s.kind !== "appraise") return;
+    const v = activeVisitors.find(x => x.id === s.visitorId);
+    const pay = s.offerAmount + s.bonusAdd;
+    if (!v || gameState.money < pay) return;
+    const prob = ucpAppraiseAcceptProb(s);
+    addStress(1);
 
-    const ratio = negoSession.offerAmount / negoSession.marketBuy;
-    const acceptProb = v3AppraiseAcceptProb();
-
-    if (Math.random() * 100 <= acceptProb) {
-        gameState.money -= negoSession.offerAmount;
-        const car = negoSession.car;
-        car.buyCost = negoSession.offerAmount;
-        car.tileId = freeDisplay.id;
-        gameState.inventory.push(car);
+    if (Math.random() * 100 <= prob) {
+        const car = s.car;
+        const ratio = pay / s.marketBuy;
+        gameState.money -= pay;
+        car.buyCost = pay;
+        car.ucpMarketBase = s.marketBuy;
         registerDiscovery(car.modelId);
-        const sat = Math.min(100, (ratio >= 0.9 ? 88 : 76) + (negoSession.talkSat || 0) + (negoSession.repeatUp ? 6 : 0));
+        const gap = pay / s.expectedPrice;
+        let sat = Math.round(58 + s.appraiseTrust * 0.35 + (gap >= 1 ? 6 : 0) + (s.bonusAdd ? 4 : 0));
+        sat = Math.max(50, Math.min(100, sat));
         recordCustomerSatisfaction(v.person.name, sat, v.person);
-        // 「次の乗り換えも当店で」：お得意様として紹介・再来店が起きやすくなる
-        if (negoSession.repeatUp) {
-            const lc = gameState.loyalCustomers.find(c => c.name === v.person.name);
-            if (lc) lc.satisfaction = Math.min(100, Math.max(lc.satisfaction, 86));
-        }
         if (v.homecoming) {
             car.homecoming = true;  // v4：当店販売・里帰り車
             addSnsPost("homecoming", { carName: car.name });
@@ -17361,21 +17667,840 @@ function confirmAppraiseDeal() {
             addSnsPost("appraise", { carName: car.name, ratio });
         }
         advanceTutorialStep(0);
-
         playSound("build");
-        spawnSFX(`-${fmtYen(negoSession.offerAmount)}`, "dec");
-        showToast(`${car.name} を買い取りました！`, "good");
+        spawnSFX(`-${fmtYen(pay)}`, "dec");
+        triggerHaptic("success");
+        showToast(`${v.person.name} 様から ${car.name} を買い取りました！（納得度 ${s.appraiseTrust}%）`, "good");
+        v.appraiseNego = null;
         dismissVisitor(v.id, "happy");
-    } else {
-        playSound("error");
-        showToast("査定額に納得いただけず買取不成立となりました", "warn");
-        dismissVisitor(v.id, "trouble");
+        negoSession = null;
+        gameState.ucpPendingCar = car;   // 売却ルートを選ぶまで保持（セーブにも残る）
+        renderMapLabels();
+        updateHUD();
+        ucpOpenRouteModal(false);
+        return;
     }
 
+    // 不成立：納得度が残っていれば一度だけ粘ってくれる
+    if (!s.counterUsed && s.appraiseTrust >= 45) {
+        s.counterUsed = true;
+        s.appraiseTrust = Math.max(0, s.appraiseTrust - 10);
+        s.lastEffect = { exp: 0, trust: -10 };
+        if (s.turn <= s.maxTurns) s.turn += 1;
+        s.appraiseReply = `「うーん…その金額だとまだ迷いますね。あと少しだけ頑張れませんか？（希望 ${fmtYen(s.expectedPrice)}）」`;
+        playSound("error");
+        showToast("お客様が迷っています。もう一度だけ提示できます", "warn");
+        renderAppraiseModal(false);
+        return;
+    }
+    playSound("error");
+    showToast("査定額に納得いただけず買取不成立となりました", "warn");
+    v.appraiseNego = null;
+    dismissVisitor(v.id, "trouble");
     negoSession = null;
     closeModal();
     renderTilesAndCars();
     updateHUD();
+}
+
+/* ===========================================================================
+   実装2：買取車・在庫車の多様な売却ルート
+   =========================================================================== */
+function ucpPartsEligible(car) {
+    return !!car.accident || (Number(car.mileage) || 0) >= 10 || ucpCarAge(car) >= 15 || car.ucpBroken === "mid" || car.ucpBroken === "heavy";
+}
+function ucpExportEligible(car) {
+    if (!car) return false;
+    if (UCP_EXPORT_TYPES.includes(car.bodyType)) return true;
+    if (car.bodyType === "kei" && (car.modelId === "k_jim" || /ジムリー|ハスラン|4WD|バン/.test(car.name || ""))) return true;
+    if (/4WD/.test(car.name || "")) return true;
+    return (Number(car.popularity) || 3) >= 4;   // 人気車種
+}
+
+/* 売却ルートごとの受取額 */
+function ucpRouteQuote(car, route) {
+    const base = ucpBaseMarket(car);
+    if (route === "auction") {
+        return { ok: true, price: ucpMan(base * 0.82), note: "基準相場の約82%で即現金化" };
+    }
+    if (route === "parts") {
+        const elig = ucpPartsEligible(car);
+        let rate = 0.55 + ucpHash(car, "parts") * 0.15;
+        if (elig) rate *= 1.2;
+        return { ok: true, price: Math.max(30000, ucpMan(base * rate)), elig,
+                 note: elig ? "修復歴・過走行・低年式は部品価値で+20%優遇" : "部品価値での買取（優遇対象外）" };
+    }
+    if (route === "export") {
+        const elig = ucpExportEligible(car);
+        const rate = elig ? 0.92 + ucpHash(car, "export") * 0.16 : 0.62 + ucpHash(car, "export") * 0.12;
+        return { ok: true, price: Math.max(30000, ucpMan(base * rate)), elig,
+                 note: elig ? "海外で人気の車種・高値で即売却" : "輸出対象外のため業販より安値" };
+    }
+    // display：店頭展示で再販
+    let shop = 0;
+    try { const c2 = Object.assign({}, car, { customPrice: null }); shop = calculateSellValue(c2); } catch (e) {}
+    return { ok: !!getAvailableDisplayTiles()[0], price: shop, note: "空き展示枠へ入庫して通常販売" };
+}
+
+function ucpRouteCardHTML(car, route, onclick, opts = {}) {
+    const q = ucpRouteQuote(car, route);
+    const meta = {
+        display: { icon: "🏪", title: "店頭展示場で再販する" },
+        auction: { icon: "🔨", title: "オートオークションへ業販出品" },
+        parts:   { icon: "🔧", title: "部品取り専門業者へ売却" },
+        export:  { icon: "🚢", title: "海外輸出バイヤーへ売却" }
+    }[route];
+    const profit = q.price - (car.buyCost || 0);
+    let priceLine;
+    if (route === "display") {
+        priceLine = opts.displayText || (q.price ? `店頭見込み ${fmtYen(q.price)}（見込利益 ${profit >= 0 ? "+" : ""}${fmtYen(profit)}）` : "");
+    } else {
+        priceLine = `受取 ${fmtYen(q.price)}（${profit >= 0 ? "利益 +" : "損益 "}${fmtYen(profit)}）`;
+    }
+    let tag = "";
+    if (route === "parts") tag = `<span class="text-[10px] font-black px-1 rounded" style="background: ${q.elig ? "#14532d" : "#3f3a35"}; color: ${q.elig ? "#bbf7d0" : "var(--text-muted)"};">${q.elig ? "優遇+20%" : "通常"}</span> <span class="text-[10px] font-black" style="color: var(--color-inc);">部品ストック+1</span>`;
+    if (route === "export") tag = `<span class="text-[10px] font-black px-1 rounded" style="background: ${q.elig ? "#1e3a8a" : "#3f3a35"}; color: ${q.elig ? "#bfdbfe" : "var(--color-dec)"};">${q.elig ? "輸出対象・高値" : "対象外・安値"}</span>`;
+    const disabled = opts.disabled !== undefined ? opts.disabled : !q.ok;
+    return `<button onclick="${onclick}" class="ui-btn ${opts.primary ? "ui-btn-primary" : "ui-btn-secondary"} w-full flex-col items-start px-3 py-1.5 text-left" ${disabled ? "disabled" : ""}>
+        <span class="text-[12px] font-extrabold">${meta.icon} ${meta.title} ${tag}</span>
+        <span class="text-[11px] font-black num-tabular" style="color: ${opts.primary ? "#1c1917" : "var(--amber-bright)"};">${priceLine}</span>
+        <span class="text-[10px] font-bold" style="color: ${opts.primary ? "#1c1917" : "var(--text-muted)"};">${opts.disabledNote && disabled ? opts.disabledNote : q.note}</span>
+    </button>`;
+}
+
+/* 業販・部品取り・輸出の売却を確定（資金・損益・部品ストック） */
+function ucpApplyRouteSale(car, route) {
+    const q = ucpRouteQuote(car, route);
+    const payout = q.price;
+    gameState.money += payout;
+    gameState.monthlyProfit += (payout - (car.buyCost || 0));
+    gameState.monthRevenue = (gameState.monthRevenue || 0) + payout;
+    gameState.totalRevenue = (gameState.totalRevenue || 0) + payout;
+    let msg = "";
+    if (route === "parts") {
+        gameState.rebuiltPartsStock = (gameState.rebuiltPartsStock || 0) + 1;
+        msg = `部品取り業者へ売却（+${fmtYen(payout)}）・リビルト部品ストック ${gameState.rebuiltPartsStock}個に！`;
+    } else if (route === "export") {
+        msg = `海外輸出バイヤーへ売却しました（+${fmtYen(payout)}）`;
+    } else {
+        msg = `オートオークションで業販しました（+${fmtYen(payout)}）`;
+    }
+    triggerJuiceByAmount(payout, { sound: "register" });
+    showToast(msg, route === "auction" ? "info" : "good");
+    return payout;
+}
+
+/* ---------- 買取直後：引き取り後の活用ルート ---------- */
+function ucpOpenRouteModal(animate = true) {
+    const car = gameState.ucpPendingCar;
+    if (!car) return;
+    const free = getAvailableDisplayTiles()[0];
+    openModal(`
+        <div class="flex items-center justify-between mb-2">
+            <span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">引き取り後の活用ルート</span>
+            <button onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">${svgIcon("x", 16)}</button>
+        </div>
+        <div class="w-40 h-24 mx-auto">${renderIsoCarSVG(car, "SW", false)}</div>
+        <div class="text-center mb-2">
+            <div class="text-xs font-extrabold">${car.name}</div>
+            <div class="text-[11px] num-tabular" style="color: var(--text-secondary);">${car.year}年式 / ${car.mileage}万km / ${car.accident ? "修復歴あり" : "無事故車"}</div>
+            <div class="text-[11px] font-bold num-tabular" style="color: var(--amber-bright);">買取金額 ${fmtYen(car.buyCost)}・基準相場 ${fmtYen(ucpBaseMarket(car))}</div>
+        </div>
+        <div class="space-y-1.5 mb-2">
+            ${ucpRouteCardHTML(car, "display", "ucpChoosePendingRoute('display')", { primary: !!free, disabledNote: "展示枠に空きがありません" })}
+            ${ucpRouteCardHTML(car, "auction", "ucpChoosePendingRoute('auction')")}
+            ${ucpRouteCardHTML(car, "parts", "ucpChoosePendingRoute('parts')")}
+            ${ucpRouteCardHTML(car, "export", "ucpChoosePendingRoute('export')")}
+        </div>
+        <p class="text-[10px] text-center" style="color: var(--text-muted);">※選ばずに閉じると、空き枠があれば展示場へ、なければオークションへ自動で回します</p>
+    `, animate);
+}
+
+let ucpResolving = false;
+function ucpChoosePendingRoute(route) {
+    const car = gameState.ucpPendingCar;
+    if (!car || !UCP_ROUTES.includes(route)) return;
+    if (route === "display") {
+        const free = getAvailableDisplayTiles()[0];
+        if (!free) { playSound("error"); showToast("展示枠に空きがありません", "warn"); return; }
+        car.tileId = free.id;
+        car.listedDay = gameState.day;
+        gameState.inventory.push(car);
+        gameState.ucpPendingCar = null;
+        playSound("build");
+        showToast(`${car.name} を展示場へ入庫しました！`, "good");
+    } else {
+        gameState.ucpPendingCar = null;
+        ucpApplyRouteSale(car, route);
+        try { if (typeof carrierOnCarSold === "function") carrierOnCarSold(car); } catch (e) {}
+    }
+    ucpResolving = true;
+    try { closeModal(); } finally { ucpResolving = false; }
+    renderTilesAndCars();
+    renderMapLabels();
+    if (currentMainView === "inventory") renderInventoryView();
+    updateHUD();
+}
+
+/* 未決定のまま閉じた／ロードした場合の自動振り分け */
+function ucpAutoResolvePending() {
+    const car = gameState && gameState.ucpPendingCar;
+    if (!car) return;
+    const free = getAvailableDisplayTiles()[0];
+    ucpResolving = true;
+    try {
+        if (free) {
+            car.tileId = free.id;
+            car.listedDay = gameState.day;
+            gameState.inventory.push(car);
+            gameState.ucpPendingCar = null;
+            showToast(`${car.name} を空き展示枠へ自動入庫しました`, "info");
+        } else {
+            gameState.ucpPendingCar = null;
+            ucpApplyRouteSale(car, "auction");
+        }
+    } finally { ucpResolving = false; }
+    try { renderTilesAndCars(); renderMapLabels(); updateHUD(); } catch (e) {}
+}
+
+/* ---------- 在庫車両詳細モーダルの「売却・処分メニュー」 ---------- */
+function ucpRouteMenuHTML(car) {
+    const onShow = car.tileId !== null && car.tileId !== undefined;
+    const free = getAvailableDisplayTiles()[0];
+    const stock = gameState.rebuiltPartsStock || 0;
+    let displayText = "";
+    try { displayText = `店頭プライスタグ ${fmtYen(calculateSellValue(car))}（見込利益 ${calculateSellValue(car) - car.buyCost >= 0 ? "+" : ""}${fmtYen(calculateSellValue(car) - car.buyCost)}）`; } catch (e) {}
+    return `
+        <div class="p-2.5 rounded-2xl border mb-2" style="background: #141210; border-color: #44403c;">
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-extrabold" style="color: var(--amber-bright);">売却・処分メニュー</span>
+                <span class="text-[10px] font-bold num-tabular" style="color: var(--text-muted);">基準相場 ${fmtYen(ucpBaseMarket(car))}・🔧部品 ${stock}個</span>
+            </div>
+            <div class="space-y-1.5">
+                ${ucpRouteCardHTML(car, "display", onShow ? "closeModal()" : `ucpPlaceOnDisplay(${car.id})`, {
+                    disabled: !onShow && !free,
+                    displayText: onShow ? `${displayText}・このまま店頭で販売を続ける` : displayText,
+                    disabledNote: "展示枠に空きがありません"
+                })}
+                ${ucpRouteCardHTML(car, "auction", `ucpSellInventoryCar(${car.id}, 'auction')`)}
+                ${ucpRouteCardHTML(car, "parts", `ucpSellInventoryCar(${car.id}, 'parts')`)}
+                ${ucpRouteCardHTML(car, "export", `ucpSellInventoryCar(${car.id}, 'export')`)}
+            </div>
+            <p class="text-[10px] mt-1.5" style="color: var(--text-muted);">リビルト部品ストック1個につき、点検整備・板金塗装の費用が1回30%オフになります。</p>
+        </div>`;
+}
+
+function ucpPlaceOnDisplay(carId) {
+    const car = gameState.inventory.find(c => c.id === carId);
+    const free = getAvailableDisplayTiles()[0];
+    if (!car || !free) { playSound("error"); return; }
+    car.tileId = free.id;
+    if (typeof car.listedDay !== "number") car.listedDay = gameState.day;
+    playSound("build");
+    showToast(`${car.name} を展示枠へ並べました`, "good");
+    renderTilesAndCars();
+    renderMapLabels();
+    openCarDetailModal(carId);
+}
+
+function ucpSellInventoryCar(carId, route) {
+    if (!["auction", "parts", "export"].includes(route)) return;
+    const idx = gameState.inventory.findIndex(c => c.id === carId);
+    if (idx === -1) return;
+    const car = gameState.inventory[idx];
+    gameState.inventory.splice(idx, 1);
+    try { carrierOnCarSold(car); } catch (e) {}   // v16.2：空の積載車が引き取りに来る演出
+    if (selectedMapCarId === carId) selectedMapCarId = null;
+    ucpApplyRouteSale(car, route);
+    closeModal();
+    renderTilesAndCars();
+    renderMapLabels();
+    if (currentMainView === "inventory") renderInventoryView();
+    updateHUD();
+}
+
+/* 売却ルート未決定のまま閉じたら自動で振り分け（支払い済みの車を失わない） */
+(function ucpInstallCloseGuard() {
+    const baseClose = closeModal;
+    closeModal = function () {
+        const r = baseClose.apply(this, arguments);
+        if (!ucpResolving && gameState && gameState.ucpPendingCar) setTimeout(() => {
+            const ov = document.getElementById("modal-overlay");
+            if (gameState.ucpPendingCar && ov && ov.classList.contains("hidden")) ucpAutoResolvePending();
+        }, 0);
+        return r;
+    };
+})();
+
+
+/* ===========================================================================
+   ucp2：重症度別の故障受付・見積もり提示・買い替え提案 ／ 整備ピットLv連動の高度修理・フルレストア
+   ・故障客の個別データは visitor.repairCase に保持（来店中のみ・セーブ対象外）
+   ・車両に追加するフラグ：ucpAccidentRepaired / ucpOverhauled / ucpOhMileage / ucpRestored / ucpConcours / ucpBroken
+     （いずれも未定義なら「未施工」として扱うため、旧セーブの初期化は不要）
+   =========================================================================== */
+const UCP_SEVERITY = {
+    light: { label: "軽度", color: "var(--color-inc)",   bg: "#14532d" },
+    mid:   { label: "中度", color: "var(--amber-bright)", bg: "#713f12" },
+    heavy: { label: "重度", color: "var(--color-dec)",    bg: "#7f1d1d" }
+};
+const UCP_BROKEN_MULT = { light: 0.92, mid: 0.8, heavy: 0.5 };
+function ucpPitLv() { try { return v16Lv(v16FindItem("pit")); } catch (e) { return 1; } }
+function ucpK(n) { return Math.max(0, Math.round(n / 1000) * 1000); }
+
+/* ---------- 故障ケースの生成 ---------- */
+function ucpCreateRepairCase(v) {
+    const tt = getTroubleType(v);
+    const estimate = ucpK(tt.estMin + Math.random() * (tt.estMax - tt.estMin));
+    const attachment = 30 + Math.floor(Math.random() * 66);   // 30〜95
+    const age = ucpCarAge(v.visitorCar);
+    let budget = estimate * (0.65 + Math.random() * 0.7) * (0.85 + attachment / 300);
+    if (age >= 13) budget *= 0.85;
+    return {
+        typeId: tt.id,
+        severity: tt.severity || "light",
+        minPitLv: tt.minPitLv || 1,
+        estimate,
+        cost: ucpK(estimate * (tt.costRate || 0.5)),
+        attachment,
+        budget: ucpMan(Math.max(30000, budget)),
+        age,
+        phase: "plans",       // plans → thinking → result ／ switch → switchThinking → result
+        tries: 0,
+        switchTried: false,
+        reply: null,
+        result: null
+    };
+}
+
+function ucpRepairPlans(rc) {
+    const stock = (gameState.rebuiltPartsStock || 0) > 0;
+    return [
+        { id: "rebuilt", icon: "♻️", label: "応急・リビルト活用プラン", tagline: "低価格・利益小・決断しやすい",
+          price: ucpK(rc.estimate * (stock ? 0.6 : 0.72)), cost: ucpK(rc.cost * (stock ? 0.35 : 0.6)), usesStock: stock, fame: 0, sat: 84,
+          note: stock ? `リビルト部品ストックを1個使ってさらに安く（残り${gameState.rebuiltPartsStock}個）` : "中古良品・リビルト部品で費用を抑える" },
+        { id: "standard", icon: "🔧", label: "標準パーツ交換プラン", tagline: "適正価格・標準利益",
+          price: rc.estimate, cost: rc.cost, usesStock: false, fame: 0, sat: 88, note: "優良部品で故障箇所をしっかり交換" },
+        { id: "genuine", icon: "✨", label: "純正新品リフレッシュプラン", tagline: "高価格・高利益・名声UP",
+          price: ucpK(rc.estimate * 1.35), cost: ucpK(rc.cost * 1.15), usesStock: false, fame: 3, sat: 96, note: "純正新品で周辺部品までまとめてリフレッシュ" }
+    ];
+}
+
+/* お客様の決断：予算・重症度・愛着度・年式から */
+function ucpPlanAcceptProb(rc, plan) {
+    const ratio = plan.price / Math.max(1, rc.budget);
+    let p = ratio <= 1 ? 86 + Math.min(8, (1 - ratio) * 40) : 86 - (ratio - 1) * 170;
+    if (plan.id === "rebuilt") p += 10 - (rc.attachment >= 80 ? 6 : 0);   // 大切な愛車に中古部品は少し不安
+    if (plan.id === "genuine") p += (rc.attachment - 60) * 0.7;           // 愛着が強いほど純正新品に納得
+    p += (rc.attachment - 60) * 0.15;
+    if (rc.severity === "heavy") p -= 10;
+    else if (rc.severity === "mid") p -= 3;
+    if (rc.age >= 13) p -= 8;
+    if (rc.tries > 0) p -= 6;
+    return Math.round(Math.max(4, Math.min(95, p)));
+}
+function ucpProbMark(p) {
+    if (p >= 75) return { m: "◎", c: "var(--color-inc)", t: "前向き" };
+    if (p >= 50) return { m: "○", c: "var(--amber-bright)", t: "悩みそう" };
+    if (p >= 25) return { m: "△", c: "#fb923c", t: "渋りそう" };
+    return { m: "×", c: "var(--color-dec)", t: "厳しい" };
+}
+
+/* ---------- 買い替え提案 ---------- */
+function ucpSwitchEligible(rc) {
+    return rc.severity !== "light" || rc.age >= 10 || ucpPitLv() < rc.minPitLv;
+}
+function ucpTradeInValue(car, rc) {
+    const base = ucpBaseMarket(car);
+    return Math.max(30000, ucpMan(base * ({ light: 0.85, mid: 0.72, heavy: 0.45 })[rc.severity]));
+}
+function ucpSwitchCash(v) { return Math.max(800000, Number(v.budget) || 1500000); }
+function ucpPickSwitchCar(v, rc) {
+    const tradeIn = ucpTradeInValue(v.visitorCar, rc);
+    const cash = ucpSwitchCash(v);
+    const busy = new Set(activeVisitors.filter(x => x.id !== v.id && (x.inModal || x.nego)).map(x => (x.nego && x.nego.carId) || x.targetCarId));
+    let best = null, bestScore = Infinity;
+    gameState.inventory.forEach(c => {
+        if (c.tileId === null || c.tileId === undefined || busy.has(c.id)) return;
+        try { if (typeof v16IsInbound === "function" && v16IsInbound(c.id)) return; } catch (e) {}
+        const price = calculateSellValue(c);
+        const diff = price - tradeIn;
+        if (diff > cash * 1.15) return;
+        let score = Math.abs(diff - cash * 0.85) / cash;
+        if (c.bodyType === v.visitorCar.bodyType) score -= 0.25;   // 好み：同じボディタイプを優先
+        score -= (Number(c.popularity) || 3) * 0.02;
+        if (score < bestScore) { bestScore = score; best = { car: c, price, diff, tradeIn, cash }; }
+    });
+    return best;
+}
+function ucpSwitchProb(rc, pick) {
+    const r = pick.diff / pick.cash;
+    let p = r <= 1 ? 80 + (1 - r) * 30 : 80 - (r - 1) * 250;
+    p += ({ light: -10, mid: 5, heavy: 18 })[rc.severity];
+    if (rc.age >= 10) p += 8;
+    p -= (rc.attachment - 60) * 0.45;   // 愛着が強いと手放しにくい
+    if (ucpPitLv() < rc.minPitLv) p += 6;
+    if (rc.switchTried) p -= 10;
+    return Math.round(Math.max(5, Math.min(92, p)));
+}
+
+/* ---------- 画面 ---------- */
+function ucpOpenTroubleModal(v) {
+    if (!v.repairCase || v.repairCase.typeId !== getTroubleType(v).id) v.repairCase = ucpCreateRepairCase(v);
+    ucpRenderTrouble(v.id, false);
+}
+
+function ucpTroubleHeaderHTML(v, rc, tt, mood) {
+    const sev = UCP_SEVERITY[rc.severity];
+    const pitLv = ucpPitLv();
+    const ok = pitLv >= rc.minPitLv;
+    const attColor = rc.attachment >= 75 ? "#f472b6" : rc.attachment >= 50 ? "var(--amber-bright)" : "var(--text-secondary)";
+    return `
+        <div class="flex items-center justify-between mb-2">
+            <span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">故障・整備相談</span>
+            <span class="text-[11px] font-black px-2 py-0.5 rounded" style="background: ${sev.bg}; color: #fff;">${sev.label}</span>
+            <button onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">${svgIcon("x", 16)}</button>
+        </div>
+        <div class="flex items-center gap-3 p-2.5 rounded-2xl border mb-2" style="background: #141210; border-color: #44403c;">
+            <div class="w-12 h-16 shrink-0">${renderPersonSVG(v.person, false, 0, mood, false)}</div>
+            <div class="text-xs min-w-0">
+                <div class="font-extrabold">${v.person.name} 様（${v.person.job}）</div>
+                <p style="color: var(--text-secondary);">${rc.reply || `「${tt.line}」`}</p>
+            </div>
+        </div>
+        <div class="p-2.5 rounded-2xl border mb-2" style="background: #141210; border-color: #44403c;">
+            <div class="text-[11px] font-extrabold mb-1" style="color: var(--amber-bright);">点検結果</div>
+            <div class="text-xs font-extrabold mb-1">${tt.title}</div>
+            <div class="space-y-0.5 text-[11px] num-tabular">
+                <div class="flex justify-between"><span style="color: var(--text-muted);">お車</span><span class="font-bold truncate ml-1">${v.visitorCar.name}</span></div>
+                <div class="flex justify-between"><span style="color: var(--text-muted);">年式</span><span class="font-bold">${v.visitorCar.year}年（${rc.age}年落ち）</span></div>
+                <div class="flex justify-between"><span style="color: var(--text-muted);">走行距離</span><span class="font-bold">${v.visitorCar.mileage}万km</span></div>
+                <div class="flex justify-between"><span style="color: var(--text-muted);">見積もり目安</span><span class="font-bold">${fmtYen(rc.estimate)}</span></div>
+                <div class="flex justify-between"><span style="color: var(--text-muted);">必要設備</span><span class="font-bold" style="color: ${ok ? "var(--color-inc)" : "var(--color-dec)"};">ピットLv.${rc.minPitLv}（当店Lv.${pitLv}）</span></div>
+                <div class="flex justify-between"><span style="color: var(--text-muted);">ご予算の目安</span><span class="font-bold">約${fmtYen(rc.budget)}</span></div>
+            </div>
+            <div class="flex justify-between text-[10px] num-tabular mt-1.5 mb-0.5" style="color: var(--text-muted);">
+                <span>愛車への愛着度</span><span class="font-black" style="color: ${attColor};">${rc.attachment}%</span>
+            </div>
+            <div class="h-1.5 rounded-full overflow-hidden" style="background: #262320; border: 1px solid #44403c;">
+                <div class="h-full rounded-full" style="width: ${rc.attachment}%; background: ${attColor};"></div>
+            </div>
+        </div>`;
+}
+
+function ucpRenderTrouble(visitorId, animate = true) {
+    const v = activeVisitors.find(x => x.id === visitorId);
+    if (!v || !v.repairCase) { closeModal(); return; }
+    const rc = v.repairCase;
+    const tt = getTroubleType(v);
+    const pitLv = ucpPitLv();
+    const canRepair = pitLv >= rc.minPitLv;
+    let body = "", mood = "trouble";
+
+    if (rc.phase === "thinking" || rc.phase === "switchThinking") {
+        mood = "negotiate";
+        body = `
+            <style>@keyframes ucpDot{0%,80%,100%{opacity:.2}40%{opacity:1}}.ucp-dot{animation:ucpDot 1.2s infinite;display:inline-block}</style>
+            <div class="p-5 rounded-2xl border text-center mb-2" style="background: #141210; border-color: #44403c;">
+                <div class="text-2xl mb-1">💭</div>
+                <div class="text-xs font-extrabold">お客様が${rc.phase === "thinking" ? "見積もり" : "乗り換えプラン"}を検討中<span class="ucp-dot">・</span><span class="ucp-dot" style="animation-delay:.2s">・</span><span class="ucp-dot" style="animation-delay:.4s">・</span></div>
+                <div class="text-[10px] mt-1" style="color: var(--text-muted);">予算・故障の重さ・愛着度を天秤にかけています</div>
+            </div>`;
+    } else if (rc.phase === "result") {
+        const r = rc.result || {};
+        mood = r.ok ? "happy" : "trouble";
+        body = `
+            <div class="p-4 rounded-2xl border text-center mb-2" style="background: ${r.ok ? "#052e16" : "#2a1212"}; border-color: ${r.ok ? "#166534" : "#7f1d1d"};">
+                <div class="text-sm font-black mb-1" style="color: ${r.ok ? "var(--color-inc)" : "var(--color-dec)"};">${r.headline || ""}</div>
+                <div class="text-[11px] num-tabular leading-relaxed" style="color: var(--text-secondary);">${r.detail || ""}</div>
+            </div>
+            ${r.pitBtn ? `<button onclick="openServicePitModal()" class="ui-btn ui-btn-secondary w-full text-xs mb-1.5">整備ピットの依頼一覧を見る</button>` : ""}
+            <button onclick="closeModal()" class="ui-btn ui-btn-primary w-full text-xs">閉じる</button>`;
+    } else if (rc.phase === "switch") {
+        const pick = ucpPickSwitchCar(v, rc);
+        if (!pick) {
+            body = `
+                <div class="p-3 rounded-2xl border text-center text-xs mb-2" style="background: #141210; border-color: #44403c; color: var(--text-secondary);">
+                    ご予算（現金 約${fmtYen(ucpSwitchCash(v))}＋下取り ${fmtYen(ucpTradeInValue(v.visitorCar, rc))}）に合う展示在庫がありません。<br>在庫を仕入れると乗り換えを提案できます。
+                </div>
+                <button onclick="ucpTroubleBack(${v.id})" class="ui-btn ui-btn-ghost w-full text-xs">戻る</button>`;
+        } else {
+            const prob = ucpSwitchProb(rc, pick);
+            const mk = ucpProbMark(prob);
+            body = `
+                <div class="p-3 rounded-2xl border mb-2" style="background: #0f1a2a; border-color: #1e40af;">
+                    <div class="text-[11px] font-extrabold mb-1" style="color: #93c5fd;">🔄 乗り換えプランのご提案</div>
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <div class="w-28 h-16 shrink-0">${renderIsoCarSVG(pick.car, "SW", false)}</div>
+                        <div class="min-w-0 text-[11px]">
+                            <div class="text-xs font-extrabold">${pick.car.name}</div>
+                            <div style="color: var(--text-secondary);">${pick.car.year}年式 / ${pick.car.mileage}万km / グレード${v9CarGrade(pick.car)}</div>
+                            <div>${pick.car.bodyType === v.visitorCar.bodyType ? `<span class="text-[10px] font-black" style="color: var(--color-inc);">今と同じ${BODY_TYPE_LABELS[pick.car.bodyType] || ""}タイプ</span>` : ""}</div>
+                        </div>
+                    </div>
+                    <div class="space-y-0.5 text-[11px] num-tabular">
+                        <div class="flex justify-between"><span style="color: var(--text-muted);">乗り換え車 店頭価格</span><span class="font-bold">${fmtYen(pick.price)}</span></div>
+                        <div class="flex justify-between"><span style="color: var(--text-muted);">故障車の下取り額</span><span class="font-bold" style="color: var(--color-inc);">-${fmtYen(pick.tradeIn)}</span></div>
+                        <div class="flex justify-between pt-0.5" style="border-top: 1px dashed #334155;"><span style="color: var(--text-secondary);">お客様のお支払い（差額）</span><span class="text-sm font-black" style="color: var(--amber-bright);">${fmtYen(Math.max(0, pick.diff))}</span></div>
+                        <div class="flex justify-between"><span style="color: var(--text-muted);">修理した場合の見積もり</span><span style="color: var(--text-muted);">${canRepair ? fmtYen(rc.estimate) : "当店では修理不可"}</span></div>
+                        <div class="flex justify-between"><span style="color: var(--text-muted);">反応予想</span><span class="font-black" style="color: ${mk.c};">${mk.m} ${mk.t}（約${prob}%）</span></div>
+                    </div>
+                </div>
+                <p class="text-[10px] mb-2" style="color: var(--text-muted);">成約すると在庫車の販売と故障車の下取り買取が同時に成立します。下取り車は部品取り・輸出などへ回せます。</p>
+                <button onclick="ucpProposeSwitch(${v.id}, ${pick.car.id})" class="ui-btn ui-btn-primary w-full text-xs mb-1.5" ${gameState.money < pick.tradeIn ? "disabled" : ""}>この乗り換えプランを提案する</button>
+                <button onclick="ucpTroubleBack(${v.id})" class="ui-btn ui-btn-ghost w-full text-xs">${canRepair ? "修理の見積もりに戻る" : "戻る"}</button>`;
+        }
+    } else {
+        // plans：見積もりプラン（またはピットLv不足の案内）
+        const switchBtn = ucpSwitchEligible(rc) && !rc.switchTried ? `
+            <button onclick="ucpOpenSwitch(${v.id})" class="ui-btn ui-btn-secondary w-full flex-col items-start px-3 py-1.5 text-left mb-1.5" style="border-color: #1e40af;">
+                <span class="text-[12px] font-extrabold">🔄 修理代をかけるより、当店のお車へ買い替えませんか？</span>
+                <span class="text-[10px] font-bold" style="color: var(--text-muted);">故障車を下取りして在庫車へ乗り換え（販売＋買取が同時成立）</span>
+            </button>` : "";
+        if (!canRepair) {
+            body = `
+                <div class="p-3 rounded-2xl border mb-2 text-center" style="background: #2a1212; border-color: #7f1d1d;">
+                    <div class="text-xs font-black" style="color: var(--color-dec);">🔒 設備レベル不足のため当店では修理不可（ピットLv.${rc.minPitLv}が必要）</div>
+                    <div class="text-[10px] mt-1" style="color: var(--text-muted);">整備ピットをタップしてグレードアップすると対応できるようになります（現在Lv.${pitLv}）</div>
+                </div>
+                ${switchBtn}
+                <button onclick="ucpReferOtherShop(${v.id})" class="ui-btn ui-btn-ghost w-full text-xs">提携の専門工場を紹介してお見送りする</button>`;
+        } else {
+            const plans = ucpRepairPlans(rc).map(pl => {
+                const prob = ucpPlanAcceptProb(rc, pl);
+                const mk = ucpProbMark(prob);
+                const profit = pl.price - pl.cost;
+                return `<button onclick="ucpPresentPlan(${v.id}, '${pl.id}')" class="ui-btn ${pl.id === "standard" ? "ui-btn-primary" : "ui-btn-secondary"} w-full flex-col items-start px-3 py-1.5 text-left">
+                    <span class="w-full flex justify-between items-center"><span class="text-[12px] font-extrabold">${pl.icon} ${pl.label}</span><span class="text-[12px] font-black" style="color: ${pl.id === "standard" ? "#1c1917" : mk.c};">${mk.m}</span></span>
+                    <span class="text-[11px] font-black num-tabular" style="color: ${pl.id === "standard" ? "#1c1917" : "var(--amber-bright)"};">見積 ${fmtYen(pl.price)}　原価 ${fmtYen(pl.cost)}　粗利 +${fmtYen(profit)}</span>
+                    <span class="text-[10px] font-bold" style="color: ${pl.id === "standard" ? "#292524" : "var(--text-muted)"};">${pl.tagline}／${pl.note}${pl.fame ? "／名声+" + pl.fame : ""}</span>
+                </button>`;
+            }).join("");
+            body = `
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[11px] font-extrabold" style="color: var(--text-secondary);">修理見積もりプランを1つ提示</span>
+                    <span class="text-[10px] font-bold" style="color: var(--text-muted);">◎前向き ○悩む △渋る ×厳しい${rc.tries ? "・再提示（最後）" : ""}</span>
+                </div>
+                <div class="space-y-1.5 mb-2">${plans}</div>
+                ${switchBtn}
+                <button onclick="ucpTroubleDecline(${v.id})" class="ui-btn ui-btn-ghost w-full text-xs">今回はお断りする</button>`;
+        }
+    }
+    openModal(ucpTroubleHeaderHTML(v, rc, tt, mood) + body, animate);
+}
+
+function ucpTroubleBack(visitorId) {
+    const v = activeVisitors.find(x => x.id === visitorId);
+    if (!v || !v.repairCase) return;
+    playSound("tap");
+    v.repairCase.phase = "plans";
+    ucpRenderTrouble(v.id, false);
+}
+function ucpOpenSwitch(visitorId) {
+    const v = activeVisitors.find(x => x.id === visitorId);
+    if (!v || !v.repairCase) return;
+    playSound("pop");
+    v.repairCase.phase = "switch";
+    ucpRenderTrouble(v.id, false);
+}
+function ucpTroubleDecline(visitorId) {
+    const v = activeVisitors.find(x => x.id === visitorId);
+    if (!v) return;
+    playSound("tap");
+    v.repairCase = null;
+    dismissVisitor(v.id, "trouble");
+    closeModal();
+    updateHUD();
+}
+function ucpReferOtherShop(visitorId) {
+    const v = activeVisitors.find(x => x.id === visitorId);
+    if (!v) return;
+    playSound("pop");
+    gameState.reputation += 1;
+    recordCustomerSatisfaction(v.person.name, 72, v.person);
+    showToast(`${v.person.name} 様「専門工場を紹介してくれて助かりました！」（名声+1）`, "info");
+    v.repairCase = null;
+    dismissVisitor(v.id, "normal");
+    closeModal();
+    updateHUD();
+}
+
+/* 思考演出の後に結果を表示（モーダルを閉じていても決断は反映） */
+function ucpAfterThinking(v, fn) {
+    setTimeout(() => {
+        try { fn(); } catch (e) { console.error(e); }
+        const ov = document.getElementById("modal-overlay");
+        const showing = ov && !ov.classList.contains("hidden") && activeModalVisitorId === v.id;
+        if (showing && v.repairCase) {
+            ucpRenderTrouble(v.id, false);
+        } else if (v.repairCase && v.repairCase.result) {
+            showToast(`${v.person.name} 様：${v.repairCase.result.headline}`, v.repairCase.result.ok ? "good" : "warn");
+        }
+    }, 1300);
+}
+
+function ucpPresentPlan(visitorId, planId) {
+    const v = activeVisitors.find(x => x.id === visitorId);
+    if (!v || !v.repairCase || v.repairCase.phase !== "plans") return;
+    const rc = v.repairCase;
+    if (ucpPitLv() < rc.minPitLv) return;
+    const plan = ucpRepairPlans(rc).find(p => p.id === planId);
+    if (!plan) return;
+    const ok = Math.random() * 100 <= ucpPlanAcceptProb(rc, plan);
+    rc.phase = "thinking";
+    playSound("tap");
+    ucpRenderTrouble(v.id, false);
+    ucpAfterThinking(v, () => {
+        if (ok) {
+            const tt = getTroubleType(v);
+            if (plan.usesStock) ucpUsePart();
+            const profit = plan.price - plan.cost;
+            gameState.serviceRequests.push({
+                id: `svc-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+                title: tt.title,
+                customerName: v.person.name,
+                carName: v.visitorCar.name,
+                reward: profit,
+                price: plan.price,
+                planLabel: plan.label,
+                fameBonus: plan.fame,
+                sat: plan.sat
+            });
+            if (plan.id === "genuine") addSnsPost("ucp_genuine", { carName: v.visitorCar.name });
+            playSound("register");
+            rc.reply = "「その見積もりで修理をお願いします！」";
+            rc.result = { ok: true, pitBtn: true, headline: "「その見積もりで修理をお願いします！」",
+                detail: `${plan.label}で受注（見積 ${fmtYen(plan.price)}・粗利 +${fmtYen(profit)}${plan.fame ? `・完了時に名声+${2 + plan.fame}` : ""}）<br>整備ピットに依頼が入りました。${plan.usesStock ? `<br>リビルト部品を1個使用（残り${gameState.rebuiltPartsStock}個）` : ""}` };
+            rc.phase = "result";
+            dismissVisitor(v.id, "happy");
+        } else {
+            playSound("error");
+            rc.tries += 1;
+            if (rc.tries <= 1) {
+                rc.reply = `「今回は高すぎるので見送ります…。でも、ほかの提案があるなら聞きます」`;
+                rc.phase = "plans";
+            } else {
+                rc.reply = "「今回は高すぎるので見送ります…」";
+                rc.result = { ok: false, headline: "「今回は高すぎるので見送ります…」", detail: "お客様はお帰りになりました。予算に合うプランや乗り換え提案も検討してみましょう。" };
+                rc.phase = "result";
+                dismissVisitor(v.id, "trouble");
+            }
+        }
+        renderMapLabels();
+        updateHUD();
+    });
+}
+
+function ucpProposeSwitch(visitorId, carId) {
+    const v = activeVisitors.find(x => x.id === visitorId);
+    if (!v || !v.repairCase || v.repairCase.phase !== "switch") return;
+    const rc = v.repairCase;
+    const pick = ucpPickSwitchCar(v, rc);
+    if (!pick || pick.car.id !== carId || gameState.money < pick.tradeIn) return;
+    const ok = Math.random() * 100 <= ucpSwitchProb(rc, pick);
+    rc.phase = "switchThinking";
+    playSound("tap");
+    ucpRenderTrouble(v.id, false);
+    ucpAfterThinking(v, () => {
+        const carIdx = gameState.inventory.findIndex(c => c.id === carId);
+        if (ok && carIdx !== -1 && gameState.money >= pick.tradeIn) {
+            ucpCompleteSwitch(v, rc, gameState.inventory[carIdx], carIdx, pick);
+        } else {
+            playSound("error");
+            rc.switchTried = true;
+            const canRepair = ucpPitLv() >= rc.minPitLv;
+            if (canRepair && rc.tries <= 1) {
+                rc.reply = "「やっぱりこの車には愛着があって…。修理の方向で考えたいです」";
+                rc.phase = "plans";
+            } else {
+                rc.reply = "「やっぱり今回は乗り換えはやめておきます…」";
+                rc.result = { ok: false, headline: "「やっぱり今回は乗り換えはやめておきます…」", detail: "お客様はお帰りになりました。" };
+                rc.phase = "result";
+                dismissVisitor(v.id, "trouble");
+            }
+        }
+        renderMapLabels();
+        updateHUD();
+    });
+}
+
+/* 乗り換え成約：在庫車の販売＋故障車の下取り買取を同時に確定 */
+function ucpCompleteSwitch(v, rc, car, carIdx, pick) {
+    const soldTile = gameState.tiles.find(t => t.id === car.tileId);
+    const price = pick.price, tradeIn = pick.tradeIn;
+    if (negoSession && negoSession.visitorId === v.id) negoSession = null;
+    gameState.inventory.splice(carIdx, 1);
+    gameState.money += price - tradeIn;
+    gameState.monthlyProfit += price - car.buyCost;
+    recordSale(price, car.name);
+    gameState.soldCount += 1;
+    gameState.reputation += 3 + 4;   // 通常販売+3 ＋ 乗り換え提案ボーナス+4
+    if (selectedMapCarId === car.id) selectedMapCarId = null;
+    v9OnCarSold(car);
+    recordCustomerSatisfaction(v.person.name, 94, v.person);
+    addSnsPost("ucp_switch", { carName: car.name });
+    try { v4RecordSoldCar(car, v.person, price); } catch (e) {}
+
+    // 下取り車（故障車）：故障状態のまま引き取り、売却ルートを選べるようにする
+    const tt = getTroubleType(v);
+    const trade = v.visitorCar;
+    trade.buyCost = tradeIn;
+    trade.ucpBroken = rc.severity;
+    trade.repairProgress = Math.min(Number(trade.repairProgress) || 50, ({ light: 60, mid: 40, heavy: 15 })[rc.severity]);
+    trade.mechCond = `故障車（要：${tt.title}）`;
+    trade.ucpMarketBase = ucpBaseMarket(trade);
+    registerDiscovery(trade.modelId);
+
+    if (currentMainView !== "showroom") switchMainView("showroom");
+    if (soldTile) startCarDeliverySequence(car, soldTile, v);
+    triggerJuiceByAmount(price, { sound: "register" });
+    try { v9SaleBanner(price, car.name); } catch (e) {}
+    triggerHaptic("success");
+    showToast(`🔄 乗り換え成約！${car.name} を販売＋${trade.name} を下取り（名声+7）`, "good");
+    rc.reply = "「思い切って乗り換えます！ 相談してよかった！」";
+    rc.result = { ok: true, headline: "「思い切って乗り換えます！」",
+        detail: `${car.name} を ${fmtYen(price)} で販売（利益 ${price - car.buyCost >= 0 ? "+" : ""}${fmtYen(price - car.buyCost)}）<br>故障車 ${trade.name} を ${fmtYen(tradeIn)} で下取り<br>名声+7・SNSで話題に！` };
+    rc.phase = "result";
+    dismissVisitor(v.id, "happy");
+    renderTilesAndCars();
+
+    // 下取り車の活用ルート選択（前回実装の売却ルート画面を利用）
+    setTimeout(() => {
+        try {
+            if (gameState.ucpPendingCar) ucpAutoResolvePending();
+            gameState.ucpPendingCar = trade;
+            v.repairCase = null;
+            ucpOpenRouteModal(true);
+            showToast("下取りした故障車の活用先を選んでください", "info");
+        } catch (e) { console.error(e); }
+    }, 1800);
+}
+
+/* ===========================================================================
+   実装2：整備ピットLv連動の「高度修理・フルレストア」メニュー
+   =========================================================================== */
+const UCP_PIT_WORKS = [
+    { lv: 1, id: "basic",    icon: "🧽", title: "基本整備",                       cost: 0,
+      desc: "洗車・ワックス、日常点検整備（上の「仕上げ作業」で実施）" },
+    { lv: 2, id: "accident", icon: "🛠️", title: "板金・修復歴リペア",             cost: 280000,  repair: true, flag: "ucpAccidentRepaired",
+      desc: "修復歴車を丁寧に板金修正。査定減額を大幅に緩和し状態グレードUP", avail: c => !!c.accident, na: "修復歴なし" },
+    { lv: 3, id: "overhaul", icon: "⚙️", title: "エンジン＆足回りオーバーホール", cost: 420000,  repair: true, flag: "ucpOverhauled",
+      desc: "機関を新車同様に回復。走行距離が多いほど店頭相場が大きく上がる", avail: c => (Number(c.mileage) || 0) >= 5 || (c.repairProgress || 0) < 100, na: "低走行・機関良好のため不要" },
+    { lv: 4, id: "restore",  icon: "🎨", title: "内外装フルレストア",             cost: 680000,  flag: "ucpRestored",
+      desc: "状態グレードを最低「A」へ。内外装の仕上がりを極上仕様に" },
+    { lv: 5, id: "concours", icon: "🏆", title: "コンクールコンディション仕上げ", cost: 1200000, flag: "ucpConcours",
+      desc: "状態グレード「S」・✨極上フルレストア車タグ・店頭価格+30%（旧車・スポーツ系は+45%）" }
+];
+function ucpConcoursBoost(car) {
+    return car.classic || ["sports", "supercar", "roadster", "retrovan"].includes(car.bodyType) ? 1.45 : 1.30;
+}
+/* calculateSellValue() に掛ける補正 */
+function ucpPitWorkMult(car) {
+    if (!car) return 1;
+    let m = 1;
+    if (car.ucpAccidentRepaired) m *= 1.12;
+    if (car.ucpOverhauled) m *= 1 + Math.min(0.25, 0.05 + (Number(car.ucpOhMileage) || 0) * 0.02);
+    if (car.ucpRestored) m *= 1.08;
+    if (car.ucpConcours) m *= ucpConcoursBoost(car);
+    if (car.ucpBroken && (car.repairProgress || 0) < 100) m *= UCP_BROKEN_MULT[car.ucpBroken] || 1;   // 下取りした故障車（整備100%で解消）
+    return m;
+}
+function ucpPitWorkCost(w) { return w.repair ? ucpPartsCost(w.cost) : w.cost; }
+function ucpApplyPitWork(car, id) {
+    if (id === "accident") {
+        car.ucpAccidentRepaired = true;
+        car.panelDone = true;
+        car.washProgress = Math.min(100, (car.washProgress || 0) + 10);
+        car.extCond = "修復歴リペア済み・骨格修正＆全面再塗装";
+    } else if (id === "overhaul") {
+        car.ucpOverhauled = true;
+        car.ucpOhMileage = Number(car.mileage) || 0;
+        car.repairProgress = 100;
+        car.mechCond = "エンジン・足回りオーバーホール済み（新車同様）";
+    } else if (id === "restore") {
+        car.ucpRestored = true;
+        car.washProgress = 100;
+        car.interiorProgress = 100;
+        car.repairProgress = Math.max(car.repairProgress || 0, 90);
+        car.extCond = "フルレストア済み・新車同様の極上ボディ";
+        car.intCond = "内装フルリペア・極上コンディション";
+    } else if (id === "concours") {
+        car.ucpConcours = true;
+        car.ucpRestored = true;
+        car.washProgress = 100;
+        car.interiorProgress = 100;
+        car.repairProgress = 100;
+        if (car.accident) { car.ucpAccidentRepaired = true; car.panelDone = true; }
+        car.extCond = "コンクールコンディション（鏡面仕上げ・新車以上の輝き）";
+        car.intCond = "コンクール仕様・新品同様の内装";
+        car.mechCond = "全機関リフレッシュ済み・記録簿完備";
+    }
+}
+
+function ucpPitMenuHTML(car) {
+    const pitLv = ucpPitLv();
+    const label = (V16_GRADE.pit && V16_GRADE.pit.label[pitLv]) || "";
+    const rows = UCP_PIT_WORKS.map(w => {
+        const locked = pitLv < w.lv;
+        if (w.id === "basic") {
+            return `<div class="v9-work-row"><div class="min-w-0"><div class="text-xs font-extrabold">${w.icon} Lv.1 ${w.title}</div><div class="text-[10px]" style="color: var(--text-muted);">${w.desc}</div></div><span class="text-[10px] font-black shrink-0" style="color: var(--color-inc);">解放済み</span></div>`;
+        }
+        const done = !!car[w.flag];
+        const avail = !done && (!w.avail || w.avail(car));
+        const cost = ucpPitWorkCost(w);
+        let effect = "";
+        if (!locked && avail) {
+            const c2 = JSON.parse(JSON.stringify(car));
+            c2.customPrice = null;
+            const b = { g: v9CarGrade(c2), p: calculateSellValue(c2) };
+            ucpApplyPitWork(c2, w.id);
+            const a = { g: v9CarGrade(c2), p: calculateSellValue(c2) };
+            effect = `<span class="v9-ba">${b.g}<span class="v9-ba-arrow">→</span><strong style="color: ${a.g !== b.g ? "var(--color-inc)" : "var(--text-primary)"};">${a.g}</strong></span> <span style="color: ${a.p >= b.p ? "var(--color-inc)" : "var(--color-dec)"};">${a.p >= b.p ? "+" : ""}${fmtYen(a.p - b.p)}</span>`;
+        }
+        let btn;
+        if (locked) btn = `<button class="ui-btn ui-btn-ghost !min-h-[40px] px-2 text-[10px] shrink-0" disabled>🔒 認証整備ピット<br>Lv.${w.lv} で解放</button>`;
+        else if (done) btn = `<span class="text-[10px] font-black shrink-0" style="color: var(--color-inc);">施工済み</span>`;
+        else if (!avail) btn = `<span class="text-[10px] font-bold shrink-0" style="color: var(--text-muted);">${w.na || "対象外"}</span>`;
+        else btn = `<button onclick="ucpPerformPitWork(${car.id}, '${w.id}')" class="ui-btn ui-btn-secondary !min-h-[40px] px-2.5 text-xs num-tabular shrink-0" ${gameState.money < cost ? "disabled" : ""}>${fmtYen(cost)}${cost < w.cost ? `<br><span class="text-[9px]" style="color: var(--color-inc);">部品30%オフ</span>` : ""}</button>`;
+        return `
+        <div class="v9-work-row" style="${locked ? "opacity: .55;" : ""}">
+            <div class="min-w-0">
+                <div class="text-xs font-extrabold">${w.icon} Lv.${w.lv} ${w.title} <span class="text-[10px] font-bold num-tabular" style="color: var(--text-muted);">${fmtYen(w.cost)}</span></div>
+                <div class="text-[10px] leading-snug" style="color: var(--text-muted);">${w.desc}</div>
+                ${effect ? `<div class="v9-work-effect num-tabular">${effect}</div>` : ""}
+            </div>
+            ${btn}
+        </div>`;
+    }).join("");
+    return `
+        <div class="text-xs font-extrabold mb-1.5 flex items-center justify-between" style="color: var(--amber-bright);">
+            <span>高度修理・フルレストア（認証整備ピット）</span>
+            <span class="text-[10px] font-black" style="color: var(--text-secondary);">ピットLv.${pitLv}・${label}</span>
+        </div>
+        ${car.customPrice ? `<p class="text-[10px] mb-1" style="color: var(--text-muted);">※プライスタグを手動設定中のため、施工後は「適正相場」に戻すと価格に反映されます</p>` : ""}
+        <div class="space-y-1.5 mb-3">${rows}</div>`;
+}
+
+function ucpPerformPitWork(carId, id) {
+    const car = gameState.inventory.find(c => c.id === carId);
+    const w = UCP_PIT_WORKS.find(x => x.id === id);
+    if (!car || !w || w.id === "basic") return;
+    if (ucpPitLv() < w.lv || car[w.flag] || (w.avail && !w.avail(car))) return;
+    const cost = ucpPitWorkCost(w);
+    if (gameState.money < cost) { playSound("error"); return; }
+    const before = v9CarGrade(car);
+    gameState.money -= cost;
+    const usedPart = cost < w.cost && ucpUsePart();
+    ucpApplyPitWork(car, id);
+    const after = v9CarGrade(car);
+    playSound("build");
+    triggerHaptic("success");
+    showToast(`${w.title} 完了！ 状態グレード ${before}→${after}${usedPart ? `（リビルト部品使用・残り${gameState.rebuiltPartsStock}個）` : ""}`, "good");
+    if (id === "concours") spawnSFX("✨ 極上フルレストア車", "amber");
+    renderTilesAndCars();
+    renderMapLabels();
+    updateHUD();
+    openCarDetailModal(carId);
 }
 
 /* ---------------------------------------------------------------------------
