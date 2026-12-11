@@ -24142,6 +24142,249 @@ async function v8RwClaimProfit(id) {
     if (document.readyState === "complete") setTimeout(init, 0);
 })();
 </script>
+<script id="p8-net-script">
+/* ============================================================================
+   p8 オンライン接続アダプター（Cloudflare Pages Functions + D1）
+   ・初回通信時に /api/register でプレイヤーIDと秘密トークンを自動取得して保存
+   ・ランキング表示時や10日ごとに自分の店舗データを /api/shop へ自動送信（最短65秒間隔）
+   ・オンライン店舗の視察（/api/shop/<id>）・いいね（/api/like）・通報（/api/report）に対応
+   ============================================================================ */
+(function p8NetInstall() {
+    if (window._p8NetInstalled) return;
+    window._p8NetInstalled = true;
 
+    const AUTH_KEY = "uct_net_auth_v1";
+    const UPLOAD_COOLDOWN_MS = 65000;   // サーバー側の60秒制限に合わせて余裕を持たせる
+    let _regPromise = null;
+    let _lastUploadAt = 0;
+
+    function loadNetAuth() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(AUTH_KEY) || "null");
+            if (raw && /^p[0-9a-f]{16}$/.test(raw.playerId) && /^[0-9a-f]{64}$/.test(raw.token)) {
+                return raw;
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    function saveNetAuth(auth) {
+        try { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); } catch (e) {}
+        try {
+            const gs = ucp8Real();
+            if (gs && auth && auth.playerId) gs.ucp8ShopId = auth.playerId;
+        } catch (e) {}
+    }
+
+    function clearNetAuth() {
+        try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
+    }
+
+    async function ensureNetAuth(forceNew = false) {
+        if (!forceNew) {
+            const cached = loadNetAuth();
+            if (cached) {
+                const gs = ucp8Real();
+                if (gs && gs.ucp8ShopId !== cached.playerId) gs.ucp8ShopId = cached.playerId;
+                return cached;
+            }
+        }
+        if (_regPromise) return _regPromise;
+        _regPromise = (async () => {
+            const res = await ucp8WithTimeout(fetch("/api/register", {
+                method: "POST",
+                headers: { "Accept": "application/json" }
+            }));
+            if (!res.ok) throw new Error("register HTTP " + res.status);
+            const data = await res.json();
+            if (!data || !data.ok || !data.playerId || !data.token) {
+                throw new Error((data && data.error) || "register failed");
+            }
+            const auth = { playerId: data.playerId, token: data.token };
+            saveNetAuth(auth);
+            return auth;
+        })().finally(() => { _regPromise = null; });
+        return _regPromise;
+    }
+
+    async function postAuthedJson(path, bodyObj, retry = true) {
+        const auth = await ensureNetAuth(false);
+        const res = await ucp8WithTimeout(fetch(path, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "Authorization": `Bearer ${auth.playerId}.${auth.token}`
+            },
+            body: JSON.stringify(bodyObj)
+        }));
+        if (res.status === 401 && retry) {
+            clearNetAuth();
+            return postAuthedJson(path, bodyObj, false);
+        }
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) {
+            const err = new Error((data && data.error) || ("HTTP " + res.status));
+            err.status = res.status;
+            throw err;
+        }
+        return { data, auth };
+    }
+
+    function isOnlineShopId(id) {
+        return typeof id === "string" && !!ucp8CleanOnlineId(id);
+    }
+
+    // 起動時に既存の認証IDがあれば自分の店舗IDへ反映
+    const existingAuth = loadNetAuth();
+    if (existingAuth) {
+        try {
+            const gs = ucp8Real();
+            if (gs) gs.ucp8ShopId = existingAuth.playerId;
+        } catch (e) {}
+    }
+
+    // DealerNetworkAPI に Cloudflare Pages Functions バックエンドを接続
+    DealerNetworkAPI.backend = {
+        async fetchRankings(regionFilter) {
+            const q = regionFilter ? `?region=${encodeURIComponent(regionFilter)}` : "";
+            const res = await fetch(`/api/rankings${q}`, {
+                headers: { "Accept": "application/json" }
+            });
+            if (!res.ok) throw new Error("rankings HTTP " + res.status);
+            const data = await res.json();
+            if (!data || !data.ok || !Array.isArray(data.rows)) {
+                throw new Error("rankings invalid");
+            }
+            return { rows: data.rows };
+        },
+
+        async uploadMyShopSnapshot(snap) {
+            const nowMs = Date.now();
+            const current = loadNetAuth();
+            if (current && nowMs - _lastUploadAt < UPLOAD_COOLDOWN_MS) {
+                return { shopId: current.playerId };
+            }
+            const gs = ucp8Real();
+            const payload = {
+                ...snap,
+                gameDay: ucp8Int(gs && gs.day, 1, 400000, 1)
+            };
+            const { data, auth } = await postAuthedJson("/api/shop", payload);
+            _lastUploadAt = Date.now();
+            const sid = data.shopId || auth.playerId;
+            if (gs) gs.ucp8ShopId = sid;
+            return { shopId: sid };
+        },
+
+        async fetchShopSnapshot(shopId) {
+            const res = await fetch(`/api/shop/${encodeURIComponent(shopId)}`, {
+                headers: { "Accept": "application/json" }
+            });
+            if (!res.ok) return null;
+            const data = await res.json().catch(() => null);
+            return data && data.ok && data.shop ? data.shop : null;
+        }
+    };
+
+    // いいね送信：オンライン店舗を視察中ならサーバーにも送信
+    const baseSendLike = ucp8SendLike;
+    ucp8SendLike = function () {
+        const st = window._ucp8Visit;
+        const real = ucp8Real();
+        const beforeSent = (real && real.ucp8 && real.ucp8.likesSent) || 0;
+        const r = baseSendLike.apply(this, arguments);
+        const afterSent = (real && real.ucp8 && real.ucp8.likesSent) || 0;
+        if (afterSent > beforeSent && st && isOnlineShopId(st.shopId)) {
+            postAuthedJson("/api/like", { shopId: st.shopId }).catch(e => {
+                console.warn("like api:", e.message);
+            });
+        }
+        return r;
+    };
+
+    // 視察バナーにオンライン店舗用の「通報」ボタンを追加
+    const baseRenderBanner = ucp8RenderBanner;
+    ucp8RenderBanner = function () {
+        baseRenderBanner.apply(this, arguments);
+        const st = window._ucp8Visit;
+        const b = document.getElementById("ucp8-visit-banner");
+        if (!st || !b || !isOnlineShopId(st.shopId)) return;
+        const rows = b.querySelectorAll(".ucp8-vb-row");
+        const btnRow = rows[rows.length - 1];
+        if (!btnRow || btnRow.querySelector("[data-ucp8-report]")) return;
+        const sid = ucp8CleanOnlineId(st.shopId);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.ucp8Report = "1";
+        btn.className = "ui-btn ui-btn-ghost ucp8-vb-btn";
+        btn.style.flex = "0 0 auto";
+        btn.style.padding = "4px 10px";
+        btn.textContent = "🚨 通報";
+        btn.onclick = () => ucp8OpenReportModal(sid, st.snap && st.snap.name);
+        btnRow.appendChild(btn);
+    };
+
+    window.ucp8OpenReportModal = function (shopId, shopName) {
+        const sid = ucp8CleanOnlineId(shopId);
+        if (!sid) return;
+        openModal(`
+            <h3 class="text-sm font-extrabold mb-1">🚨 不適切なお店の通報</h3>
+            <p class="text-[11px] mb-2" style="color: var(--text-secondary);">「${ucp8Esc(shopName || "このお店")}」を通報しますか？複数のプレイヤーから通報されると自動的にランキングから非表示になります。</p>
+            <label class="block text-[11px] font-bold mb-1" style="color: var(--text-muted);">通報理由</label>
+            <select id="ucp8-report-reason" class="ui-input w-full text-xs mb-3">
+                <option value="不適切な店名・公序良俗違反">不適切な店名・公序良俗違反</option>
+                <option value="不正なスコア・データ改ざん">不正なスコア・データ改ざん</option>
+                <option value="その他">その他</option>
+            </select>
+            <button onclick="ucp8SubmitReport('${sid}')" class="ui-btn ui-btn-primary w-full text-xs mb-1.5">通報を送信して非表示にする</button>
+            <button onclick="closeModal()" class="ui-btn ui-btn-ghost w-full text-xs">キャンセル</button>
+        `);
+    };
+
+    window.ucp8SubmitReport = async function (shopId) {
+        const sid = ucp8CleanOnlineId(shopId);
+        if (!sid) return;
+        const sel = document.getElementById("ucp8-report-reason");
+        const reason = sel ? sel.value : "未記入";
+        closeModal();
+        try {
+            await postAuthedJson("/api/report", { shopId: sid, reason });
+            showToast("通報を受け付けました。このお店を非表示にしました", "good");
+        } catch (e) {
+            showToast(e.message || "通報の送信に失敗しました", "warn");
+        }
+        // 通報した店舗は自分の画面でも非表示にして自分の店へ戻る
+        const list = ucp8BlockedList().filter(x => x !== sid);
+        list.unshift(sid);
+        try { localStorage.setItem(UCP8_BLOCK_KEY, JSON.stringify(list.slice(0, 500))); } catch (e) {}
+        if (window._ucp8Visit && window._ucp8Visit.shopId === sid) {
+            ucp8ExitVisit(false);
+        }
+    };
+
+    // ランキングを開く前に自分の最新データを送信して順位に反映
+    const baseRenderRankList = ucp8RenderRankList;
+    ucp8RenderRankList = async function () {
+        const tab = window._ucp8Tab;
+        if ((tab === "nation" || tab === "region") && !window._ucp8Visit) {
+            try { await DealerNetworkAPI.uploadMyShopSnapshot(); } catch (e) {}
+        }
+        return baseRenderRankList.apply(this, arguments);
+    };
+
+    // ゲーム内で10日進むごとにバックグラウンドで店舗データを自動更新
+    const baseAdvanceDay = advanceDay;
+    advanceDay = function () {
+        const r = baseAdvanceDay.apply(this, arguments);
+        try {
+            if (!window._ucp8Visit && gameState && gameState.day % 10 === 1) {
+                DealerNetworkAPI.uploadMyShopSnapshot().catch(() => {});
+            }
+        } catch (e) {}
+        return r;
+    };
+})();
+</script>
 </body>
 </html>
