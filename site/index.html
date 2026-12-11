@@ -804,6 +804,8 @@
         .hazard-trim { border-image: none; border-top: 3px solid #ffba57; }
         .num-tabular { font-family: var(--instrument); }
         #hdr-shop-name { font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
+        .v9-shop-mini { display: block; max-width: 46vw; font-size: 10px; font-weight: 800; line-height: 1.2; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .v9-shop-sub { font-size: 10px; font-weight: 700; color: var(--text-muted); line-height: 1.35; margin-top: 2px; }
         #hdr-money { font-family: "Barlow Condensed", var(--instrument); font-size: clamp(25px, 6vw, 34px); letter-spacing: .035em; }
         #hdr-rank-tag, #hdr-time-badge, .price-tag-plate {
             border-radius: 3px;
@@ -1481,6 +1483,7 @@
                     <span id="hdr-rank-tag" class="price-tag-plate v9-rank num-tabular">RANK D / LV.1</span>
                     <span id="hdr-time-badge" class="v9-time">昼</span>
                 </span>
+                <span id="hdr-shop-mini" class="v9-shop-mini">まちかどカーショップ</span>
                 <span id="hdr-date" class="v9-date num-tabular">2027年 1月 1日</span>
             </button>
             <button type="button" class="v9-hud-money" onclick="v9ToggleStatusDrawer(event)" aria-label="経営ステータスを開く">
@@ -1512,6 +1515,7 @@
                     <div class="min-w-0">
                         <div class="v9-drawer-kicker">経営ステータス</div>
                         <h1 id="hdr-shop-name" class="v9-drawer-title">ロードサイド中古車センター</h1>
+                        <div id="hdr-shop-sub" class="v9-shop-sub"></div>
                     </div>
                     <button type="button" onclick="v9CloseStatusDrawer()" class="ui-btn ui-btn-ghost v9-ctl" aria-label="閉じる" id="btn-drawer-close"></button>
                 </div>
@@ -2608,7 +2612,8 @@ const V16_ROAD_W0 = -3.2;         // 道路の西端
 const V16_TILE_TYPES = ["display", "parking", "wash_bay", "garage", "opt_pit", "tire_storage"];
 const V16_GATE_TYPES = ["gate_normal", "gate_carrier", "gate_arch", "gate_exit"];
 const V16_PATH_TYPES = ["road_tile", "sidewalk_tile"];
-const V16_DECO_TYPES = ["deco_flag", "deco_planter", "deco_bench", "deco_lamp", "deco_signtower", "deco_fountain", "deco_tree"];
+const V16_DECO_TYPES = ["deco_flag", "deco_planter", "deco_bench", "deco_lamp", "deco_signtower", "deco_fountain", "deco_tree",
+    "deco_fuel", "deco_palm", "deco_lantern", "deco_carpet", "deco_neon", "deco_checker"];   // p8：装飾6種を追加（計13種）
 const V16_ITEM_DEFS = {
     showroom:      { name: "ショールーム商談棟",     w: 2, h: 2, cat: "core", desc: "商談・事務所。お客様が歩いて来られるよう歩道か通路でつなげます（移動のみ・撤去不可）" },
     pit:           { name: "認証整備・車検ピット",   w: 2, h: 2, cat: "core", desc: "車検・故障整備の拠点。車道でつなげます（移動のみ・撤去不可）" },
@@ -2624,7 +2629,14 @@ const V16_ITEM_DEFS = {
     deco_lamp:      { name: "LED照明灯",              w: 1, h: 1, cat: "deco", cost: 120000,  beauty: 2, desc: "✨ 周囲1マスの展示車 相場+3%（夜はライトアップ）" },
     deco_signtower: { name: "看板タワー",             w: 1, h: 1, cat: "deco", cost: 450000,  beauty: 4, desc: "✨ 周囲2マスの展示車 相場+2%・来店ペース+5%（効果は3基まで）" },
     deco_fountain:  { name: "噴水",                   w: 1, h: 1, cat: "deco", cost: 380000,  beauty: 6, desc: "✨ 周囲2マスの待ち時間+15%・展示車 相場+1%" },
-    deco_tree:      { name: "シンボルツリー",         w: 1, h: 1, cat: "deco", cost: 80000,   beauty: 2, desc: "緑のある展示場に（美観+2）" }
+    deco_tree:      { name: "シンボルツリー",         w: 1, h: 1, cat: "deco", cost: 80000,   beauty: 2, desc: "緑のある展示場に（美観+2）" },
+    // p8：装飾6種
+    deco_fuel:      { name: "⛽ レトロ給油機オブジェ",     w: 1, h: 1, cat: "deco", cost: 150000, beauty: 3, desc: "✨ 周囲1マスの展示車 相場+2%" },
+    deco_palm:      { name: "🌴 ヤシの木プランター",       w: 1, h: 1, cat: "deco", cost: 140000, beauty: 3, desc: "✨ 周囲1マスで待つお客様の待ち時間+12%" },
+    deco_lantern:   { name: "🏮 和風石灯籠＆竹垣",         w: 1, h: 1, cat: "deco", cost: 220000, beauty: 4, desc: "✨ 周囲1マスの旧車・高級車（A/Sランク） 相場+3%" },
+    deco_carpet:    { name: "🟥 展示用レッドカーペット",   w: 1, h: 1, cat: "deco", cost: 180000, beauty: 3, desc: "✨ 1×1の床装飾。周囲1マスの展示車 相場+3%" },
+    deco_neon:      { name: "💡 ネオンサインボード",       w: 1, h: 1, cat: "deco", cost: 320000, beauty: 4, desc: "✨ 夜は鮮やかに発光。周囲2マスの来店ペース+6%（効果は3基まで）" },
+    deco_checker:   { name: "🏁 チェッカーフラッグアーチ", w: 1, h: 1, cat: "deco", cost: 200000, beauty: 3, desc: "✨ 周囲1マスのスポーツカー 相場+3%" }
 };
 function v16Def(type) {
     if (V16_ITEM_DEFS[type]) return V16_ITEM_DEFS[type];
@@ -4149,7 +4161,16 @@ const V16_DECO_FX = {
     deco_signtower: { r: 2, price: 0.02, pace: 0.05, text: "周囲2マスの展示車 相場+2%・来店ペース+5%（効果は3基まで）" },
     deco_planter:   { r: 1, wait: 0.10, text: "周囲1マスで待つお客様の待ち時間+10%" },
     deco_bench:     { r: 1, wait: 0.25, text: "周囲1マスで待つお客様の待ち時間+25%" },
-    deco_fountain:  { r: 2, wait: 0.15, price: 0.01, text: "周囲2マスの待ち時間+15%・展示車 相場+1%" }
+    deco_fountain:  { r: 2, wait: 0.15, price: 0.01, text: "周囲2マスの待ち時間+15%・展示車 相場+1%" },
+    // p8：carOk がある装飾は、条件に合う展示車だけに効く
+    deco_fuel:      { r: 1, price: 0.02, text: "周囲1マスの展示車 相場+2%" },
+    deco_palm:      { r: 1, wait: 0.12, text: "周囲1マスで待つお客様の待ち時間+12%" },
+    deco_lantern:   { r: 1, price: 0.03, text: "周囲1マスの旧車・高級車（A/Sランク） 相場+3%",
+                      carOk: c => !!c && (c.classic || c.ucpRestored || (Number(c.year) || 9999) <= 1995 || c.rank === "A" || c.rank === "S") },
+    deco_carpet:    { r: 1, price: 0.03, text: "周囲1マスの展示車 相場+3%" },
+    deco_neon:      { r: 2, pace: 0.06, text: "周囲2マスの来店ペース+6%（夜は発光・効果は3基まで）" },
+    deco_checker:   { r: 1, price: 0.03, text: "周囲1マスのスポーツカー 相場+3%",
+                      carOk: c => !!c && ["sports", "supercar", "roadster"].includes(c.bodyType) }
 };
 const V16_DECO_PRICE_CAP = 0.08;   // 装飾による相場アップは1枠あたり最大+8%
 function v16Lv(it) { return Math.max(1, Math.min(5, Number(it && it.lv) || 1)); }
@@ -4175,10 +4196,15 @@ function v16DecoNear(deco, it) {
     if (!fx) return false;
     return v16Cells(it).some(([x, y]) => Math.max(Math.abs(x - deco.gx), Math.abs(y - deco.gy)) <= fx.r);
 }
-function v16DecoPriceBonus(it) {
+function v16DecoPriceBonus(it, car) {
     if (!it) return 0;
     let b = 0;
-    v16Items().forEach(d => { const fx = V16_DECO_FX[d.type]; if (fx && fx.price && v16DecoNear(d, it)) b += fx.price; });
+    v16Items().forEach(d => {
+        const fx = V16_DECO_FX[d.type];
+        if (!fx || !fx.price || !v16DecoNear(d, it)) return;
+        if (fx.carOk && !(car && fx.carOk(car))) return;   // p8：車種限定の装飾（石灯籠・チェッカーフラッグ）
+        b += fx.price;
+    });
     return Math.min(V16_DECO_PRICE_CAP, b);
 }
 function v16DecoWaitMult(gx, gy) {
@@ -4189,14 +4215,15 @@ function v16DecoWaitMult(gx, gy) {
 }
 function v16DecoPaceMult() {
     const n = v16Items().filter(d => d.type === "deco_signtower").length;
-    return 1 + Math.min(3, n) * V16_DECO_FX.deco_signtower.pace;
+    const neon = v16Items().filter(d => d.type === "deco_neon").length;   // p8：ネオンサインボード
+    return 1 + Math.min(3, n) * V16_DECO_FX.deco_signtower.pace + Math.min(3, neon) * V16_DECO_FX.deco_neon.pace;
 }
 /* 展示車の相場倍率（展示ブースのLv＋周囲の装飾） */
 function v16CarPriceMult(car) {
     if (!car || car.tileId === null || car.tileId === undefined || !gameState || !Array.isArray(gameState.gridItems)) return 1;
     const it = v16ItemByTile(car.tileId);
     if (!it || it.type !== "display") return 1;
-    return 1 + (V16_GRADE.display.price[v16Lv(it)] || 0) + v16DecoPriceBonus(it);
+    return 1 + (V16_GRADE.display.price[v16Lv(it)] || 0) + v16DecoPriceBonus(it, car);
 }
 function v16ShowroomRateBonus() { const it = v16FindItem("showroom"); return it ? (v16Lv(it) - 1) * 2 : 0; }
 function v16PitLvBonus() { const it = v16FindItem("pit"); return it ? v16Lv(it) - 1 : 0; }
@@ -4582,7 +4609,7 @@ function v16ExtrasHTML() {
                   <g class="led-pulse" transform="translate(${mx},${my - H - 30}) skewY(26.565)">
                       <rect x="-48" y="-28" width="96" height="30" rx="5" fill="#1c1917" stroke="#d4a537" stroke-width="1.8"/>
                       <text x="0" y="-15" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fbbf24">WELCOME</text>
-                      <text x="0" y="-4" text-anchor="middle" font-size="7.4" font-weight="800" fill="#f7f1d5">まちかどカーショップ</text>
+                      <text x="0" y="-4" text-anchor="middle" font-size="${ucpShopName().length > 10 ? 5.4 : 7.4}" font-weight="800" fill="#f7f1d5">${ucpShopName()}</text>
                   </g>
                   <circle class="night-glow" cx="${mx}" cy="${my - H - 40}" r="30" fill="#fde68a" fill-opacity=".35"/>`;
         } else if (it.type === "deco_tree") {
@@ -4637,8 +4664,10 @@ function v16ExtrasHTML() {
             s += `<g transform="translate(${c.x},${c.y})"><ellipse cx="0" cy="2" rx="6" ry="3" fill="#141210" opacity=".32"/>
                   <rect x="-2" y="-60" width="4" height="61" rx="2" fill="#3a3d42"/><rect x="-9" y="-64" width="18" height="6" rx="3" fill="#e2e8f0" stroke="#64748b"/>
                   <ellipse class="night-glow" cx="0" cy="0" rx="42" ry="18" fill="#fde68a" fill-opacity=".35"/><circle class="night-glow" cx="0" cy="-58" r="14" fill="#fde68a" fill-opacity=".5"/></g>`;
+        } else if (typeof ucp8DecoSVG === "function") {   // p8：追加の装飾6種
+            s += ucp8DecoSVG(it, L);
         }
-        html += wrap(it, z, s);
+        html += wrap(it, it.type === "deco_carpet" ? Math.max(1, z - 60) : z, s);
     });
     // ⬆️ ショールーム・整備ピットの増築部分
     html += v16AnnexHTML();
@@ -4675,7 +4704,12 @@ const SHOP_THEMES = [
     { id: "standard", name: "スタンダード・ディーラー",       cost: 0,       beauty: 0,  mult: 1.00, desc: "清潔感のあるアイボリー＆ブルー屋根の王道ディーラー建築" },
     { id: "garage",   name: "無骨な専門店ガレージ風",         cost: 2200000, beauty: 12, mult: 1.06, desc: "ダークスチール＆鉄骨トラスのこだわり専門店（単価+6%）" },
     { id: "retro",    name: "クラシック名車レンガベース",     cost: 3600000, beauty: 16, mult: 1.08, desc: "重厚な赤レンガ＆ウッド庇のヴィンテージ建築（単価+8%）" },
-    { id: "luxury",   name: "全面ガラス張りラグジュアリー",   cost: 7800000, beauty: 28, mult: 1.14, desc: "全面ガラス＆ゴールドフレームの最高級サロン（単価+14%）" }
+    { id: "luxury",   name: "全面ガラス張りラグジュアリー",   cost: 7800000, beauty: 28, mult: 1.14, desc: "全面ガラス＆ゴールドフレームの最高級サロン（単価+14%）" },
+    // p8：建物スタイル4種（favCats／favClassic／favRanks に合う車は 相場+4%・成約率+3）
+    { id: "wa",       name: "和モダン・蔵ディーラー",         cost: 5200000, beauty: 18, mult: 1.09, favClassic: true, favRanks: ["A", "S"], favCats: [], desc: "白漆喰＆黒瓦の和風建築。旧車・VIP客（A/Sランク車）に好評：該当車 相場+4%・成約率+3（単価+9%）" },
+    { id: "american", name: "アメリカン・ダイナー＆ガレージ", cost: 4200000, beauty: 16, mult: 1.08, favCats: ["pickup", "retrovan"], desc: "赤白ストライプ庇＆ネオン看板の陽気な店舗。ピックアップ・レトロバンに好評：該当車 相場+4%・成約率+3（単価+8%）" },
+    { id: "surf",     name: "サーフ＆ビーチハウス風",         cost: 4200000, beauty: 16, mult: 1.08, favCats: ["roadster", "suv"], desc: "ウッドデッキ＆ターコイズブルーの開放的店舗。オープンカー・SUVに好評：該当車 相場+4%・成約率+3（単価+8%）" },
+    { id: "cyber",    name: "サイバー・ネオンショールーム",   cost: 9800000, beauty: 26, mult: 1.15, favCats: ["sports", "supercar"], desc: "黒基調＋シアン/マゼンタLEDラインの近未来店舗。スポーツ・スーパーカーに好評：該当車 相場+4%・成約率+3（単価+15%）" }
 ];
 
 const STAFF_ROLES = [
@@ -4851,6 +4885,11 @@ function createInitialGameState() {
         beauty: 10,
         stage: 1,
         shopTheme: "standard",
+        shopName: "まちかどカーショップ",                // p7：店名（※定数は初期化順の都合で直書き）
+        regionId: "kanto",                               // p7：出店エリア
+        shopSpecialty: "allround",                       // p7：お店の特色
+        staffUniform: { style: "suit", color: "#243149" },   // p7：社員の制服
+        ucp8: { likeDay: -1, likesSent: 0, likedShops: {}, friends: [] },   // p8：視察のいいね・フレンド店舗
         day: 1,
         dateObj: new Date(2027, 0, 1),
         speed: 1,
@@ -5156,6 +5195,8 @@ function loadGame() {
             if (!Object.prototype.hasOwnProperty.call(parsed, "luckyEventLastDay")) gameState.luckyEventLastDay = gameState.day || 0;   // 旧セーブはロード日からクールダウン
             ucp5EnsureState();
         }
+        try { ucp7EnsureState(); } catch (e) { console.error(e); }
+        try { if (typeof ucp8EnsureState === "function") ucp8EnsureState(); } catch (e) { console.error(e); }   // p8   // p7：店名・出店エリア・特色・制服（旧セーブは既定値）
 
         if (Array.isArray(gameState.inventory)) {
             let maxId = 99;
@@ -5555,14 +5596,98 @@ function registerDiscovery(modelId) {
 
 const LAST_NAMES = ["佐藤", "鈴木", "高橋", "田中", "伊藤", "渡辺", "山本", "中村", "小林", "加藤", "吉田", "山田", "佐々木", "山口", "松本"];
 const FIRST_NAMES = ["健太", "美咲", "翔太", "陽菜", "大輔", "愛美", "拓海", "結衣", "誠", "彩乃", "直樹", "真由", "隆司", "恵子"];
+/* p7：客層15種（job：職業・属性 / trait：重視ポイント / focus：price・safety・style・rare / favCats：好みのボディタイプ / budgetMult：予算倍率 / w：基本の来店しやすさ） */
 const PERSON_JOBS = [
-    { job: "会社員", trait: "コスパ重視", focus: "price" },
-    { job: "子育てファミリー", trait: "安全・保証重視", focus: "safety" },
-    { job: "自営業オーナー", trait: "見た目・装備重視", focus: "style" },
-    { job: "アウトドア愛好家", trait: "走破性・積載重視", focus: "safety" },
-    { job: "車好きドライバー", trait: "コンディション重視", focus: "style" },
-    { job: "ベテランドライバー", trait: "丁寧な接客重視", focus: "price" }
+    { id: "office",    job: "会社員",                     trait: "コスパ重視",               focus: "price",  favCats: ["kei", "compact", "sedan"],          budgetMult: 1.00, w: 1.3 },
+    { id: "family",    job: "子育てファミリー",           trait: "安全・広さ重視",           focus: "safety", favCats: ["minivan", "kei"],                  budgetMult: 1.05, w: 1.2 },
+    { id: "pickup",    job: "送迎メインのママ・パパ",     trait: "運転しやすさ重視",         focus: "safety", favCats: ["kei", "compact"],                  budgetMult: 0.90, w: 1.1 },
+    { id: "novice",    job: "新米・初心者ドライバー",     trait: "予算控えめ・安全装備重視", focus: "safety", favCats: ["kei", "compact"],                  budgetMult: 0.80, w: 1.0 },
+    { id: "outdoor",   job: "アウトドア・キャンプ愛好家", trait: "走破性・積載重視",         focus: "safety", favCats: ["suv", "camper", "pickup"],         budgetMult: 1.10, w: 0.9 },
+    { id: "angler",    job: "釣り・車中泊ファン",         trait: "荷室・4WD重視",            focus: "price",  favCats: ["kei", "minivan", "suv"],           budgetMult: 0.95, w: 0.8 },
+    { id: "touge",     job: "峠・スポーツ走行ファン",     trait: "走り・カスタム重視",       focus: "style",  favCats: ["sports", "roadster"],              budgetMult: 1.10, w: 0.7 },
+    { id: "classic",   job: "旧車・ネオクラシック愛好家", trait: "年式・希少性重視",         focus: "rare",   favCats: ["retrovan", "sports", "roadster"],  budgetMult: 1.15, w: 0.5, likesClassic: true },
+    { id: "exec",      job: "会社経営者・役員",           trait: "高級感・ステータス重視",   focus: "style",  favCats: ["sedan", "supercar"],               budgetMult: 1.60, w: 0.45 },
+    { id: "farmer",    job: "地元農家・建築職人",         trait: "タフさ・実用重視",         focus: "price",  favCats: ["pickup", "kei"],                   budgetMult: 0.95, w: 0.8 },
+    { id: "senior",    job: "定年後のご夫婦",             trait: "快適装備・丁寧接客重視",   focus: "safety", favCats: ["compact", "sedan"],                budgetMult: 1.10, w: 0.9 },
+    { id: "shift",     job: "医療・シフト勤務ワーカー",   trait: "通勤の信頼性重視",         focus: "safety", favCats: ["kei", "compact"],                  budgetMult: 0.95, w: 0.9 },
+    { id: "creator",   job: "若手クリエイター・配信者",   trait: "見た目・個性重視",         focus: "style",  favCats: ["roadster", "retrovan"],            budgetMult: 1.00, w: 0.6, likesCustom: true },
+    { id: "transfer",  job: "転勤族・単身赴任者",         trait: "即納・コスパ重視",         focus: "price",  favCats: ["compact", "sedan"],                budgetMult: 0.95, w: 0.8 },
+    { id: "collector", job: "富裕層コレクター",           trait: "最高グレード・Sランク重視", focus: "rare",  favCats: ["supercar", "sports"],              budgetMult: 2.20, w: 0.2, likesRankS: true }
 ];
+/* p7：出店エリア（bonusCats の車は相場+5%・成約率+4、その車を好む客層が来やすい） */
+const SHOP_REGIONS = [
+    { id: "hokkaido", short: "北海道",     name: "北海道エリア",     bonusCats: ["suv", "kei", "pickup"],          desc: "広大な土地と厳しい冬。4WD・SUV・軽自動車の需要が高く、冬はスタッドレス装備車が人気" },
+    { id: "tohoku",   short: "東北",       name: "東北エリア",       bonusCats: ["suv", "kei", "pickup"],          desc: "降雪地域のため4WD・SUV・軽自動車の需要が高く、冬はスタッドレス装備車が人気" },
+    { id: "kitakanto",short: "北関東",     name: "北関東エリア",     bonusCats: ["kei", "compact", "pickup"],      desc: "クルマ通勤が当たり前の地域。1人1台の軽・コンパクトと、農家・職人の軽トラ需要が根強い" },
+    { id: "kanto",    short: "首都圏",     name: "首都圏エリア",     bonusCats: ["sedan", "minivan", "supercar"],  desc: "人口が多くステータス志向も強い。高級セダン・ミニバン・スーパーカーが動きやすい" },
+    { id: "chubu",    short: "中部・北陸", name: "中部・北陸エリア", bonusCats: ["minivan", "suv", "sedan"],       desc: "モノづくりの街と雪国が同居。ファミリー向けミニバンと北陸の4WD・SUV需要が両立" },
+    { id: "kansai",   short: "関西",       name: "関西エリア",       bonusCats: ["sedan", "minivan", "supercar"],  desc: "商売の街。値切り交渉は手強いが、見栄えのする高級セダン・ミニバンがよく売れる" },
+    { id: "chugoku",  short: "中国",       name: "中国エリア",       bonusCats: ["compact", "kei", "sports"],      desc: "山あいの峠道が多く、扱いやすいコンパクトと走りのスポーツカーが人気" },
+    { id: "shikoku",  short: "四国",       name: "四国エリア",       bonusCats: ["kei", "compact", "camper"],      desc: "温暖でのんびりした土地柄。軽・コンパクトが主役で、島めぐり・レジャー向けのキャンピングカーも注目" },
+    { id: "kyushu",   short: "九州・沖縄", name: "九州・沖縄エリア", bonusCats: ["compact", "roadster", "camper"], desc: "温暖な気候でオープンカーが映える。南国リゾート需要でキャンピングカーやコンパクトも人気" }
+];
+/* p7：お店の特色（店舗ランクで解放） */
+const SHOP_SPECIALTIES = [
+    { id: "allround", stage: 1, icon: "🏘️", name: "地域密着オールラウンダー", effect: "軽・コンパクトの成約率+5%・商談中の満足度低下を半減", jobs: { office: 1.4, pickup: 1.4, novice: 1.4, senior: 1.2 } },
+    { id: "sports",   stage: 2, icon: "🏁", name: "スポーツ＆カスタム専門店", effect: "スポーツ・オープン・カスタム装着車の相場+10%・車マニア客の来店率UP", jobs: { touge: 3.0, creator: 1.8, classic: 1.3 } },
+    { id: "family",   stage: 2, icon: "🏕️", name: "ファミリー＆アウトドア館", effect: "ミニバン・SUV・キャンピングカーの相場+10%・家族連れ来店率UP", jobs: { family: 2.6, pickup: 2.0, outdoor: 2.2, angler: 1.6 } },
+    { id: "vip",      stage: 3, icon: "💎", name: "高級VIPオートサロン",      effect: "ランクA・S車両の相場+14%・富裕層・社長客の来店率UP", jobs: { exec: 3.2, collector: 2.2, senior: 1.2 } },
+    { id: "legend",   stage: 4, icon: "🛠️", name: "伝説の名車レストア工房",   effect: "1995年以前の旧車・レストア車の相場+20%・コレクター客が来店", jobs: { classic: 3.2, collector: 3.0 } }
+];
+const SPECIALTY_CHANGE_COST = 300000;   // 看板・内装の掛け替え費
+/* p7：社員の制服 */
+const UNIFORM_STYLES = [
+    { id: "suit",     label: "ディーラースーツ",       icon: "👔" },
+    { id: "mechanic", label: "整備ツナギ",             icon: "🔧" },
+    { id: "polo",     label: "スポーティポロ",         icon: "🎽" },
+    { id: "racing",   label: "レーシングピットシャツ", icon: "🏎️" },
+    { id: "aloha",    label: "リゾートシャツ",         icon: "🌺" }
+];
+const UNIFORM_COLORS = [
+    { id: "#243149", label: "ネイビー" }, { id: "#1f2937", label: "チャコール" }, { id: "#b91c1c", label: "レッド" },
+    { id: "#1d4ed8", label: "ブルー" },   { id: "#15803d", label: "グリーン" },   { id: "#c2410c", label: "オレンジ" },
+    { id: "#6d28d9", label: "パープル" }, { id: "#0e7490", label: "ティール" },   { id: "#a16207", label: "マスタード" }
+];
+const UCP_DEFAULT_SHOP_NAME = "まちかどカーショップ";
+/* 店名は入力時に記号を除去して保存（HTML・SVGへそのまま差し込めるようにする） */
+function ucpCleanShopName(s) {
+    return String(s == null ? "" : s).replace(/[<>&"'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 16) || UCP_DEFAULT_SHOP_NAME;
+}
+function ucpShopName() { return (typeof gameState !== "undefined" && gameState && gameState.shopName) ? gameState.shopName : UCP_DEFAULT_SHOP_NAME; }
+function ucp7Region() { return SHOP_REGIONS.find(r => r.id === (gameState && gameState.regionId)) || SHOP_REGIONS.find(r => r.id === "kanto"); }
+function ucp7Specialty() { return SHOP_SPECIALTIES.find(x => x.id === (gameState && gameState.shopSpecialty)) || SHOP_SPECIALTIES[0]; }
+function ucp7Uniform() {
+    const u = (gameState && gameState.staffUniform) || {};
+    return { style: UNIFORM_STYLES.some(x => x.id === u.style) ? u.style : "suit", color: /^#[0-9a-fA-F]{6}$/.test(u.color || "") ? u.color : "#243149" };
+}
+function ucp7CatNames(cats) { return (cats || []).map(c => (typeof BODY_TYPE_LABELS !== "undefined" && BODY_TYPE_LABELS[c]) || c).join("・"); }
+function ucp7JobOf(person) { return person ? PERSON_JOBS.find(j => j.job === person.job) || null : null; }
+/* 旧セーブ・新規ゲームの新プロパティを安全に整える */
+function ucp7EnsureState() {
+    if (!gameState) return;
+    gameState.shopName = ucpCleanShopName(gameState.shopName);
+    if (!SHOP_REGIONS.some(r => r.id === gameState.regionId)) gameState.regionId = "kanto";
+    const sp = SHOP_SPECIALTIES.find(x => x.id === gameState.shopSpecialty);
+    if (!sp || (gameState.stage || 1) < sp.stage) gameState.shopSpecialty = "allround";
+    gameState.staffUniform = ucp7Uniform();
+}
+/* 来店客の客層：出店エリア・お店の特色・展示中の車種に合わせて重み付け */
+function ucp7PickJob() {
+    let inv = [], reg = null, sp = null, stage = 1;
+    try { inv = (gameState && gameState.inventory) || []; reg = ucp7Region(); sp = ucp7Specialty(); stage = gameState.stage || 1; } catch (e) {}
+    const ws = PERSON_JOBS.map(j => {
+        let w = j.w || 1;
+        if (reg && j.favCats.some(c => reg.bonusCats.includes(c))) w *= 1.6;
+        if (sp && sp.jobs && sp.jobs[j.id]) w *= sp.jobs[j.id];
+        const match = inv.filter(c => j.favCats.includes(c.bodyType) || (j.likesClassic && (c.classic || Number(c.year) <= 1995)) || (j.likesRankS && c.rank === "S") || (j.likesCustom && (c.customs || []).length)).length;
+        w *= 1 + Math.min(1, match * 0.25);
+        if ((j.id === "exec" || j.id === "collector") && stage >= 3) w *= 1.5;
+        return Math.max(0.02, w);
+    });
+    let r = Math.random() * ws.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < PERSON_JOBS.length; i++) { r -= ws[i]; if (r <= 0) return PERSON_JOBS[i]; }
+    return PERSON_JOBS[0];
+}
 // お客様の性格（購入商談の反応が変わる）
 const PERSONALITIES = [
     { id: "normal",   label: "ふつう",     weight: 50, baseAdj: 0,   hint: "" },
@@ -5592,10 +5717,20 @@ const HAIR_COLS = ["#2b2623", "#4d2c19", "#734626", "#3d4451", "#855331", "#7873
 const SKIN_COLS = ["#f7d6b5", "#f5deb3", "#f0c399", "#fae4cd"];
 const OUTFIT_COLS = ["#4872b0", "#43856b", "#c47d3b", "#775ca6", "#b84b4b", "#3f7e9c", "#586270", "#a64b74"];
 
+/* p7：客層の予算倍率（dampen：狙いの車が決まっているときは差を穏やかにして商談バランスを保つ） */
+function ucp7BudgetMult(person, dampen) {
+    const j = ucp7JobOf(person);
+    const m = j ? j.budgetMult : 1;
+    return dampen ? 1 + (m - 1) * 0.25 : m;
+}
 function generatePerson(isStaff = false) {
     const ln = LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)];
     const fn = FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)];
-    const pj = PERSON_JOBS[Math.floor(Math.random() * PERSON_JOBS.length)];
+    const pj = isStaff ? PERSON_JOBS[0] : ucp7PickJob();   // p7：エリア・特色・展示車に合わせて客層を選ぶ
+    let personality = isStaff ? "normal" : pickPersonality();
+    try {   // スポーツ＆カスタム専門店：車マニア客が来やすい
+        if (!isStaff && gameState && gameState.shopSpecialty === "sports" && (pj.id === "touge" || pj.id === "creator") && Math.random() < 0.45) personality = "enthusiast";
+    } catch (e) {}
     return {
         name: `${ln} ${fn}`,
         job: isStaff ? "ディーラースタッフ" : pj.job,
@@ -5609,7 +5744,7 @@ function generatePerson(isStaff = false) {
         hairStyle: Math.floor(Math.random() * 6),
         accessory: isStaff ? 1 : Math.floor(Math.random() * 4),
         hasGlasses: !isStaff && Math.random() < 0.25,
-        personality: isStaff ? "normal" : pickPersonality()
+        personality
     };
 }
 
@@ -6236,13 +6371,15 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
     const hair = person.hairCol || "#2b2623";
     const hairSh = darkenHex(hair, 0.38), hairHi = lightenHex(hair, 0.38);
     const os = isStaff ? 99 : (person.outfitStyle || 0);
-    const top = isStaff ? "#243149" : (person.outfitCol || "#4872b0");
+    const uni = isStaff ? (typeof ucp7Uniform === "function" ? ucp7Uniform() : { style: "suit", color: "#243149" }) : null;   // p7：社員の制服
+    const ust = uni ? uni.style : "";
+    const top = isStaff ? uni.color : (person.outfitCol || "#4872b0");
     const topHi = lightenHex(top, 0.16), topSh = darkenHex(top, 0.22), topDeep = darkenHex(top, 0.4), topLine = darkenHex(top, 0.58);
-    const pants = isStaff ? "#1c2433" : (os === 3 ? darkenHex(top, 0.45) : ["#2f3b52", "#4a4f57", "#5b4636", "#2f3b52", "#3b3f46"][os % 5]);
+    const pants = isStaff ? (ust === "mechanic" ? darkenHex(top, 0.06) : ust === "aloha" ? "#cbb994" : ust === "suit" ? darkenHex(top, 0.3) : "#2a2e35") : (os === 3 ? darkenHex(top, 0.45) : ["#2f3b52", "#4a4f57", "#5b4636", "#2f3b52", "#3b3f46"][os % 5]);
     const pantsHi = lightenHex(pants, 0.14), pantsSh = darkenHex(pants, 0.3), pantsLine = darkenHex(pants, 0.55);
-    const shoe = isStaff ? "#16181c" : ["#3a2a20", "#f1f1ef", "#2b2b2b", "#7a4a2a", "#e5e7eb"][os % 5];
+    const shoe = isStaff ? ({ mechanic: "#3b3127", polo: "#f1f1ef", racing: "#e5e7eb", aloha: "#7a4a2a" }[ust] || "#16181c") : ["#3a2a20", "#f1f1ef", "#2b2b2b", "#7a4a2a", "#e5e7eb"][os % 5];
     const shoeLight = ["#f1f1ef", "#e5e7eb"].includes(shoe);
-    const shoeSole = isStaff ? "#0b0c0e" : (shoeLight ? "#a8adb5" : "#141414");
+    const shoeSole = (isStaff && !shoeLight) ? "#0b0c0e" : (shoeLight ? "#a8adb5" : "#141414");
     const shoeLine = darkenHex(shoe, shoeLight ? 0.4 : 0.55);
     const eyeCol = "#2a211d";
 
@@ -6348,7 +6485,7 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
             <ellipse cx="${f1(hx)}" cy="${f1(hy)}" rx="1.9" ry="2.4" transform="rotate(${f1(-J.a2 / D)} ${f1(hx)} ${f1(hy)})" fill="${far ? skinSh : skin}" stroke="${skinLine}" stroke-width="0.45"/>
             <path d="${limbPath([J.S, J.E, cuff], [6.0, 4.8, 4.1])}" fill="${sleeveFill}" stroke="${topLine}" stroke-width="0.55" stroke-linejoin="round"/>
             <path d="${polyline([[J.S[0] + 1.3, J.S[1] + 1.2], [J.E[0] + 1.1, J.E[1]], [cuff[0] + 0.9, cuff[1]]])}" fill="none" stroke="${topDeep}" stroke-width="0.9" stroke-linecap="round" opacity="0.4"/>
-            ${isStaff || os === 0 ? `<path d="${polyline([[cuff[0] - 1.5 * Math.cos(J.a2), cuff[1] + 1.5 * Math.sin(J.a2)], [cuff[0] + 1.5 * Math.cos(J.a2), cuff[1] - 1.5 * Math.sin(J.a2)]])}" stroke="#f1f5f9" stroke-width="0.9" stroke-linecap="round"/>` : ""}
+            ${(isStaff && ust === "suit") || os === 0 ? `<path d="${polyline([[cuff[0] - 1.5 * Math.cos(J.a2), cuff[1] + 1.5 * Math.sin(J.a2)], [cuff[0] + 1.5 * Math.cos(J.a2), cuff[1] - 1.5 * Math.sin(J.a2)]])}" stroke="#f1f5f9" stroke-width="0.9" stroke-linecap="round"/>` : ""}
         </g>`;
     };
 
@@ -6357,7 +6494,37 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
     const pelvisPath = `M 25.8 50.6 L 38.8 50.4 L 38.6 55.4 Q 35 57.2 32.2 56.8 Q 28.2 57 26 55.6 Z`;
     let outfit = "";
     const placketX = 34;
-    if (isStaff) {
+    if (isStaff && ust === "mechanic") {        // p7：整備ツナギ
+        outfit = `
+            <path d="M 30.6 33.8 L 34 37.8 L 37.2 33.8" fill="none" stroke="${topLine}" stroke-width="0.8" stroke-linejoin="round"/>
+            <path d="M 34 37.8 L 34.2 52.4" stroke="#d1d5db" stroke-width="0.7"/>
+            <rect x="27.6" y="39.2" width="4.6" height="3.4" rx="0.5" fill="${topSh}" stroke="${topLine}" stroke-width="0.45"/>
+            <rect x="35.3" y="39.4" width="3.3" height="1.7" rx="0.3" fill="#f8fafc" stroke="${topLine}" stroke-width="0.3"/>
+            <path d="M 26.6 46.6 L 37.8 46.4" stroke="${topDeep}" stroke-width="1.1" opacity="0.6"/>`;
+    } else if (isStaff && ust === "polo") {     // p7：スポーティポロ
+        outfit = `
+            <path d="M 30.6 33.6 L 33.8 36.4 L 31.8 38 Z M 37 33.6 L 34 36.4 L 36 38 Z" fill="#f8fafc" stroke="${topLine}" stroke-width="0.45" stroke-linejoin="round"/>
+            <path d="M 34 36.4 L 34.1 41.2" stroke="${topLine}" stroke-width="0.55"/>
+            <circle cx="33.6" cy="38.4" r="0.42" fill="#f8fafc"/><circle cx="33.6" cy="40.2" r="0.42" fill="#f8fafc"/>
+            <circle cx="28.9" cy="39.8" r="1.15" fill="#fbbf24" stroke="${topLine}" stroke-width="0.3"/>
+            <path d="M 25.4 44 L 38.8 43.8" stroke="#f8fafc" stroke-width="0.8" opacity="0.7"/>`;
+    } else if (isStaff && ust === "racing") {   // p7：レーシングピットシャツ
+        outfit = `
+            <path d="M 30.8 33.6 Q 34 35.4 36.8 33.6 L 36.6 35 Q 34 36.6 31 35 Z" fill="${topDeep}"/>
+            <path d="M 25.4 37.8 L 26.9 52.6" stroke="#f8fafc" stroke-width="1.6"/><path d="M 39.1 37.8 L 37.5 52.6" stroke="#f8fafc" stroke-width="1.6"/>
+            <path d="M 34 35.8 L 34.1 52.2" stroke="${topLine}" stroke-width="0.5"/>
+            <rect x="27.8" y="38.6" width="4" height="1.8" rx="0.3" fill="#ef4444"/><rect x="35.1" y="38.6" width="3.2" height="1.8" rx="0.3" fill="#fbbf24"/>
+            <rect x="29" y="43.2" width="6.6" height="2" rx="0.3" fill="#f8fafc" stroke="${topLine}" stroke-width="0.3"/>
+            ${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${27.4 + i * 1.6}" y="${47.6 + (i % 2) * 0.8}" width="0.8" height="0.8" fill="#f8fafc"/><rect x="${28.2 + i * 1.6}" y="${47.6 + ((i + 1) % 2) * 0.8}" width="0.8" height="0.8" fill="#111827"/>`).join("")}`;
+    } else if (isStaff && ust === "aloha") {    // p7：リゾートシャツ
+        const fl = (x, y, c) => `<g transform="translate(${x} ${y})"><circle cx="0" cy="-0.9" r="0.75" fill="${c}"/><circle cx="0.9" cy="0" r="0.75" fill="${c}"/><circle cx="0" cy="0.9" r="0.75" fill="${c}"/><circle cx="-0.9" cy="0" r="0.75" fill="${c}"/><circle r="0.45" fill="#fde047"/></g>`;
+        outfit = `
+            <path d="M 31.6 33.8 L 34 38.8 L 36.2 33.8 Z" fill="${skin}"/>
+            <path d="M 30.8 33.6 L 33.6 39.2 L 32 39.8 Z M 37 33.6 L 34.4 39.2 L 36 39.8 Z" fill="${topHi}" stroke="${topLine}" stroke-width="0.4" stroke-linejoin="round"/>
+            <path d="M 34 39.2 L 34.2 52.2" stroke="${topLine}" stroke-width="0.5"/>
+            ${fl(28.4, 40.6, "#fef3c7")}${fl(37.4, 43.2, "#fda4af")}${fl(30.2, 47.6, "#fda4af")}${fl(36.2, 49.6, "#fef3c7")}
+            <path d="M 27 44.6 q 1.2 -1 2.4 0 M 32.4 45.4 q 1 -0.9 2 0" stroke="#16a34a" stroke-width="0.6" fill="none" opacity="0.8"/>`;
+    } else if (isStaff) {
         outfit = `
             <path d="M 31.2 33.8 L 34.2 42.4 L 36.4 33.8 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.4"/>
             <path d="M 33.5 35 L 34.9 35 L 35.3 41.4 L 34.2 43 L 33.2 41.4 Z" fill="#e0a33a" stroke="#9a6a12" stroke-width="0.4" stroke-linejoin="round"/>
@@ -6396,7 +6563,7 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
     } else {
         outfit = `<path d="M 30.8 33.8 Q 33 36 35.4 33.8" fill="none" stroke="${topLine}" stroke-width="0.7"/>`;
     }
-    const belt = (os === 0 || os === 2 || os === 3 || isStaff) ? `
+    const belt = (os === 0 || os === 2 || os === 3 || (isStaff && ust !== "mechanic" && ust !== "aloha")) ? `
         <path d="M 26.9 51.2 L 37.6 51" stroke="#1d1a17" stroke-width="1.3"/>
         <rect x="33" y="50.4" width="1.8" height="1.3" rx="0.3" fill="#c9a24b"/>` : "";
 
@@ -6871,12 +7038,18 @@ function renderBuildings() {
         standard: { roofHi: "#4f72a8", roofLo: "#334f7a", roofTrim: "#283e61", wallLHi: "#f5f3ef", wallLLo: "#e3dfd8", wallRHi: "#dcd7ce", wallRLo: "#c2bcb2", accent: "#d99b34", signBg: "#292624", signTxt: "#f7f1d5", label: "ショールーム・商談" },
         garage:   { roofHi: "#525d6b", roofLo: "#39424d", roofTrim: "#293038", wallLHi: "#857f79", wallLLo: "#6b6661", wallRHi: "#69645f", wallRLo: "#524e4a", accent: "#d99b34", signBg: "#292624", signTxt: "#f2c968", label: "PRO GARAGE HQ" },
         retro:    { roofHi: "#8f4b32", roofLo: "#6b3522", roofTrim: "#4f2618", wallLHi: "#b86b35", wallLLo: "#945224", wallRHi: "#965426", wallRLo: "#753f1a", accent: "#d99b34", signBg: "#292624", signTxt: "#f7f1d5", label: "CLASSIC BASE" },
-        luxury:   { roofHi: "#3d3a37", roofLo: "#262422", roofTrim: "#1a1817", wallLHi: "#f2efe9", wallLLo: "#ded9d0", wallRHi: "#dbd6cd", wallRLo: "#bfb9af", accent: "#d99b34", signBg: "#292624", signTxt: "#f2c968", label: "LUXURY SALON" }
+        luxury:   { roofHi: "#3d3a37", roofLo: "#262422", roofTrim: "#1a1817", wallLHi: "#f2efe9", wallLLo: "#ded9d0", wallRHi: "#dbd6cd", wallRLo: "#bfb9af", accent: "#d99b34", signBg: "#292624", signTxt: "#f2c968", label: "LUXURY SALON" },
+        // p8：和モダン・アメリカン・サーフ・サイバー
+        wa:       { roofHi: "#4b4f55", roofLo: "#2a2d32", roofTrim: "#17191c", wallLHi: "#fbfaf6", wallLLo: "#ece8df", wallRHi: "#e6e1d6", wallRLo: "#d3cdbf", accent: "#8b1e1e", signBg: "#17191c", signTxt: "#f5f0e1", label: "蔵 ディーラー" },
+        american: { roofHi: "#c0392b", roofLo: "#8e2a20", roofTrim: "#5f1a14", wallLHi: "#fdf6e3", wallLLo: "#f1e4c3", wallRHi: "#ecdcb6", wallRLo: "#dcc79a", accent: "#e11d48", signBg: "#1e3a8a", signTxt: "#fde68a", label: "DINER & GARAGE" },
+        surf:     { roofHi: "#f1e3c6", roofLo: "#d4bd92", roofTrim: "#8f6f45", wallLHi: "#67d8d4", wallLLo: "#3fb8b5", wallRHi: "#46bcb9", wallRLo: "#2a9996", accent: "#f59e0b", signBg: "#0f766e", signTxt: "#fefce8", label: "SURF & DRIVE" },
+        cyber:    { roofHi: "#232836", roofLo: "#0f1219", roofTrim: "#05070b", wallLHi: "#2a303d", wallLLo: "#161a22", wallRHi: "#1f2430", wallRLo: "#0e1117", accent: "#22d3ee", signBg: "#05070b", signTxt: "#22d3ee", label: "NEON MOTORS" }
     }[t] || { roofHi: "#4f72a8", roofLo: "#334f7a", roofTrim: "#283e61", wallLHi: "#f5f3ef", wallLLo: "#e3dfd8", wallRHi: "#dcd7ce", wallRLo: "#c2bcb2", accent: "#d99b34", signBg: "#292624", signTxt: "#f7f1d5", label: "ショールーム・商談" };
 
     const R_BLD = 3.0;
     const R_ROOF = 3.4;
     const offZ = Math.round(offPt.y);
+    const tfx = typeof ucp8ThemeFx === "function" ? ucp8ThemeFx(t) : {};   // p8：テーマ別の屋根・壁・装飾
 
     // ---- 店舗ランク別の外観 ----
     const stg = gameState.stage || 1;
@@ -6967,10 +7140,12 @@ function renderBuildings() {
                 </defs>
                 <ellipse cx="120" cy="118" rx="108" ry="44" fill="#141210" opacity="0.38" filter="url(#bldBlurShadow)"/>
                 <path d="${drawRoundedPolygon([[24,98], [120,145], [216,98], [120,51]], R_ROOF)}" fill="#cfc9c0" stroke="#78716c" stroke-width="1.2" stroke-linejoin="round"/>
+                ${tfx.ground || ""}
                 <path d="${drawRoundedPolygon([[34,62], [120,104], [120,141], [34,99]], R_BLD)}" fill="url(#srWallLGrad)" stroke="${darkenHex(themePal.wallLLo, 0.32)}" stroke-width="1.2" stroke-linejoin="round"/>
                 <path d="${drawRoundedPolygon([[34,62], [120,104], [120,141], [34,99]], R_BLD)}" fill="url(#wallSiding)"/>
                 <path d="${drawRoundedPolygon([[120,104], [206,62], [206,99], [120,141]], R_BLD)}" fill="url(#srWallRGrad)" stroke="${darkenHex(themePal.wallRLo, 0.32)}" stroke-width="1.2" stroke-linejoin="round"/>
                 <path d="${drawRoundedPolygon([[120,104], [206,62], [206,99], [120,141]], R_BLD)}" fill="url(#wallSiding)"/>
+                ${tfx.wall || ""}
                 <path d="${drawRoundedPolygon([[34,62], [120,104], [120,111], [34,69]], 1.5)}" fill="rgba(0,0,0,0.16)"/>
                 <path d="${drawRoundedPolygon([[120,104], [206,62], [206,69], [120,111]], 1.5)}" fill="rgba(0,0,0,0.22)"/>
 
@@ -6992,11 +7167,13 @@ function renderBuildings() {
                         <ellipse cx="0" cy="6" rx="9" ry="4.5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1"/>
                         <path d="${drawRoundedPolygon([[0,-20], [17,-8], [0,-4], [-17,-8]], 2.5)}" fill="#e0a33a" stroke="#996b1f" stroke-width="1.1" stroke-linejoin="round"/>
                     </g>` : ""}
+                ${tfx.front || ""}
                 ${canopyHtml}
                 ${atriumHtml}
                 <path d="${drawRoundedPolygon([[26,59], [120,105], [214,59], [214,66], [120,112], [26,66]], R_BLD)}" fill="${themePal.roofTrim}" stroke="${darkenHex(themePal.roofTrim, 0.25)}" stroke-width="1.2" stroke-linejoin="round"/>
                 <path d="${drawRoundedPolygon([[26,59], [120,13], [214,59], [120,105]], R_ROOF)}" fill="url(#srRoofGrad)" stroke="${themePal.roofTrim}" stroke-width="1.2" stroke-linejoin="round"/>
                 <path d="${drawRoundedPolygon([[26,59], [120,13], [214,59], [120,105]], R_ROOF)}" fill="url(#roofRibs)"/>
+                ${tfx.roof || ""}
                 ${hasVip ? `
                     <g transform="translate(0, -34)">
                         <path d="${drawRoundedPolygon([[56,64], [120,95], [120,122], [56,91]], R_BLD)}" fill="url(#vipGlass)" stroke="#b88428" stroke-width="1.3" stroke-linejoin="round"/>
@@ -7009,12 +7186,13 @@ function renderBuildings() {
                 <rect x="52" y="${hasUpper ? 54 : 26}" width="136" height="23" rx="7" fill="${themePal.signBg}" stroke="${themePal.accent}" stroke-width="1.4"/>
                 <text x="120" y="${hasUpper ? 69 : 41}" text-anchor="middle" font-size="10.5" font-weight="800" fill="${stg >= 4 ? "#f2c968" : themePal.signTxt}">${stg >= 4 ? "GLOBAL AUTO GROUP" : themePal.label}</text>
                 ${roofDecorHtml}
+                ${tfx.top || ""}
                 ${srLv >= 5 ? `
                     <g class="led-pulse">
                         <rect x="150" y="-6" width="6" height="40" fill="#3a3d42"/><rect x="186" y="-2" width="6" height="40" fill="#3a3d42"/>
                         <rect x="134" y="-34" width="76" height="32" rx="6" fill="#1c1917" stroke="#d4a537" stroke-width="1.8"/>
                         <text x="172" y="-20" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fbbf24">HEAD OFFICE</text>
-                        <text x="172" y="-8" text-anchor="middle" font-size="7.4" font-weight="800" fill="#f7f1d5">まちかどカーショップ本社</text>
+                        <text x="172" y="-8" text-anchor="middle" font-size="${ucpShopName().length > 9 ? 5.6 : 7.4}" font-weight="800" fill="#f7f1d5">${ucpShopName()}本社</text>
                     </g>` : ""}
             </svg>
         </div>
@@ -8008,7 +8186,8 @@ function spawnVisitor(forceType = null, customMeta = {}) {
     if (returning && gameState.inventory.some(c => c.id === returning.prevCarId)) {
         targetCarId = returning.prevCarId;
     } else if (type === "buy" && gameState.inventory.length > 0) {
-        const pick = v9PickWeightedCar();
+        // p7：客層の好み（favCats）・出店エリアに合わせて見に来る車を選ぶ（イベント中の抽選差し替えは尊重）
+        const pick = (typeof ucp7PickCarFor === "function" && v9PickWeightedCar === window._ucp7BasePick ? ucp7PickCarFor(person) : null) || v9PickWeightedCar();
         targetCarId = pick.id;
         // v16：通路が途切れた展示枠の車には向かわない（つながっている枠の車に振り替え）
         if (!v16TileConnected(pick.tileId) || v16IsInbound(pick.id)) {
@@ -8017,9 +8196,9 @@ function spawnVisitor(forceType = null, customMeta = {}) {
         }
     }
 
-    const baseBudget = targetCarId
-        ? calculateSellValue(gameState.inventory.find(c => c.id === targetCarId)) * (0.94 + Math.random() * 0.18)
-        : 1200000 + Math.random() * 1800000;
+    const baseBudget = (targetCarId
+        ? calculateSellValue(gameState.inventory.find(c => c.id === targetCarId)) * (0.94 + Math.random() * 0.18) * ucp7BudgetMult(person, true)
+        : (1200000 + Math.random() * 1800000) * ucp7BudgetMult(person, false));   // p7：客層の予算倍率
 
     const visitor = {
         id: nextVisitorId++,
@@ -8662,7 +8841,7 @@ function handleCenterNegoButton(ev) {
     }
 }
 
-const V81_DAY_SECONDS = 25;              // 1倍速のときの1日の長さ（秒）
+const V81_DAY_SECONDS = 50;              // 1倍速のときの1日の長さ（秒）※p7：25秒→50秒（約2倍）。歩行・走行速度は別タイマーなので変わらない
 const V81_SPEEDS = [1, 2, 4];    // v9：速度ボタンの切り替え順（一時停止は専用ボタン）
 let v9ResumeSpeed = 1;           // 一時停止を解除したときに戻る速度
 function v9NormalizeSpeed(sp) {
@@ -8724,7 +8903,7 @@ function toggleGameSpeed(ev) {
     }
     v9ResumeSpeed = gameState.speed;
     v81SyncSpeedUI();
-    if (gameState.speed > 0) v9SpeedToast(gameState.speed === 1 ? "通常の速さ（1日 約25秒）" : `${gameState.speed}倍速（1日 約${Math.round(V81_DAY_SECONDS / gameState.speed)}秒）`);
+    if (gameState.speed > 0) v9SpeedToast(gameState.speed === 1 ? `通常の速さ（1日 約${V81_DAY_SECONDS}秒）` : `${gameState.speed}倍速（1日 約${Math.round(V81_DAY_SECONDS / gameState.speed)}秒）`);
     scheduleSave();
     updateWeatherFx();
 }
@@ -9299,6 +9478,7 @@ function computeNegoState(v, car) {
     rate = v9AdjustNegoRate(rate, v, car, ratio, pers, sat);
     if (v16HasArchBonus()) rate += 5;   // v16：豪華アーチゲート（通路接続済み）で成約率+5%
     rate += v16ShowroomRateBonus();      // v16.1：ショールーム商談棟のLv（+2%/Lv）
+    if (typeof ucp7NegoRateBonus === "function") rate += ucp7NegoRateBonus(v, car);   // p7：出店エリア・お店の特色・客層の好み
     rate = Math.round(Math.max(5, Math.min(97, rate)));
 
     const mood = ratio <= 0.98 ? "happy" : (ratio <= 1.04 ? "negotiate" : "trouble");
@@ -13106,7 +13286,9 @@ function updateHUD() {
     };
 
     setTxt("hdr-rank-tag", `${stageObj.rankLabel} / LV.${gameState.stage}`);
-    setTxt("hdr-shop-name", stageObj.name);
+    setTxt("hdr-shop-name", ucpShopName());   // p7：店名
+    setTxt("hdr-shop-mini", ucpShopName());
+    setTxt("hdr-shop-sub", `${stageObj.name}／${ucp7Region().name}／特色：${ucp7Specialty().name}`);
     setTxt("hdr-date", `${yearNum}年 ${monthNum}月 ${dateNum}日`);
     setTxt("hdr-rating-text", `★${starVal} (${avgSat}%)`);
 
@@ -13222,6 +13404,7 @@ function openSettingsModal(ev) {
             </div>
             <button onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">${svgIcon("x", 16)}</button>
         </div>
+        ${fromTitle || typeof ucp7SettingsShopHTML !== "function" ? "" : ucp7SettingsShopHTML()}
         <div class="text-[11px] font-extrabold mb-1.5 px-1" style="color: var(--amber-bright);">サウンド</div>
         ${settingRow("BGM", "ショールーム風の環境音楽", bgmEnabled, "toggleBgm(); openSettingsModal();")}
         ${settingRow("効果音", "ボタン・成約・ハンマーなどの音", soundEnabled, "toggleSound(); openSettingsModal();")}
@@ -13331,7 +13514,7 @@ function presidentTitle() {
 }
 
 // ---------- タイトル画面 ----------
-let creatorDraft = { name: "", age: "30s", field: "sales", skills: [], mode: "relax" };
+let creatorDraft = { name: "", age: "30s", field: "sales", skills: [], mode: "relax", shopName: "まちかどカーショップ", region: "kanto" };
 
 function readSaveSummary() {
     try {
@@ -13342,7 +13525,7 @@ function readSaveSummary() {
         const day = s.day || 1;
         return {
             name: s.president && s.president.name ? `${s.president.name} 社長` : "社長",
-            shop: st.name,
+            shop: s.shopName ? `${ucpCleanShopName(s.shopName)}` : st.name,
             when: s.dateObj ? new Date(s.dateObj).toLocaleDateString("ja-JP") : "2027年1月1日",
             money: s.money || 0
         };
@@ -13416,6 +13599,8 @@ function setCreator(key, val) {
     }
     const inp = document.getElementById("pres-name-input");
     if (inp) creatorDraft.name = inp.value;
+    const sinp = document.getElementById("shop-name-input");   // p7：店名
+    if (sinp) creatorDraft.shopName = sinp.value;
     renderPresidentCreator();
 }
 
@@ -13446,6 +13631,14 @@ function renderPresidentCreator() {
             <div class="text-[11px] font-extrabold mb-1" style="color: var(--text-secondary);">社長の名前</div>
             <input id="pres-name-input" type="text" maxlength="10" value="${(d.name || "").replace(/"/g, "&quot;")}" placeholder="例：まちかど"
                    class="ui-input w-full text-sm mb-3" oninput="creatorDraft.name = this.value">
+
+            <div class="text-[11px] font-extrabold mb-1" style="color: var(--text-secondary);">お店の名前（16文字まで・あとで設定から変更できます）</div>
+            <input id="shop-name-input" type="text" maxlength="16" value="${String(d.shopName == null ? "まちかどカーショップ" : d.shopName).replace(/"/g, "&quot;")}" placeholder="例：まちかどカーショップ"
+                   class="ui-input w-full text-sm mb-3" oninput="creatorDraft.shopName = this.value">
+
+            <div class="text-[11px] font-extrabold mb-1" style="color: var(--text-secondary);">出店エリア（売れ筋の車種と来店する客層が変わります）</div>
+            <div class="grid grid-cols-3 gap-1.5 mb-1">${SHOP_REGIONS.map(r => `<button onclick="setCreator('region', '${r.id}')" class="chip-btn ${(d.region || "kanto") === r.id ? "is-on" : ""}"><div>${r.short}</div></button>`).join("")}</div>
+            ${(() => { const r = SHOP_REGIONS.find(x => x.id === (d.region || "kanto")) || SHOP_REGIONS[3]; return `<p class="text-[10px] mb-3 px-1" style="color: var(--amber-bright);">${r.name}：${r.desc}<br>売れ筋（相場+5%・成約率+4）：${ucp7CatNames(r.bonusCats)}</p>`; })()}
 
             <div class="text-[11px] font-extrabold mb-1" style="color: var(--text-secondary);">年齢（最初の資金と疲れやすさが変わります）</div>
             <div class="grid grid-cols-5 gap-1.5 mb-1">${PRES_AGES.map(a => chip("age", a, d.age === a.id)).join("")}</div>
@@ -13479,7 +13672,9 @@ function confirmPresident() {
         age: creatorDraft.age,
         field: creatorDraft.field,
         skills: [...creatorDraft.skills],
-        mode: creatorDraft.mode === "pro" ? "pro" : "relax"
+        mode: creatorDraft.mode === "pro" ? "pro" : "relax",
+        shopName: ucpCleanShopName(creatorDraft.shopName),                                                      // p7
+        regionId: SHOP_REGIONS.some(r => r.id === creatorDraft.region) ? creatorDraft.region : "kanto"          // p7
     };
     try {
         localStorage.setItem("uct_new_president", JSON.stringify(pres));
@@ -13499,6 +13694,9 @@ function applyPendingPresident() {
     try { localStorage.removeItem("uct_new_president"); } catch (e) {}
     gameState.mode = pres.mode === "pro" ? "pro" : "relax";
     delete pres.mode;
+    gameState.shopName = ucpCleanShopName(pres.shopName);                                        // p7：店名
+    gameState.regionId = SHOP_REGIONS.some(r => r.id === pres.regionId) ? pres.regionId : "kanto";   // p7：出店エリア
+    delete pres.shopName; delete pres.regionId;
     gameState.president = pres;
     const age = presAge();
     gameState.money = age.money;
@@ -14379,12 +14577,12 @@ function bootGame() {
             renderTrafficAndVisitors();
         }, 33);
 
-        // 日数進行タイマー（0.5秒ごと。1x: 25秒=1日 / 3x: 約8秒=1日）
+        // 日数進行タイマー（0.5秒ごと。p7：1x: 50秒=1日 / 2x: 25秒 / 4x: 約13秒）
         let dayTickAcc = 0;
         setInterval(() => {
             if (!gameStarted || document.hidden || gameState.speed === 0) return;
             dayTickAcc += gameState.speed;
-            const dayLen = V81_DAY_SECONDS * 2; // 0.5秒×50回＝25秒（1倍速）
+            const dayLen = V81_DAY_SECONDS * 2; // 0.5秒×100回＝50秒（1倍速）
             if (dayTickAcc >= dayLen) {
                 dayTickAcc = 0;
                 advanceDay();
@@ -16084,7 +16282,8 @@ if (document.readyState === "complete" || document.readyState === "interactive")
    ============================================================================ */
 const SNS_MAX_POSTS = 40;
 const SNS_VIRAL_CHANCE = 0.07;
-const SNS_SHOP_TAG = "#まちかどカーショップ";
+const SNS_SHOP_TAG = "#まちかどカーショップ";   // 互換用（p7：表示は snsShopTag() で店名から作る）
+function snsShopTag() { return "#" + ucpShopName().replace(/\s+/g, ""); }
 const SNS_PERSONAS = [
     { name: "くるま好きのタカシ", handle: "takashi_car" },
     { name: "ご近所ママ", handle: "kinjo_mama" },
@@ -16136,9 +16335,9 @@ function snsComposeContent(trigger, meta) {
     if (trigger === "ucp_switch") {
         // ucp：故障車からの買い替え成約は大きな口コミに
         return { tone: "viral", tags: ["#乗り換え", "#神対応"], text: snsPick([
-            `愛車が故障して途方に暮れてたら、まちかどカーショップで${car}に乗り換え提案してもらえた。下取りも高くて神対応すぎる`,
+            `愛車が故障して途方に暮れてたら、${ucpShopName()}で${car}に乗り換え提案してもらえた。下取りも高くて神対応すぎる`,
             `修理見積もりを聞きに行ったら、修理代より安く${car}に乗り換えられるプランを出してくれた。正直に提案してくれる店は信頼できる`,
-            `故障車を下取りして${car}へ即日乗り換え！まちかどカーショップ、修理も販売もワンストップで助かる`
+            `故障車を下取りして${car}へ即日乗り換え！${ucpShopName()}、修理も販売もワンストップで助かる`
         ]) };
     }
     if (trigger === "ucp_genuine") {
@@ -16150,14 +16349,14 @@ function snsComposeContent(trigger, meta) {
     if (trigger === "contest_win") {
         // v13：コンテスト優勝は必ずバズ投稿（viral）として流れる
         return { tone: "viral", tags: ["#カーコンテスト", "#優勝"], text: snsPick([
-            `まちかどカーショップの車がコンテスト優勝！${meta.themeName || ""}で${car}が1位だって。仕上げのレベルが違う`,
-            `まちかどカーショップの車がコンテスト優勝！会場で見た${car}、ツヤも内装も完璧だった…欲しい`,
-            `【速報】${meta.themeName || "月例カーコンテスト"}、優勝はまちかどカーショップの${car}！あの店ほんとに強い`
+            `${ucpShopName()}の車がコンテスト優勝！${meta.themeName || ""}で${car}が1位だって。仕上げのレベルが違う`,
+            `${ucpShopName()}の車がコンテスト優勝！会場で見た${car}、ツヤも内装も完璧だった…欲しい`,
+            `【速報】${meta.themeName || "月例カーコンテスト"}、優勝は${ucpShopName()}の${car}！あの店ほんとに強い`
         ]) };
     }
     if (trigger === "museum_enshrine") {
         return { tone: "good", tags: ["#カーミュージアム", "#殿堂入り"], text: snsPick([
-            `まちかどカーショップのミュージアムに${car}が殿堂入りしたらしい。週末見に行こう`,
+            `${ucpShopName()}のミュージアムに${car}が殿堂入りしたらしい。週末見に行こう`,
             `あの店の私設ミュージアム、${car}が新しく展示されてた。社長のこだわりがすごい`
         ]) };
     }
@@ -16176,14 +16375,14 @@ function snsComposeContent(trigger, meta) {
     if (trigger === "indep_rival") {
         return { tone: "funny", tags: ["#独立", "#ライバル"], text: snsPick([
             `元エーススタッフが独立したらしい！「${meta.shopName || ""}」って店で、社長に宣戦布告したとかｗ`,
-            `まちかどカーショップの元エースが${meta.shopName || "新しい店"}を開業。師弟対決、熱すぎる`
+            `${ucpShopName()}の元エースが${meta.shopName || "新しい店"}を開業。師弟対決、熱すぎる`
         ]) };
     }
     if (trigger === "indep_stay") {
         return { tone: "good", tags: ["#エース残留"], text: `あの店のエース、独立の噂があったけど社長に引き止められて残留したらしい！いい職場なんだな` };
     }
     if (trigger === "rival_win") {
-        return { tone: "good", tags: ["#師弟対決"], text: `${meta.shopName || "ライバル店"}との販売対決、今回はまちかどカーショップの勝ち！さすが本家` };
+        return { tone: "good", tags: ["#師弟対決"], text: `${meta.shopName || "ライバル店"}との販売対決、今回は${ucpShopName()}の勝ち！さすが本家` };
     }
     if (trigger === "rival_lose") {
         return { tone: "funny", tags: ["#師弟対決"], text: `${meta.shopName || "ライバル店"}が本家に勝ったらしい！${meta.owner || "元弟子"}さん、社長と握手してたｗ いい関係` };
@@ -16220,7 +16419,7 @@ function snsComposeContent(trigger, meta) {
             return { tone: "good", tags: ["#納車", "#中古車"], text: snsPick([
                 `今日${car}を納車してもらった！${shine}`,
                 `${car}買いました。${shine}　また来ます！`,
-                `まちかどカーショップで${car}購入。${shine}`
+                `${ucpShopName()}で${car}購入。${shine}`
             ]) };
         }
         if (sat < 65 || ratio > 1.08) {
@@ -16277,7 +16476,7 @@ function snsComposeContent(trigger, meta) {
 
     // daily：通りすがりのつぶやき（美観・設備・天気）
     const pool = [];
-    if (facs.includes("drink_bar")) pool.push({ tone: "good", tags: ["#カフェ"], text: snsPick([`車屋さんなのにドリンクバーのコーヒーが普通においしい☕`, `まちかどカーショップのカフェテラス、商談しなくても入りたいレベル`]) });
+    if (facs.includes("drink_bar")) pool.push({ tone: "good", tags: ["#カフェ"], text: snsPick([`車屋さんなのにドリンクバーのコーヒーが普通においしい☕`, `${ucpShopName()}のカフェテラス、商談しなくても入りたいレベル`]) });
     if (facs.includes("led_lightup")) pool.push({ tone: "good", tags: ["#夜景"], text: `夜に前を通ったらLEDで展示車がギラギラ光ってて、ちょっとした夜景スポットだった` });
     if (facs.includes("mega_monitor")) pool.push({ tone: "funny", tags: ["#大型ビジョン"], text: `信号待ちで車屋さんの大型モニター見てたら、青信号に気づかずクラクション鳴らされたｗ` });
     if (facs.includes("vip_lounge")) pool.push({ tone: "good", tags: ["#VIPラウンジ"], text: `2階のガラス張りラウンジ、ホテルみたい。中古車屋さんのイメージ変わった` });
@@ -16291,7 +16490,7 @@ function snsComposeContent(trigger, meta) {
         pool.push({ tone: "good", tags: ["#晴れ"], text: snsPick([`いい天気☀ 展示車がピカピカに光ってて眩しい`, `散歩中に前を通ったら、スタッフさんが元気に挨拶してくれた`]) });
     }
     const beauty = Number(gameState.beauty) || 0;
-    if (beauty >= 60) pool.push({ tone: "good", tags: ["#おしゃれ"], text: `まちかどカーショップ、外観がどんどんおしゃれになってる。ついつい写真撮っちゃう📸` });
+    if (beauty >= 60) pool.push({ tone: "good", tags: ["#おしゃれ"], text: `${ucpShopName()}、外観がどんどんおしゃれになってる。ついつい写真撮っちゃう📸` });
     else if (beauty < 20) pool.push({ tone: "bad", tags: ["#通りすがり"], text: `近所の車屋さん、もうちょっと外観きれいだと入りやすいんだけどな…` });
     if (gameState.hangover === true) pool.push({ tone: "funny", tags: ["#社長"], text: `朝、車屋の社長がサングラスで缶コーヒー握りしめてたｗ 昨日なにがあった` });
     return snsPick(pool);
@@ -16308,7 +16507,7 @@ function addSnsPost(trigger, meta) {
         if (canViral && Math.random() < SNS_VIRAL_CHANCE) tone = "viral";
 
         const persona = snsPick(SNS_PERSONAS);
-        const tags = [SNS_SHOP_TAG, ...(content.tags || [])];
+        const tags = [snsShopTag(), ...(content.tags || [])];
         if (tone === "viral") tags.push("#話題");
         const post = {
             id: `sns-${Date.now()}-${Math.floor(Math.random() * 99999)}`,
@@ -16445,7 +16644,7 @@ function snsRenderTabHTML() {
         <div class="sns-feed">
             <div class="sns-feed-head">
                 <span class="text-xs font-black" style="color: var(--text-primary);">タイムライン</span>
-                <span class="text-[10px] font-bold" style="color: var(--text-muted);">${snsEsc(SNS_SHOP_TAG)} の最新${SNS_MAX_POSTS}件</span>
+                <span class="text-[10px] font-bold" style="color: var(--text-muted);">${snsEsc(snsShopTag())} の最新${SNS_MAX_POSTS}件</span>
             </div>
             ${posts.length ? posts.map(snsPostHTML).join("") : `<div class="sns-empty">まだ口コミはありません。<br>車を売ったり、整備や買取をするとお客様がつぶやいてくれます。</div>`}
         </div>
@@ -16524,7 +16723,7 @@ function v14Pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 const V14_FAMILY_BODY = ["minivan", "suv", "compact", "kei", "sedan", "camper"];
 const V14_FUN_BODY = ["sports", "supercar", "roadster"];
 const V14_BIG_BODY = ["minivan", "suv", "camper", "pickup", "retrovan"];
-const v14IsFamily = v => v.person.job === "子育てファミリー";
+const v14IsFamily = v => v.person.job === "子育てファミリー" || v.person.job === "送迎メインのママ・パパ";
 const V14_UPKEEP_TEXT = {
     kei: "軽とはいえ、税金や車検でどのくらいかかるのか気になって…",
     compact: "燃費はいいって聞くけど、維持費ってトータルでどのくらいですか？",
@@ -16731,10 +16930,23 @@ function v14ChatTopics(v, car) {
         "車好きドライバー": "このお店、前から気になってたんですよ。展示のセンスがいいなって",
         "自営業オーナー": "うちも小さい店をやってるんですけど、お客さん商売って大変ですよね",
         "ベテランドライバー": "この辺も変わりましたねぇ。昔は田んぼばっかりだったんですよ",
-        "会社員": "やっと取れた休みなんです。最近、仕事がバタバタで…"
+        "会社員": "やっと取れた休みなんです。最近、仕事がバタバタで…",
+        "送迎メインのママ・パパ": "毎朝の送り迎えが戦争なんです…。小回りが利く車だと助かるなぁ",
+        "新米・初心者ドライバー": "免許を取ったばかりで…。駐車がちょっと苦手なんですよね",
+        "アウトドア・キャンプ愛好家": "週末はよくキャンプに行くんです。社長はアウトドアされます？",
+        "釣り・車中泊ファン": "夜明け前に港へ行くのが楽しみで。車で仮眠できると最高なんです",
+        "峠・スポーツ走行ファン": "休みの日は朝イチで峠を走るのが日課でして。タイヤ代がかさむんですよ",
+        "旧車・ネオクラシック愛好家": "最近の車もいいけど、あの頃の車には味がありますよね",
+        "会社経営者・役員": "取引先との会食が多くてね。乗る車も名刺代わりなんですよ",
+        "地元農家・建築職人": "現場と畑を行ったり来たりで、車は道具みたいなもんですわ",
+        "定年後のご夫婦": "ようやく時間ができたので、夫婦でゆっくり旅行でもと思いまして",
+        "医療・シフト勤務ワーカー": "夜勤明けなんです。通勤で止まらない車が一番ありがたくて",
+        "若手クリエイター・配信者": "動画で車を映したくて。画面映えする1台を探してるんです",
+        "転勤族・単身赴任者": "来月から転勤なんです。すぐ乗れる車があると本当に助かります",
+        "富裕層コレクター": "ガレージにもう1台分空きができましてね。極上の1台を探しています"
     };
     if (JOB[v.person.job]) out.push({ id: "job", topic: "life", text: JOB[v.person.job] });
-    if (v14CarAge(car) >= 25) out.push({ id: "nostalgia", topic: "car", text: v.person.job === "ベテランドライバー"
+    if (v14CarAge(car) >= 25) out.push({ id: "nostalgia", topic: "car", text: (v.person.job === "ベテランドライバー" || v.person.job === "定年後のご夫婦" || v.person.job === "旧車・ネオクラシック愛好家")
         ? `${car.year}年式かぁ…。若い頃、この時代の車を乗り回してたんですよ`
         : `${car.year}年式かぁ…。子どもの頃、親がこの時代の車に乗ってたんですよ` });
     if (car.color && car.color.name) out.push({ id: "color", topic: "car", text: `この${car.color.name}、いい色ですね。実物のほうがずっときれいだ` });
@@ -16760,8 +16972,8 @@ function v14Opening(v, car) {
     const p = getPersonality(v.person).id, n = car.name, b = car.bodyType;
     const pool = [`「こんにちは！ 展示場の${n}を拝見しました。詳しくお話を聞かせてください」`];
     if (v14IsFamily(v) && V14_FAMILY_BODY.includes(b)) pool.push(`「子どもが大きくなってきたので、乗り換えを考えてまして。この${n}が気になっています」`);
-    if (v.person.job === "アウトドア愛好家" && ["suv", "pickup", "camper", "minivan"].includes(b)) pool.push(`「キャンプ道具をたっぷり積める車を探してるんです。${n}、どうですかね？」`);
-    if (V14_FUN_BODY.includes(b) && (p === "enthusiast" || p === "maniac" || v.person.job === "車好きドライバー")) pool.push(`「表から${n}が見えて、思わず入っちゃいました！」`);
+    if ((v.person.job === "アウトドア愛好家" || v.person.job === "アウトドア・キャンプ愛好家" || v.person.job === "釣り・車中泊ファン") && ["suv", "pickup", "camper", "minivan"].includes(b)) pool.push(`「キャンプ道具をたっぷり積める車を探してるんです。${n}、どうですかね？」`);
+    if (V14_FUN_BODY.includes(b) && (p === "enthusiast" || p === "maniac" || v.person.job === "車好きドライバー" || v.person.job === "峠・スポーツ走行ファン" || v.person.job === "富裕層コレクター")) pool.push(`「表から${n}が見えて、思わず入っちゃいました！」`);
     if (v14CarAge(car) >= 30) pool.push(`「${car.year}年式の${n}が残ってるなんて…！ 状態を見せてください」`);
     if (p === "haggler") pool.push(`「${n}、いい車ですね。…で、ぶっちゃけいくらまでいけます？」`);
     if (p === "budget") pool.push(`「予算は決めてきたんですけど、${n}って総額でいくらになりますか？」`);
@@ -16834,7 +17046,7 @@ function v3PickObjection(v, car) {
         if (answerable.length) pool = answerable;
     }
     // 1ターン目はお客様の重視点（focus）に寄せる
-    const focusType = { safety: "trust", style: "passion", price: "upkeep" }[v.person.focus];
+    const focusType = { safety: "trust", style: "passion", price: "upkeep", rare: "passion" }[v.person.focus];
     const ssn = typeof getSeason === "function" ? getSeason() : "";
     const winterW = o => o.id === "winter" ? (ssn === "winter" ? 1.5 : ssn === "autumn" ? 0.8 : -0.7) : 0;   // 冬タイヤの話は秋冬に出やすい
     const weightOf = o => Math.max(0.2, 1 + ((o.w && o.w[pers]) || 0) + (s.turn === 1 && o.type === focusType ? 4 : 0) + winterW(o));
@@ -16881,7 +17093,8 @@ function v3CreateBuySession(v, car) {
     const listPrice = calculateSellValue(car);
     if (!v.budgetCarId || v.budgetCarId !== car.id) {
         const budgetBase = listPrice * (0.92 + Math.random() * 0.20) * (v.referralFrom ? 1.05 : 1.0) * (pers.id === "enthusiast" ? 1.05 : 1.0)
-            * ((v.arrivalMode === "walk" || v.arrivalMode === "bus") ? 0.93 : 1.0);   // p6：徒歩・バス客は予算控えめ
+            * ((v.arrivalMode === "walk" || v.arrivalMode === "bus") ? 0.93 : 1.0)   // p6：徒歩・バス客は予算控えめ
+            * ucp7BudgetMult(v.person, true);                                           // p7：客層の予算倍率
         v.budget = Math.round(budgetBase / 10000) * 10000;
         v.budgetCarId = car.id;
     }
@@ -17085,6 +17298,7 @@ function v3NegoInterrupted(v) {
 }
 
 function v14EndTurn(v, car, choice, label, obj, match, dRate, dSat) {
+    if (dSat < 0 && gameState.shopSpecialty === "allround") dSat = Math.ceil(dSat / 2);   // p7：地域密着オールラウンダーは満足度低下を半減
     negoSession.v9RateAdj = (negoSession.v9RateAdj || 0) + dRate;
     negoSession.v9Sat = v9Clamp((negoSession.v9Sat || 50) + dSat, 0, 100);
     negoSession.mood = dSat >= 4 ? "happy" : dSat >= 0 ? "negotiate" : "trouble";
@@ -18891,7 +19105,7 @@ function v4ResolveIndependence(staffId, choice) {
             id: `fc-${Date.now()}-${Math.floor(Math.random() * 999)}`,
             ownerName: s.person.name,
             person: s.person,
-            shopName: `まちかどカーショップ ${sur}店`,
+            shopName: `${ucpShopName()} ${sur}店`,
             startedDay: gameState.day,
             monthlyRoyalty: v4FranchiseRoyalty(),
             totalRoyalty: 0,
@@ -19533,7 +19747,7 @@ function v13EnterContest(carId) {
 
         const s = v13ContestScore(car, theme);
         const judge = v13Rand(-4, 4);
-        const entries = [{ shop: "まちかどカーショップ（当店）", carName: car.name, score: Math.max(0, s.total + judge), me: true }];
+        const entries = [{ shop: `${ucpShopName()}（当店）`, carName: car.name, score: Math.max(0, s.total + judge), me: true }];
         const lv = Math.min(6, gameState.stage || 1);
         const shops = V13_RIVAL_SHOPS.slice().sort(() => Math.random() - 0.5).slice(0, 3);
         const themeModels = CAR_MODELS.filter(m => theme.match({ bodyType: m.bodyType, rank: m.rank, year: m.from || 2010 }) > 0);
@@ -20702,7 +20916,7 @@ function p4RankingHTML() {
     const me = p4PlayerScore(), rank = p4DealerRank();
     const rivals = p4Rivals().map(r => ({ name: r.name, score: p4RivalScore(r) })).sort((a, b) => b.score - a.score);
     const rows = rivals.slice();
-    rows.splice(rank - 1, 0, { name: "まちかどカーショップ（あなた）", score: me, me: true });
+    rows.splice(rank - 1, 0, { name: `${ucpShopName()}（あなた）`, score: me, me: true });
     const show = new Set([0, 1, 2]);
     for (let i = rank - 3; i <= rank + 1; i++) if (i >= 0 && i < rows.length) show.add(i);
     let html = "", prev = -1;
@@ -20739,7 +20953,7 @@ function p4RankingHTML() {
             </div>
             ${above ? `<div class="text-[11px] mb-2 num-tabular" style="color: var(--amber-bright);">次の目標：${above.name} まであと ${(above.score - me + 1).toLocaleString("ja-JP")}pt${nextTier ? `／「${nextTier.title}」で報奨金 ${fmtYen(nextTier.reward)}` : ""}</div>` : `<div class="text-[11px] mb-2" style="color: var(--color-inc);">あなたが日本一のディーラーです！</div>`}
             <div class="grid grid-cols-4 gap-1.5 mb-2">${tierChips}</div>
-            <div class="space-y-1 mb-2">${html}</div>
+            ${typeof ucp8RankingTabsHTML === "function" ? ucp8RankingTabsHTML() : `<div class="space-y-1 mb-2">${html}</div>`}
             <div class="text-[10px] leading-relaxed" style="color: var(--text-muted);">スコア内訳：${parts}</div>
         </div>`;
 }
@@ -21875,7 +22089,7 @@ function ucp6ArrivalBadge(v) {
 }
 function ucp6FootCount() { return activeVisitors.filter(ucp6IsFoot).length; }
 function ucp6CanSpawnFoot() {
-    return gameStarted && (gameState.inventory || []).length > 0 && ucp6FootCount() < UCP6_FOOT_MAX && activeVisitors.length < UCP6_VISITOR_HARD_MAX;
+    return gameStarted && !window._ucp8Visit && (gameState.inventory || []).length > 0 && ucp6FootCount() < UCP6_FOOT_MAX && activeVisitors.length < UCP6_VISITOR_HARD_MAX;
 }
 /* 軽・コンパクト志向で展示車を選ぶ */
 function ucp6PickFootCar() {
@@ -22063,6 +22277,7 @@ function ucp6WalkInChance() {
     let p = 0.05 + Math.min(0.10, Math.max(0, gameState.beauty || 0) * 0.0015);
     const flags = (typeof v16Items === "function" ? v16Items() : []).filter(it => it.type === "deco_flag").length;
     p += Math.min(0.08, flags * 0.02);
+    p += Math.min(0.06, (typeof v16Items === "function" ? v16Items() : []).filter(it => it.type === "deco_neon").length * 0.02);   // p8：ネオン
     if (gameState.promoDaysLeft > 0) p += 0.06;
     if ((gameState.saleFairDays || 0) > 0) p += 0.04;
     if (gameState.weather === "rain") p *= 0.5;
@@ -22239,6 +22454,1048 @@ function ucp6OnFootBuyer(v, car) {
         } catch (e) {}
         return r;
     };
+})();
+</script>
+<script id="p7-script">
+/* ============================================================================
+   p7：店名・出店エリア／お店の特色／社員の制服／客層15種の効果とUI
+   ============================================================================ */
+function ucp7CarIsCustom(car) { return !!car && (car.customs || []).length > 0; }
+function ucp7CarIsClassic(car) { return !!car && (car.classic || car.ucpRestored || (Number(car.year) || 9999) <= 1995); }
+/* 相場倍率：出店エリアの売れ筋 +5%、お店の特色 +10〜20% */
+function ucp7PriceMult(car) {
+    if (!car) return 1;
+    let m = 1;
+    if (ucp7Region().bonusCats.includes(car.bodyType)) m *= 1.05;
+    const sp = gameState.shopSpecialty;
+    if (sp === "sports" && (["sports", "roadster"].includes(car.bodyType) || ucp7CarIsCustom(car))) m *= 1.10;
+    else if (sp === "family" && ["minivan", "suv", "camper"].includes(car.bodyType)) m *= 1.10;
+    else if (sp === "vip" && (car.rank === "A" || car.rank === "S")) m *= 1.14;
+    else if (sp === "legend" && ucp7CarIsClassic(car)) m *= 1.20;
+    return m;
+}
+function ucp7PriceTags(car) {
+    const out = [];
+    if (ucp7Region().bonusCats.includes(car.bodyType)) out.push(`📍${ucp7Region().short}の売れ筋 +5%`);
+    const pm = ucp7PriceMult(car) / (ucp7Region().bonusCats.includes(car.bodyType) ? 1.05 : 1);
+    if (pm > 1.001) out.push(`${ucp7Specialty().icon}特色 +${Math.round((pm - 1) * 100)}%`);
+    return out;
+}
+/* 商談の成約率：出店エリア +4、オールラウンダーの軽・コンパクト +5、客層の好み +3 */
+function ucp7NegoRateBonus(v, car) {
+    if (!car) return 0;
+    let b = 0;
+    if (ucp7Region().bonusCats.includes(car.bodyType)) b += 4;
+    if (gameState.shopSpecialty === "allround" && (car.bodyType === "kei" || car.bodyType === "compact")) b += 5;
+    const j = v && ucp7JobOf(v.person);
+    if (j && (j.favCats.includes(car.bodyType) || (j.likesClassic && ucp7CarIsClassic(car)) || (j.likesRankS && car.rank === "S") || (j.likesCustom && ucp7CarIsCustom(car)))) b += 3;
+    return b;
+}
+/* 来店客が見に来る車：客層の好み・出店エリアで重み付け */
+function ucp7PickCarFor(person) {
+    const inv = gameState.inventory || [];
+    if (!inv.length) return null;
+    const j = ucp7JobOf(person), reg = ucp7Region();
+    const w = inv.map(c => {
+        let x = 0.6 + (c.popularity || 3) * 0.35 + (c.classic ? 0.4 : 0);
+        if (j) {
+            if (j.favCats.includes(c.bodyType)) x *= 2.5;
+            if (j.likesClassic && ucp7CarIsClassic(c)) x *= 2.5;
+            if (j.likesRankS && c.rank === "S") x *= 3;
+            if (j.likesCustom && ucp7CarIsCustom(c)) x *= 2;
+        }
+        if (reg.bonusCats.includes(c.bodyType)) x *= 1.3;
+        return x;
+    });
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < inv.length; i++) { r -= w[i]; if (r <= 0) return inv[i]; }
+    return inv[inv.length - 1];
+}
+
+/* ---------- 設定モーダル：店名変更・出店エリアの確認 ---------- */
+function ucp7SettingsShopHTML() {
+    const r = ucp7Region(), sp = ucp7Specialty();
+    return `<div class="text-[11px] font-extrabold mb-1.5 px-1" style="color: var(--amber-bright);">お店</div>
+        <div class="p-2.5 rounded-xl border mb-3" style="background:#141210; border-color:#44403c;">
+            <div class="text-[11px] font-bold mb-1" style="color: var(--text-secondary);">店名（16文字まで）</div>
+            <div class="flex gap-1.5">
+                <input id="set-shop-name" type="text" maxlength="16" value="${ucpShopName()}" class="ui-input flex-1 min-w-0 text-sm">
+                <button onclick="ucp7RenameShopFromSettings()" class="ui-btn ui-btn-primary px-3 text-xs shrink-0">変更</button>
+            </div>
+            <div class="text-[11px] font-bold mt-2.5" style="color: var(--text-secondary);">出店エリア：<span style="color: var(--text-primary);">${r.name}</span></div>
+            <p class="mt-0.5" style="color: var(--text-muted); font-size: 10px; line-height: 1.45;">${r.desc}<br>売れ筋（相場+5%・成約率+4）：${ucp7CatNames(r.bonusCats)}<br>※出店エリアは開業時に決めます（移転はできません）</p>
+            <div class="text-[11px] font-bold mt-2" style="color: var(--text-secondary);">お店の特色：<span style="color: var(--text-primary);">${sp.icon} ${sp.name}</span></div>
+        </div>`;
+}
+function ucp7RefreshShopVisuals() {
+    try { updateHUD(); } catch (e) {}
+    try { if (typeof v16AfterGridChange === "function") v16AfterGridChange({ buildings: true }); else renderBuildings(); } catch (e) {}
+    try { if (currentMainView === "office") renderOfficeView(); } catch (e) {}
+}
+function ucp7RenameShopFromSettings() {
+    const inp = document.getElementById("set-shop-name");
+    if (!inp) return;
+    const name = ucpCleanShopName(inp.value);
+    if (name === gameState.shopName) { showToast("店名は変わっていません", "info"); return; }
+    gameState.shopName = name;
+    playSound("fanfare");
+    showToast(`店名を「${name}」に変更しました！看板も掛け替えました`, "good");
+    ucp7RefreshShopVisuals();
+    saveGame();
+    openSettingsModal();
+}
+
+/* ---------- お店の特色（店舗改装タブ） ---------- */
+function ucp7SpecialtyPanelHTML() {
+    const cur = ucp7Specialty();
+    return `<div class="steel-panel rounded-2xl p-3 mb-3">
+        <div class="flex justify-between items-center mb-1">
+            <span class="text-xs font-extrabold" style="color: var(--amber-bright);">🏷️ お店の特色</span>
+            <span class="text-[11px] font-black">${cur.icon} ${cur.name}</span>
+        </div>
+        <p class="mb-2" style="color: var(--text-secondary); font-size: 11px;">店舗ランクが上がると新しい特色を選べます。看板・内装の掛け替え費 ${fmtYen(SPECIALTY_CHANGE_COST)}（特色に合う客層が来やすくなります）</p>
+        <div class="space-y-1.5">
+            ${SHOP_SPECIALTIES.map(sp => {
+                const on = sp.id === cur.id, locked = (gameState.stage || 1) < sp.stage;
+                const rank = (SHOP_STAGES[sp.stage - 1] || {}).rankLabel || "";
+                return `<button onclick="ucp7SetSpecialty('${sp.id}')" class="chip-btn w-full text-left ${on ? "is-on" : ""}" ${locked || on ? "disabled" : ""} style="${locked ? "opacity:.5;" : ""}">
+                    <div class="flex justify-between gap-2"><span>${sp.icon} ${sp.name}</span><span style="font-size:10px;">${on ? "選択中" : locked ? `🔒 ${rank}で解放` : fmtYen(SPECIALTY_CHANGE_COST)}</span></div>
+                    <div class="font-bold mt-0.5" style="color: var(--text-muted); font-size: 10px;">${sp.effect}</div>
+                </button>`;
+            }).join("")}
+        </div>
+    </div>`;
+}
+function ucp7SetSpecialty(id) {
+    const sp = SHOP_SPECIALTIES.find(x => x.id === id);
+    if (!sp || gameState.shopSpecialty === id) return;
+    if ((gameState.stage || 1) < sp.stage) { playSound("error"); showToast(`「${sp.name}」は ${(SHOP_STAGES[sp.stage - 1] || {}).rankLabel} で解放されます`, "warn"); return; }
+    if (gameState.money < SPECIALTY_CHANGE_COST) { playSound("error"); showToast("資金が不足しています", "warn"); return; }
+    gameState.money -= SPECIALTY_CHANGE_COST;
+    gameState.shopSpecialty = id;
+    playSound("build");
+    try { spawnSFX(`-${fmtYen(SPECIALTY_CHANGE_COST)}`, "dec"); } catch (e) {}
+    showToast(`${sp.icon} お店の特色を「${sp.name}」に変更しました！`, "good");
+    updateHUD(); renderOfficeView(); scheduleSave();
+}
+
+/* ---------- 社員の制服カスタマイズ（社員・自動タブ） ---------- */
+function ucp7UniformPanelHTML() {
+    const u = ucp7Uniform();
+    const sample = { name: "", isStaff: true, skinCol: "#f2cfae", hairCol: "#3b2a20", hairStyle: 0, accessory: 1, outfitStyle: 99 };
+    const sample2 = { ...sample, skinCol: "#e8b98f", hairCol: "#1f1a17", hairStyle: 4 };
+    return `<div class="steel-panel rounded-2xl p-3 mb-3">
+        <div class="flex justify-between items-center mb-1.5">
+            <span class="text-xs font-extrabold" style="color: var(--amber-bright);">👔 社員の制服カスタマイズ</span>
+            <span class="text-[11px] font-bold" style="color: var(--text-muted);">展示場のスタッフにすぐ反映</span>
+        </div>
+        <div class="flex items-center gap-3 mb-2">
+            <div class="flex shrink-0"><div class="w-12 h-16">${renderPersonSVG(sample, false, 0, "happy", false)}</div><div class="w-12 h-16">${renderPersonSVG(sample2, false, 0, "normal", false)}</div></div>
+            <div class="grid grid-cols-2 gap-1 flex-1">
+                ${UNIFORM_STYLES.map(st => `<button onclick="ucp7SetUniform('style', '${st.id}')" class="chip-btn ${u.style === st.id ? "is-on" : ""}" style="font-size:11px; padding:4px 6px;">${st.icon} ${st.label}</button>`).join("")}
+            </div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+            ${UNIFORM_COLORS.map(c => `<button onclick="ucp7SetUniform('color', '${c.id}')" title="${c.label}" aria-label="${c.label}"
+                style="width:30px; height:30px; border-radius:9999px; background:${c.id}; border:${u.color === c.id ? "3px solid #fbbf24" : "2px solid #57534e"}; box-shadow:${u.color === c.id ? "0 0 0 2px #1c1917" : "none"};"></button>`).join("")}
+        </div>
+    </div>`;
+}
+function ucp7SetUniform(key, val) {
+    const u = ucp7Uniform();
+    if (key === "style" && UNIFORM_STYLES.some(x => x.id === val)) u.style = val;
+    if (key === "color" && UNIFORM_COLORS.some(x => x.id === val)) u.color = val;
+    gameState.staffUniform = u;
+    playSound("tap");
+    // 展示場・積載車のスタッフを描き直す（描画キャッシュを破棄）
+    document.querySelectorAll("[data-viskey]").forEach(el => { el.dataset.psig = ""; });
+    document.querySelectorAll("[data-carkey]").forEach(el => { if (el.dataset.sig) el.dataset.sig = ""; });
+    try { renderTrafficAndVisitors(); } catch (e) {}
+    renderOfficeView();
+    scheduleSave();
+}
+
+(function p7Install() {
+    if (window._p7Installed) return;
+    window._p7Installed = true;
+    window._ucp7BasePick = v9PickWeightedCar;
+    try { ucp7EnsureState(); } catch (e) {}
+
+    // 相場：出店エリア・お店の特色
+    const basePrice = getExtraPriceMult;
+    getExtraPriceMult = function (car) {
+        const m = basePrice.apply(this, arguments);
+        try { return m * ucp7PriceMult(car); } catch (e) { return m; }
+    };
+
+    // メニュー：店舗改装＝お店の特色／社員・自動＝制服
+    const baseOffice = renderOfficeView;
+    renderOfficeView = function () {
+        const r = baseOffice.apply(this, arguments);
+        try {
+            const box = document.getElementById("office-tab-content");
+            if (!box) return r;
+            if (currentOfficeTab === "facility") box.insertAdjacentHTML("afterbegin", ucp7SpecialtyPanelHTML());
+            else if (currentOfficeTab === "staff") box.insertAdjacentHTML("afterbegin", ucp7UniformPanelHTML());
+        } catch (e) { console.error(e); }
+        return r;
+    };
+
+    // 車両詳細：エリア・特色による相場アップを表示
+    const baseDetail = openCarDetailModal;
+    openCarDetailModal = function (carId) {
+        const r = baseDetail.apply(this, arguments);
+        try {
+            const car = gameState.inventory.find(c => c.id === carId);
+            const tags = car ? ucp7PriceTags(car) : [];
+            const card = document.getElementById("modal-card");
+            const h3 = card && card.querySelector("h3");
+            if (tags.length && h3) h3.insertAdjacentHTML("afterend", `<div class="flex justify-center flex-wrap gap-1 mb-1">${tags.map(t => `<span class="ucp6-arr ucp6-car">${t}</span>`).join("")}</div>`);
+        } catch (e) {}
+        return r;
+    };
+
+    // 商談モーダル：客層（重視ポイント）を表示
+    const baseNego = renderBuyNegoModal;
+    renderBuyNegoModal = function () {
+        const r = baseNego.apply(this, arguments);
+        try {
+            const v = negoSession && activeVisitors.find(x => x.id === negoSession.visitorId);
+            const j = v && ucp7JobOf(v.person);
+            const card = document.getElementById("modal-card");
+            const nameEl = card && card.querySelector(".text-xs.font-extrabold");
+            if (j && nameEl && !card.querySelector(".ucp7-job")) {
+                nameEl.insertAdjacentHTML("afterend", `<div class="ucp7-job font-bold" style="font-size:10px; color:#fde68a;">重視：${j.trait}／好み：${ucp7CatNames(j.favCats)}</div>`);
+            }
+        } catch (e) {}
+        return r;
+    };
+})();
+</script>
+<script id="p8-script">
+/* ============================================================================
+   p8：① 建物スタイル4種・装飾6種の描画と効果
+       ② ディーラーネットワーク（全国/地域別ランキング・他店視察・店舗コード共有）
+   ============================================================================ */
+
+/* ---------- ① テーマ別のショールーム装飾（viewBox 240×165 の座標） ---------- */
+function ucp8Lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+/* 壁や屋根の辺に沿って交互の色の帯を描く（ストライプ庇・市松模様・なまこ壁） */
+function ucp8Band(p0, p1, h, n, colors, opts = {}) {
+    let s = "";
+    for (let i = 0; i < n; i++) {
+        const a = ucp8Lerp(p0, p1, i / n), b = ucp8Lerp(p0, p1, (i + 1) / n);
+        const dx = opts.dx || 0;
+        s += `<path d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${b[0] + dx} ${b[1] + h}L${a[0] + dx} ${a[1] + h}Z" fill="${colors[i % colors.length]}"${opts.stroke ? ` stroke="${opts.stroke}" stroke-width=".4"` : ""}/>`;
+    }
+    return s;
+}
+function ucp8ShowroomUp() {
+    try {
+        const sr = v16FindItem("showroom");
+        return gameState.facilities.includes("vip_lounge") || (gameState.stage || 1) >= 3 || (sr && v16Lv(sr) >= 5);
+    } catch (e) { return false; }
+}
+function ucp8ThemeFx(t) {
+    const up = ucp8ShowroomUp();
+    const topY = up ? -42 : -8;
+    if (t === "wa") {
+        // 白漆喰＋黒い腰壁（なまこ壁）＋柱、黒瓦の瓦筋、のれん、提灯
+        const roofLines = Array.from({ length: 11 }, (_, k) => {
+            const a = ucp8Lerp([26, 59], [120, 13], (k + 1) / 12), b = ucp8Lerp([120, 105], [214, 59], (k + 1) / 12);
+            return `<path d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}" stroke="#16181b" stroke-width="1.3" opacity=".75"/><path d="M${a[0] + 1} ${a[1] + 1.2}L${b[0] + 1} ${b[1] + 1.2}" stroke="#7b818a" stroke-width=".5" opacity=".6"/>`;
+        }).join("");
+        const nam = (p0, p1) => {
+            let s = ucp8Band(p0, p1, 9, 1, ["#22252a"]);
+            for (let i = 0; i < 8; i++) {
+                const c = ucp8Lerp(p0, p1, (i + 0.5) / 8);
+                s += `<path d="M${c[0]} ${c[1] + 1.2}l3 4.4-3 4.4-3-4.4z" fill="none" stroke="#f5f0e1" stroke-width=".7" opacity=".85"/>`;
+            }
+            return s;
+        };
+        return {
+            ground: `<ellipse cx="120" cy="150" rx="7" ry="3" fill="#9ca3af" stroke="#6b7280" stroke-width=".6"/><ellipse cx="108" cy="155" rx="6" ry="2.6" fill="#a8a29e" stroke="#6b7280" stroke-width=".6"/><ellipse cx="132" cy="155" rx="6" ry="2.6" fill="#a8a29e" stroke="#6b7280" stroke-width=".6"/>`,
+            wall: `${nam([34, 90], [120, 132])}${nam([120, 132], [206, 90])}
+                   <path d="M34 63v36M77 84v36M206 63v36M163 84v36" stroke="#2b1d14" stroke-width="2.4"/>
+                   <path d="M34 64L120 106L206 64" fill="none" stroke="#2b1d14" stroke-width="2.2"/>`,
+            front: `<path d="M106 103L120 110L120 122L106 115Z" fill="#1e3a8a" stroke="#0f1f4d" stroke-width=".6"/><path d="M120 110L134 103L134 115L120 122Z" fill="#1d3580" stroke="#0f1f4d" stroke-width=".6"/>
+                    <path d="M113 106.5v12M127 106.5v12" stroke="#0f1f4d" stroke-width=".7"/><circle cx="116.5" cy="113" r="2.4" fill="none" stroke="#f5f0e1" stroke-width=".8"/><circle cx="123.5" cy="113" r="2.4" fill="none" stroke="#f5f0e1" stroke-width=".8"/>
+                    ${[[98, 104], [142, 104]].map(([x, y]) => `<line x1="${x}" y1="${y - 6}" x2="${x}" y2="${y - 3}" stroke="#2b1d14" stroke-width="1"/><ellipse cx="${x}" cy="${y + 2}" rx="4" ry="5.4" fill="#dc2626" stroke="#7f1d1d" stroke-width=".8"/><path d="M${x - 4} ${y}h8M${x - 4} ${y + 3}h8" stroke="#7f1d1d" stroke-width=".5"/><circle class="night-glow" cx="${x}" cy="${y + 2}" r="10" fill="#fca5a5" fill-opacity=".55"/>`).join("")}`,
+            roof: `${roofLines}<path d="M26 59L120 13L214 59" fill="none" stroke="#0c0d0f" stroke-width="2.2" stroke-linejoin="round"/>
+                   <path d="M118 9q2 -6 4 0l2 6h-8z" fill="#16181b"/><path d="M22 57q0 -6 6 -4l-2 6z M218 57q0 -6 -6 -4l2 6z" fill="#16181b"/>`,
+            top: ""
+        };
+    }
+    if (t === "american") {
+        return {
+            ground: ucp8Band([30, 101], [120, 146], 5, 14, ["#111827", "#f9fafb"]) + ucp8Band([120, 146], [210, 101], 5, 14, ["#f9fafb", "#111827"]),
+            wall: `${ucp8Band([34, 94], [120, 136], 5, 12, ["#111827", "#f9fafb"])}${ucp8Band([120, 136], [206, 94], 5, 12, ["#f9fafb", "#111827"])}
+                   <path d="M34 63L120 105L206 63" fill="none" stroke="#1e3a8a" stroke-width="2.4"/>`,
+            front: `${ucp8Band([36, 68], [116, 107], 9, 10, ["#dc2626", "#fef2f2"], { dx: -2, stroke: "#7f1d1d" })}
+                    ${ucp8Band([124, 107], [204, 68], 9, 10, ["#fef2f2", "#dc2626"], { dx: 2, stroke: "#7f1d1d" })}
+                    <path d="M34 77L114 116M126 116L206 77" stroke="#7f1d1d" stroke-width="1" fill="none"/>`,
+            roof: "",
+            top: `<g class="led-pulse" transform="translate(0, ${topY})">
+                    <rect x="150" y="18" width="4" height="22" fill="#374151"/><rect x="86" y="18" width="4" height="22" fill="#374151"/>
+                    <rect x="72" y="-6" width="96" height="27" rx="13" fill="#0b1026" stroke="#f472b6" stroke-width="2.2"/>
+                    <rect x="76" y="-2" width="88" height="19" rx="9.5" fill="none" stroke="#22d3ee" stroke-width="1.2"/>
+                    <text x="120" y="8.5" text-anchor="middle" font-size="10" font-weight="900" fill="#f9a8d4" font-style="italic">DINER</text>
+                    <text x="120" y="16.5" text-anchor="middle" font-size="6" font-weight="900" fill="#67e8f9">★ CARS &amp; GARAGE ★</text>
+                    <ellipse class="night-glow" cx="120" cy="7" rx="62" ry="22" fill="#f472b6" fill-opacity=".35"/>
+                  </g>`
+        };
+    }
+    if (t === "surf") {
+        const deck = [[28, 100], [120, 146], [212, 100], [212, 107], [120, 153], [28, 107]];
+        const planks = Array.from({ length: 13 }, (_, k) => { const a = ucp8Lerp([28, 100], [120, 146], (k + 1) / 14), b = ucp8Lerp([212, 100], [120, 146], (k + 1) / 14); return `<path d="M${a[0]} ${a[1]}v7M${b[0]} ${b[1]}v7" stroke="#7c4a1e" stroke-width=".7"/>`; }).join("");
+        const bulbs = Array.from({ length: 15 }, (_, k) => { const p = k < 8 ? ucp8Lerp([28, 63], [120, 108], k / 7) : ucp8Lerp([120, 108], [212, 63], (k - 7) / 7); const col = ["#fde047", "#f472b6", "#34d399", "#60a5fa"][k % 4]; return `<circle cx="${p[0]}" cy="${p[1] + 3}" r="1.6" fill="${col}"/><circle class="night-glow" cx="${p[0]}" cy="${p[1] + 3}" r="5" fill="${col}" fill-opacity=".45"/>`; }).join("");
+        return {
+            ground: `<path d="${deck.map((p, i) => `${i ? "L" : "M"}${p[0]} ${p[1]}`).join("")}Z" fill="#b07a45" stroke="#6b3f17" stroke-width="1"/>${planks}`,
+            wall: `<path d="M34 66L120 108L206 66" fill="none" stroke="#f8fafc" stroke-width="2"/>
+                   ${[0, 1, 2].map(i => `<path d="M34 ${76 + i * 8}L120 ${118 + i * 8}M120 ${118 + i * 8}L206 ${76 + i * 8}" stroke="#f8fafc" stroke-width=".6" opacity=".35"/>`).join("")}`,
+            front: `<g transform="translate(190 96) rotate(-12)"><ellipse rx="4.6" ry="17" fill="#f97316" stroke="#7c2d12" stroke-width=".8"/><path d="M0 -16v32" stroke="#fef3c7" stroke-width="1.2"/></g>
+                    <g transform="translate(199 91) rotate(-8)"><ellipse rx="4.2" ry="15" fill="#fde047" stroke="#854d0e" stroke-width=".8"/><path d="M-3 -6h6M-3 0h6" stroke="#0ea5e9" stroke-width="1.4"/></g>
+                    <g transform="translate(26 96)"><path d="M0 4q2 -16 -2 -30" fill="none" stroke="#8b5a2b" stroke-width="3" stroke-linecap="round"/>
+                    ${[-60, -20, 20, 60, 100].map(a => `<path d="M-2 -26q${Math.cos(a * Math.PI / 180) * 10} ${-6 + Math.sin(a * Math.PI / 180) * 4} ${Math.cos(a * Math.PI / 180) * 16} ${4 + Math.sin(a * Math.PI / 180) * 6}" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>`).join("")}</g>`,
+            roof: bulbs,
+            top: ""
+        };
+    }
+    if (t === "cyber") {
+        const glowLine = (d, col, w) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/><path class="night-glow" d="${d}" fill="none" stroke="${col}" stroke-width="${w * 4}" stroke-opacity=".35" stroke-linejoin="round"/>`;
+        return {
+            ground: glowLine("M24 98L120 145L216 98", "#22d3ee", 1.1),
+            wall: `${glowLine("M34 64L120 106L206 64", "#22d3ee", 1.6)}${glowLine("M34 97L120 139L206 97", "#e879f9", 1.6)}
+                   ${glowLine("M34 64v33M120 106v33M206 64v33", "#22d3ee", 1.2)}
+                   ${[0.25, 0.5, 0.75].map(k => { const a = ucp8Lerp([34, 64], [120, 106], k), b = ucp8Lerp([120, 106], [206, 64], k); return `<path d="M${a[0]} ${a[1] + 4}v26M${b[0]} ${b[1] + 4}v26" stroke="#e879f9" stroke-width=".7" opacity=".7"/>`; }).join("")}`,
+            front: "",
+            roof: glowLine("M26 59L120 13L214 59L120 105Z", "#22d3ee", 1.4) + glowLine("M73 36L167 82M73 82L167 36", "#e879f9", .6),
+            top: `<g class="led-pulse" transform="translate(0, ${topY})">
+                    <ellipse cx="120" cy="10" rx="34" ry="11" fill="none" stroke="#e879f9" stroke-width="1.8"/>
+                    <ellipse cx="120" cy="10" rx="24" ry="7.5" fill="none" stroke="#22d3ee" stroke-width="1.2" stroke-dasharray="5,3"/>
+                    <path d="M120 10v-16" stroke="#22d3ee" stroke-width="1.4"/><circle cx="120" cy="-7" r="3" fill="#e879f9"/>
+                    <ellipse class="night-glow" cx="120" cy="8" rx="46" ry="18" fill="#22d3ee" fill-opacity=".28"/></g>`
+        };
+    }
+    return {};
+}
+
+/* ---------- ① 追加装飾6種の描画 ---------- */
+function ucp8DecoSVG(it, L) {
+    const c = L(0.5, 0.5);
+    const sh = (rx = 12, ry = 5) => `<ellipse cx="0" cy="3" rx="${rx}" ry="${ry}" fill="#141210" opacity=".32"/>`;
+    switch (it.type) {
+        case "deco_fuel":
+            return `<g transform="translate(${c.x},${c.y})">${sh()}
+                <path d="M-9 0L0 4.5L9 0L0 -4.5Z" fill="#57534e" stroke="#292524"/>
+                <rect x="-7" y="-34" width="14" height="34" rx="3" fill="#dc2626" stroke="#7f1d1d"/>
+                <rect x="-7.5" y="-43" width="15" height="10" rx="4.5" fill="#f8fafc" stroke="#7f1d1d"/>
+                <circle cx="0" cy="-38" r="3.2" fill="#fbbf24" stroke="#92400e" stroke-width=".6"/>
+                <rect x="-4.5" y="-28" width="9" height="7" rx="1" fill="#fef3c7" stroke="#7f1d1d" stroke-width=".5"/>
+                <text x="0" y="-12" text-anchor="middle" font-size="4.6" font-weight="900" fill="#fef2f2">GAS</text>
+                <path d="M7 -22q8 2 6 14q-1 6 -4 6" fill="none" stroke="#1f2937" stroke-width="1.4"/>
+                <circle class="night-glow" cx="0" cy="-38" r="13" fill="#fde68a" fill-opacity=".45"/></g>`;
+        case "deco_palm":
+            return `<g transform="translate(${c.x},${c.y})">${sh(13, 6)}
+                <path d="M-9 -2L0 2.5L9 -2L7 -10L0 -6.5L-7 -10Z" fill="#c2410c" stroke="#7c2d12"/>
+                <path d="M0 -8q4 -22 -3 -44" fill="none" stroke="#8b5a2b" stroke-width="3.4" stroke-linecap="round"/>
+                <path d="M0 -14q2 -8 0 -12M-1 -26q2 -8 -1 -12" stroke="#6b4421" stroke-width="1"/>
+                ${[-150, -110, -70, -30, 10, 50].map(a => { const r = a * Math.PI / 180; return `<path d="M-3 -52q${(Math.cos(r) * 12).toFixed(1)} ${(-5 + Math.sin(r) * 5).toFixed(1)} ${(Math.cos(r) * 20).toFixed(1)} ${(6 + Math.sin(r) * 8).toFixed(1)}" fill="none" stroke="#15803d" stroke-width="3.4" stroke-linecap="round"/>`; }).join("")}
+                <circle cx="-4" cy="-50" r="2" fill="#78350f"/><circle cx="-1" cy="-49" r="2" fill="#78350f"/></g>`;
+        case "deco_lantern":
+            return `<g transform="translate(${c.x},${c.y})">${sh(16, 6)}
+                ${Array.from({ length: 7 }, (_, i) => `<rect x="${-22 + i * 4.6}" y="${-20 - i * 2.3}" width="2.6" height="${20}" rx="1" fill="${i % 2 ? "#a3b18a" : "#c9b98a"}" stroke="#6b5b2e" stroke-width=".4"/>`).join("")}
+                <path d="M-22 -14L8 -29M-22 -6L8 -21" stroke="#5b4a1f" stroke-width="1"/>
+                <path d="M-6 2L4 2L3 -2L-5 -2Z" fill="#9ca3af" stroke="#4b5563"/><rect x="-2.5" y="-16" width="5" height="14" fill="#a8a29e" stroke="#57534e"/>
+                <path d="M-7 -16h14l-2 -9h-10z" fill="#d6d3d1" stroke="#57534e"/><rect x="-3" y="-23" width="6" height="5" fill="#fde68a"/>
+                <path d="M-10 -25L0 -32L10 -25Z" fill="#78716c" stroke="#44403c"/><circle cx="0" cy="-33" r="1.8" fill="#78716c"/>
+                <circle class="night-glow" cx="0" cy="-20" r="12" fill="#fde68a" fill-opacity=".55"/></g>`;
+        case "deco_carpet": {
+            const a = L(0.08, 0.5), b = L(0.5, 0.08), d = L(0.92, 0.5), e = L(0.5, 0.92);
+            const p1 = L(0.18, 0.18), p2 = L(0.82, 0.82);
+            const post = p => `<rect x="${p.x - 1.2}" y="${p.y - 13}" width="2.4" height="13" fill="#d4a537"/><circle cx="${p.x}" cy="${p.y - 13.5}" r="2" fill="#fbbf24"/>`;
+            return `<path d="M${a.x} ${a.y}L${b.x} ${b.y}L${d.x} ${d.y}L${e.x} ${e.y}Z" fill="#b91c1c" stroke="#d4a537" stroke-width="1.6"/>
+                <path d="M${(a.x + b.x) / 2} ${(a.y + b.y) / 2}L${(d.x + e.x) / 2} ${(d.y + e.y) / 2}" stroke="#ef4444" stroke-width="5" opacity=".45"/>
+                ${post(p1)}${post(p2)}<path d="M${p1.x} ${p1.y - 11}Q${(p1.x + p2.x) / 2} ${(p1.y + p2.y) / 2 - 4} ${p2.x} ${p2.y - 11}" fill="none" stroke="#7f1d1d" stroke-width="1.4"/>`;
+        }
+        case "deco_neon":
+            return `<g transform="translate(${c.x},${c.y})">${sh(14, 6)}
+                <rect x="-11" y="-30" width="3" height="31" fill="#374151"/><rect x="8" y="-30" width="3" height="31" fill="#374151"/>
+                <g class="led-pulse" transform="translate(-20,-58) skewY(26.565)">
+                    <rect x="0" y="0" width="40" height="22" rx="4" fill="#0b1026" stroke="#e879f9" stroke-width="1.6"/>
+                    <text x="20" y="10" text-anchor="middle" font-size="8" font-weight="900" fill="#f9a8d4">OPEN</text>
+                    <text x="20" y="18.5" text-anchor="middle" font-size="5.6" font-weight="900" fill="#67e8f9">USED CARS</text>
+                </g>
+                <circle class="night-glow" cx="0" cy="-42" r="26" fill="#e879f9" fill-opacity=".38"/>
+                <circle class="night-glow" cx="0" cy="-42" r="12" fill="#67e8f9" fill-opacity=".45"/></g>`;
+        case "deco_checker": {
+            const pa = L(0.12, 0.5), pb = L(0.88, 0.5), H = 40;
+            const cells = Array.from({ length: 8 }, (_, i) => Array.from({ length: 2 }, (_, r) => `<rect x="${-20 + i * 5}" y="${-6 + r * 5}" width="5" height="5" fill="${(i + r) % 2 ? "#f9fafb" : "#111827"}"/>`).join("")).join("");
+            return `${[pa, pb].map(p => `<ellipse cx="${p.x}" cy="${p.y + 2}" rx="5" ry="2.2" fill="#141210" opacity=".3"/><rect x="${p.x - 1.8}" y="${p.y - H}" width="3.6" height="${H + 1}" rx="1" fill="#e5e7eb" stroke="#4b5563" stroke-width=".6"/>`).join("")}
+                <g transform="translate(${(pa.x + pb.x) / 2},${(pa.y + pb.y) / 2 - H - 2}) skewY(26.565)">${cells}<rect x="-20" y="-6" width="40" height="10" fill="none" stroke="#374151" stroke-width=".8"/></g>`;
+        }
+    }
+    return "";
+}
+
+/* ---------- ① テーマに合う車：相場+4%・成約率+3 ---------- */
+function ucp8ThemeFav(car) {
+    const th = SHOP_THEMES.find(x => x.id === gameState.shopTheme);
+    if (!th || !car) return false;
+    return (th.favCats || []).includes(car.bodyType) || (th.favClassic && ucp7CarIsClassic(car)) || (th.favRanks || []).includes(car.rank);
+}
+
+/* ---------- ② ディーラーネットワーク ---------- */
+const UCP8_REGION_CITIES = {
+    hokkaido: ["札幌", "函館", "旭川", "帯広", "釧路", "小樽"],
+    tohoku: ["仙台", "盛岡", "青森", "秋田", "山形", "福島", "郡山"],
+    kitakanto: ["宇都宮", "前橋", "水戸", "高崎", "つくば", "小山"],
+    kanto: ["横浜", "川崎", "千葉", "大宮", "八王子", "船橋", "練馬"],
+    chubu: ["名古屋", "静岡", "浜松", "新潟", "金沢", "富山", "長野", "岐阜", "甲府"],
+    kansai: ["大阪", "京都", "神戸", "堺", "姫路", "奈良", "和歌山"],
+    chugoku: ["広島", "岡山", "松江", "山口", "倉敷", "鳥取"],
+    shikoku: ["高松", "松山", "高知", "徳島", "今治"],
+    kyushu: ["福岡", "北九州", "熊本", "鹿児島", "那覇", "大分", "宮崎", "長崎"]
+};
+const UCP8_PREFIX = ["オートギャラリー", "カープラザ", "カーファクトリー", "オートステーション", "カーランド", "オートサロン", "カーステージ", "オートベース", "カーセレクト", "オートパーク", "モーターワークス", "カーライフ"];
+const UCP8_SURNAMES = ["佐藤", "鈴木", "高橋", "田中", "伊藤", "渡辺", "山本", "中村", "小林", "加藤", "吉田", "山田", "松本", "井上", "木村", "清水", "斉藤", "森", "池田", "橋本"];
+const UCP8_SUFFIX = ["モータース", "自動車", "自動車商会", "オート", "ガレージ", "カーズ"];
+const UCP8_SHARE_PREFIX = "UCP8SHOP:";
+const UCP8_SNAPSHOT_KEY = "uct_dealer_snapshot_v1";   // アップロード用スナップショット（セーブとは別キー）
+
+function ucp8Rng(seed) {   // mulberry32
+    let a = seed >>> 0;
+    return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function ucp8Pick(rng, arr) { return arr[Math.floor(rng() * arr.length) % arr.length]; }
+function ucp8PickW(rng, table) {   // [[value, weight], ...]
+    let r = rng() * table.reduce((a, [, w]) => a + w, 0);
+    for (const [v, w] of table) { r -= w; if (r <= 0) return v; }
+    return table[table.length - 1][0];
+}
+
+/* 全国のライバル店99店（全国番付と共通）。9エリアに11店ずつ、店名・都市・スコアは決定的に生成 */
+let _ucp8Rivals = null;
+function ucp8Rivals() {
+    if (_ucp8Rivals) return _ucp8Rivals;
+    const ids = SHOP_REGIONS.map(r => r.id);
+    const used = new Set(), list = [];
+    const rng = ucp8Rng(20271);
+    for (let j = 1; j <= 99; j++) {
+        const regionId = ids[(j * 7) % ids.length];
+        const cities = UCP8_REGION_CITIES[regionId];
+        let name, city, guard = 0;
+        do {
+            city = ucp8Pick(rng, cities);
+            const style = rng();
+            if (style < 0.45) name = `${ucp8Pick(rng, UCP8_PREFIX)}${city}`;
+            else if (style < 0.8) name = `${ucp8Pick(rng, UCP8_SURNAMES)}${ucp8Pick(rng, UCP8_SUFFIX)} ${city}店`;
+            else name = `${city}${ucp8Pick(rng, ["カーセンター", "オートモール", "モーターズ", "カーベース", "U-Car館"])}`;
+        } while (used.has(name) && guard++ < 50);
+        used.add(name);
+        list.push({ id: `riv${j}`, j, name, regionId, city, base: 60 + 14000 * Math.pow((99 - j) / 98, 3), likes: Math.floor(rng() * 40) + Math.round((99 - j) * 1.8) });
+    }
+    _ucp8Rivals = list;
+    return list;
+}
+function ucp8RivalStage(r) { return r.j <= 8 ? 4 : r.j <= 25 ? 3 : r.j <= 55 ? 2 : 1; }
+function ucp8StageLabel(st) { return (SHOP_STAGES[(st || 1) - 1] || SHOP_STAGES[0]).rankLabel; }
+function ucp8RegionOf(id) { return SHOP_REGIONS.find(r => r.id === id) || SHOP_REGIONS[3]; }
+
+/* 視察中は gameState が相手店になるため、自分のデータは必ずここから読む */
+function ucp8Real() { return (window._ucp8Visit && window._ucp8Visit.real.gs) || gameState; }
+function ucp8EnsureState(gs) {
+    gs = gs || gameState;
+    if (!gs) return;
+    const u = gs.ucp8 && typeof gs.ucp8 === "object" ? gs.ucp8 : {};
+    gs.ucp8 = {
+        likeDay: Number.isFinite(u.likeDay) ? u.likeDay : -1,
+        likesSent: Number.isFinite(u.likesSent) ? u.likesSent : 0,
+        likedShops: u.likedShops && typeof u.likedShops === "object" ? u.likedShops : {},
+        friends: Array.isArray(u.friends) ? u.friends.map(ucp8SanitizeSnapshot).filter(Boolean).slice(0, 12) : []
+    };
+}
+
+/* ---------- スナップショット（共有・オンライン送信用の店舗データ） ----------
+   { v, id, name, region, stage, theme, uni:{style,color}, sp, score, likes, beauty, staff, fac:[], parcels:[],
+     items:[[type,gx,gy,w,h,lv,tileId]], tiles:[[id,type,gx,gy,parcel]], cars:[[tileId,modelId,colorIdx,year,wash]] } */
+function ucp8BuildMySnapshot() {
+    const gs = ucp8Real();
+    return {
+        v: 1,
+        id: gs.ucp8ShopId || (gs.ucp8ShopId = `me-${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`),
+        name: gs.shopName, region: gs.regionId, stage: gs.stage, theme: gs.shopTheme,
+        uni: { ...(gs.staffUniform || {}) }, sp: gs.shopSpecialty,
+        score: (() => { const keep = gameState; gameState = gs; try { return p4PlayerScore(); } finally { gameState = keep; } })(),
+        likes: 0, beauty: Math.round(gs.beauty || 0), staff: Math.min(4, (gs.hiredStaff || []).length),
+        fac: [...(gs.facilities || [])], parcels: [...(gs.ownedParcels || ["base"])],
+        items: (gs.gridItems || []).map(it => [it.type, it.gx, it.gy, it.w || 1, it.h || 1, Number(it.lv) || 1, it.tileId === undefined ? null : it.tileId]),
+        tiles: (gs.tiles || []).map(t => [t.id, t.type, t.gx, t.gy, t.parcel || "base"]),
+        cars: (gs.inventory || []).filter(c => c.tileId !== null && c.tileId !== undefined).slice(0, 40)
+            .map(c => [c.tileId, c.modelId, Math.max(0, CAR_COLORS.findIndex(k => k.name === (c.color && c.color.name))), c.year, Math.round(c.washProgress || 0)])
+    };
+}
+const ucp8Int = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+/* 読み込んだデータは型・範囲・既知のIDだけを通す（HTML・SVGへ安全に描くため） */
+function ucp8SanitizeSnapshot(raw) {
+    try {
+        if (!raw || typeof raw !== "object") return null;
+        const parcelIds = new Set(["base", ...LAND_PARCELS.map(p => p.id)]);
+        const facIds = new Set(FACILITY_UPGRADES.map(f => f.id));
+        const items = (Array.isArray(raw.items) ? raw.items : []).slice(0, 260).map(a => Array.isArray(a) && (V16_ITEM_DEFS[a[0]] || V16_TILE_TYPES.includes(a[0])) ? [a[0], ucp8Int(a[1], -24, 36, 0), ucp8Int(a[2], -24, 36, 0), ucp8Int(a[3], 1, 3, 1), ucp8Int(a[4], 1, 3, 1), ucp8Int(a[5], 1, 5, 1), a[6] === null || a[6] === undefined ? null : ucp8Int(a[6], 0, 99999, null)] : null).filter(Boolean);
+        if (!items.some(a => a[0] === "showroom") || !items.some(a => a[0] === "pit")) return null;
+        const tiles = (Array.isArray(raw.tiles) ? raw.tiles : []).slice(0, 200).map(a => Array.isArray(a) && V16_TILE_TYPES.includes(a[1]) ? [ucp8Int(a[0], 0, 99999, 0), a[1], ucp8Int(a[2], -24, 36, 0), ucp8Int(a[3], -24, 36, 0), parcelIds.has(a[4]) ? a[4] : "base"] : null).filter(Boolean);
+        const cars = (Array.isArray(raw.cars) ? raw.cars : []).slice(0, 40).map(a => Array.isArray(a) && CAR_MODELS.some(m => m.id === a[1]) ? [ucp8Int(a[0], 0, 99999, 0), a[1], ucp8Int(a[2], 0, CAR_COLORS.length - 1, 0), ucp8Int(a[3], 1950, 2100, 2015), ucp8Int(a[4], 0, 100, 80)] : null).filter(Boolean);
+        const uni = raw.uni || {};
+        return {
+            v: 1,
+            id: String(raw.id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) || `x${Date.now().toString(36)}`,
+            name: ucpCleanShopName(raw.name),
+            region: SHOP_REGIONS.some(r => r.id === raw.region) ? raw.region : "kanto",
+            stage: ucp8Int(raw.stage, 1, 4, 1),
+            theme: SHOP_THEMES.some(t => t.id === raw.theme) ? raw.theme : "standard",
+            uni: { style: UNIFORM_STYLES.some(x => x.id === uni.style) ? uni.style : "suit", color: /^#[0-9a-fA-F]{6}$/.test(uni.color || "") ? uni.color : "#243149" },
+            sp: SHOP_SPECIALTIES.some(x => x.id === raw.sp) ? raw.sp : "allround",
+            score: ucp8Int(raw.score, 0, 9999999, 0),
+            likes: ucp8Int(raw.likes, 0, 999999, 0),
+            beauty: ucp8Int(raw.beauty, 0, 9999, 10),
+            staff: ucp8Int(raw.staff, 0, 4, 1),
+            fac: (Array.isArray(raw.fac) ? raw.fac : []).filter(f => facIds.has(f)).slice(0, 30),
+            parcels: Array.from(new Set(["base", ...(Array.isArray(raw.parcels) ? raw.parcels : []).filter(p => parcelIds.has(p))])),
+            items, tiles, cars
+        };
+    } catch (e) { return null; }
+}
+
+/* ライバル店の店舗データを決定的に生成（同じ店はいつ見ても同じ外観・レイアウト） */
+const _ucp8SnapCache = new Map();
+const UCP8_THEME_DECOS = {
+    standard: ["deco_flag", "deco_planter", "deco_lamp", "deco_tree", "deco_bench"],
+    garage: ["deco_flag", "deco_lamp", "deco_fuel", "deco_checker", "deco_signtower"],
+    retro: ["deco_lamp", "deco_fuel", "deco_planter", "deco_tree", "deco_lantern"],
+    luxury: ["deco_carpet", "deco_fountain", "deco_lamp", "deco_tree", "deco_planter"],
+    wa: ["deco_lantern", "deco_lantern", "deco_tree", "deco_planter", "deco_bench"],
+    american: ["deco_fuel", "deco_neon", "deco_flag", "deco_signtower", "deco_checker"],
+    surf: ["deco_palm", "deco_palm", "deco_planter", "deco_bench", "deco_carpet"],
+    cyber: ["deco_neon", "deco_checker", "deco_lamp", "deco_carpet", "deco_signtower"]
+};
+function ucp8GenRivalSnapshot(r) {
+    if (_ucp8SnapCache.has(r.id)) return _ucp8SnapCache.get(r.id);
+    const rng = ucp8Rng(r.j * 9973 + 17);
+    const stage = ucp8RivalStage(r);
+    const reg = r.regionId;
+    const themeTable = [
+        ["standard", stage <= 2 ? 3 : 0.5], ["garage", 2], ["american", 2], ["surf", (reg === "kyushu" || reg === "shikoku") ? 5 : 1.5],
+        ["wa", (reg === "kansai" || reg === "tohoku" || reg === "hokkaido") ? 3 : 1.5], ["retro", stage >= 2 ? 2 : 0.3],
+        ["luxury", stage >= 3 ? 3 : 0.1], ["cyber", stage >= 3 ? ((reg === "kanto" || reg === "kansai") ? 4 : 2) : 0.1]
+    ];
+    const theme = ucp8PickW(rng, themeTable);
+    const uniStyle = ucp8PickW(rng, [["suit", theme === "wa" || theme === "luxury" ? 4 : 1.5], ["mechanic", theme === "garage" ? 4 : 1], ["polo", 1.5], ["racing", theme === "cyber" || theme === "american" ? 4 : 1], ["aloha", theme === "surf" ? 6 : 0.4]]);
+    const uniColor = ucp8Pick(rng, UNIFORM_COLORS).id;
+    const sp = ucp8Pick(rng, SHOP_SPECIALTIES.filter(x => x.stage <= stage)).id;
+
+    const realGs = gameState, realRandom = Math.random;
+    const temp = createInitialGameState();
+    temp.dateObj = realGs && realGs.dateObj instanceof Date ? realGs.dateObj : temp.dateObj;
+    temp.ownedParcels = ["base"];
+    let snap = null;
+    try {
+        gameState = temp;          // 自分の土地（隣接地）を使わないよう、基本区画だけの仮の店で組み立てる
+        Math.random = rng;         // 展示車の抽選も同じ乱数で決定的にする
+        const items = v16BaseLayout();
+        const occ = () => v16BuildOcc(items);
+        const put = (type, gx, gy, extra = {}) => {
+            const d = v16Def(type);
+            const o = occ();
+            for (let x = gx; x < gx + d.w; x++) for (let y = gy; y < gy + d.h; y++) if (o.has(v16Key(x, y)) || !v16CellOwned(x, y)) return false;
+            items.push({ uid: items.reduce((m, it) => Math.max(m, it.uid || 0), 0) + 1, type, gx, gy, w: d.w, h: d.h, ...extra });
+            return true;
+        };
+        const variant = Math.floor(rng() * 4);
+        if (variant & 1) for (let gx = 5; gx <= 10; gx++) put("road_tile", gx, 7);
+        if (variant & 2) for (let gy = 4; gy <= 10; gy++) if (gy !== 7 || !(variant & 1)) put("road_tile", 8, gy);
+        if (stage >= 3) {   // 上位店は豪華アーチゲート
+            const gi = items.findIndex(it => it.type === "gate_normal");
+            if (gi >= 0) { items.splice(gi, 1); if (!put("gate_arch", 4, V16_GATE_ROW)) put("gate_normal", 4, V16_GATE_ROW); }
+        }
+        const tiles = [];
+        let tid = 0;
+        const addTile = (type, lv) => {
+            const cell = v16AutoCell(items, type);
+            if (!cell) return null;
+            const id = tid++;
+            tiles.push({ id, type, gx: cell.gx, gy: cell.gy, parcel: "base" });
+            items.push({ uid: items.reduce((m, it) => Math.max(m, it.uid || 0), 0) + 1, type, gx: cell.gx, gy: cell.gy, w: 1, h: 1, tileId: id, lv });
+            return id;
+        };
+        const nDisp = [4, 7, 10, 13][stage - 1] + Math.floor(rng() * 3);
+        const dispIds = [];
+        for (let i = 0; i < nDisp; i++) { const id = addTile("display", 1 + Math.floor(rng() * Math.min(4, stage + 1))); if (id !== null) dispIds.push(id); }
+        for (let i = 0; i < [2, 3, 4, 5][stage - 1]; i++) addTile("parking", 1 + Math.floor(rng() * Math.min(2, stage)));
+        if (stage >= 2) addTile("wash_bay", 1);
+        if (stage >= 3 && V16_TILE_TYPES.includes("garage")) addTile("garage", 1);
+        const pitIt = items.find(it => it.type === "pit"), srIt = items.find(it => it.type === "showroom");
+        if (srIt) srIt.lv = Math.min(2, stage);
+        if (pitIt) pitIt.lv = Math.min(2, stage);
+        // 装飾：テーマに合ったものを空きマスへ
+        const pool = UCP8_THEME_DECOS[theme] || UCP8_THEME_DECOS.standard;
+        const nDeco = [4, 7, 10, 14][stage - 1] + Math.floor(rng() * 3);
+        const o = occ();
+        const free = [];
+        for (let y = 0; y < V16_GATE_ROW; y++) for (let x = 0; x < 12; x++) if (!o.has(v16Key(x, y))) free.push([x, y]);
+        for (let i = 0; i < nDeco && free.length; i++) {
+            const k = Math.floor(rng() * free.length);
+            const [x, y] = free.splice(k, 1)[0];
+            put(sp === "sports" && rng() < 0.25 ? "deco_checker" : ucp8Pick(rng, pool), x, y);
+        }
+        // 展示車
+        const carsRank = () => stage >= 4 ? ucp8PickW(rng, [["S", 4], ["A", 4], ["B", 2]]) : stage === 3 ? ucp8PickW(rng, [["A", 5], ["B", 4], ["S", 1]]) : null;
+        const cars = [];
+        dispIds.forEach(id => {
+            if (rng() > 0.88) return;
+            const c = generateCar(carsRank());
+            cars.push([id, c.modelId, Math.max(0, CAR_COLORS.findIndex(k => k.name === (c.color && c.color.name))), c.year, 60 + Math.floor(rng() * 40)]);
+        });
+        const thObj = SHOP_THEMES.find(t => t.id === theme) || SHOP_THEMES[0];
+        const beauty = 10 + thObj.beauty + items.reduce((s, it) => s + ((V16_ITEM_DEFS[it.type] || {}).beauty || 0), 0);
+        const fac = [];
+        if (stage >= 2 && FACILITY_UPGRADES.some(f => f.id === "canopy")) fac.push("canopy");
+        if (stage >= 3 && FACILITY_UPGRADES.some(f => f.id === "drink_bar")) fac.push("drink_bar");
+        if (stage >= 4 && FACILITY_UPGRADES.some(f => f.id === "vip_lounge")) fac.push("vip_lounge");
+        snap = ucp8SanitizeSnapshot({
+            v: 1, id: r.id, name: r.name, region: r.regionId, stage, theme, uni: { style: uniStyle, color: uniColor }, sp,
+            score: 0, likes: r.likes, beauty, staff: Math.min(4, stage + Math.floor(rng() * 2)), fac, parcels: ["base"],
+            items: items.map(it => [it.type, it.gx, it.gy, it.w || 1, it.h || 1, Number(it.lv) || 1, it.tileId === undefined ? null : it.tileId]),
+            tiles: tiles.map(t => [t.id, t.type, t.gx, t.gy, "base"]), cars
+        });
+    } catch (e) {
+        console.error("rival snapshot", e);
+    } finally {
+        gameState = realGs;
+        Math.random = realRandom;
+    }
+    if (snap) _ucp8SnapCache.set(r.id, snap);
+    return snap;
+}
+
+/* ---------- DealerNetworkAPI：将来のオンライン連携アダプター ----------
+   backend にオブジェクトを差し込むと、同名メソッドでサーバー（Firebase / Supabase 等）へ委譲する。
+   例）DealerNetworkAPI.backend = { fetchRankings: async (region) => ..., uploadMyShopSnapshot: async (snap) => ..., fetchShopSnapshot: async (id) => ... };
+   未接続のあいだは、全国99店のローカル擬似データとフレンドの店舗コードで動く。 */
+const DealerNetworkAPI = {
+    backend: null,
+    isOnline() { return !!this.backend; },
+    /* regionFilter：null＝全国 / 地域ID＝同エリア。戻り値 { source, rows:[{ shopId, shopName, regionId, stage, score, likes, nationalRank, regionRank, me }] } */
+    async fetchRankings(regionFilter) {
+        if (this.backend && typeof this.backend.fetchRankings === "function") {
+            try { const res = await this.backend.fetchRankings(regionFilter || null); if (res && Array.isArray(res.rows)) return { source: "online", rows: res.rows }; } catch (e) { console.warn("fetchRankings → ローカルに切り替え", e); }
+        }
+        const gs = ucp8Real();
+        const keep = gameState; gameState = gs;
+        let rows;
+        try {
+            rows = ucp8Rivals().map(r => ({ shopId: r.id, shopName: r.name, regionId: r.regionId, city: r.city, stage: ucp8RivalStage(r), score: p4RivalScore(r), likes: r.likes + ((gs.ucp8 && gs.ucp8.likedShops[r.id]) || 0) }));
+            rows.push({ shopId: "me", shopName: gs.shopName, regionId: gs.regionId, stage: gs.stage, score: p4PlayerScore(), likes: 0, me: true });
+        } finally { gameState = keep; }
+        rows.sort((a, b) => b.score - a.score || (a.me ? -1 : 0));
+        rows.forEach((r, i) => { r.nationalRank = i + 1; });
+        const regionCount = {};
+        rows.forEach(r => { regionCount[r.regionId] = (regionCount[r.regionId] || 0) + 1; r.regionRank = regionCount[r.regionId]; });
+        return { source: "local", rows: regionFilter ? rows.filter(r => r.regionId === regionFilter) : rows };
+    },
+    /* 自分の店舗データを送信（未接続時はローカル保存して共有コードを返す） */
+    async uploadMyShopSnapshot() {
+        const snap = ucp8BuildMySnapshot();
+        if (this.backend && typeof this.backend.uploadMyShopSnapshot === "function") {
+            try { const res = await this.backend.uploadMyShopSnapshot(snap); return { ok: true, source: "online", shopId: (res && res.shopId) || snap.id, code: ucp8EncodeSnapshot(snap) }; } catch (e) { console.warn("uploadMyShopSnapshot → ローカル保存", e); }
+        }
+        try { localStorage.setItem(UCP8_SNAPSHOT_KEY, JSON.stringify(snap)); } catch (e) {}
+        return { ok: true, source: "local", shopId: snap.id, code: ucp8EncodeSnapshot(snap) };
+    },
+    /* 店舗データの取得（ライバル店：riv〇〇 / フレンド：fr-〇〇） */
+    async fetchShopSnapshot(shopId) {
+        if (this.backend && typeof this.backend.fetchShopSnapshot === "function" && !/^riv\d+$/.test(shopId) && !/^fr-/.test(shopId)) {
+            try { const s = ucp8SanitizeSnapshot(await this.backend.fetchShopSnapshot(shopId)); if (s) return s; } catch (e) { console.warn("fetchShopSnapshot", e); }
+        }
+        const riv = ucp8Rivals().find(r => r.id === shopId);
+        if (riv) {
+            const s = ucp8GenRivalSnapshot(riv);
+            if (!s) return null;
+            const gs = ucp8Real();
+            const keep = gameState; gameState = gs;
+            try { return { ...s, score: p4RivalScore(riv), likes: riv.likes + ((gs.ucp8 && gs.ucp8.likedShops[riv.id]) || 0) }; } finally { gameState = keep; }
+        }
+        const fr = (ucp8Real().ucp8 || { friends: [] }).friends.find(f => `fr-${f.id}` === shopId);
+        return fr ? { ...fr } : null;
+    }
+};
+
+/* ---------- 店舗コード（Base64 JSON） ---------- */
+function ucp8EncodeSnapshot(snap) {
+    const json = JSON.stringify(snap);
+    const bytes = new TextEncoder().encode(json);
+    let bin = "";
+    bytes.forEach(b => { bin += String.fromCharCode(b); });
+    return UCP8_SHARE_PREFIX + btoa(bin);
+}
+function ucp8DecodeSnapshot(code) {
+    const s = String(code || "").replace(/\s+/g, "");
+    if (!s.startsWith(UCP8_SHARE_PREFIX)) return null;
+    const b64 = s.slice(UCP8_SHARE_PREFIX.length);
+    if (b64.length > 200000) return null;
+    try {
+        const bin = atob(b64);
+        const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+        return ucp8SanitizeSnapshot(JSON.parse(new TextDecoder().decode(bytes)));
+    } catch (e) { return null; }   // 壊れたコード・別形式は読み込まない
+}
+
+/* ---------- 視察モード（閲覧専用）：相手の店をアイソメマップに再現 ---------- */
+function ucp8Hydrate(snap) {
+    const real = ucp8Real();
+    const vs = createInitialGameState();
+    Object.assign(vs, {
+        shopName: snap.name, regionId: snap.region, stage: snap.stage, shopTheme: snap.theme, staffUniform: { ...snap.uni }, shopSpecialty: snap.sp,
+        beauty: snap.beauty, facilities: [...snap.fac], ownedParcels: [...snap.parcels],
+        dateObj: real.dateObj, day: real.day, weather: real.weather, mode: real.mode, tutorialStep: real.tutorialStep,
+        speed: 0, gridVersion: 16,
+        gridItems: snap.items.map((a, i) => ({ uid: i + 1, type: a[0], gx: a[1], gy: a[2], w: a[3], h: a[4], lv: a[5], ...(a[6] === null ? {} : { tileId: a[6] }) })),
+        tiles: snap.tiles.map(a => ({ id: a[0], type: a[1], gx: a[2], gy: a[3], parcel: a[4] })),
+        inventory: [], hiredStaff: []
+    });
+    const keep = gameState;
+    gameState = vs;
+    try {
+        v16EnsureState();
+        snap.cars.forEach(a => {
+            const tile = vs.tiles.find(t => t.id === a[0]);
+            const model = CAR_MODELS.find(m => m.id === a[1]);
+            if (!tile || tile.type !== "display" || !model) return;
+            if (vs.inventory.filter(c => c.tileId === tile.id).length >= v16TileCap(tile)) return;
+            const c = generateCar(model.rank);
+            const trims = v12TrimsForModel(model);
+            Object.assign(c, { modelId: model.id, name: `${model.name} ${trims[0] || ""}`.trim(), bodyType: model.bodyType, rank: model.rank, color: CAR_COLORS[a[2]] || c.color, year: a[3], washProgress: a[4], tileId: tile.id, ucpVisitCar: true });
+            vs.inventory.push(c);
+        });
+        for (let i = 0; i < snap.staff; i++) vs.hiredStaff.push({ id: `visit-staff-${i}`, role: "sales", person: generatePerson(true), exp: 0 });
+    } finally { gameState = keep; }
+    return vs;
+}
+function ucp8RenderAllMap() {
+    try { updateGridConnectivity(); } catch (e) {}
+    try { renderGroundAndRoads(); } catch (e) { console.error(e); }
+    try { renderBuildings(); } catch (e) { console.error(e); }
+    try { renderTilesAndCars(); } catch (e) { console.error(e); }
+    try { renderParcels(); } catch (e) {}
+    try { document.querySelectorAll("[data-viskey]").forEach(el => { el.dataset.psig = ""; }); renderTrafficAndVisitors(); } catch (e) {}
+    try { renderMapLabels(true); } catch (e) {}
+    try { updateWeatherFx(); updateTimeAtmosphere(); } catch (e) {}
+}
+function ucp8EnterVisit(snap, shopId) {
+    if (!snap) { showToast("お店のデータを読み込めませんでした", "warn"); return; }
+    if (window._ucp8Visit) ucp8ExitVisit(true);
+    try { if (v16BuildMode && v16BuildMode.on) v16ToggleBuildMode(false); } catch (e) {}
+    try { closeModal(); } catch (e) {}
+    try { if (typeof v9CloseStatusDrawer === "function") v9CloseStatusDrawer(); } catch (e) {}
+    const vs = ucp8Hydrate(snap);
+    window._ucp8Visit = {
+        snap, shopId: shopId || snap.id,
+        real: { gs: gameState, av: activeVisitors, rt: roadTraffic, sw: sidewalkWalkers, st: showroomStaffWalkers, ad: activeDeliveries, cd: carrierDeliveries, pq: popupQueue, view: currentMainView, tab: currentOfficeTab, cam: { ...camState } }
+    };
+    activeVisitors = []; roadTraffic = []; sidewalkWalkers = []; showroomStaffWalkers = []; activeDeliveries = []; carrierDeliveries = []; popupQueue = [];
+    gameState = vs;
+    if (currentMainView !== "showroom") switchMainView("showroom");
+    syncStaffWalkers();
+    document.body.classList.add("ucp8-visit");
+    ucp8RenderBanner();
+    ucp8RenderAllMap();
+    try { centerCamera(); } catch (e) {}
+    // 視察中のアニメーション（店員の歩行・道路の車や通行人）。ゲーム時間は止めたまま
+    let n = 0;
+    window._ucp8Visit.timer = setInterval(() => {
+        if (!window._ucp8Visit || document.hidden) return;
+        try {
+            gameState.speed = 0;
+            if (n % 90 === 0) { try { spawnRoadCar(); } catch (e) {} }
+            if (n % 60 === 0) { try { maybeSpawnPedestrian(); } catch (e) {} }
+            updateTrafficAndVisitors();
+            renderTrafficAndVisitors();
+        } catch (e) {}
+        n++;
+    }, 40);
+    playSound("pop");
+}
+function ucp8ExitVisit(silent) {
+    const st = window._ucp8Visit;
+    if (!st) return;
+    clearInterval(st.timer);
+    const r = st.real;
+    gameState = r.gs;
+    activeVisitors = r.av; roadTraffic = r.rt; sidewalkWalkers = r.sw; showroomStaffWalkers = r.st; activeDeliveries = r.ad; carrierDeliveries = r.cd; popupQueue = r.pq;
+    window._ucp8Visit = null;
+    document.body.classList.remove("ucp8-visit");
+    const b = document.getElementById("ucp8-visit-banner");
+    if (b) b.remove();
+    ucp8RenderAllMap();
+    try { camState.x = r.cam.x; camState.y = r.cam.y; camState.scale = r.cam.scale; camState.isOverview = r.cam.isOverview; applyCameraTransform(); } catch (e) { try { centerCamera(); } catch (e2) {} }
+    updateHUD();
+    if (!silent) {
+        playSound("tap");
+        if (r.view === "office") { currentOfficeTab = r.tab || "achievements"; switchMainView("office"); }
+        showToast("自分のお店に戻りました", "info");
+    }
+}
+function ucp8RenderBanner() {
+    const st = window._ucp8Visit;
+    if (!st) return;
+    let b = document.getElementById("ucp8-visit-banner");
+    if (!b) { b = document.createElement("div"); b.id = "ucp8-visit-banner"; document.body.appendChild(b); }
+    const s = st.snap, reg = ucp8RegionOf(s.region);
+    const th = SHOP_THEMES.find(t => t.id === s.theme) || SHOP_THEMES[0];
+    const sp = SHOP_SPECIALTIES.find(x => x.id === s.sp) || SHOP_SPECIALTIES[0];
+    const uni = UNIFORM_STYLES.find(x => x.id === s.uni.style) || UNIFORM_STYLES[0];
+    const real = st.real.gs;
+    const liked = real.ucp8 && real.ucp8.likeDay === real.day;
+    b.innerHTML = `
+        <div class="ucp8-vb-row">
+            <div class="min-w-0 flex-1">
+                <div class="ucp8-vb-title">🔍 視察中：【${s.name}】（${reg.name} / ${ucp8StageLabel(s.stage)}）</div>
+                <div class="ucp8-vb-meta">🏢 ${th.name}・${sp.icon} ${sp.name}・${uni.icon} ${uni.label}<span class="ucp8-vb-dot" style="background:${s.uni.color};"></span>・展示 ${s.cars.length}台・${(s.score || 0).toLocaleString("ja-JP")}pt・👍 ${(s.likes || 0).toLocaleString("ja-JP")}</div>
+            </div>
+        </div>
+        <div class="ucp8-vb-row" style="margin-top:4px; gap:6px;">
+            <button onclick="ucp8SendLike()" class="ui-btn ${liked ? "ui-btn-ghost" : "ui-btn-primary"} ucp8-vb-btn" ${liked ? "disabled" : ""}>${liked ? "👍 本日のいいねは送信済み" : "👍 いいね！を送る（名声+1）"}</button>
+            <button onclick="ucp8ExitVisit()" class="ui-btn ui-btn-secondary ucp8-vb-btn">🏠 自分の店に戻る</button>
+        </div>`;
+}
+/* いいね：1日1回・名声+1（自分のセーブデータに記録） */
+function ucp8SendLike() {
+    const st = window._ucp8Visit;
+    const real = ucp8Real();
+    ucp8EnsureState(real);
+    if (real.ucp8.likeDay === real.day) { showToast("いいね！は1日1回までです。また明日送りましょう", "info"); return; }
+    real.ucp8.likeDay = real.day;
+    real.ucp8.likesSent += 1;
+    const id = st ? st.shopId : null;
+    if (id) real.ucp8.likedShops[id] = (real.ucp8.likedShops[id] || 0) + 1;
+    real.reputation = (real.reputation || 0) + 1;
+    if (st) st.snap.likes = (st.snap.likes || 0) + 1;
+    playSound("cheers");
+    try { spawnConfettiBurst(); } catch (e) {}
+    showToast(`👍 ${st ? st.snap.name : "お店"} に いいね！を送りました（名声 +1）`, "good");
+    ucp8RenderBanner();
+    saveGame();
+}
+async function ucp8VisitShop(shopId) {
+    try {
+        const snap = await DealerNetworkAPI.fetchShopSnapshot(shopId);
+        ucp8EnterVisit(snap, shopId);
+        if (snap) showToast(`👀 ${snap.name} を視察中。ドラッグ・ズームで自由に見学できます`, "info");
+    } catch (e) { console.error(e); showToast("お店のデータを読み込めませんでした", "warn"); }
+}
+
+/* ---------- ランキング（全国番付の中のタブ） ---------- */
+window._ucp8Tab = window._ucp8Tab || "nation";
+window._ucp8ShowAll = false;
+function ucp8RankingTabsHTML() {
+    setTimeout(ucp8RenderRankList, 0);
+    const reg = ucp8RegionOf(ucp8Real().regionId);
+    const tab = (id, label) => `<button onclick="ucp8SetTab('${id}')" class="v16-tab ${window._ucp8Tab === id ? "is-on" : ""}">${label}</button>`;
+    return `<div class="v16-tabs mb-2">${tab("nation", "🗾 全国ランキング")}${tab("region", `📍 ${reg.short}エリア`)}${tab("friends", "🤝 フレンド")}</div>
+        <div id="ucp8-rank-list" class="mb-2"><div class="text-[11px] text-center py-3" style="color: var(--text-muted);">読み込み中…</div></div>`;
+}
+function ucp8SetTab(id) {
+    window._ucp8Tab = id;
+    window._ucp8ShowAll = false;
+    playSound("tap");
+    document.querySelectorAll(".v16-tabs .v16-tab").forEach(b => {
+        const m = (b.getAttribute("onclick") || "").match(/ucp8SetTab\('(\w+)'\)/);
+        if (m) b.classList.toggle("is-on", m[1] === id);
+    });
+    ucp8RenderRankList();
+}
+function ucp8RowHTML(r, regionMode) {
+    const reg = ucp8RegionOf(r.regionId);
+    const pos = regionMode ? r.regionRank : r.nationalRank;
+    const medal = pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : `${pos}位`;
+    return `<div class="ucp8-row ${r.me ? "is-me" : ""}">
+        <div class="ucp8-pos" style="color:${pos <= 3 ? "#fde047" : "var(--text-secondary)"};">${medal}</div>
+        <div class="flex-1 min-w-0">
+            <div class="ucp8-name">${r.shopName}${r.me ? "（あなた）" : ""}</div>
+            <div class="ucp8-meta">📍${reg.short}${r.city ? `・${r.city}` : ""}・${ucp8StageLabel(r.stage)}・<b class="num-tabular">${(r.score || 0).toLocaleString("ja-JP")}pt</b>${regionMode ? `・全国${r.nationalRank}位` : ""}${r.me ? "" : `・👍${(r.likes || 0).toLocaleString("ja-JP")}`}</div>
+        </div>
+        ${r.me ? `<span class="ucp8-you">あなた</span>` : `<button onclick="ucp8VisitShop('${r.shopId}')" class="ui-btn ui-btn-secondary ucp8-visit-btn">👀 お店を視察する</button>`}
+    </div>`;
+}
+async function ucp8RenderRankList() {
+    const box = document.getElementById("ucp8-rank-list");
+    if (!box) return;
+    const tab = window._ucp8Tab;
+    if (tab === "friends") { box.innerHTML = ucp8FriendsHTML(); return; }
+    const res = await DealerNetworkAPI.fetchRankings(tab === "region" ? ucp8Real().regionId : null);
+    const rows = res.rows;
+    let html = "";
+    if (tab === "region" || window._ucp8ShowAll) {
+        html = rows.map(r => ucp8RowHTML(r, tab === "region")).join("");
+    } else {
+        const meIdx = rows.findIndex(r => r.me);
+        const show = new Set();
+        for (let i = 0; i < 10; i++) show.add(i);
+        for (let i = meIdx - 3; i <= meIdx + 3; i++) if (i >= 0 && i < rows.length) show.add(i);
+        let prev = -1;
+        [...show].sort((a, b) => a - b).forEach(i => {
+            if (prev >= 0 && i > prev + 1) html += `<div class="text-center text-[10px]" style="color: var(--text-muted);">⋮</div>`;
+            html += ucp8RowHTML(rows[i], false);
+            prev = i;
+        });
+        html += `<button onclick="window._ucp8ShowAll = true; ucp8RenderRankList()" class="ui-btn ui-btn-ghost w-full text-xs mt-1">全${rows.length}店をすべて表示</button>`;
+    }
+    const reg = ucp8RegionOf(ucp8Real().regionId);
+    box.innerHTML = `<div class="text-[10px] mb-1 px-1" style="color: var(--text-muted);">${tab === "region" ? `${reg.name}の${rows.length}店` : `全国${rows.length}店`}・${res.source === "online" ? "オンライン" : "オフライン（全国のライバル店データ）"}・各店の「👀 お店を視察する」でレイアウトを見学できます</div>
+        <div class="space-y-1">${html}</div>`;
+}
+
+/* ---------- フレンド：店舗コードの共有と読み込み ---------- */
+function ucp8FriendsHTML() {
+    const fr = (ucp8Real().ucp8 || { friends: [] }).friends;
+    return `<div class="steel-panel rounded-xl p-2.5 mb-2">
+            <div class="text-xs font-extrabold mb-1">📤 店舗コード共有（フレンド視察）</div>
+            <p class="mb-2" style="color: var(--text-muted); font-size:10px; line-height:1.45;">自分のお店のレイアウト・建物・制服・展示車を「店舗コード」にしてコピーできます。フレンドのコードを読み込むと、ここから視察できます（オフラインで使えます）。</p>
+            <div class="grid grid-cols-2 gap-1.5">
+                <button onclick="ucp8OpenExport()" class="ui-btn ui-btn-primary text-xs">自分の店舗コードを発行</button>
+                <button onclick="ucp8OpenImport()" class="ui-btn ui-btn-secondary text-xs">コードを読み込む</button>
+            </div>
+        </div>
+        ${fr.length ? fr.map(f => `<div class="ucp8-row">
+            <div class="ucp8-pos">🤝</div>
+            <div class="flex-1 min-w-0"><div class="ucp8-name">${f.name}</div>
+                <div class="ucp8-meta">📍${ucp8RegionOf(f.region).short}・${ucp8StageLabel(f.stage)}・<b class="num-tabular">${(f.score || 0).toLocaleString("ja-JP")}pt</b>・展示${f.cars.length}台</div></div>
+            <div class="flex flex-col gap-1 shrink-0">
+                <button onclick="ucp8VisitShop('fr-${f.id}')" class="ui-btn ui-btn-secondary ucp8-visit-btn">👀 お店を視察する</button>
+                <button onclick="ucp8RemoveFriend('${f.id}')" class="ui-btn ui-btn-ghost ucp8-visit-btn" style="min-height:26px;">削除</button>
+            </div>
+        </div>`).join("") : `<div class="text-[11px] text-center py-3" style="color: var(--text-muted);">まだフレンドのお店はありません</div>`}`;
+}
+async function ucp8OpenExport() {
+    const res = await DealerNetworkAPI.uploadMyShopSnapshot();
+    openModal(`
+        <h3 class="text-sm font-extrabold mb-1">📤 あなたの店舗コード</h3>
+        <p class="text-[11px] mb-2" style="color: var(--text-secondary);">このコードをフレンドに送ると、相手のゲームで「${ucpShopName()}」を視察できます（${Math.round(res.code.length / 1024 * 10) / 10}KB）。</p>
+        <textarea id="ucp8-code-out" readonly class="ui-input w-full text-[10px] mb-2" style="height:120px; font-family:monospace; word-break:break-all;">${res.code}</textarea>
+        <button onclick="ucp8CopyCode()" class="ui-btn ui-btn-primary w-full text-xs mb-1.5">📋 コードをコピー</button>
+        <button onclick="closeModal()" class="ui-btn ui-btn-ghost w-full text-xs">閉じる</button>`);
+}
+function ucp8CopyCode() {
+    const ta = document.getElementById("ucp8-code-out");
+    if (!ta) return;
+    const done = () => showToast("店舗コードをコピーしました", "good");
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(ta.value).then(done, () => { ta.select(); document.execCommand("copy"); done(); }); return; }
+    } catch (e) {}
+    ta.select(); try { document.execCommand("copy"); done(); } catch (e) { showToast("コードを長押ししてコピーしてください", "info"); }
+}
+function ucp8OpenImport() {
+    openModal(`
+        <h3 class="text-sm font-extrabold mb-1">📥 フレンドの店舗コードを読み込む</h3>
+        <p class="text-[11px] mb-2" style="color: var(--text-secondary);">「${UCP8_SHARE_PREFIX}」で始まるコードを貼り付けてください。</p>
+        <textarea id="ucp8-code-in" class="ui-input w-full text-[10px] mb-2" style="height:120px; font-family:monospace; word-break:break-all;" placeholder="${UCP8_SHARE_PREFIX}..."></textarea>
+        <button onclick="ucp8ImportFromModal()" class="ui-btn ui-btn-primary w-full text-xs mb-1.5">読み込んで追加</button>
+        <button onclick="closeModal()" class="ui-btn ui-btn-ghost w-full text-xs">キャンセル</button>`);
+}
+function ucp8ImportFromModal() {
+    const ta = document.getElementById("ucp8-code-in");
+    let snap = null;
+    try { snap = ucp8DecodeSnapshot(ta ? ta.value : ""); } catch (e) { snap = null; }
+    if (!snap) { playSound("error"); showToast("店舗コードを読み込めませんでした（コードが壊れているか、形式が違います）", "warn"); return; }
+    const real = ucp8Real();
+    ucp8EnsureState(real);
+    if (snap.id === real.ucp8ShopId) { showToast("自分のお店のコードです", "info"); return; }
+    real.ucp8.friends = [snap, ...real.ucp8.friends.filter(f => f.id !== snap.id)].slice(0, 12);
+    playSound("fanfare");
+    showToast(`🤝 「${snap.name}」をフレンドに追加しました！`, "good");
+    closeModal();
+    saveGame();
+    window._ucp8Tab = "friends";
+    if (currentMainView === "office") renderOfficeView();
+}
+function ucp8RemoveFriend(id) {
+    const real = ucp8Real();
+    ucp8EnsureState(real);
+    real.ucp8.friends = real.ucp8.friends.filter(f => f.id !== id);
+    playSound("tap");
+    saveGame();
+    ucp8RenderRankList();
+}
+
+/* ---------- 既存処理へのフック ---------- */
+(function p8Install() {
+    if (window._p8Installed) return;
+    window._p8Installed = true;
+    try { ucp8EnsureState(); } catch (e) {}
+
+    const css = document.createElement("style");
+    css.textContent = `
+        .ucp8-row { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:12px; background:#141210; border:1px solid #2c2925; }
+        .ucp8-row.is-me { background:#3b2a08; border-color:#b45309; }
+        .ucp8-pos { width:36px; text-align:center; font-weight:900; font-size:12px; flex-shrink:0; }
+        .ucp8-name { font-size:12px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .ucp8-meta { font-size:10px; color: var(--text-muted); line-height:1.35; }
+        .ucp8-you { font-size:10px; font-weight:900; color:#fde047; flex-shrink:0; }
+        .ucp8-visit-btn { font-size:10px !important; padding:3px 7px !important; min-height:30px !important; white-space:nowrap; flex-shrink:0; }
+        #ucp8-visit-banner { position:fixed; left:0; right:0; top:0; z-index:9000; padding:8px 10px calc(8px); padding-top:max(8px, env(safe-area-inset-top));
+            background:linear-gradient(180deg, rgba(8,47,73,.97), rgba(12,30,44,.95)); border-bottom:2px solid #38bdf8; box-shadow:0 6px 18px rgba(0,0,0,.45); }
+        .ucp8-vb-row { display:flex; align-items:center; }
+        .ucp8-vb-title { font-size:13px; font-weight:900; color:#e0f2fe; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .ucp8-vb-meta { font-size:10px; font-weight:700; color:#bae6fd; line-height:1.4; }
+        .ucp8-vb-dot { display:inline-block; width:9px; height:9px; border-radius:9999px; margin-left:3px; vertical-align:middle; border:1px solid #e0f2fe; }
+        .ucp8-vb-btn { flex:1; font-size:11px !important; min-height:34px !important; padding:4px 6px !important; }
+        body.ucp8-visit #v9-hud { visibility:hidden; }
+        body.ucp8-visit #v9-nav, body.ucp8-visit #next-goal-bar, body.ucp8-visit #btn-v16-build, body.ucp8-visit .v9-map-ctl button[onclick^="openLandSheet"],
+        body.ucp8-visit #parcels-layer, body.ucp8-visit #tutorial-bubble, body.ucp8-visit #p4-digest, body.ucp8-visit #btn-p5-roulette, body.ucp8-visit #first-time-hint, body.ucp8-visit #v16-build-banner { display:none !important; }
+        body.ucp8-visit .v9-map-ctl { top:auto; }
+    `;
+    document.head.appendChild(css);
+
+    // 視察中は相手店の中身を一切操作できない（タップを地図の手前で止める。ドラッグ・ズームはそのまま）
+    const vp = document.getElementById("iso-viewport");
+    if (vp) vp.addEventListener("click", e => { if (window._ucp8Visit) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+    // 視察中でもセーブは必ず自分の店で行う
+    const baseSave = saveGame;
+    saveGame = function () {
+        const st = window._ucp8Visit;
+        if (!st) return baseSave.apply(this, arguments);
+        const vs = gameState;
+        gameState = st.real.gs;
+        try { return baseSave.apply(this, arguments); } finally { gameState = vs; }
+    };
+    // 視察中のHUDは自分の店の数字のまま（隠れているが更新もしない）
+    const baseHud = updateHUD;
+    updateHUD = function () { if (window._ucp8Visit) return; return baseHud.apply(this, arguments); };
+    // 視察中にメニューを開こうとしたら先に自分の店へ戻る
+    const baseSwitch = switchMainView;
+    switchMainView = function (viewName) {
+        if (window._ucp8Visit && viewName !== "showroom") ucp8ExitVisit(true);
+        return baseSwitch.apply(this, arguments);
+    };
+    const baseSettings = openSettingsModal;
+    openSettingsModal = function () { if (window._ucp8Visit) ucp8ExitVisit(true); return baseSettings.apply(this, arguments); };
+
+    // テーマに合う車：相場+4%・成約率+3
+    const basePrice = getExtraPriceMult;
+    getExtraPriceMult = function (car) {
+        const m = basePrice.apply(this, arguments);
+        try { return m * (ucp8ThemeFav(car) ? 1.04 : 1); } catch (e) { return m; }
+    };
+    const baseRate = ucp7NegoRateBonus;
+    ucp7NegoRateBonus = function (v, car) {
+        let b = baseRate.apply(this, arguments);
+        try { if (ucp8ThemeFav(car)) b += 3; } catch (e) {}
+        return b;
+    };
+
+    // 全国番付のライバル99店を、エリア付きのネットワーク店舗に置き換える（スコア曲線は同じ＝順位・報奨金は従来どおり）
+    p4Rivals = function () { return ucp8Rivals(); };
 })();
 </script>
 
