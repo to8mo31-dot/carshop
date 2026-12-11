@@ -3383,7 +3383,8 @@ function v16SignalTick() {
 /* 停止線の手前で止まるか（dirSign：+1＝東向き車線、-1＝西向き車線、half：車体の半分の長さ） */
 function v16SignalBlocks(gx, gy, dirSign, half = 0.5) {
     // 青でも横断歩道に歩行者が残っていれば止まる
-    const pedOn = sidewalkWalkers.some(w => w.cross && w.gy > 12.95 && w.gy < 14.25);
+    const pedOn = sidewalkWalkers.some(w => w.cross && w.gy > 12.95 && w.gy < 14.25)
+        || (typeof ucp6PedCrossing === "function" && ucp6PedCrossing());   // p6：バス降車客の横断
     if (v16SignalState() === "green" && !pedOn) return false;
     if (dirSign > 0 && gy > 12.9 && gy < 13.62) { const front = gx + half; return front > V16_SIGNAL.stopE - 0.4 && front <= V16_SIGNAL.stopE + 0.02; }
     if (dirSign < 0 && gy >= 13.62 && gy < 14.3) { const front = gx - half; return front < V16_SIGNAL.stopW + 0.4 && front >= V16_SIGNAL.stopW - 0.02; }
@@ -4129,8 +4130,8 @@ const V16_GRADE = {
         price: [0, 0, 0.03, 0.06, 0.10, 0.10],
         label: ["", "アスファルト白線枠", "縁石＋LEDスポットライト", "屋根付きカーポート展示場", "ターンテーブル付きプレミアム展示台", "2段式立体展示リフト"],
         effect: lv => [
-            "", "展示1台", "展示1台・相場+3%", "展示1台・相場+6%・天候被害なし",
-            "展示1台・相場+10%・天候被害なし", "1マスに2台まで展示・相場+10%・天候被害なし"][lv]
+            "", "展示1台", "展示1台・相場+3%", "展示1台・相場+6%・天候被害なし・屋根付き効果：汚れ進行75%軽減",
+            "展示1台・相場+10%・天候被害なし・屋根付き効果：汚れ進行75%軽減", "1マスに2台まで展示・相場+10%・天候被害なし・屋根付き効果：汚れ進行75%軽減"][lv]
     },
     parking: {
         cost: [0, 0, 300000, 900000, 1600000, 3200000], beauty: [0, 0, 2, 2, 3, 4],
@@ -4659,7 +4660,7 @@ const FACILITY_UPGRADES = [
     { id: "flags_pro",    name: "ロードサイドのぼり旗フル設置",   cost: 450000,  beauty: 7,  priceBonus: 0.02, desc: "風になびくのぼり旗を通り沿いに増設（美観+7 / 外観反映）" },
     { id: "drink_bar",    name: "商談ドリンクバー＆カフェテラス", cost: 950000,  beauty: 10, priceBonus: 0.04, desc: "パラソル付きカフェテラスを併設（美観+10 / 成約単価+4%）" },
     { id: "sign_tower",   name: "大型ロードサイド看板タワー",     cost: 1350000, beauty: 12, priceBonus: 0.04, desc: "遠くからでも目立つ高層サインポールを建設（美観+12 / 外観反映）" },
-    { id: "canopy",       name: "屋根付き展示場（大型カーポート）", cost: 1600000, beauty: 6, priceBonus: 0.02, desc: "展示枠に屋根を架け、台風・大雪・黄砂の被害を防ぐ（美観+6 / 相場+2%）" },
+    { id: "canopy",       name: "屋根付き展示場（大型カーポート）", cost: 1600000, beauty: 6, priceBonus: 0.02, desc: "展示枠に屋根を架け、台風・大雪・黄砂の被害を防ぐ（美観+6 / 相場+2%）・屋根付き効果：汚れ進行75%軽減" },
     { id: "tables_pro",   name: "高級商談テーブル＆内装刷新",     cost: 1800000, beauty: 14, priceBonus: 0.05, desc: "ショールーム内を高級商談空間へ改装（美観+14 / 単価+5%）" },
     { id: "led_lightup",  name: "展示場LEDスポットライト照明",    cost: 2800000, beauty: 18, priceBonus: 0.06, desc: "照明ポールとスポット照射で展示車が輝く（美観+18 / 単価+6%）" },
     { id: "mega_monitor", name: "大型屋外LEDビジョンモニター",    cost: 5400000, beauty: 24, priceBonus: 0.07, desc: "迫力の大型屋外スクリーンを設置（美観+24 / 外観反映）" },
@@ -4691,10 +4692,11 @@ const BRANCH_TEMPLATES = [
 ];
 
 const SHOP_STAGES = [
-    { stage: 1, rankLabel: "RANK D", name: "ロードサイド中古車センター", cost: 0,        rent: 120000, bonus: 1.00 },
-    { stage: 2, rankLabel: "RANK B", name: "大型展示場＆認証工場",       cost: 4200000,  rent: 280000, bonus: 1.08 },
-    { stage: 3, rankLabel: "RANK A", name: "総合オートモール本社",       cost: 12000000, rent: 650000, bonus: 1.16 },
-    { stage: 4, rankLabel: "RANK S", name: "グローバル自動車グループ",   cost: 32000000, rent: 1400000,bonus: 1.28 }
+    // p6：月額家賃を約1.5倍に引き上げ／昇格条件（名声・顧客満足度・累計販売台数）を追加
+    { stage: 1, rankLabel: "RANK D", name: "ロードサイド中古車センター", cost: 0,        rent: 180000,  bonus: 1.00 },
+    { stage: 2, rankLabel: "RANK B", name: "大型展示場＆認証工場",       cost: 4200000,  rent: 420000,  bonus: 1.08, reqRep: 45,  reqSat: 75, reqSold: 10 },
+    { stage: 3, rankLabel: "RANK A", name: "総合オートモール本社",       cost: 12000000, rent: 975000,  bonus: 1.16, reqRep: 110, reqSat: 75, reqSold: 40 },
+    { stage: 4, rankLabel: "RANK S", name: "グローバル自動車グループ",   cost: 32000000, rent: 2100000, bonus: 1.28, reqRep: 220, reqSat: 75, reqSold: 100 }
 ];
 
 const OWNER_HOMES = [
@@ -7999,7 +8001,8 @@ function spawnVisitor(forceType = null, customMeta = {}) {
     // v4：半年以上前に売った車が「里帰り査定」で戻ってくることがある
     const homecoming = (!returning && type === "appraise" && !customMeta.person) ? v4TakeHomecoming() : null;
     const person = returning ? returning.person : homecoming ? homecoming.buyerPerson : (customMeta.person || generatePerson(false));
-    const visitorCar = homecoming ? v4BuildHomecomingCar(homecoming) : generateCar();
+    const myCar = (!homecoming && type !== "appraise" && typeof ucp6MyCarFor === "function") ? ucp6MyCarFor(person) : null;   // p6：当店で買ったマイカーで再来店
+    const visitorCar = homecoming ? v4BuildHomecomingCar(homecoming) : (myCar || generateCar());
 
     let targetCarId = null;
     if (returning && gameState.inventory.some(c => c.id === returning.prevCarId)) {
@@ -8093,6 +8096,11 @@ function dismissVisitor(visitorId, expression = "happy") {
     if (!v) return;
     v.inModal = false;
     v.expression = expression;
+    if ((v.arrivalMode === "walk" || v.arrivalMode === "bus") && typeof ucp6FootLeave === "function") {   // p6：歩いて出口から歩道へ
+        ucp6FootLeave(v);
+        updateHUD();
+        return;
+    }
     v.phase = "driving_out";
     v.carDir = "SW";
     v.carLift = 0;
@@ -8380,7 +8388,7 @@ function renderTrafficAndVisitors() {
         if (v.phase === "driving_in" || v.phase === "driving_out") return;
         const expr = v.expression || (v.type === "trouble" ? "trouble" : (v.phase === "waiting" ? "negotiate" : "normal"));
         const vid = v.id;
-        placePerson(`vis-${v.id}`, v.person, v.walkGx, v.walkGy, v.phase === "browsing", v.walkPhase, expr, !!v.facingLeft, {
+        placePerson(`vis-${v.id}`, v.person, v.walkGx, v.walkGy, v.phase === "browsing" || !!v.ucpMoving, v.walkPhase, expr, !!v.facingLeft, {
             className: "absolute pointer-events-auto cursor-pointer flex flex-col items-center transition-transform duration-150 active:scale-95",
             spriteSize: "w-10 h-13",
             minSize: true,
@@ -8442,6 +8450,7 @@ function renderMapLabels(force = true) {
     // 優先度100: 来客のアクション吹き出し
     activeVisitors.forEach(v => {
         if (v.phase === "driving_in" || v.phase === "driving_out") return;
+        if (typeof v.phase === "string" && v.phase.indexOf("ucp_") === 0) return;   // p6：来店途中・退店中
         const pt = isoToScreen(v.walkGx, v.walkGy);
         // 我慢ゲージ（5%刻みで更新して描き直しを減らす）
         let patienceHtml = "";
@@ -9018,6 +9027,7 @@ function openCarDetailModal(carId, ev) {
         <p class="text-[11px] text-center mb-3 -mt-2 font-bold num-tabular" style="color: ${getDisplayDays(car) > 30 ? "var(--color-dec)" : "var(--text-muted)"};">
             展示${getDisplayDays(car)}日目${getDisplayDays(car) > 30 ? `（長期在庫のため相場 -${Math.round((1 - getAgingMult(car)) * 100)}%）` : ""}
         </p>
+        ${typeof ucp6CarCareHTML === "function" ? ucp6CarCareHTML(car) : ""}
         ${v9CarSummaryHTML(car)}
 
         <div class="p-3 rounded-2xl border mb-3 space-y-2" style="background: #141210; border-color: #44403c;">
@@ -9218,6 +9228,10 @@ function openVisitorModal(visitorId, ev) {
     if (ev && ev.stopPropagation) ev.stopPropagation();
     const v = activeVisitors.find(x => x.id === visitorId);
     if (!v) return;
+    if (typeof v.phase === "string" && v.phase.indexOf("ucp_") === 0) {   // p6：バスで来店途中・歩いて退店中
+        if (v.phase === "ucp_bus") showToast(`${v.person.name} 様はバスを降りて、こちらへ向かっています`, "info");
+        return;
+    }
     v.inModal = true;
     activeModalVisitorId = v.id;
     playSound("pop");
@@ -9507,6 +9521,7 @@ function renderNegotiationView() {
                         <div class="min-w-0">
                             <div class="text-xs font-extrabold truncate">${v.person.name} 様</div>
                             <div class="text-[11px]" style="color: var(--text-secondary);">${v.person.job} / ${label}</div>
+                            ${typeof ucp6ArrivalBadge === "function" ? `<div class="mt-0.5">${ucp6ArrivalBadge(v)}</div>` : ""}
                         </div>
                     </div>
                     <button onclick="openVisitorModal(${v.id}, event)" class="ui-btn ui-btn-primary px-3 text-xs shrink-0">対応する</button>
@@ -11531,7 +11546,8 @@ function renderOfficeView() {
                 <div class="text-xs font-extrabold mb-1" style="color: var(--amber-bright);">店舗ランク昇格（本社グレードアップ）</div>
                 ${nextStage ? `
                     <p class="text-xs mb-2" style="color: var(--text-secondary);">次ランク：${nextStage.rankLabel}「${nextStage.name}」（全車単価 ×${nextStage.bonus}）</p>
-                    <button onclick="upgradeShopStage()" class="ui-btn ui-btn-primary w-full text-xs num-tabular" ${gameState.money < nextStage.cost ? "disabled" : ""}>
+                    ${typeof ucp6RankReqHTML === "function" ? ucp6RankReqHTML(nextStage) : ""}
+                    <button onclick="upgradeShopStage()" class="ui-btn ui-btn-primary w-full text-xs num-tabular" ${(typeof ucp6RankReady === "function" ? !ucp6RankReady(nextStage) : gameState.money < nextStage.cost) ? "disabled" : ""}>
                         昇格投資する（${fmtYen(nextStage.cost)}）
                     </button>
                 ` : `<p class="text-xs" style="color: var(--color-inc);">最高ランク（RANK S）に到達しています！</p>`}
@@ -11979,7 +11995,15 @@ function assignBranchManager(branchId, staffId) {
 
 function upgradeShopStage() {
     const nextStage = SHOP_STAGES[gameState.stage];
-    if (!nextStage || gameState.money < nextStage.cost) return;
+    if (!nextStage) return;
+    // p6：資金に加えて名声・顧客満足度・累計販売台数の条件を満たさないと昇格できない
+    const ng = (typeof ucp6RankReqs === "function" ? ucp6RankReqs(nextStage) : []).filter(r => !r.ok);
+    if (ng.length) {
+        playSound("error");
+        showToast(`昇格条件が未達です：${ng.map(r => r.short).join("／")}`, "warn");
+        return;
+    }
+    if (gameState.money < nextStage.cost) return;
     gameState.money -= nextStage.cost;
     gameState.stage += 1;
     gameState.reputation += 10;
@@ -12204,9 +12228,10 @@ function evaluateNextGoal() {
     const nextStage = SHOP_STAGES[gameState.stage];
     if (nextStage && gameState.money >= nextStage.cost * 0.5) {
         const rem = Math.max(0, nextStage.cost - gameState.money);
+        const ngReq = (typeof ucp6RankReqs === "function" ? ucp6RankReqs(nextStage) : []).filter(r => !r.ok && r.key !== "money");
         return {
             icon: "store",
-            text: `ランク昇格まであと${fmtYen(rem)}`,
+            text: ngReq.length && rem <= 0 ? `ランク昇格条件：${ngReq[0].short}` : `ランク昇格まであと${fmtYen(rem)}`,
             action: () => { switchMainView("office"); switchOfficeTab("finance"); }
         };
     }
@@ -12918,8 +12943,8 @@ function advanceDay() {
 
     gameState.inventory.forEach(car => {
         if (typeof car.listedDay !== "number") car.listedDay = gameState.day;
-        // 展示しているだけで少しずつ汚れていく
-        car.washProgress = Math.max(20, car.washProgress - 1);
+        // 展示しているだけで少しずつ汚れていく（p6：晴・曇 -4／悪天候 -10、屋根付きは約75%軽減）
+        car.washProgress = Math.max(10, car.washProgress - (typeof ucp6DirtLoss === "function" ? ucp6DirtLoss(car) : 1));
         if (washCount > 0) car.washProgress = Math.min(100, car.washProgress + washCount * 15);
         if (garageCount > 0 || mechCount > 0) car.repairProgress = Math.min(100, car.repairProgress + (garageCount + mechCount) * 10);
     });
@@ -16761,6 +16786,8 @@ function v3ActionAvailable(id, v, car) {
     const v9used = s.v9Used || {};
     const a = V3_ACTIONS[id];
     if (a.v9card && v9used[a.v9card]) return false;
+    // p6：徒歩・バスで来店したお客様は手放す車がないので下取り系の提案はしない
+    if (v && (v.arrivalMode === "walk" || v.arrivalMode === "bus") && (id === "trade_support" || id === "tradein_up" || (a.types || []).includes("tradein"))) return false;
     if (id === "swap") return !!v9SwapCandidate(v, car);
     if (id === "service_pack") return !s.servicePack;
     if (id === "trade_support") return !s.tradeSupport;
@@ -16794,6 +16821,10 @@ function v3PickObjection(v, car) {
     const fits = o => !o.when || !car || o.when(v, car, pers);
     let pool = V3_OBJECTIONS.filter(o => !usedIds.includes(o.id) && fits(o));
     if (!pool.length) pool = V3_OBJECTIONS.filter(fits);
+    if (v && (v.arrivalMode === "walk" || v.arrivalMode === "bus")) {   // p6：車を持っていないお客様
+        const noTrade = pool.filter(o => o.type !== "tradein");
+        if (noTrade.length) pool = noTrade;
+    }
     // 本命の応え方がもう残っていない気がかりは、なるべく出さない（同じ話の蒸し返しを防ぐ）
     if (car) {
         const prevObj = s.objection;
@@ -16849,12 +16880,14 @@ function v3CreateBuySession(v, car) {
     const pers = getPersonality(v.person);
     const listPrice = calculateSellValue(car);
     if (!v.budgetCarId || v.budgetCarId !== car.id) {
-        const budgetBase = listPrice * (0.92 + Math.random() * 0.20) * (v.referralFrom ? 1.05 : 1.0) * (pers.id === "enthusiast" ? 1.05 : 1.0);
+        const budgetBase = listPrice * (0.92 + Math.random() * 0.20) * (v.referralFrom ? 1.05 : 1.0) * (pers.id === "enthusiast" ? 1.05 : 1.0)
+            * ((v.arrivalMode === "walk" || v.arrivalMode === "bus") ? 0.93 : 1.0);   // p6：徒歩・バス客は予算控えめ
         v.budget = Math.round(budgetBase / 10000) * 10000;
         v.budgetCarId = car.id;
     }
     let baseRate = 50 + Math.min(18, Math.floor(gameState.reputation * 0.3))
         + (v.referralFrom ? 10 : 0) + (v.isLoyalRepeat ? 8 : 0) + pers.baseAdj + getPresidentNegoBonus();
+    if ((Number(car.washProgress) || 0) < 50) baseRate -= 10;   // p6：ツヤ50%未満の「汚れあり」は初期成約率 -10%
     let opening = v.referralFrom
         ? `「${v.referralFrom}様からのご紹介で伺いました！この${car.name}が気になっていて…」`
         : v14Opening(v, car);
@@ -17108,7 +17141,9 @@ function renderBuyNegoModal(animate = true) {
 
     const persLabel = st.pers.id === "browser" ? (negoSession.browserRevealed ? "下見中" : "ふつう") : st.pers.label;
     const persHint = st.pers.hint ? `<div class="text-[10px] mt-0.5" style="color: var(--amber-bright);">${st.pers.hint}</div>` : "";
-    const rtBadge = v.returning ? `<span class="v3-rt-badge">🔁 再来店</span>` : "";
+    const rtBadge = (v.returning ? `<span class="v3-rt-badge">🔁 再来店</span>` : "")
+        + (typeof ucp6ArrivalBadge === "function" ? ucp6ArrivalBadge(v) : "")
+        + (typeof ucp6DirtyBadge === "function" ? ucp6DirtyBadge(car) : "");
 
     openModal(`
         <div class="flex items-center justify-between mb-2">
@@ -21720,6 +21755,491 @@ function p5SponsorAd() {
         if (typeof v9OpenRescue === "function") v9OpenRescue();
     });
 }
+</script>
+<script id="p6-script">
+/* ============================================================================
+   p6：歯ごたえある経営バランス（日次維持費・家賃・昇格条件）
+       展示車の経年汚れ＆屋根付きの防汚効果
+       徒歩・バスでの来店（バス停「まちかど前」・横断歩道・歩道の通行人と連動）
+   ============================================================================ */
+const UCP6_INV_DAILY = { C: 2500, B: 4000, A: 6500, S: 10000 };   // 自動車税・自賠責・保管管理費（1台/日）
+const UCP6_LAND_DAILY = 8000;                                    // 隣接地 1エリア/日
+const UCP6_UTIL = { facility: 3000, slot: 500, renovation: 1500, gradeStep: 700 };   // 光熱費・保険料（/日）
+const UCP6_FOOT_MAX = 2;            // 同時に来店できる徒歩・バス客
+const UCP6_VISITOR_HARD_MAX = 5;    // 車の客を含めた来店客の上限
+
+function ucp6State() {
+    if (!gameState.ucp6 || typeof gameState.ucp6 !== "object") {
+        gameState.ucp6 = { month: { inv: 0, land: 0, util: 0 }, last: null, notice: false, footVisits: 0, footBuyers: 0 };
+    }
+    const s = gameState.ucp6;
+    if (!s.month) s.month = { inv: 0, land: 0, util: 0 };
+    return s;
+}
+function ucp6Relax() { return isRelax() ? 0.8 : 1; }
+
+/* ---------- 1. 日次の維持費 ---------- */
+function ucp6CarDailyCost(car) {
+    const base = UCP6_INV_DAILY[car && car.rank] || UCP6_INV_DAILY.C;
+    const longStock = getDisplayDays(car) > 30;
+    return Math.round(base * (longStock ? 1.5 : 1) * ucp6Relax());
+}
+function ucp6DailyBreakdown() {
+    const inv = (gameState.inventory || []).reduce((t, c) => t + ucp6CarDailyCost(c), 0);
+    const landN = (gameState.ownedParcels || []).filter(id => id !== "base").length;
+    const land = Math.round(landN * UCP6_LAND_DAILY * ucp6Relax());
+    const tiles = (gameState.tiles || []).filter(t => gameState.ownedParcels.includes(t.parcel));
+    const facN = tiles.filter(t => !["display", "parking"].includes(t.type)).length;
+    const slotN = tiles.filter(t => t.type === "display" || t.type === "parking").length;
+    const renoN = (gameState.facilities || []).length;
+    const steps = (typeof v16Items === "function" ? v16Items() : []).reduce((t, it) => t + (V16_GRADE[it.type] ? v16Lv(it) - 1 : 0), 0);
+    const util = Math.round((facN * UCP6_UTIL.facility + slotN * UCP6_UTIL.slot + renoN * UCP6_UTIL.renovation + steps * UCP6_UTIL.gradeStep) * ucp6Relax());
+    const longN = (gameState.inventory || []).filter(c => getDisplayDays(c) > 30).length;
+    return { inv, land, util, total: inv + land + util, invN: (gameState.inventory || []).length, longN, landN, facN, slotN, renoN, steps };
+}
+function ucp6ApplyDailyCosts() {
+    const s = ucp6State();
+    const b = ucp6DailyBreakdown();
+    if (b.total <= 0) return;
+    gameState.money -= b.total;
+    s.month.inv += b.inv; s.month.land += b.land; s.month.util += b.util;
+    s.last = { day: gameState.day, inv: b.inv, land: b.land, util: b.util, total: b.total };
+    try { spawnSFX(`維持費 -${fmtYen(b.total)}`, "dec"); } catch (e) {}
+    if (!s.notice) {
+        s.notice = true;
+        showToast(`日々の維持費（在庫の税・保険・保管／敷地／光熱費）が毎日引き落とされます：本日 -${fmtYen(b.total)}`, "warn");
+    }
+}
+
+/* ---------- 2. 店舗ランク昇格条件 ---------- */
+function ucp6AvgSat() {
+    const h = gameState.satisfactionHistory || [];
+    return h.length ? Math.round(h.reduce((a, b) => a + b, 0) / h.length) : 80;
+}
+function ucp6RankReqs(st) {
+    if (!st) return [];
+    const out = [{ key: "money", label: `昇格資金 ${fmtYen(st.cost)}`, cur: fmtYen(gameState.money), ok: gameState.money >= st.cost, short: `資金あと${fmtYen(Math.max(0, st.cost - gameState.money))}` }];
+    if (st.reqRep) out.push({ key: "rep", label: `名声 ${st.reqRep} 以上`, cur: `${Math.floor(gameState.reputation)}`, ok: gameState.reputation >= st.reqRep, short: `名声あと${Math.max(0, Math.ceil(st.reqRep - gameState.reputation))}` });
+    if (st.reqSat) { const a = ucp6AvgSat(); out.push({ key: "sat", label: `顧客満足度 ${st.reqSat}% 以上`, cur: `${a}%`, ok: a >= st.reqSat, short: `顧客満足度 ${a}%→${st.reqSat}%` }); }
+    if (st.reqSold) out.push({ key: "sold", label: `累計販売 ${st.reqSold} 台以上`, cur: `${gameState.soldCount}台`, ok: gameState.soldCount >= st.reqSold, short: `販売あと${Math.max(0, st.reqSold - gameState.soldCount)}台` });
+    return out;
+}
+function ucp6RankReady(st) { return ucp6RankReqs(st).every(r => r.ok); }
+function ucp6RankReqHTML(st) {
+    const reqs = ucp6RankReqs(st);
+    const ng = reqs.filter(r => !r.ok);
+    return `<div class="ucp6-req">
+        ${reqs.map(r => `<div class="ucp6-req-row ${r.ok ? "ok" : "ng"}"><span>${r.ok ? "✅" : "❌"} ${r.label}</span><span class="num-tabular">現在 ${r.cur}</span></div>`).join("")}
+        ${ng.length ? `<div class="ucp6-req-why">昇格できない理由：${ng.map(r => r.short).join("／")}</div>` : ""}
+        <div class="ucp6-req-note">昇格後の月額家賃 ${fmtYen(st.rent)}（現在 ${fmtYen((SHOP_STAGES[gameState.stage - 1] || SHOP_STAGES[0]).rent)}）</div>
+    </div>`;
+}
+
+/* ---------- 3. 経年汚れ・屋根付きの防汚 ---------- */
+function ucp6CarRoofed(car) {
+    return (typeof v9HasCanopy === "function" && v9HasCanopy()) || (typeof v16CarWeatherSafe === "function" && v16CarWeatherSafe(car));
+}
+function ucp6BadWeather() { return !!gameState.weather && gameState.weather !== "clear"; }
+function ucp6DirtLoss(car) {
+    const bad = ucp6BadWeather();
+    if (ucp6CarRoofed(car)) return bad ? 2 : 1;   // 約75%軽減
+    return bad ? 10 : 4;
+}
+function ucp6DirtyBadge(car) {
+    return car && (Number(car.washProgress) || 0) < 50 ? `<span class="ucp6-arr ucp6-dirty">🧽 汚れあり 成約率-10%</span>` : "";
+}
+function ucp6CarCareHTML(car) {
+    const wash = Number(car.washProgress) || 0;
+    const roof = ucp6CarRoofed(car);
+    const lvl = car.tileId !== null && car.tileId !== undefined ? v16TileLv(car.tileId) : 1;
+    const cost = ucp6CarDailyCost(car);
+    const longStock = getDisplayDays(car) > 30;
+    return `<div class="ucp6-care">
+        <div class="flex justify-between text-[11px] font-bold"><span>🧾 在庫維持費（税・自賠責・保管）</span><span class="num-tabular" style="color: var(--color-dec);">-${fmtYen(cost)}／日${longStock ? "（長期在庫 ×1.5）" : ""}</span></div>
+        <div class="flex justify-between text-[11px] font-bold mt-0.5"><span>✨ ツヤ ${wash}%</span><span style="color: ${wash < 50 ? "var(--color-dec)" : "var(--color-inc)"};">${wash < 50 ? "汚れあり：商談の初期成約率 -10%" : "きれいな状態"}</span></div>
+        <div class="text-[11px] mt-0.5" style="color: ${roof ? "var(--color-inc)" : "var(--text-muted)"};">
+            ${roof ? `🏠 屋根付き効果：汚れ進行75%軽減（適用中：1日 -1%／悪天候 -2%）`
+                   : `☂ 屋外展示：1日 ツヤ -4%／悪天候 -10%（展示ブースLv.3以上 または 屋根付き展示場で「屋根付き効果：汚れ進行75%軽減」）`}
+            ${!roof && lvl < 3 ? `<span class="block">この展示ブース：Lv.${lvl}</span>` : ""}
+        </div>
+    </div>`;
+}
+
+/* ---------- 4. 徒歩・バスでの来店 ---------- */
+function ucp6IsFoot(v) { return !!v && (v.arrivalMode === "walk" || v.arrivalMode === "bus"); }
+function ucp6ArrivalBadge(v) {
+    if (!v) return "";
+    if (v.arrivalMode === "walk") return `<span class="ucp6-arr ucp6-walk">🚶 徒歩で来店</span>`;
+    if (v.arrivalMode === "bus") return `<span class="ucp6-arr ucp6-bus">🚌 バスで来店</span>`;
+    return `<span class="ucp6-arr ucp6-car">🚗 車で来店</span>`;
+}
+function ucp6FootCount() { return activeVisitors.filter(ucp6IsFoot).length; }
+function ucp6CanSpawnFoot() {
+    return gameStarted && (gameState.inventory || []).length > 0 && ucp6FootCount() < UCP6_FOOT_MAX && activeVisitors.length < UCP6_VISITOR_HARD_MAX;
+}
+/* 軽・コンパクト志向で展示車を選ぶ */
+function ucp6PickFootCar() {
+    const cand = gameState.inventory.filter(c => c.tileId !== null && c.tileId !== undefined && v16TileConnected(c.tileId) && !v16IsInbound(c.id));
+    if (!cand.length) return null;
+    const w = cand.map(c => (c.bodyType === "kei" || c.bodyType === "compact") ? 3 : (c.bodyType === "supercar" || c.bodyType === "sports") ? 0.4 : 1);
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < cand.length; i++) { r -= w[i]; if (r <= 0) return cand[i]; }
+    return cand[cand.length - 1];
+}
+/* 入口ゲート（歩道側）→ 歩道・通路・構内車道 → 目的地 の歩行ルート */
+function ucp6GateRoute(target, nearGx) {
+    if (!target) return null;
+    const items = v16Items(), occ = v16BuildOcc(items);
+    const gateCells = [];
+    items.forEach(it => {
+        if (!V16_GATE_TYPES.includes(it.type)) return;
+        v16Cells(it).forEach(([x, y]) => { if (v16CellOwned(x, y)) gateCells.push([x, y]); });
+    });
+    if (!gateCells.length) return null;
+    gateCells.sort((a, b) => Math.abs(a[0] + 0.5 - nearGx) - Math.abs(b[0] + 0.5 - nearGx));
+    const tCells = new Set(v16Cells(target).map(([x, y]) => v16Key(x, y)));
+    const touches = (x, y) => V16_DIRS.some(([dx, dy]) => tCells.has(v16Key(x + dx, y + dy)));
+    for (const g of gateCells) {
+        const cells = v16PathCells([g], v16IsPedCell, touches, occ);
+        if (!cells) continue;
+        const pts = cells.map(([x, y]) => v16Center(x, y));
+        const last = cells[cells.length - 1];
+        const tc = v16Cells(target).map(([x, y]) => v16Center(x, y)).sort((a, b) => Math.hypot(a.gx - last[0] - .5, a.gy - last[1] - .5) - Math.hypot(b.gx - last[0] - .5, b.gy - last[1] - .5))[0];
+        const lc = v16Center(last[0], last[1]);
+        pts.push({ gx: lc.gx + (tc.gx - lc.gx) * 0.34, gy: lc.gy + (tc.gy - lc.gy) * 0.34 });
+        return { side: { gx: g[0] + 0.5, gy: V16_SIDEWALK_GY + 0.5 }, pts };
+    }
+    return null;
+}
+function ucp6DestFor(v) {
+    let dest = null;
+    const car = v.targetCarId ? gameState.inventory.find(c => c.id === v.targetCarId) : null;
+    if (car) dest = v16ItemByTile(car.tileId);
+    return dest || v16FindItem("showroom");
+}
+/* 歩道 → ゲート → 目的地 の歩き出しを設定（phase "browsing" で既存の歩行処理に乗せる） */
+function ucp6StartGateWalk(v) {
+    updateGridConnectivity();
+    let dest = ucp6DestFor(v);
+    let gr = ucp6GateRoute(dest, v.walkGx);
+    if (!gr && dest && dest.type !== "showroom") { v.targetCarId = null; dest = v16FindItem("showroom"); gr = ucp6GateRoute(dest, v.walkGx); }
+    if (!gr) return false;
+    v.destItemUid = dest ? dest.uid : null;
+    v.walkPath = [gr.side, ...gr.pts];
+    v.walkPi = 0;
+    v.destGx = gr.pts[gr.pts.length - 1].gx;
+    v.destGy = gr.pts[gr.pts.length - 1].gy;
+    v.phase = "browsing";
+    v.ucpMoving = false;
+    return true;
+}
+function ucp6MakeFootVisitor(mode, person, sx, sy) {
+    if (!ucp6CanSpawnFoot()) return null;
+    updateGridConnectivity();
+    const pick = ucp6PickFootCar();
+    const listPrice = pick ? calculateSellValue(pick) : 900000;
+    const v = {
+        id: nextVisitorId++,
+        type: "buy",
+        person: person || generatePerson(false),
+        visitorCar: generateCar(),
+        targetCarId: pick ? pick.id : null,
+        budget: Math.round(listPrice * (0.86 + Math.random() * 0.16) / 10000) * 10000,   // 予算はやや控えめ
+        referralFrom: null,
+        isLoyalRepeat: false,
+        parkingTileId: null,
+        parkingSlot: 0,
+        phase: mode === "bus" ? "ucp_bus" : "browsing",
+        carGx: sx, carGy: sy, carDir: "SW", path: null, pi: 0, curSpeed: 0,
+        carHidden: true,          // 車では来ていない（駐車場の空き枠を使わない）
+        targetParkGx: sx, targetParkGy: sy,
+        walkGx: sx, walkGy: sy,
+        destGx: sx, destGy: sy,
+        walkPhase: 0,
+        facingLeft: false,
+        expression: "normal",
+        waitTicks: 0,
+        maxWaitTicks: isRelax() ? 2400 : 1400,
+        inModal: false,
+        troubleType: null,
+        arrivalMode: mode
+    };
+    if (mode === "walk") {
+        if (!ucp6StartGateWalk(v)) { nextVisitorId--; return null; }
+    } else {
+        v.ucpStage = "to_cross";
+        v.ucpCrossGx = V16_SIGNAL.x - 0.05 + Math.random() * 0.2;
+    }
+    activeVisitors.push(v);
+    const s = ucp6State();
+    s.footVisits = (s.footVisits || 0) + 1;
+    updateHUD();
+    return v;
+}
+/* 退店：来た道を戻って歩道へ出て、通行人として帰っていく */
+function ucp6FootLeave(v) {
+    v.inModal = false;
+    if (v.ucpBought || v.phase === "ucp_bus" || !Array.isArray(v.walkPath) || !v.walkPath.length) {
+        const i = activeVisitors.indexOf(v);
+        if (i !== -1) activeVisitors.splice(i, 1);
+        return;
+    }
+    const upto = v.phase === "waiting" ? v.walkPath.length : Math.max(1, (v.walkPi || 0));
+    v.ucpLeavePath = v.walkPath.slice(0, upto).reverse();
+    v.ucpLi = 0;
+    v.phase = "ucp_leave";
+    v.ucpMoving = true;
+}
+function ucp6Step(v, tx, ty, sp) {
+    const dx = tx - v.walkGx, dy = ty - v.walkGy, d = Math.hypot(dx, dy);
+    if (d <= sp) { v.walkGx = tx; v.walkGy = ty; return true; }
+    v.walkGx += dx / d * sp; v.walkGy += dy / d * sp;
+    v.walkPhase += 0.24;
+    v.facingLeft = (dx - dy) < 0;
+    return false;
+}
+function ucp6PedCrossing() { return activeVisitors.some(v => v.ucpCrossing); }
+
+/* 毎ステップ：バス降車・徒歩来店客の移動 */
+function ucp6UpdateFoot() {
+    // 路線バスが「まちかど前」に停車 → 1〜2名が降車して来店
+    roadTraffic.forEach(t => {
+        if (!t.veh || t.veh.type !== "bus" || t.ucpAlight || (t.stopTicks || 0) < 40) return;
+        t.ucpAlight = true;
+        let p = 0.32 + Math.min(0.12, Math.max(0, gameState.reputation) * 0.0008);
+        if (gameState.promoDaysLeft > 0) p += 0.15;
+        if ((gameState.saleFairDays || 0) > 0) p += 0.08;
+        if (gameState.weather === "rain") p += 0.08;   // 雨の日はバス利用が増える
+        if ((gameState.rivalDaysLeft || 0) > 0) p *= 0.6;
+        if (Math.random() >= p) return;
+        const n = Math.random() < 0.35 ? 2 : 1;
+        let made = 0;
+        for (let k = 0; k < n; k++) {
+            const v = ucp6MakeFootVisitor("bus", generatePerson(false), t.gx + 0.1 + k * 0.28, V16_ROAD_GY1 + 0.5 + k * 0.12);
+            if (v) made++;
+        }
+        if (made) showToast(`🚌 路線バスで ${made}名のお客様が「まちかど前」に降りてきました！`, "info");
+    });
+
+    for (let i = activeVisitors.length - 1; i >= 0; i--) {
+        const v = activeVisitors[i];
+        if (v.phase === "ucp_bus") {
+            const waitY = V16_ROAD_GY1 + 0.45;
+            if (v.ucpStage === "to_cross") {
+                v.ucpMoving = true;
+                if (ucp6Step(v, v.ucpCrossGx, waitY, 0.016)) { v.ucpStage = "wait_signal"; v.ucpMoving = false; v.facingLeft = true; }
+            } else if (v.ucpStage === "wait_signal") {
+                v.ucpMoving = false;
+                // 車が赤（歩行者が青）になった直後だけ渡り始める
+                if (v16SignalState() === "red" && v16Sig.t < 150) { v.ucpStage = "crossing"; v.ucpCrossing = true; }
+            } else if (v.ucpStage === "crossing") {
+                v.ucpMoving = true;
+                if (ucp6Step(v, v.ucpCrossGx, V16_SIDEWALK_GY + 0.5, 0.017)) {
+                    v.ucpCrossing = false;
+                    if (!ucp6StartGateWalk(v)) {
+                        // 入口までの通り道がない：そのまま通り過ぎていく
+                        sidewalkWalkers.push({ id: nextWalkerId++, person: v.person, gx: v.walkGx, gy: v.walkGy, dir: -1, walkPhase: v.walkPhase, speed: 0.012 });
+                        activeVisitors.splice(i, 1);
+                        updateHUD();
+                    }
+                }
+            }
+        } else if (v.phase === "ucp_leave") {
+            const p = v.ucpLeavePath && v.ucpLeavePath[v.ucpLi || 0];
+            if (!p) {
+                sidewalkWalkers.push({ id: nextWalkerId++, person: v.person, gx: v.walkGx, gy: V16_SIDEWALK_GY + 0.5, dir: Math.random() < 0.5 ? -1 : 1, walkPhase: v.walkPhase, speed: 0.012, ucpRolled: true });
+                activeVisitors.splice(i, 1);
+                updateHUD();
+                continue;
+            }
+            v.ucpMoving = true;
+            if (ucp6Step(v, p.gx, p.gy, 0.018)) v.ucpLi = (v.ucpLi || 0) + 1;
+        }
+    }
+}
+
+/* 店舗側の歩道を歩く通行人が、美観・のぼり旗・販促で立ち寄る */
+function ucp6WalkInChance() {
+    let p = 0.05 + Math.min(0.10, Math.max(0, gameState.beauty || 0) * 0.0015);
+    const flags = (typeof v16Items === "function" ? v16Items() : []).filter(it => it.type === "deco_flag").length;
+    p += Math.min(0.08, flags * 0.02);
+    if (gameState.promoDaysLeft > 0) p += 0.06;
+    if ((gameState.saleFairDays || 0) > 0) p += 0.04;
+    if (gameState.weather === "rain") p *= 0.5;
+    if ((gameState.rivalDaysLeft || 0) > 0) p *= 0.5;
+    return Math.min(0.3, p);
+}
+function ucp6CheckWalkers() {
+    if (!ucp6CanSpawnFoot()) return;
+    const gates = [];
+    v16Items().forEach(it => { if (V16_GATE_TYPES.includes(it.type)) v16Cells(it).forEach(([x, y]) => { if (v16CellOwned(x, y)) gates.push(x + 0.5); }); });
+    if (!gates.length) return;
+    for (let i = sidewalkWalkers.length - 1; i >= 0; i--) {
+        const w = sidewalkWalkers[i];
+        if (w.cross || w.ucpRolled || w.gy > V16_SIDEWALK_GY + 0.95) continue;
+        if (!gates.some(gx => Math.abs(w.gx - gx) < 0.06)) continue;
+        w.ucpRolled = true;   // 1人1回だけ判定
+        if (Math.random() >= ucp6WalkInChance()) continue;
+        const v = ucp6MakeFootVisitor("walk", w.person, w.gx, w.gy);
+        if (v) {
+            sidewalkWalkers.splice(i, 1);
+            showToast(`🚶 通りがかりの ${v.person.name} 様が、展示車に惹かれて立ち寄りました！`, "info");
+            if (!ucp6CanSpawnFoot()) return;
+        }
+    }
+}
+
+/* 当店でマイカーを購入したお得意様は、次回から車で来店 */
+function ucp6MyCarFor(person) {
+    if (!person || !Array.isArray(gameState.loyalCustomers)) return null;
+    const lc = gameState.loyalCustomers.find(c => c.name === person.name && c.ucpMyCar);
+    if (!lc) return null;
+    try { const c = JSON.parse(JSON.stringify(lc.ucpMyCar)); c.tileId = null; return c; } catch (e) { return null; }
+}
+function ucp6OnFootBuyer(v, car) {
+    v.ucpBought = true;
+    let lc = gameState.loyalCustomers.find(c => c.name === v.person.name);
+    if (!lc) {
+        lc = { id: `loyal-${Date.now()}-${Math.floor(Math.random() * 999)}`, name: v.person.name, person: v.person, satisfaction: 75, visits: 1, lastContactDay: gameState.day };
+        gameState.loyalCustomers.push(lc);
+    }
+    const my = JSON.parse(JSON.stringify(car));
+    my.tileId = null;
+    lc.ucpMyCar = my;
+    lc.ucpFirstArrival = v.arrivalMode;
+    const s = ucp6State();
+    s.footBuyers = (s.footBuyers || 0) + 1;
+    setTimeout(() => showToast(`${v.arrivalMode === "bus" ? "🚌" : "🚶"} ${v.person.name} 様がマイカーデビュー！お得意様名簿に登録しました（次回からは車で来店）`, "good"), 1200);
+}
+
+/* ---------- 5. 既存処理へのフック ---------- */
+(function p6Install() {
+    if (window._p6Installed) return;
+    window._p6Installed = true;
+
+    const css = document.createElement("style");
+    css.textContent = `
+        .ucp6-arr { display:inline-flex; align-items:center; gap:2px; font-size:10px; font-weight:800; padding:1px 6px; border-radius:9999px; border:1px solid; margin-left:4px; white-space:nowrap; vertical-align:middle; }
+        .ucp6-walk { background:#052e16; color:#86efac; border-color:#16a34a; }
+        .ucp6-bus  { background:#082f49; color:#7dd3fc; border-color:#0284c7; }
+        .ucp6-car  { background:#1c1917; color:#e7e5e4; border-color:#57534e; }
+        .ucp6-dirty{ background:#3b0d0c; color:#fca5a5; border-color:#b91c1c; }
+        .ucp6-care { background:#141210; border:1px solid #44403c; border-radius:14px; padding:8px 10px; margin:-4px 0 10px; }
+        .ucp6-req { background:#141210; border:1px solid #44403c; border-radius:12px; padding:6px 8px; margin-bottom:8px; }
+        .ucp6-req-row { display:flex; justify-content:space-between; gap:6px; font-size:11px; font-weight:700; padding:1px 0; }
+        .ucp6-req-row.ok { color: var(--color-inc); } .ucp6-req-row.ng { color: var(--color-dec); }
+        .ucp6-req-why { font-size:10px; font-weight:800; color:#fbbf24; margin-top:3px; }
+        .ucp6-req-note { font-size:10px; color: var(--text-muted); margin-top:2px; }
+        .ucp6-cost-row { display:flex; justify-content:space-between; font-size:11px; padding:1px 0; }
+    `;
+    document.head.appendChild(css);
+
+    // 1日の終了時：日次維持費を差し引いてから、既存の日次処理（月末精算を含む）へ
+    const baseDay = advanceDay;
+    advanceDay = function () {
+        try { if (gameStarted && !document.getElementById("gameover-overlay")) ucp6ApplyDailyCosts(); } catch (e) { console.error(e); }
+        return baseDay.apply(this, arguments);
+    };
+
+    // 月末：当月の日次維持費を月次レポートの経費に計上
+    window._ucp6MonthCosts = {};
+    const baseMonth = runMonthEnd;
+    runMonthEnd = function () {
+        const s = ucp6State();
+        const m = { ...s.month };
+        const tot = (m.inv || 0) + (m.land || 0) + (m.util || 0);
+        const label = `${gameState.dateObj.getFullYear()}年 ${gameState.dateObj.getMonth() + 1}月`;
+        window._ucp6MonthCosts[label] = { ...m, total: tot };
+        s.month = { inv: 0, land: 0, util: 0 };
+        const r = baseMonth.apply(this, arguments);
+        try {
+            const lm = gameState.lastMonthReport;
+            if (lm && tot) { lm.expense = (lm.expense || 0) + tot; lm.net = (lm.net || 0) - tot; }
+            if (tot && typeof v9Stats === "function") { const y = v9Stats().year; if (y) y.expense = (y.expense || 0) + tot; }
+        } catch (e) {}
+        return r;
+    };
+    const baseReport = showMonthlyReport;
+    showMonthlyReport = function (rep) {
+        const mc = rep && window._ucp6MonthCosts[rep.label];
+        if (mc && mc.total && !rep._ucp6) { rep._ucp6 = true; rep.expense = (rep.expense || 0) + mc.total; rep.net = (rep.net || 0) - mc.total; }
+        const r = baseReport.apply(this, arguments);
+        try {
+            const card = document.getElementById("modal-card");
+            if (mc && mc.total && card) {
+                const wrap = document.createElement("div");
+                wrap.className = "steel-panel rounded-2xl p-3 mb-2";
+                wrap.innerHTML = `<div class="text-xs font-extrabold mb-1" style="color: var(--amber-bright);">日々の維持費（当月・経費に計上済み）</div>
+                    <div class="ucp6-cost-row"><span>在庫維持費（税・自賠責・保管）</span><span class="num-tabular">-${fmtYen(mc.inv)}</span></div>
+                    <div class="ucp6-cost-row"><span>敷地維持費（隣接地）</span><span class="num-tabular">-${fmtYen(mc.land)}</span></div>
+                    <div class="ucp6-cost-row"><span>施設の光熱費・保険料</span><span class="num-tabular">-${fmtYen(mc.util)}</span></div>
+                    <div class="ucp6-cost-row font-extrabold" style="color: var(--color-dec);"><span>合計</span><span class="num-tabular">-${fmtYen(mc.total)}</span></div>`;
+                const btns = card.querySelectorAll("button");
+                const last = btns[btns.length - 1];
+                if (last && last.parentElement === card) card.insertBefore(wrap, last); else card.appendChild(wrap);
+            }
+        } catch (e) {}
+        return r;
+    };
+
+    // 経営メニュー（資金・銀行）：日次維持費の内訳
+    const baseOffice = renderOfficeView;
+    renderOfficeView = function () {
+        const r = baseOffice.apply(this, arguments);
+        try {
+            if (currentOfficeTab !== "finance") return r;
+            const box = document.getElementById("office-tab-content");
+            const first = box && box.querySelector(".steel-panel");
+            if (!first) return r;
+            const b = ucp6DailyBreakdown();
+            const s = ucp6State();
+            const m = s.month || {};
+            const el = document.createElement("div");
+            el.className = "steel-panel rounded-2xl p-3 mb-3";
+            el.innerHTML = `<div class="flex justify-between items-center mb-1">
+                    <span class="text-xs font-extrabold" style="color: var(--amber-bright);">日々の維持費（毎日自動で引き落とし）</span>
+                    <span class="text-xs font-black num-tabular" style="color: var(--color-dec);">-${fmtYen(b.total)}／日</span></div>
+                <div class="ucp6-cost-row"><span>在庫 ${b.invN}台（うち長期在庫 ${b.longN}台は×1.5）</span><span class="num-tabular">-${fmtYen(b.inv)}</span></div>
+                <div class="ucp6-cost-row"><span>隣接地 ${b.landN}エリア（¥8,000／日）</span><span class="num-tabular">-${fmtYen(b.land)}</span></div>
+                <div class="ucp6-cost-row"><span>光熱費・保険（施設${b.facN}・枠${b.slotN}・設備${b.renoN}・改装段階${b.steps}）</span><span class="num-tabular">-${fmtYen(b.util)}</span></div>
+                <p class="mt-1" style="color: var(--text-muted); font-size: 10px; line-height: 1.4;">在庫1台/日：C ¥2,500・B ¥4,000・A ¥6,500・S ¥10,000（30日超は1.5倍）。今月の累計 -${fmtYen((m.inv || 0) + (m.land || 0) + (m.util || 0))}</p>`;
+            first.insertAdjacentElement("afterend", el);
+        } catch (e) { console.error(e); }
+        return r;
+    };
+
+    // 歩行者・バスの来店
+    const baseTraffic = updateTrafficAndVisitors;
+    updateTrafficAndVisitors = function () {
+        const r = baseTraffic.apply(this, arguments);
+        try { ucp6UpdateFoot(); ucp6CheckWalkers(); } catch (e) { console.error(e); }
+        return r;
+    };
+
+    // 成約：徒歩・バス客はマイカーを買ったお得意様として名簿へ
+    const baseDeliv = startCarDeliverySequence;
+    startCarDeliverySequence = function (soldCar, tile, visitorObj) {
+        try { if (ucp6IsFoot(visitorObj) && soldCar) ucp6OnFootBuyer(visitorObj, soldCar); } catch (e) { console.error(e); }
+        return baseDeliv.apply(this, arguments);
+    };
+
+    // 名簿：マイカー購入のお得意様バッジ
+    const baseNego = renderNegotiationView;
+    renderNegotiationView = function () {
+        const r = baseNego.apply(this, arguments);
+        try {
+            const cList = document.getElementById("customers-list-container");
+            if (!cList) return r;
+            gameState.loyalCustomers.filter(lc => lc.ucpMyCar).forEach(lc => {
+                const nameEl = Array.from(cList.querySelectorAll(".text-xs.font-extrabold")).find(el => el.textContent.trim() === `${lc.name} 様`);
+                if (nameEl && !nameEl.querySelector(".ucp6-arr")) {
+                    nameEl.insertAdjacentHTML("beforeend", `<span class="ucp6-arr ucp6-car" title="${lc.ucpMyCar.name}">🚗 マイカー購入（元${lc.ucpFirstArrival === "bus" ? "🚌 バス" : "🚶 徒歩"}）</span>`);
+                }
+            });
+        } catch (e) {}
+        return r;
+    };
+})();
 </script>
 
 </body>
