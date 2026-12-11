@@ -22986,6 +22986,69 @@ function ucp8BuildMySnapshot() {
     };
 }
 const ucp8Int = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+
+/* ---------- オンライン公開対応：他プレイヤー由来のデータの安全対策 ----------
+   ・サーバーから届いた文字列は、データ整形（ucp8Sanitize〜）と表示時エスケープ（ucp8Esc）の二重で無害化する
+   ・オンライン店舗のIDは英数字と _ - のみ。ローカル専用の riv〇〇 / fr-〇〇 / me は名乗れない
+   ・サーバーが応答しないときは一定時間で諦め、オフラインデータで続行する
+   ・不快な店名などは、プレイヤーが自分の画面から「非表示」にできる */
+function ucp8Esc(v) {
+    return String(v == null ? "" : v).replace(/[&<>"'`]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;", "`": "&#96;" }[ch]));
+}
+const UCP8_NET_TIMEOUT_MS = 8000;
+const UCP8_MAX_ONLINE_ROWS = 300;
+function ucp8WithTimeout(promise, ms) {
+    let t = null;
+    return Promise.race([
+        Promise.resolve(promise).finally(() => clearTimeout(t)),
+        new Promise((_, reject) => { t = setTimeout(() => reject(new Error("timeout")), ms || UCP8_NET_TIMEOUT_MS); })
+    ]);
+}
+function ucp8CleanOnlineId(v) {
+    if (typeof v !== "string" && typeof v !== "number") return "";
+    const id = String(v).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+    if (!id || id === "me" || /^riv\d+$/.test(id) || /^fr-/.test(id)) return "";
+    return id;
+}
+function ucp8SanitizeRankRow(r) {
+    if (!r || typeof r !== "object") return null;
+    const shopId = ucp8CleanOnlineId(r.shopId);
+    if (!shopId) return null;
+    return {
+        shopId,
+        shopName: ucpCleanShopName(r.shopName),
+        regionId: SHOP_REGIONS.some(x => x.id === r.regionId) ? r.regionId : "kanto",
+        city: typeof r.city === "string" ? r.city.replace(/[<>&"'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 12) : "",
+        stage: ucp8Int(r.stage, 1, 4, 1),
+        score: ucp8Int(r.score, 0, 9999999, 0),
+        likes: ucp8Int(r.likes, 0, 999999, 0)
+    };
+}
+/* 非表示（ブロック）リスト：端末ごとに保存。セーブデータとは別キーなので互換に影響しない */
+const UCP8_BLOCK_KEY = "uct_blocked_shops";
+function ucp8BlockedList() {
+    try {
+        const a = JSON.parse(localStorage.getItem(UCP8_BLOCK_KEY) || "[]");
+        return Array.isArray(a) ? a.filter(x => typeof x === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(x)).slice(0, 500) : [];
+    } catch (e) { return []; }
+}
+function ucp8IsBlocked(id) { return ucp8BlockedList().includes(id); }
+function ucp8BlockShop(id) {
+    id = ucp8CleanOnlineId(id);
+    if (!id) return;
+    const list = ucp8BlockedList().filter(x => x !== id);
+    list.unshift(id);
+    try { localStorage.setItem(UCP8_BLOCK_KEY, JSON.stringify(list.slice(0, 500))); } catch (e) {}
+    playSound("tap");
+    showToast("このお店を非表示にしました（ランキング上部からいつでも戻せます）", "info");
+    ucp8RenderRankList();
+}
+function ucp8UnblockAll() {
+    try { localStorage.removeItem(UCP8_BLOCK_KEY); } catch (e) {}
+    playSound("tap");
+    showToast("非表示にしたお店をすべて表示に戻しました", "info");
+    ucp8RenderRankList();
+}
 /* 読み込んだデータは型・範囲・既知のIDだけを通す（HTML・SVGへ安全に描くため） */
 function ucp8SanitizeSnapshot(raw) {
     try {
@@ -23138,7 +23201,30 @@ const DealerNetworkAPI = {
     /* regionFilter：null＝全国 / 地域ID＝同エリア。戻り値 { source, rows:[{ shopId, shopName, regionId, stage, score, likes, nationalRank, regionRank, me }] } */
     async fetchRankings(regionFilter) {
         if (this.backend && typeof this.backend.fetchRankings === "function") {
-            try { const res = await this.backend.fetchRankings(regionFilter || null); if (res && Array.isArray(res.rows)) return { source: "online", rows: res.rows }; } catch (e) { console.warn("fetchRankings → ローカルに切り替え", e); }
+            try {
+                const res = await ucp8WithTimeout(this.backend.fetchRankings(regionFilter || null));
+                if (res && Array.isArray(res.rows)) {
+                    // サーバーの行は型・範囲を検査し、自分の行はローカルの最新値で作り直してから順位を付け直す
+                    const gs = ucp8Real();
+                    const myId = gs.ucp8ShopId || "";
+                    const seen = new Set();
+                    const rows = [];
+                    res.rows.slice(0, UCP8_MAX_ONLINE_ROWS * 2).forEach(raw => {
+                        const r = ucp8SanitizeRankRow(raw);
+                        if (!r || r.shopId === myId || seen.has(r.shopId)) return;
+                        seen.add(r.shopId);
+                        rows.push(r);
+                    });
+                    rows.length = Math.min(rows.length, UCP8_MAX_ONLINE_ROWS);
+                    const keep = gameState; gameState = gs;
+                    try { rows.push({ shopId: "me", shopName: gs.shopName, regionId: gs.regionId, stage: gs.stage, score: p4PlayerScore(), likes: 0, me: true }); } finally { gameState = keep; }
+                    rows.sort((a, b) => b.score - a.score || (a.me ? -1 : 0));
+                    rows.forEach((r, i) => { r.nationalRank = i + 1; });
+                    const regionCount = {};
+                    rows.forEach(r => { regionCount[r.regionId] = (regionCount[r.regionId] || 0) + 1; r.regionRank = regionCount[r.regionId]; });
+                    return { source: "online", rows: regionFilter ? rows.filter(r => r.regionId === regionFilter) : rows };
+                }
+            } catch (e) { console.warn("fetchRankings → ローカルに切り替え", e); }
         }
         const gs = ucp8Real();
         const keep = gameState; gameState = gs;
@@ -23157,7 +23243,7 @@ const DealerNetworkAPI = {
     async uploadMyShopSnapshot() {
         const snap = ucp8BuildMySnapshot();
         if (this.backend && typeof this.backend.uploadMyShopSnapshot === "function") {
-            try { const res = await this.backend.uploadMyShopSnapshot(snap); return { ok: true, source: "online", shopId: (res && res.shopId) || snap.id, code: ucp8EncodeSnapshot(snap) }; } catch (e) { console.warn("uploadMyShopSnapshot → ローカル保存", e); }
+            try { const res = await ucp8WithTimeout(this.backend.uploadMyShopSnapshot(ucp8SanitizeSnapshot(snap) || snap)); return { ok: true, source: "online", shopId: ucp8CleanOnlineId(res && res.shopId) || snap.id, code: ucp8EncodeSnapshot(snap) }; } catch (e) { console.warn("uploadMyShopSnapshot → ローカル保存", e); }
         }
         try { localStorage.setItem(UCP8_SNAPSHOT_KEY, JSON.stringify(snap)); } catch (e) {}
         return { ok: true, source: "local", shopId: snap.id, code: ucp8EncodeSnapshot(snap) };
@@ -23165,7 +23251,10 @@ const DealerNetworkAPI = {
     /* 店舗データの取得（ライバル店：riv〇〇 / フレンド：fr-〇〇） */
     async fetchShopSnapshot(shopId) {
         if (this.backend && typeof this.backend.fetchShopSnapshot === "function" && !/^riv\d+$/.test(shopId) && !/^fr-/.test(shopId)) {
-            try { const s = ucp8SanitizeSnapshot(await this.backend.fetchShopSnapshot(shopId)); if (s) return s; } catch (e) { console.warn("fetchShopSnapshot", e); }
+            const onlineId = ucp8CleanOnlineId(shopId);
+            if (!onlineId) return null;
+            try { const s = ucp8SanitizeSnapshot(await ucp8WithTimeout(this.backend.fetchShopSnapshot(onlineId))); if (s) return { ...s, id: onlineId }; } catch (e) { console.warn("fetchShopSnapshot", e); }
+            return null;
         }
         const riv = ucp8Rivals().find(r => r.id === shopId);
         if (riv) {
@@ -23309,7 +23398,7 @@ function ucp8RenderBanner() {
     b.innerHTML = `
         <div class="ucp8-vb-row">
             <div class="min-w-0 flex-1">
-                <div class="ucp8-vb-title">🔍 視察中：【${s.name}】（${reg.name} / ${ucp8StageLabel(s.stage)}）</div>
+                <div class="ucp8-vb-title">🔍 視察中：【${ucp8Esc(s.name)}】（${reg.name} / ${ucp8StageLabel(s.stage)}）</div>
                 <div class="ucp8-vb-meta">🏢 ${th.name}・${sp.icon} ${sp.name}・${uni.icon} ${uni.label}<span class="ucp8-vb-dot" style="background:${s.uni.color};"></span>・展示 ${s.cars.length}台・${(s.score || 0).toLocaleString("ja-JP")}pt・👍 ${(s.likes || 0).toLocaleString("ja-JP")}</div>
             </div>
         </div>
@@ -23336,12 +23425,16 @@ function ucp8SendLike() {
     ucp8RenderBanner();
     saveGame();
 }
+let _ucp8VisitLoading = false;
 async function ucp8VisitShop(shopId) {
+    if (_ucp8VisitLoading) return;   // 通信中の連打で二重に視察へ入らない
+    _ucp8VisitLoading = true;
     try {
         const snap = await DealerNetworkAPI.fetchShopSnapshot(shopId);
         ucp8EnterVisit(snap, shopId);
         if (snap) showToast(`👀 ${snap.name} を視察中。ドラッグ・ズームで自由に見学できます`, "info");
     } catch (e) { console.error(e); showToast("お店のデータを読み込めませんでした", "warn"); }
+    finally { _ucp8VisitLoading = false; }
 }
 
 /* ---------- ランキング（全国番付の中のタブ） ---------- */
@@ -23371,19 +23464,29 @@ function ucp8RowHTML(r, regionMode) {
     return `<div class="ucp8-row ${r.me ? "is-me" : ""}">
         <div class="ucp8-pos" style="color:${pos <= 3 ? "#fde047" : "var(--text-secondary)"};">${medal}</div>
         <div class="flex-1 min-w-0">
-            <div class="ucp8-name">${r.shopName}${r.me ? "（あなた）" : ""}</div>
-            <div class="ucp8-meta">📍${reg.short}${r.city ? `・${r.city}` : ""}・${ucp8StageLabel(r.stage)}・<b class="num-tabular">${(r.score || 0).toLocaleString("ja-JP")}pt</b>${regionMode ? `・全国${r.nationalRank}位` : ""}${r.me ? "" : `・👍${(r.likes || 0).toLocaleString("ja-JP")}`}</div>
+            <div class="ucp8-name">${ucp8Esc(r.shopName)}${r.me ? "（あなた）" : ""}</div>
+            <div class="ucp8-meta">📍${reg.short}${r.city ? `・${ucp8Esc(r.city)}` : ""}・${ucp8StageLabel(r.stage)}・<b class="num-tabular">${(r.score || 0).toLocaleString("ja-JP")}pt</b>${regionMode ? `・全国${r.nationalRank}位` : ""}${r.me ? "" : `・👍${(r.likes || 0).toLocaleString("ja-JP")}`}</div>
         </div>
-        ${r.me ? `<span class="ucp8-you">あなた</span>` : `<button onclick="ucp8VisitShop('${r.shopId}')" class="ui-btn ui-btn-secondary ucp8-visit-btn">👀 お店を視察する</button>`}
+        ${r.me ? `<span class="ucp8-you">あなた</span>` : (() => {
+            const sid = String(r.shopId).replace(/[^A-Za-z0-9_-]/g, "");
+            const blockBtn = r.online ? `<button onclick="ucp8BlockShop('${sid}')" class="ui-btn ui-btn-ghost ucp8-visit-btn" title="このお店を自分の画面に表示しない">🚫 非表示</button>` : "";
+            return `<div class="flex flex-col gap-1 shrink-0"><button onclick="ucp8VisitShop('${sid}')" class="ui-btn ui-btn-secondary ucp8-visit-btn">👀 お店を視察する</button>${blockBtn}</div>`;
+        })()}
     </div>`;
 }
 async function ucp8RenderRankList() {
     const box = document.getElementById("ucp8-rank-list");
     if (!box) return;
     const tab = window._ucp8Tab;
+    const seq = (window._ucp8RankSeq = (window._ucp8RankSeq || 0) + 1);
     if (tab === "friends") { box.innerHTML = ucp8FriendsHTML(); return; }
+    if (DealerNetworkAPI.isOnline()) box.innerHTML = `<div class="text-center text-[11px] py-4" style="color: var(--text-muted);">ランキングを読み込み中…</div>`;
     const res = await DealerNetworkAPI.fetchRankings(tab === "region" ? ucp8Real().regionId : null);
-    const rows = res.rows;
+    // 読み込み中にタブを切り替えた・画面を閉じた場合は、古い結果で上書きしない
+    if (seq !== window._ucp8RankSeq || !document.body.contains(box)) return;
+    const blocked = res.source === "online" ? ucp8BlockedList() : [];
+    const rows = res.rows.filter(r => r.me || !blocked.includes(r.shopId));
+    if (res.source === "online") rows.forEach(r => { if (!r.me) r.online = true; });
     let html = "";
     if (tab === "region" || window._ucp8ShowAll) {
         html = rows.map(r => ucp8RowHTML(r, tab === "region")).join("");
@@ -23401,7 +23504,9 @@ async function ucp8RenderRankList() {
         html += `<button onclick="window._ucp8ShowAll = true; ucp8RenderRankList()" class="ui-btn ui-btn-ghost w-full text-xs mt-1">全${rows.length}店をすべて表示</button>`;
     }
     const reg = ucp8RegionOf(ucp8Real().regionId);
-    box.innerHTML = `<div class="text-[10px] mb-1 px-1" style="color: var(--text-muted);">${tab === "region" ? `${reg.name}の${rows.length}店` : `全国${rows.length}店`}・${res.source === "online" ? "オンライン" : "オフライン（全国のライバル店データ）"}・各店の「👀 お店を視察する」でレイアウトを見学できます</div>
+    const hiddenCount = res.rows.length - rows.length;
+    const hiddenNote = hiddenCount > 0 ? `<div class="text-[10px] mb-1 px-1" style="color: var(--text-muted);">🚫 非表示にしたお店 ${hiddenCount}店 ・ <button onclick="ucp8UnblockAll()" class="underline" style="color: var(--amber-bright);">すべて表示に戻す</button></div>` : "";
+    box.innerHTML = hiddenNote + `<div class="text-[10px] mb-1 px-1" style="color: var(--text-muted);">${tab === "region" ? `${reg.name}の${rows.length}店` : `全国${rows.length}店`}・${res.source === "online" ? "オンライン" : "オフライン（全国のライバル店データ）"}・各店の「👀 お店を視察する」でレイアウトを見学できます</div>
         <div class="space-y-1">${html}</div>`;
 }
 
@@ -23418,7 +23523,7 @@ function ucp8FriendsHTML() {
         </div>
         ${fr.length ? fr.map(f => `<div class="ucp8-row">
             <div class="ucp8-pos">🤝</div>
-            <div class="flex-1 min-w-0"><div class="ucp8-name">${f.name}</div>
+            <div class="flex-1 min-w-0"><div class="ucp8-name">${ucp8Esc(f.name)}</div>
                 <div class="ucp8-meta">📍${ucp8RegionOf(f.region).short}・${ucp8StageLabel(f.stage)}・<b class="num-tabular">${(f.score || 0).toLocaleString("ja-JP")}pt</b>・展示${f.cars.length}台</div></div>
             <div class="flex flex-col gap-1 shrink-0">
                 <button onclick="ucp8VisitShop('fr-${f.id}')" class="ui-btn ui-btn-secondary ucp8-visit-btn">👀 お店を視察する</button>
