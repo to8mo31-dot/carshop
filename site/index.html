@@ -6,6 +6,24 @@
     <title>まちかどカーショップ物語</title>
     <meta name="theme-color" content="#15191e">
     <meta name="description" content="街角の小さな中古車屋さんを、のんびり育てる経営ゲーム。">
+    <!-- SNS共有用 OGP（X・Bluesky などでURLを共有したときのカード表示） -->
+    <meta property="og:title" content="まちかどカーショップ物語">
+    <meta property="og:description" content="街角の小さな中古車屋さんを、のんびり育てる経営ゲーム。ブラウザで無料プレイ！">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://carshop-1j6.pages.dev/">
+    <meta property="og:image" content="https://carshop-1j6.pages.dev/icons/icon-192.png">
+    <meta name="twitter:card" content="summary">
+    <!-- Google AdSense H5ゲーム広告（リワード広告のモードB）
+         審査通過後にこのコメントを外し、ca-pub-XXXXXXXXXXXXXXXX を自分のパブリッシャーIDへ差し替える。
+         data-adbreak-test="on" はテスト表示用。本番公開時は削除する。
+         ※未導入のままでも showRewardAd() は自動でモードA（300×250モーダル）を使う。
+    <script async data-adbreak-test="on" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+    <script>
+        window.adsbygoogle = window.adsbygoogle || [];
+        var adBreak = adConfig = function (o) { adsbygoogle.push(o); };
+        adConfig({ preloadAdBreaks: "on", sound: "on" });
+    </script>
+    -->
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -746,7 +764,7 @@
         .v8-locked { opacity: 0.55; }
         .v8-locked::before { content: "🔒"; margin-right: 2px; font-size: 10px; }
         /* v8：広告テスト表示 */
-        #v8-ad-overlay { position: fixed; inset: 0; z-index: 10060; background: rgba(12,10,9,0.92); display: flex; align-items: center; justify-content: center; }
+        #v8-ad-overlay, #v8-ad-overlay-test { position: fixed; inset: 0; z-index: 10060; background: rgba(12,10,9,0.92); display: flex; align-items: center; justify-content: center; }
         /* v7：株主・IR画面 */
         .v7-dot { width: 8px; height: 8px; border-radius: 9999px; display: inline-block; flex-shrink: 0; margin-top: 3px; }
         .v7-ir-hero {
@@ -1651,6 +1669,7 @@
                     <span id="inv-view-badge" class="price-tag-plate text-[11px] font-black px-2.5 py-0.5 rounded num-tabular">2 / 4 台</span>
                 </div>
                 <p class="text-xs pl-1" style="color: var(--text-secondary);">車両をタップすると洗車・点検整備・カスタムパーツ装着・業者即売が行えます。</p>
+                <div id="v8-adbonus-inventory"></div>
             </div>
             <div id="inventory-list-container" class="space-y-2.5"></div>
         </section>
@@ -1663,6 +1682,7 @@
                     <span id="nego-waiting-badge" class="price-tag-plate text-[11px] font-black px-2.5 py-0.5 rounded num-tabular">来店待機 0名</span>
                 </div>
                 <p class="text-xs pl-1" style="color: var(--text-secondary);">展示場へ来店中のお客様の商談・買取査定・故障相談や、お得意様への営業連絡を行います。</p>
+                <div id="v8-adbonus-negotiation"></div>
             </div>
 
             <div class="mb-4">
@@ -1694,6 +1714,7 @@
                     <button id="tab-auc-live" onclick="switchAuctionSubTab('live', event)" class="ui-btn ui-btn-primary text-xs">オークション出品</button>
                     <button id="tab-auc-net" onclick="switchAuctionSubTab('network', event)" class="ui-btn ui-btn-secondary text-xs">同業者直接仕入れ</button>
                 </div>
+                <div id="v8-adbonus-auction"></div>
             </div>
 
             <div id="auction-battle-box" class="hidden steel-panel hazard-trim rounded-2xl p-3.5 mb-3"></div>
@@ -4982,7 +5003,10 @@ function createInitialGameState() {
         luckyBoost: null,
         // v8：プレイモード（relax=のんびり / pro=じっくり経営）と解放・広告の記録
         mode: "relax",
-        v8: { unlockShown: {}, adRewardDay: null, interstitialCount: 0 },
+        v8: { unlockShown: {}, adRewardDay: null, interstitialCount: 0,
+              // Web版リワード広告（日付は端末の現実の日付 "YYYY-MM-DD"、ブーストは3時間ごとの区切り）
+              adRewardDate: null, rouletteFreeDate: null, rouletteAdDate: null, adWashDate: null, adAuctionDate: null,
+              adBoostSlot: null, adBoostUntil: 0, adAuctionCar: null, adAuctionCarDay: null },
         // v9：VIPオーダー・クレーム対応などの記録（中身は v9State() が補完）
         v9: {},
         // v6: 30年ライフシミュレーション・企業経営拡張データ
@@ -5138,6 +5162,11 @@ function loadGame() {
         if (!parsed.mode) parsed.mode = "pro";
         if (!parsed.v8 || typeof parsed.v8 !== "object") parsed.v8 = { unlockShown: {}, adRewardDay: null, interstitialCount: 0 };
         if (!parsed.v8.unlockShown) parsed.v8.unlockShown = {};
+        // Web版リワード広告：各特典の使用日・ブースト・特別オークション枠（旧セーブは「未使用」として補完）
+        ["adRewardDate", "rouletteFreeDate", "rouletteAdDate", "adWashDate", "adAuctionDate", "adBoostSlot"].forEach(k => { if (typeof parsed.v8[k] !== "string") parsed.v8[k] = null; });
+        if (typeof parsed.v8.adBoostUntil !== "number" || !Number.isFinite(parsed.v8.adBoostUntil)) parsed.v8.adBoostUntil = 0;
+        if (typeof parsed.v8.adAuctionCarDay !== "number" || !Number.isFinite(parsed.v8.adAuctionCarDay)) parsed.v8.adAuctionCarDay = null;
+        if (!parsed.v8.adAuctionCar || typeof parsed.v8.adAuctionCar !== "object") parsed.v8.adAuctionCar = null;
         // 旧車名（実在車をもじった名前）をオリジナル名に置き換える
         v10RenameCars(parsed);
         // v12：車名と bodyType（見た目のシルエット）を車名マスタに必ず一致させる
@@ -13426,6 +13455,9 @@ function openSettingsModal(ev) {
         <button onclick="backToTitle()" class="ui-btn ui-btn-secondary w-full text-xs mb-2">セーブしてタイトルへ戻る</button>
         <button onclick="handleResetSaveTap(this)" class="ui-btn ui-btn-ghost w-full text-xs" style="color: var(--color-dec);">最初からやり直す（データ初期化）</button>
         `}
+        <div class="text-center mt-4" style="padding-top: 12px; border-top: 1px solid #4a535e;">
+            <a href="privacy.html" target="_blank" rel="noopener" class="text-[11px] font-bold underline" style="color: var(--text-muted);">プライバシーポリシー・免責事項・お問い合わせ</a>
+        </div>
     `, false);
 }
 
@@ -13567,6 +13599,7 @@ function showTitleScreen() {
             <button onclick="openSettingsModal(event)" class="ui-btn ui-btn-ghost w-full text-xs">${svgIcon("settings", 14)}<span>設定</span></button>
         </div>
         <p class="text-center text-[10px] mt-5" style="color: var(--text-muted);">タップで音が鳴ります（BGMは設定でON/OFFできます）</p>
+        <p class="text-center text-[10px] mt-3"><a href="privacy.html" target="_blank" rel="noopener" class="underline" style="color: var(--text-muted);">プライバシーポリシー・免責事項・お問い合わせ</a></p>
     `);
 }
 
@@ -14417,7 +14450,7 @@ const AdService = {
     _fakeAd(label, sec) {
         return new Promise(resolve => {
             const ov = document.createElement("div");
-            ov.id = "v8-ad-overlay";
+            ov.id = "v8-ad-overlay-test";   // 常設の #v8-ad-overlay（Web版リワード広告）とIDが重ならないようにする
             ov.innerHTML = `<div class="steel-panel rounded-3xl p-6 text-center w-[300px]">
                 <div class="text-[10px] font-black tracking-[0.3em] mb-2" style="color: var(--text-muted);">AD TEST</div>
                 <div class="text-sm font-black mb-1">${label}</div>
@@ -14441,7 +14474,7 @@ const AdService = {
 function v8RewardAmount() { return 300000 + (gameState.stage || 1) * 200000; }
 function v8RewardAdPanelHTML() {
     if (!AdService.available()) return "";
-    const done = gameState.v8 && gameState.v8.adRewardDay === gameState.day;
+    const done = gameState.v8 && gameState.v8.adRewardDate === p5RealDateKey();
     return `
         <div class="steel-panel rounded-2xl p-3 mt-3">
             <div class="flex justify-between items-center mb-1">
@@ -16261,7 +16294,7 @@ function v9InitLayout() {
     document.addEventListener("keydown", (e) => {
         if (e.key !== "Escape") return;
         if (v9IsDrawerOpen()) { v9CloseStatusDrawer(); return; }
-        if (document.getElementById("gameover-overlay") || document.getElementById("v8-ad-overlay")) return;
+        if (document.getElementById("gameover-overlay") || document.querySelector("#v8-ad-overlay:not([hidden]), #v8-ad-overlay-test")) return;
         if (window._eventChoices) return;
         const ov = document.getElementById("modal-overlay");
         if (ov && !ov.classList.contains("hidden")) closeModal();
@@ -21356,8 +21389,8 @@ function p4DigestGo(view) {
    ・セーブへの追加：rouletteLastDay / rouletteAdUsedDay / discountCoupon / luckyEventLastDay /
      luckyEventCooldown / luckyBoost / v8.adLog（ucp5EnsureState() で安全に初期化）
    =========================================================================== */
-const P5_AD_DAILY_MAX = 4;
-const P5_AD_LIMITS = { roulette: 1, nego_extend: 1, sponsor: 2, daily_bonus: 1 };
+// 広告の視聴回数は「現実の日付」（端末の0時）で数える。Infinity は随時（上限なし）
+const P5_AD_LIMITS = { roulette: 1, nego_extend: Infinity, sponsor: 2, daily_bonus: 1 };
 const P5_AD_LABELS = { roulette: "福引きおかわり", nego_extend: "粘りの1ターン延長", sponsor: "スポンサー協賛金", daily_bonus: "応援ボーナス" };
 // Web版（AdMobなし）でも #v8-ad-overlay のカウントダウン枠を表示して報酬を渡す。アプリ版ではAdMobが優先される
 if (typeof V8_AD_CONFIG === "object") V8_AD_CONFIG.webFallback = true;
@@ -21376,27 +21409,38 @@ function ucp5EnsureState() {
     if (!gameState.v8 || typeof gameState.v8 !== "object") gameState.v8 = { unlockShown: {}, adRewardDay: null, interstitialCount: 0 };
     const log = gameState.v8.adLog;
     if (!log || typeof log !== "object" || typeof log.day !== "number" || !log.byType || typeof log.byType !== "object") gameState.v8.adLog = { day: 0, total: 0, byType: {} };
+    // 現実の日付で数える特典（旧セーブは未使用として補完）
+    ["rouletteFreeDate", "rouletteAdDate", "adRewardDate"].forEach(k => { if (typeof gameState.v8[k] !== "string") gameState.v8[k] = null; });
 }
 
 /* ===========================================================================
    ③ リワード広告の共通関数（SDK差し替えポイント）
    =========================================================================== */
+/* 端末の現実の日付（"YYYY-MM-DD"）。特典の「1日○回」はこの日付が変わる0時にリセット */
+function p5RealDateKey(d) {
+    const t = d instanceof Date ? d : new Date();
+    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+}
 function p5AdLog() {
     ucp5EnsureState();
-    const log = gameState.v8.adLog;
-    if (log.day !== gameState.day) { log.day = gameState.day; log.total = 0; log.byType = {}; }
+    const today = p5RealDateKey();
+    let log = gameState.v8.adLogReal;
+    if (!log || typeof log !== "object" || log.date !== today || !log.byType || typeof log.byType !== "object") {
+        log = gameState.v8.adLogReal = { date: today, total: 0, byType: {} };
+    }
     return log;
 }
+function p5AdLimit(rewardType) { return Object.prototype.hasOwnProperty.call(P5_AD_LIMITS, rewardType) ? P5_AD_LIMITS[rewardType] : 1; }
 function p5AdRemaining(rewardType) {
-    const log = p5AdLog();
-    const total = Math.max(0, P5_AD_DAILY_MAX - log.total);
-    const per = Math.max(0, (P5_AD_LIMITS[rewardType] || 1) - (log.byType[rewardType] || 0));
-    return Math.min(total, per);
+    const limit = p5AdLimit(rewardType);
+    if (limit === Infinity) return Infinity;
+    return Math.max(0, limit - (p5AdLog().byType[rewardType] || 0));
 }
 function p5AdAvailable(rewardType) { return p5AdRemaining(rewardType) > 0; }
 function p5AdNoteHTML(rewardType) {
-    const log = p5AdLog();
-    return `<div class="p5-adnote num-tabular">本日の広告 残り ${Math.max(0, P5_AD_DAILY_MAX - log.total)}/${P5_AD_DAILY_MAX} 回（${P5_AD_LABELS[rewardType] || ""} 残り ${p5AdRemaining(rewardType)} 回）・見なくてもゲームは進められます</div>`;
+    const left = p5AdRemaining(rewardType);
+    const txt = left === Infinity ? "何度でも利用できます" : `本日の残り ${left}/${p5AdLimit(rewardType)} 回（毎日0時にリセット）`;
+    return `<div class="p5-adnote num-tabular">${P5_AD_LABELS[rewardType] || "広告"}：${txt}・見なくてもゲームは進められます</div>`;
 }
 let _p5AdBusy = false;
 /**
@@ -21418,7 +21462,11 @@ async function showRewardedAd(rewardType, onComplete) {
         if (AdService._plugin() || AdService._testMode()) {
             ok = await AdService.showRewarded(rewardType);
         } else if (V8_AD_CONFIG.webFallback) {
-            ok = await AdService._withPause(() => AdService._fakeAd(`スポンサー広告（${P5_AD_LABELS[rewardType] || "報酬"}）`, 3));
+            // Web版：共通リワード広告プレイヤー showRewardAd()（AdSense H5 → 300×250モーダルの順）で表示。
+            // 報酬の付与・回数記録（rouletteAdUsedDay など）はこの関数の下で従来どおり onComplete() が行う
+            ok = typeof showRewardAd === "function"
+                ? await showRewardAd(`スポンサー広告（${P5_AD_LABELS[rewardType] || "報酬"}）`, () => {})
+                : await AdService._withPause(() => AdService._fakeAd(`スポンサー広告（${P5_AD_LABELS[rewardType] || "報酬"}）`, 3));
         }
         // ---- ここまで ----
     } catch (e) { ok = false; }
@@ -21455,8 +21503,9 @@ function p5ApplyPrize(p) {
 }
 function p5RouletteStatus() {
     ucp5EnsureState();
-    const freeLeft = gameState.rouletteLastDay !== gameState.day;
-    const adLeft = !freeLeft && gameState.rouletteAdUsedDay !== gameState.day;
+    const today = p5RealDateKey();
+    const freeLeft = gameState.v8.rouletteFreeDate !== today;
+    const adLeft = !freeLeft && gameState.v8.rouletteAdDate !== today;
     return { freeLeft, adLeft };
 }
 function p5WheelSVG() {
@@ -21490,7 +21539,7 @@ function p5OpenRoulette(ev) {
             <span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">🎡 本日の福引きガラポン</span>
             <button onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">${svgIcon("x", 16)}</button>
         </div>
-        <p class="text-[11px] text-center mb-1" style="color: var(--text-secondary);">1日1回無料・ハズレなし！</p>
+        <p class="text-[11px] text-center mb-1" style="color: var(--text-secondary);">1日1回無料・ハズレなし！（毎日0時にリセット）</p>
         <div class="p5-wheel-wrap">
             <div class="p5-pointer"></div>
             <div id="p5-wheel" class="p5-wheel" style="transform: rotate(${_p5WheelDeg}deg);">${p5WheelSVG()}</div>
@@ -21507,11 +21556,11 @@ function p5Spin(mode) {
     if (_p5Spinning) return;
     const st = p5RouletteStatus();
     if (mode === "free" && !st.freeLeft) return;
-    if (mode === "ad" && gameState.rouletteAdUsedDay !== gameState.day) return;   // 広告完了時に記録済みであること
+    if (mode === "ad" && gameState.v8.rouletteAdDate !== p5RealDateKey()) return;   // 広告完了時に記録済みであること
     // 抽選 → 賞品を先に確定・保存してから演出（リロードによるやり直しを防ぐ）
     let r = Math.random() * 100, prize = P5_PRIZES[P5_PRIZES.length - 1];
     for (const p of P5_PRIZES) { r -= p.w; if (r < 0) { prize = p; break; } }
-    if (mode === "free") gameState.rouletteLastDay = gameState.day;
+    if (mode === "free") { gameState.rouletteLastDay = gameState.day; gameState.v8.rouletteFreeDate = p5RealDateKey(); }
     p5ApplyPrize(prize);
     try { saveGame(); } catch (e) {}
     const sec = p5PrizeSectors().find(s => s.id === prize.id);
@@ -21555,6 +21604,7 @@ function p5SpinWithAd() {
     if (!st.adLeft || _p5Spinning) return;
     showRewardedAd("roulette", () => {
         gameState.rouletteAdUsedDay = gameState.day;
+        gameState.v8.rouletteAdDate = p5RealDateKey();
         const wheel = document.getElementById("p5-wheel");
         if (!wheel) p5OpenRoulette();
         p5Spin("ad");
@@ -21756,7 +21806,7 @@ function p5OpenExtendPanel(ic) {
                 <p style="color: var(--text-secondary);">「${isBuy ? "うーん…やっぱり今回は見送ろうかな…" : "その金額だと、ちょっと手放せないですね…"}」<br>お客様が帰りかけています。</p>
             </div>
         </div>
-        <button onclick="p5ExtendWithAd()" class="ui-btn ui-btn-primary w-full text-xs mb-1" ${p5AdAvailable("nego_extend") ? "" : "disabled"}>📺 広告を見て粘りの1ターン延長（1日1回）</button>
+        <button onclick="p5ExtendWithAd()" class="ui-btn ui-btn-primary w-full text-xs mb-1" ${p5AdAvailable("nego_extend") ? "" : "disabled"}>📺 広告を見て粘りの1ターン延長</button>
         <p class="text-[10px] text-center mb-2" style="color: var(--text-muted);">${isBuy ? "成約率が少し回復し" : "納得度が少し回復し"}、もう1ターン交渉して最終提示に再挑戦できます</p>
         ${p5AdNoteHTML("nego_extend")}
         <button onclick="p5DeclineExtend()" class="ui-btn ui-btn-ghost w-full text-xs mt-2">諦めて見送る</button>
@@ -21927,14 +21977,15 @@ function p5ExtendWithAd() {
         };
     }
 
-    // 既存の応援ボーナス（v8）も共通関数経由にして1日4回の上限に含める
+    // 既存の応援ボーナス（v8）も共通関数経由にする（現実の日付で1日1回）
     if (typeof v8WatchRewardAd === "function") {
         v8WatchRewardAd = async function () {
             ucp5EnsureState();
-            if (gameState.v8.adRewardDay === gameState.day) return;
+            if (gameState.v8.adRewardDate === p5RealDateKey()) return;
             await showRewardedAd("daily_bonus", () => {
                 const amt = v8RewardAmount();
                 gameState.v8.adRewardDay = gameState.day;
+                gameState.v8.adRewardDate = p5RealDateKey();
                 gameState.money += amt;
                 addStress(-10);
                 triggerJuiceByAmount(amt, { sound: "register" });
@@ -23496,6 +23547,495 @@ function ucp8RemoveFriend(id) {
 
     // 全国番付のライバル99店を、エリア付きのネットワーク店舗に置き換える（スコア曲線は同じ＝順位・報奨金は従来どおり）
     p4Rivals = function () { return ucp8Rivals(); };
+})();
+</script>
+
+<!-- =====================================================================
+     Web公開版リワード広告（任意視聴のみ）
+     ・常時表示のバナー広告は置かない。広告はプレイヤーがボタンを押したときだけ、このオーバーレイ内に表示する
+     ・#reward-ad-banner に審査なしWeb広告（300×250）のタグを貼り付ける
+     ===================================================================== -->
+<div id="v8-ad-overlay" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="v8-rw-title">
+    <div class="v8-rw-card steel-panel">
+        <div class="v8-rw-label">スポンサー広告表示中</div>
+        <div id="v8-rw-title" class="v8-rw-title">特典</div>
+        <div id="reward-ad-banner"><!-- ここに300x250の広告タグを貼り付け --></div>
+        <div id="v8-rw-countdown" class="v8-rw-countdown num-tabular" aria-live="polite">あと6秒で特典を受け取れます</div>
+        <button type="button" id="v8-rw-claim" class="ui-btn ui-btn-primary w-full text-xs" disabled>特典を受け取って閉じる</button>
+    </div>
+</div>
+<style id="v8-rw-style">
+/* ===== Web版リワード広告（モードA：300×250モーダル） ===== */
+#v8-ad-overlay { padding: 8px; }
+#v8-ad-overlay[hidden] { display: none !important; }
+.v8-rw-card { width: 324px; max-width: 100%; padding: 14px 12px 16px; border-radius: 18px; text-align: center; }
+.v8-rw-label { display: inline-block; font-size: 10px; font-weight: 900; letter-spacing: 0.12em; padding: 2px 8px; border-radius: 4px;
+               background: #3a3531; color: var(--text-muted); border: 1px solid #57534e; margin-bottom: 6px; }
+.v8-rw-title { font-size: 13px; font-weight: 900; color: var(--amber-bright); margin-bottom: 10px; }
+#reward-ad-banner { width: 300px; height: 250px; margin: 0 auto; overflow: hidden; position: relative; background: #0f0d0c;
+                    display: flex; align-items: center; justify-content: center; }
+#reward-ad-banner[hidden] { display: none !important; }
+#reward-ad-banner:empty::before { content: "広告枠（300×250）"; font-size: 11px; color: var(--text-muted); }
+.v8-rw-countdown { margin-top: 12px; min-height: 18px; font-size: 12px; font-weight: 800; color: var(--text-secondary); }
+/* 誤タップ防止：広告枠とボタンの間は 24px 以上あける（カウントダウン表示 12px＋18px＋ボタン上 24px） */
+#v8-rw-claim { margin-top: 24px; }
+.v8-rw-bonus-btn { margin-top: 10px; }
+.v8-rw-bonus-note { margin-top: 4px; }
+</style>
+<script id="v8-rw-script">
+/* ===========================================================================
+   Web公開版リワード広告（任意視聴のみ・常時表示バナーなし）
+   ・showRewardAd(rewardTitle, onRewardEarned)：共通リワード広告プレイヤー
+       モードB：Google AdSense H5ゲーム広告（typeof adBreak === "function" のとき）
+       モードA：#v8-ad-overlay の 300×250 広告枠＋6秒カウントダウン（adBreak 未導入・広告在庫なしのとき）
+       戻り値：Promise<boolean>（特典を付与したら true）
+   ・特典（現実の日付で数える。端末の0時にリセット）
+       在庫：全在庫の整備・洗車を一括完了（1日1回）
+       仕入れ：特別オークション枠を1台追加（1日1回）
+       商談：集客ブースト（3時間ごとに1回・効果はゲーム内7日間。ゲームを開くたびに使うか選べる）
+   ・随時（上限なし）：成約時の利益2倍
+   ・セーブへの追加：gameState.v8.adWashDate / adAuctionDate / adBoostSlot / adBoostUntil / adAuctionCar / adAuctionCarDay
+     （v8RwEnsureState() と loadGame で補完）
+   =========================================================================== */
+const V8_RW_COUNTDOWN_SEC = 6;        // モードAのカウントダウン秒数
+const V8_RW_ADBREAK_WAIT_MS = 4000;   // モードBで広告が始まらないときにモードAへ切り替えるまでの待ち時間
+const V8_RW_BOOST_PACE = 1.3;         // 集客ブースト：来店ペース倍率
+const V8_RW_BOOST_RATE = 5;           // 集客ブースト：商談の成約率 +%
+const V8_RW_BOOST_DAYS = 7;           // 集客ブースト：効果が続くゲーム内日数
+const V8_RW_BOOST_SLOT_HOURS = 3;     // 集客ブースト：何時間ごとに使えるようになるか（0時・3時・6時…で区切る）
+const V8_RW_REOPEN_MIN = 10;          // 何分以上離れて戻ったら「開き直した」とみなしてブーストの選択を出すか
+
+function v8RwEnsureState() {
+    if (!gameState) return null;
+    if (!gameState.v8 || typeof gameState.v8 !== "object") gameState.v8 = { unlockShown: {}, adRewardDay: null, interstitialCount: 0 };
+    const v8 = gameState.v8;
+    ["adWashDate", "adAuctionDate", "adBoostSlot"].forEach(k => { if (typeof v8[k] !== "string") v8[k] = null; });
+    if (typeof v8.adBoostUntil !== "number" || !Number.isFinite(v8.adBoostUntil)) v8.adBoostUntil = 0;
+    if (typeof v8.adAuctionCarDay !== "number" || !Number.isFinite(v8.adAuctionCarDay)) v8.adAuctionCarDay = null;
+    const c = v8.adAuctionCar;
+    if (!c || typeof c !== "object" || typeof c.name !== "string" || typeof c.id !== "number") v8.adAuctionCar = null;
+    return v8;
+}
+/* 現実の日付（端末の時計）。p5RealDateKey() と同じ形式 "YYYY-MM-DD" */
+function v8RwToday() { return p5RealDateKey(); }
+/* 集客ブーストの3時間区切り（例："2026-12-11#5" ＝ 15:00〜17:59） */
+function v8RwBoostSlot(d) {
+    const t = d instanceof Date ? d : new Date();
+    return `${p5RealDateKey(t)}#${Math.floor(t.getHours() / V8_RW_BOOST_SLOT_HOURS)}`;
+}
+function v8RwNextSlotLabel() {
+    const h = (Math.floor(new Date().getHours() / V8_RW_BOOST_SLOT_HOURS) + 1) * V8_RW_BOOST_SLOT_HOURS;
+    return `${h >= 24 ? 0 : h}:00`;
+}
+function v8RwBoostActive() {
+    const v8 = v8RwEnsureState();
+    return !!v8 && gameState.day <= v8.adBoostUntil;
+}
+function v8RwBoostDaysLeft() {
+    const v8 = v8RwEnsureState();
+    return v8 ? Math.max(0, v8.adBoostUntil - gameState.day + 1) : 0;
+}
+
+/* ---------- 共通リワード広告プレイヤー ---------- */
+let _v8RwBusy = false;
+async function showRewardAd(rewardTitle, onRewardEarned) {
+    if (_v8RwBusy) return false;
+    _v8RwBusy = true;
+    const title = String(rewardTitle || "特典");
+    let granted = false;
+    const grant = () => {
+        if (granted) return;
+        granted = true;
+        try { if (typeof onRewardEarned === "function") onRewardEarned(); } catch (e) { console.error(e); }
+    };
+    try {
+        await AdService._withPause(async () => {
+            let result = "unavailable";
+            if (typeof adBreak === "function") result = await v8RwPlayAdBreak(title, grant);   // モードB
+            if (result === "unavailable") await v8RwPlayModal(title, grant);                    // モードA（フォールバック）
+        });
+    } catch (e) {
+        console.error(e);
+    } finally {
+        _v8RwBusy = false;
+    }
+    return granted;
+}
+
+/* モードB：Google AdSense H5ゲーム広告。戻り値 "viewed" / "dismissed" / "unavailable"（unavailable のときはモードAへ） */
+function v8RwPlayAdBreak(title, grant) {
+    return new Promise(resolve => {
+        let settled = false, started = false;
+        const finish = r => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(r);
+        };
+        const timer = setTimeout(() => { if (!started) finish("unavailable"); }, V8_RW_ADBREAK_WAIT_MS);
+        try {
+            adBreak({
+                type: "reward",
+                name: title,
+                beforeAd: () => { started = true; },
+                afterAd: () => {},
+                beforeReward: (showAdFn) => {
+                    started = true;
+                    try { showAdFn(); } catch (e) { finish("unavailable"); }
+                },
+                adDismissed: () => finish("dismissed"),
+                adViewed: () => { grant(); finish("viewed"); },
+                adBreakDone: (info) => {
+                    const s = info && info.breakStatus;
+                    if (s === "viewed") { grant(); finish("viewed"); return; }
+                    finish(s === "dismissed" ? "dismissed" : "unavailable");
+                }
+            });
+        } catch (e) {
+            finish("unavailable");
+        }
+    });
+}
+
+/* モードA：#v8-ad-overlay を開き、300×250枠＋6秒カウントダウン → 「特典を受け取って閉じる」で付与 */
+function v8RwPlayModal(title, grant) {
+    return new Promise(resolve => {
+        const ov = document.getElementById("v8-ad-overlay");
+        const banner = document.getElementById("reward-ad-banner");
+        const countdown = document.getElementById("v8-rw-countdown");
+        const btn = document.getElementById("v8-rw-claim");
+        const ttl = document.getElementById("v8-rw-title");
+        if (!ov || !banner || !countdown || !btn) { resolve(false); return; }
+        let left = V8_RW_COUNTDOWN_SEC;
+        if (ttl) ttl.textContent = title;
+        btn.disabled = true;
+        btn.onclick = null;
+        countdown.textContent = `あと${left}秒で特典を受け取れます`;
+        banner.hidden = false;
+        ov.hidden = false;
+        ov.setAttribute("aria-hidden", "false");
+        const timer = setInterval(() => {
+            if (document.hidden) return;   // 別タブ・バックグラウンド中はカウントを進めない
+            left -= 1;
+            if (left > 0) { countdown.textContent = `あと${left}秒で特典を受け取れます`; return; }
+            clearInterval(timer);
+            countdown.textContent = "特典を受け取れます";
+            btn.disabled = false;
+            btn.onclick = () => {
+                btn.onclick = null;
+                btn.disabled = true;
+                grant();
+                ov.hidden = true;
+                ov.setAttribute("aria-hidden", "true");
+                banner.hidden = true;   // 閉じた後は広告要素を非表示に戻す
+                resolve(true);
+            };
+        }, 1000);
+    });
+}
+
+/* ---------- 特典（在庫・商談・仕入れ） ---------- */
+const V8_RW_BONUS = {
+    wash: {
+        box: "v8-adbonus-inventory",
+        title: "全在庫の整備・洗車を一括完了",
+        label: () => "🎬 広告を見て全在庫の整備・洗車を一括完了（1日1回）",
+        used: () => v8RwEnsureState().adWashDate === v8RwToday(),
+        usedLabel: () => "✅ 本日の一括整備・洗車は使用済み（0時にリセット）",
+        markUsed: () => { v8RwEnsureState().adWashDate = v8RwToday(); },
+        blocked() {
+            const inv = Array.isArray(gameState.inventory) ? gameState.inventory.filter(Boolean) : [];
+            if (!inv.length) return "在庫車両がないため使えません";
+            if (!inv.some(c => (Number(c.repairProgress) || 0) < 100 || (Number(c.washProgress) || 0) < 100)) return "全車両が整備・洗車済み（100%）です";
+            return "";
+        },
+        note: () => "",
+        apply() { v8RwApplyWash(); }
+    },
+    boost: {
+        box: "v8-adbonus-negotiation",
+        title: "集客ブースト",
+        label: () => `🎬 広告を見て集客ブースト（${V8_RW_BOOST_SLOT_HOURS}時間ごとに1回）`,
+        used: () => v8RwEnsureState().adBoostSlot === v8RwBoostSlot(),
+        usedLabel: () => v8RwBoostActive() ? `📣 集客ブースト発動中（残り${v8RwBoostDaysLeft()}日）` : "✅ 集客ブーストは使用済み",
+        markUsed: () => { v8RwEnsureState().adBoostSlot = v8RwBoostSlot(); },
+        blocked() { return ""; },
+        note: () => {
+            const base = `ゲーム内${V8_RW_BOOST_DAYS}日間、来店ペース${V8_RW_BOOST_PACE}倍・成約率+${V8_RW_BOOST_RATE}%`;
+            if (V8_RW_BONUS.boost.used()) return `次は ${v8RwNextSlotLabel()} から使えます`;
+            return v8RwBoostActive() ? `発動中：残り${v8RwBoostDaysLeft()}日（使うと${V8_RW_BOOST_DAYS}日延長）` : base;
+        },
+        apply() { v8RwApplyBoost(); }
+    },
+    auction: {
+        box: "v8-adbonus-auction",
+        title: "特別オークション枠を1台追加",
+        label: () => "🎬 広告を見て特別オークション枠を1台追加（1日1回）",
+        used: () => v8RwEnsureState().adAuctionDate === v8RwToday(),
+        usedLabel: () => "✅ 本日の特別オークション枠は使用済み（0時にリセット）",
+        markUsed: () => { v8RwEnsureState().adAuctionDate = v8RwToday(); },
+        blocked() { return ""; },
+        note: () => "",
+        apply() { v8RwApplyAuction(); }
+    }
+};
+
+function v8RwApplyWash() {
+    let n = 0;
+    (gameState.inventory || []).forEach(car => {
+        if (!car) return;
+        if ((Number(car.repairProgress) || 0) < 100) { n++; car.mechCond = "機関絶好調・整備記録簿付き"; }
+        else if ((Number(car.washProgress) || 0) < 100) n++;
+        car.repairProgress = 100;
+        car.washProgress = 100;
+    });
+    try { renderTilesAndCars(); } catch (e) {}
+    try { renderMapLabels(); } catch (e) {}
+    try { renderInventoryView(); } catch (e) {}
+    playSound("build");
+    showToast(`🎬 スポンサー特典：在庫${n}台の整備・洗車を一括完了しました！`, "good");
+}
+function v8RwApplyBoost() {
+    const v8 = v8RwEnsureState();
+    // 発動中に使った場合は残り日数に上乗せ（延長）
+    v8.adBoostUntil = Math.max(v8.adBoostUntil, gameState.day - 1) + V8_RW_BOOST_DAYS;
+    playSound("fanfare");
+    showToast(`🎬 スポンサー特典：集客ブースト！ゲーム内${v8RwBoostDaysLeft()}日間 来店ペース${V8_RW_BOOST_PACE}倍＆成約率+${V8_RW_BOOST_RATE}%`, "good");
+}
+function v8RwMakeAuctionCar() {
+    const allowS = (gameState.stage || 1) >= 2;   // 既存の段階解放に合わせ、RANK S は店舗ランクB以上から
+    // 目玉車両：候補を数台つくり、修復歴なし優先・見込利益がいちばん大きい1台を出品する
+    const score = c => {
+        let s = 0;
+        try { s = calculateSellValue(c) - auctionStartBid(c); } catch (e) {}
+        return s - (c.accident ? 1e9 : 0);
+    };
+    let car = null;
+    for (let i = 0; i < 5; i++) {
+        const c = generateCar(allowS && Math.random() < 0.5 ? "S" : "A");
+        if (!car || score(c) > score(car)) car = c;
+    }
+    car.tileId = null;
+    car.v8AdBonus = true;
+    return car;
+}
+function v8RwApplyAuction() {
+    const v8 = v8RwEnsureState();
+    const car = v8RwMakeAuctionCar();
+    v8.adAuctionCar = car;              // リロードしても出品中はリストへ戻す
+    v8.adAuctionCarDay = gameState.day;
+    auctionListings.unshift(car);
+    currentAuctionSubTab = "live";
+    try { renderAuctionView(); } catch (e) {}
+    playSound("fanfare");
+    showToast(`🎬 スポンサー特典：特別オークション枠に「RANK ${car.rank} ${car.name}」が出品されました！`, "good");
+}
+/* 出品リストが作り直された（リロード・リスト更新）ときは、通常の出品期間（ゲーム内3日）のあいだ特別枠の車を戻す */
+function v8RwReinjectAuctionCar() {
+    const v8 = v8RwEnsureState();
+    if (!v8 || !v8.adAuctionCar) return;
+    if (typeof v8.adAuctionCarDay !== "number" || gameState.day - v8.adAuctionCarDay >= 3) { v8.adAuctionCar = null; v8.adAuctionCarDay = null; return; }
+    const car = v8.adAuctionCar;
+    if (auctionListings.includes(car)) return;
+    const taken = new Set();
+    [auctionListings, networkListings, gameState.inventory].forEach(list => (list || []).forEach(c => { if (c && c !== car) taken.add(c.id); }));
+    const fc = gameState.dailyFeature && gameState.dailyFeature.car;
+    if (fc && fc !== car) taken.add(fc.id);
+    while (taken.has(car.id)) car.id = nextCarUid++;   // ロード後の車両ID重複を避ける
+    nextCarUid = Math.max(nextCarUid, car.id + 1);
+    auctionListings.unshift(car);
+}
+function v8RwClearAuctionCarIfDone(carId) {
+    const v8 = v8RwEnsureState();
+    if (!v8 || !v8.adAuctionCar || carId === null || v8.adAuctionCar.id !== carId) return;
+    if (auctionDetail && auctionDetail.result) { v8.adAuctionCar = null; v8.adAuctionCarDay = null; scheduleSave(); }
+}
+
+function v8RwButtonHTML(kind) {
+    const b = V8_RW_BONUS[kind];
+    const note = b.note();
+    const noteHTML = txt => txt ? `<div class="text-[10px] text-center v8-rw-bonus-note" style="color: var(--text-muted);">${txt}</div>` : "";
+    if (b.used()) {
+        return `<button type="button" class="ui-btn ui-btn-ghost w-full text-xs v8-rw-bonus-btn" disabled>${b.usedLabel()}</button>` + noteHTML(note);
+    }
+    const why = b.blocked();
+    return `<button type="button" onclick="v8RwClaim('${kind}', event)" class="ui-btn ui-btn-secondary w-full text-xs v8-rw-bonus-btn" ${why ? "disabled" : ""}>${b.label()}</button>`
+        + noteHTML(why || note);
+}
+function v8RwRefreshButtons() {
+    if (!gameState) return;
+    Object.keys(V8_RW_BONUS).forEach(kind => {
+        const el = document.getElementById(V8_RW_BONUS[kind].box);
+        if (!el) return;
+        const html = v8RwButtonHTML(kind);
+        if (el._v8RwHtml !== html) { el.innerHTML = html; el._v8RwHtml = html; }
+    });
+}
+function v8RwAdBusy() { return _v8RwBusy || (typeof _p5AdBusy !== "undefined" && _p5AdBusy); }
+async function v8RwClaim(kind, ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    const b = V8_RW_BONUS[kind];
+    if (!b || !v8RwEnsureState() || v8RwAdBusy()) return;
+    if (b.used() || b.blocked()) { v8RwRefreshButtons(); return; }
+    playSound("pop");
+    const ok = await showRewardAd(b.title, () => {
+        if (b.used()) return;
+        b.markUsed();
+        b.apply();
+        try { saveGame(); } catch (e) {}
+    });
+    if (!ok) showToast("広告が最後まで表示されなかったため、特典は付与されませんでした", "info");
+    v8RwRefreshButtons();
+    try { updateHUD(); } catch (e) {}
+}
+
+/* ---------- 集客ブースト：ゲームを開くたびに「広告を見るか」を選べる ---------- */
+let _v8RwHiddenAt = 0;
+function v8RwMaybeOfferBoost() {
+    try {
+        if (!gameStarted || !gameState) return;
+        if (typeof gameState.tutorialStep === "number" && gameState.tutorialStep < 3) return;   // チュートリアル中は出さない
+        if (V8_RW_BONUS.boost.used()) return;
+        queuePopup(v8RwShowBoostOffer);
+    } catch (e) {}
+}
+function v8RwShowBoostOffer() {
+    if (!gameStarted || V8_RW_BONUS.boost.used() || document.getElementById("gameover-overlay")) { setTimeout(tryShowQueuedPopup, 0); return; }
+    const active = v8RwBoostActive();
+    openModal(`
+        <div class="text-center mb-3">
+            <div style="font-size: 34px; line-height: 1;">📣</div>
+            <h3 class="text-sm font-black mt-2" style="color: var(--amber-bright);">集客ブーストを使いますか？</h3>
+        </div>
+        <p class="text-xs mb-1" style="color: var(--text-secondary);">短い広告を見ると、ゲーム内${V8_RW_BOOST_DAYS}日間「来店ペース${V8_RW_BOOST_PACE}倍・商談の成約率+${V8_RW_BOOST_RATE}%」になります。${active ? `（発動中：残り${v8RwBoostDaysLeft()}日 → ${V8_RW_BOOST_DAYS}日延長）` : ""}</p>
+        <p class="text-[11px] mb-3" style="color: var(--text-muted);">${V8_RW_BOOST_SLOT_HOURS}時間ごとに1回使えます（次の区切り：${v8RwNextSlotLabel()}）。見なくてもゲームは進められます。</p>
+        <button type="button" onclick="v8RwClaim('boost'); closeModal();" class="ui-btn ui-btn-primary w-full text-xs">🎬 広告を見て集客ブーストする</button>
+        <button type="button" onclick="closeModal()" class="ui-btn ui-btn-ghost w-full text-xs" style="margin-top: 12px;">今はしない</button>
+    `);
+}
+
+/* ---------- 成約時の利益2倍（随時・上限なし） ---------- */
+const _v8RwProfitOffers = new Map();
+let _v8RwProfitSeq = 0;
+function v8RwOfferProfitDouble(profit, carName) {
+    const id = ++_v8RwProfitSeq;
+    _v8RwProfitOffers.set(id, { profit, carName });
+    setTimeout(() => queuePopup(() => v8RwShowProfitOffer(id)), 2600);   // 成約演出（SOLD!バナー：約2.4秒）が消えてから
+}
+function v8RwShowProfitOffer(id) {
+    const o = _v8RwProfitOffers.get(id);
+    if (!o || !gameStarted || document.getElementById("gameover-overlay")) { _v8RwProfitOffers.delete(id); setTimeout(tryShowQueuedPopup, 0); return; }
+    const name = String(o.carName || "").replace(/[<>&"']/g, "");
+    openModal(`
+        <div class="text-center mb-3">
+            <div style="font-size: 34px; line-height: 1;">💰</div>
+            <h3 class="text-sm font-black mt-2" style="color: var(--amber-bright);">成約おめでとうございます！</h3>
+        </div>
+        <p class="text-xs mb-1" style="color: var(--text-secondary);">「${name}」の成約で <strong class="num-tabular" style="color: var(--color-inc);">${fmtYen(o.profit)}</strong> の利益が出ました。</p>
+        <p class="text-[11px] mb-3" style="color: var(--text-muted);">短い広告を見ると、同じ額をボーナスで受け取れます（利益2倍）。何度でも利用できます。見なくてもゲームは進められます。</p>
+        <button type="button" onclick="v8RwClaimProfit(${id}); closeModal();" class="ui-btn ui-btn-primary w-full text-xs num-tabular">🎬 広告を見て利益を2倍にする（+${fmtYen(o.profit)}）</button>
+        <button type="button" onclick="v8RwSkipProfit(${id})" class="ui-btn ui-btn-ghost w-full text-xs" style="margin-top: 12px;">受け取らない</button>
+    `);
+}
+function v8RwSkipProfit(id) { _v8RwProfitOffers.delete(id); closeModal(); }
+async function v8RwClaimProfit(id) {
+    const o = _v8RwProfitOffers.get(id);
+    if (!o || v8RwAdBusy()) return;
+    _v8RwProfitOffers.delete(id);
+    const ok = await showRewardAd("成約利益2倍", () => {
+        gameState.money += o.profit;
+        gameState.monthlyProfit = (gameState.monthlyProfit || 0) + o.profit;
+        triggerJuiceByAmount(o.profit, { sound: "register" });
+        showToast(`🎬 スポンサー特典：成約利益2倍！ +${fmtYen(o.profit)}`, "good");
+        try { saveGame(); } catch (e) {}
+    });
+    if (!ok) showToast("広告が最後まで表示されなかったため、ボーナスは付与されませんでした", "info");
+    try { updateHUD(); } catch (e) {}
+}
+
+/* ---------- 既存処理への組み込み（ラップのみ。元の処理はそのまま呼ぶ） ---------- */
+(function v8RwInstall() {
+    // 各画面の描画後にボタンを更新
+    const baseInv = renderInventoryView;
+    renderInventoryView = function () { const r = baseInv.apply(this, arguments); try { v8RwRefreshButtons(); } catch (e) {} return r; };
+    const baseNego = renderNegotiationView;
+    renderNegotiationView = function () { const r = baseNego.apply(this, arguments); try { v8RwRefreshButtons(); } catch (e) {} return r; };
+    const baseAuc = renderAuctionView;
+    renderAuctionView = function () { const r = baseAuc.apply(this, arguments); try { v8RwRefreshButtons(); } catch (e) {} return r; };
+    const baseDay = advanceDay;
+    advanceDay = function () { const r = baseDay.apply(this, arguments); try { v8RwRefreshButtons(); } catch (e) {} return r; };
+
+    // 集客ブースト：発動中は来店ペースと成約率を上乗せ
+    const basePace = v16DecoPaceMult;
+    v16DecoPaceMult = function () {
+        const m = basePace.apply(this, arguments);
+        try { return v8RwBoostActive() ? m * V8_RW_BOOST_PACE : m; } catch (e) { return m; }
+    };
+    if (typeof ucp7NegoRateBonus === "function") {
+        const baseRate = ucp7NegoRateBonus;
+        ucp7NegoRateBonus = function () {
+            const b = baseRate.apply(this, arguments);
+            try { return v8RwBoostActive() ? b + V8_RW_BOOST_RATE : b; } catch (e) { return b; }
+        };
+    }
+
+    // 成約時の利益2倍：商談が成約して利益が出たら、広告を見るか選べるダイアログを出す
+    const baseFinalize = finalizeBuyDeal;
+    finalizeBuyDeal = function () {
+        const s = negoSession;
+        const car = s ? gameState.inventory.find(c => c.id === s.carId) : null;
+        const before = gameState.monthlyProfit;
+        const r = baseFinalize.apply(this, arguments);
+        try {
+            if (car && !gameState.inventory.includes(car)) {
+                const profit = Math.round((gameState.monthlyProfit - before) / 1000) * 1000;
+                if (profit > 0) v8RwOfferProfitDouble(profit, car.name);
+            }
+        } catch (e) { console.error(e); }
+        return r;
+    };
+
+    // 特別オークション枠：リスト再生成時に戻す／落札・流札で枠を終了
+    const baseRefresh = refreshMarketListings;
+    refreshMarketListings = function () {
+        const r = baseRefresh.apply(this, arguments);
+        try { v8RwReinjectAuctionCar(); } catch (e) { console.error(e); }
+        return r;
+    };
+    const baseWin = winAuction;
+    winAuction = function () {
+        const d = auctionDetail, id = d && d.car ? d.car.id : null;
+        const r = baseWin.apply(this, arguments);
+        try { v8RwClearAuctionCarIfDone(id); } catch (e) {}
+        return r;
+    };
+    const baseLose = loseAuction;
+    loseAuction = function () {
+        const d = auctionDetail, id = d && d.car ? d.car.id : null;
+        const r = baseLose.apply(this, arguments);
+        try { v8RwClearAuctionCarIfDone(id); } catch (e) {}
+        return r;
+    };
+
+    // ゲームを開いたとき（タイトル→開始）と、しばらく離れて戻ったときに集客ブーストを選べるようにする
+    const baseStart = startGameSession;
+    startGameSession = function () {
+        const r = baseStart.apply(this, arguments);
+        setTimeout(v8RwMaybeOfferBoost, 1500);
+        return r;
+    };
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) { _v8RwHiddenAt = Date.now(); return; }
+        if (_v8RwHiddenAt && Date.now() - _v8RwHiddenAt >= V8_RW_REOPEN_MIN * 60 * 1000) v8RwMaybeOfferBoost();
+        _v8RwHiddenAt = 0;
+        try { v8RwRefreshButtons(); if (typeof p5RefreshBadges === "function") p5RefreshBadges(); } catch (e) {}
+    });
+    // 0時（日付）・3時間ごとの区切りをまたいだら表示を更新
+    setInterval(() => { try { v8RwRefreshButtons(); if (typeof p5RefreshBadges === "function") p5RefreshBadges(); } catch (e) {} }, 30000);
+
+    const init = () => { try { v8RwEnsureState(); v8RwRefreshButtons(); } catch (e) {} };
+    window.addEventListener("load", () => setTimeout(init, 0));
+    if (document.readyState === "complete") setTimeout(init, 0);
 })();
 </script>
 
