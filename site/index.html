@@ -5244,7 +5244,7 @@ document.addEventListener("visibilitychange", () => {
     if (document.hidden) saveGame();
     if (typeof updateWeatherFx === "function") updateWeatherFx();
 });
-window.addEventListener("pagehide", saveGame);
+window.addEventListener("pagehide", () => saveGame());
 
 /* ============================================================================
    4. アイソメトリック座標変換＆車両・人物生成
@@ -12612,7 +12612,6 @@ function restoreBackupSave() {
         const bk = localStorage.getItem(SAVE_KEY + "_backup");
         if (bk) localStorage.setItem(SAVE_KEY, bk);
     } catch (e) {}
-    window.removeEventListener("pagehide", saveGame);
     _skipSaveOnUnload = true;
     location.reload();
 }
