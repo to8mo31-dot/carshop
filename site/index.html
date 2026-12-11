@@ -24386,5 +24386,126 @@ async function v8RwClaimProfit(id) {
     };
 })();
 </script>
+    <script id="v9-autopause-script">
+/* ============================================================================
+   メニュー・商談・各種ダイアログ表示中の自動一時停止
+   ・施設マップ以外のタブ（在庫・商談・仕入れ・メニュー）や、交渉モーダル・
+     ステータス詳細・土地購入シートを開いている間は自動で時間を停止する
+   ・すべて閉じて施設マップに戻ると、元の進行速度（1x / 2x / 4x）へ自動復帰する
+   ============================================================================ */
+(function v9AutoPauseInstall() {
+    if (window._v9AutoPauseInstalled) return;
+    window._v9AutoPauseInstalled = true;
+
+    let savedSpeed = null;   // 自動停止前に動いていた速度（1, 2, 4）。手動停止中なら null
+    let internalChange = false;
+
+    const WATCH_IDS = [
+        "view-inventory",
+        "view-negotiation",
+        "view-auction",
+        "view-office",
+        "modal-overlay",
+        "v9-status-drawer",
+        "land-bottom-sheet",
+        "first-time-hint"
+    ];
+
+    function isVisible(id) {
+        const el = document.getElementById(id);
+        return !!el && !el.classList.contains("hidden");
+    }
+
+    function shouldAutoPause() {
+        if (typeof gameState === "undefined" || !gameState) return false;
+        if (typeof gameStarted !== "undefined" && !gameStarted) return false;
+        if (window._ucp8Visit) return false;   // 他店視察中は専用制御に任せる
+        return WATCH_IDS.some(isVisible);
+    }
+
+    function syncAutoPause() {
+        if (typeof gameState === "undefined" || !gameState) return;
+        if (window._ucp8Visit) return;
+        if (typeof _v8RwBusy !== "undefined" && _v8RwBusy) return;
+
+        const needPause = shouldAutoPause();
+
+        if (needPause) {
+            if (gameState.speed > 0) {
+                savedSpeed = gameState.speed;
+                internalChange = true;
+                try {
+                    gameState.speed = 0;
+                    if (typeof updateHUD === "function") updateHUD();
+                } finally {
+                    internalChange = false;
+                }
+            }
+        } else {
+            if (savedSpeed !== null && savedSpeed > 0) {
+                const restore = savedSpeed;
+                savedSpeed = null;
+                if (gameState.speed === 0) {
+                    internalChange = true;
+                    try {
+                        gameState.speed = restore;
+                        if (typeof updateHUD === "function") updateHUD();
+                    } finally {
+                        internalChange = false;
+                    }
+                }
+            }
+        }
+    }
+
+    // 手動で一時停止・速度変更ボタンが押された場合は退避状態をリセット
+    if (typeof v9TogglePause === "function") {
+        const basePause = v9TogglePause;
+        v9TogglePause = function () {
+            if (!internalChange) savedSpeed = null;
+            return basePause.apply(this, arguments);
+        };
+    }
+    if (typeof toggleGameSpeed === "function") {
+        const baseSpeed = toggleGameSpeed;
+        toggleGameSpeed = function () {
+            if (!internalChange) savedSpeed = null;
+            return baseSpeed.apply(this, arguments);
+        };
+    }
+
+    // 自動停止中にセーブが走っても、元の進行速度で保存する
+    if (typeof saveGame === "function") {
+        const baseSave = saveGame;
+        saveGame = function () {
+            if (savedSpeed === null || !gameState || gameState.speed !== 0) {
+                return baseSave.apply(this, arguments);
+            }
+            gameState.speed = savedSpeed;
+            try {
+                return baseSave.apply(this, arguments);
+            } finally {
+                gameState.speed = 0;
+            }
+        };
+    }
+
+    // 画面やモーダルの表示切替（hiddenクラスの付け外し）を即座に検知
+    const observer = new MutationObserver(() => syncAutoPause());
+    function observeTargets() {
+        WATCH_IDS.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) observer.observe(el, { attributes: true, attributeFilter: ["class"] });
+        });
+        syncAutoPause();
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", observeTargets);
+    } else {
+        observeTargets();
+    }
+})();
+</script>
 </body>
 </html>
