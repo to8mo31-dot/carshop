@@ -25913,5 +25913,3007 @@ function p9PlayNegoReaction(dRate, dSat) {
     else window.addEventListener("load", () => setTimeout(refreshNow, 80));
 })();
 </script>
+
+<style id="p11-style">
+/* ===== p11：会話型商談UI・分岐演出・ライブ世界アニメーション ===== */
+.p11-stage {
+  position: relative; border-radius: 16px; overflow: hidden;
+  border: 1.5px solid #57534e; margin-bottom: 10px; padding: 10px 8px 6px;
+  background: radial-gradient(circle at 50% 18%, rgba(251,191,36,0.22), transparent 62%),
+              linear-gradient(180deg, #2b323d 0%, #1d2229 58%, #151412 58%, #1e1b18 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 6px 16px rgba(0,0,0,0.45);
+}
+.p11-stage.is-dusk {
+  background: radial-gradient(circle at 50% 18%, rgba(251,146,60,0.28), transparent 62%),
+              linear-gradient(180deg, #4a2e2b 0%, #261f26 58%, #161412 58%, #1f1b18 100%);
+}
+.p11-stage.is-night {
+  background: radial-gradient(circle at 50% 16%, rgba(125,211,252,0.22), transparent 58%),
+              linear-gradient(180deg, #131c2e 0%, #101622 58%, #121110 58%, #191715 100%);
+}
+.p11-stage-spot {
+  position: absolute; top: 0; left: 50%; width: 170px; height: 90px; transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 0%, rgba(254,240,138,0.26), transparent 72%);
+  pointer-events: none;
+}
+.p11-stage-car {
+  position: absolute; left: 50%; top: 14px; width: 132px; height: 84px;
+  transform: translateX(-50%); opacity: 0.92; pointer-events: none;
+  filter: drop-shadow(0 6px 8px rgba(0,0,0,0.55));
+}
+.p11-actors {
+  position: relative; z-index: 2; display: flex; align-items: flex-end;
+  justify-content: space-between; min-height: 98px; padding: 0 2px;
+}
+.p11-actor { display: flex; flex-direction: column; align-items: center; width: 88px; position: relative; }
+.p11-actor-fig { width: 64px; height: 78px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5)); }
+.p11-actor-tag {
+  font-size: 10px; font-weight: 900; padding: 1px 7px; border-radius: 9999px;
+  background: rgba(20,18,16,0.88); border: 1px solid #57534e; color: #fafaf9;
+  max-width: 96px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.p11-actor-tag.is-pres { border-color: #f59e0b; color: #fde68a; }
+.p11-emo-burst {
+  position: absolute; top: -6px; right: 2px; font-size: 16px; pointer-events: none;
+  animation: p11EmoPop 0.9s cubic-bezier(.2,1.3,.3,1) forwards;
+}
+@keyframes p11EmoPop {
+  0%   { opacity: 0; transform: translateY(8px) scale(0.4); }
+  30%  { opacity: 1; transform: translateY(-6px) scale(1.25); }
+  80%  { opacity: 1; transform: translateY(-14px) scale(1); }
+  100% { opacity: 0; transform: translateY(-20px) scale(0.85); }
+}
+@keyframes p11ActorJump {
+  0%,100% { transform: translateY(0) scale(1); }
+  35%     { transform: translateY(-10px) scale(1.07); }
+  65%     { transform: translateY(0) scale(0.96); }
+}
+@keyframes p11ActorSpeak {
+  0%,100% { transform: translateY(0) rotate(0deg); }
+  40%     { transform: translateY(-3px) rotate(-3deg); }
+  75%     { transform: translateY(1px) rotate(2deg); }
+}
+@keyframes p11ActorWince {
+  0%,100% { transform: translateX(0); }
+  25%     { transform: translateX(-5px) rotate(-4deg); }
+  60%     { transform: translateX(5px) rotate(3deg); }
+}
+.p11-anim-joy   { animation: p11ActorJump 0.5s cubic-bezier(.22,1,.36,1); }
+.p11-anim-speak { animation: p11ActorSpeak 0.36s ease-in-out; }
+.p11-anim-wince { animation: p11ActorWince 0.42s ease-in-out; }
+/* 会話吹き出しエリア */
+.p11-chat-wrap { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
+@keyframes p11BubInL { 0% { opacity: 0; transform: translateX(-10px) scale(0.95); } 100% { opacity: 1; transform: none; } }
+@keyframes p11BubInR { 0% { opacity: 0; transform: translateX(10px) scale(0.95); } 100% { opacity: 1; transform: none; } }
+.p11-bub {
+  position: relative; padding: 9px 11px; border-radius: 14px; font-size: 12.5px;
+  line-height: 1.55; font-weight: 700; word-break: break-word; cursor: pointer;
+}
+.p11-bub-pres {
+  align-self: flex-end; max-width: 92%;
+  background: linear-gradient(180deg, #3c342b 0%, #2a241e 100%);
+  color: #fef9c3; border: 1.5px solid #d97706; border-bottom-right-radius: 4px;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.35); animation: p11BubInR 0.22s ease-out;
+}
+.p11-bub-pres::after {
+  content: ''; position: absolute; right: 16px; top: -7px;
+  border: 7px solid transparent; border-top: 0; border-bottom-color: #d97706;
+}
+.p11-bub-cust {
+  align-self: flex-start; max-width: 96%;
+  background: linear-gradient(180deg, #fffdf4 0%, #f7efd8 100%);
+  color: #1c1917; border: 2px solid #ca8a04; border-top-left-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.38); animation: p11BubInL 0.26s ease-out;
+}
+.p11-bub-cust.is-happy { border-color: #16a34a; background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%); }
+.p11-bub-cust.is-trouble { border-color: #dc2626; background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%); }
+.p11-bub-cust.is-chat { border-color: #0284c7; background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%); }
+.p11-bub-cust::before {
+  content: ''; position: absolute; left: 18px; top: -8px;
+  border: 8px solid transparent; border-top: 0; border-bottom-color: currentColor;
+  opacity: 0.35;
+}
+.p11-bub-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  font-size: 10px; font-weight: 900; margin-bottom: 3px;
+}
+.p11-bub-cust .p11-bub-who { color: #92400e; }
+.p11-bub-pres .p11-bub-who { color: #fbbf24; }
+.p11-log-box {
+  max-height: 120px; overflow-y: auto; padding: 7px 8px; border-radius: 10px;
+  background: rgba(15,13,11,0.75); border: 1px solid #3f3a36; font-size: 11px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+/* 別車への興味分岐パネル */
+@keyframes p11DivertPop { 0% { opacity: 0; transform: scale(0.92); } 100% { opacity: 1; transform: scale(1); } }
+.p11-divert-card {
+  padding: 11px; border-radius: 16px; margin-bottom: 10px;
+  background: radial-gradient(circle at 80% 10%, rgba(251,191,36,0.22), transparent 60%), #1a1612;
+  border: 2px solid #f59e0b; box-shadow: 0 0 18px rgba(245,158,11,0.28);
+  animation: p11DivertPop 0.28s cubic-bezier(.2,1.15,.3,1);
+}
+/* 会話選択肢カード（より話し言葉らしく押しやすく） */
+.p11-choice-btn {
+  min-height: 52px; padding: 7px 10px; text-align: left; justify-content: flex-start;
+  align-items: flex-start; flex-direction: column; gap: 2px; line-height: 1.3;
+  transition: transform 0.09s ease, border-color 0.15s ease;
+}
+.p11-choice-btn:hover { border-color: #fbbf24; }
+.p11-choice-say { font-size: 11.5px; font-weight: 900; color: #fafaf9; }
+.p11-choice-sub { font-size: 10px; font-weight: 700; color: #a8a29e; }
+/* 気持ちゲージ（コンパクト2列） */
+.p11-meters {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 9px;
+}
+.p11-meter-card {
+  background: #141210; border: 1px solid #44403c; border-radius: 12px; padding: 6px 8px;
+}
+/* ===== 空＆街のライブ演出（鳥・飛行船・蝶・流れ星・虹・ハプニング） ===== */
+#p11-sky-layer, #p11-hap-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#p11-sky-layer { z-index: 2515; }
+#p11-hap-layer { z-index: 2530; }
+@keyframes p11FlyAcross { 0% { transform: translate(-120px, 0); opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { transform: translate(1550px, -110px); opacity: 0; } }
+@keyframes p11FlyLeft   { 0% { transform: translate(1550px, 0); opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { transform: translate(-180px, -70px); opacity: 0; } }
+@keyframes p11WingFlap  { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(0.35); } }
+@keyframes p11StarShoot { 0% { transform: translate(0,0) rotate(-25deg) scaleX(0.2); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(-340px, 160px) rotate(-25deg) scaleX(1.3); opacity: 0; } }
+@keyframes p11Butterfly { 0% { transform: translate(0,0) rotate(-6deg); } 25% { transform: translate(35px,-18px) rotate(10deg); } 50% { transform: translate(75px,6px) rotate(-8deg); } 75% { transform: translate(110px,-14px) rotate(12deg); } 100% { transform: translate(150px,0) rotate(0deg); opacity: 0; } }
+@keyframes p11RainbowIn { 0% { opacity: 0; } 15% { opacity: 0.42; } 85% { opacity: 0.42; } 100% { opacity: 0; } }
+.p11-bird-flock { position: absolute; animation: p11FlyAcross 16s linear forwards; }
+.p11-bird-wing  { transform-box: fill-box; transform-origin: center; animation: p11WingFlap 0.34s ease-in-out infinite; }
+.p11-blimp      { position: absolute; animation: p11FlyLeft 26s linear forwards; }
+.p11-shoot-star { position: absolute; width: 70px; height: 2.5px; border-radius: 99px; background: linear-gradient(90deg, #fff, #fde047, transparent); animation: p11StarShoot 1.1s ease-out forwards; }
+.p11-butterfly  { position: absolute; font-size: 16px; animation: p11Butterfly 7.5s ease-in-out forwards; }
+.p11-rainbow {
+  position: absolute; left: 50%; top: 14%; width: 520px; height: 260px;
+  transform: translateX(-50%); border-radius: 260px 260px 0 0; pointer-events: none;
+  background: radial-gradient(circle at 50% 100%, transparent 56%, rgba(167,139,250,0.4) 60%, rgba(96,165,250,0.4) 64%, rgba(74,222,128,0.4) 68%, rgba(250,204,21,0.45) 72%, rgba(251,146,60,0.45) 76%, rgba(248,113,113,0.45) 80%, transparent 84%);
+  animation: p11RainbowIn 26s ease-in-out forwards;
+}
+@keyframes p11HapBob { 0%,100% { transform: translate(-50%,-50%) translateY(0) scale(1); } 50% { transform: translate(-50%,-50%) translateY(-6px) scale(1.07); } }
+.p11-hap-btn {
+  position: absolute; min-width: 46px; min-height: 46px; padding: 4px 11px;
+  border-radius: 9999px; display: inline-flex; align-items: center; gap: 5px;
+  background: linear-gradient(180deg, #fffbeb 0%, #fde68a 100%); color: #1c1917;
+  border: 2px solid #f59e0b; font-size: 12px; font-weight: 900; white-space: nowrap;
+  box-shadow: 0 0 16px rgba(251,191,36,0.72), 0 4px 12px rgba(0,0,0,0.55);
+  cursor: pointer; pointer-events: auto; animation: p11HapBob 1.5s ease-in-out infinite;
+}
+.p11-hap-btn:active { transform: translate(-50%,-50%) scale(0.9); }
+.p11-hap-btn.is-cat   { background: linear-gradient(180deg, #fff1f2 0%, #fecdd3 100%); border-color: #f43f5e; }
+.p11-hap-btn.is-study { background: linear-gradient(180deg, #ecfeff 0%, #a5f3fc 100%); border-color: #0284c7; }
+.p11-hap-btn.is-photo { background: linear-gradient(180deg, #f5f3ff 0%, #ddd6fe 100%); border-color: #7c3aed; }
+@keyframes p11FlashCam { 0% { opacity: 0.9; transform: translate(-50%,-50%) scale(0.3); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(2.4); } }
+.p11-cam-flash {
+  position: fixed; z-index: 10040; width: 70px; height: 70px; border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #fef08a 45%, transparent 72%);
+  pointer-events: none; animation: p11FlashCam 0.45s ease-out forwards;
+}
+/* イベントモーダル内の演出ヘッダー */
+.p11-ev-hero {
+  display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 14px;
+  background: linear-gradient(135deg, rgba(245,158,11,0.14), rgba(20,18,16,0.92));
+  border: 1px solid #57534e; margin-bottom: 9px;
+}
+.p11-ev-badge {
+  display: inline-block; font-size: 10px; font-weight: 900; padding: 1px 7px;
+  border-radius: 9999px; background: #fbbf24; color: #1c1917; margin-bottom: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .p11-bird-flock, .p11-blimp, .p11-butterfly, .p11-hap-btn, .p11-rainbow, .p11-bub { animation: none !important; }
+}
+</style>
+<script id="p11-script">
+(function p11Bootstrap() {
+        if (window._p11Installed) return;
+        window._p11Installed = true;
+
+        /* ====================================================================
+           A. 状態管理（既存セーブ互換）＆ 社長アバター生成
+           ==================================================================== */
+        function p11State() {
+            if (!gameState) return {};
+            if (!gameState.p11 || typeof gameState.p11 !== "object") {
+                gameState.p11 = {
+                    studyBuffUntil: 0,
+                    marcheUntil: 0,
+                    rainbowDay: 0,
+                    lastSeasonKey: "",
+                    divertsAccepted: 0,
+                    happeningsTapped: 0,
+                    eventsSeen: 0
+                };
+            }
+            return gameState.p11;
+        }
+
+        function p11Esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
+        }
+
+        function p11Hash(str) {
+            let h = 2166136261;
+            const s = String(str || "pres");
+            for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+            return h >>> 0;
+        }
+
+        function p11PresidentPerson() {
+            const p = (gameState && gameState.president) || { name: "社長", age: "30s", field: "sales" };
+            const h = p11Hash(p.name || "社長");
+            const age = p.age || "30s";
+            const isF = (typeof FIRST_NAMES_F !== "undefined" && FIRST_NAMES_F.some(function (n) { return String(p.name || "").includes(n); }));
+            const hairCol = (age === "60s") ? "#78736e" : (age === "50s") ? "#3d4451" : ["#2b2623", "#4d2c19", "#3d4451"][h % 3];
+            const hairStyle = isF ? [1, 4, 7][h % 3] : (age === "20s" ? 6 : [0, 5, 6][h % 3]);
+            return {
+                name: p.name || "社長",
+                gender: isF ? "F" : "M",
+                job: "オーナー社長",
+                isStaff: false,
+                skinCol: ["#f7d6b5", "#f5deb3", "#f0c399"][h % 3],
+                hairCol: hairCol,
+                outfitCol: ["#1e3a5f", "#2f3b52", "#473b4f", "#24473c"][h % 4],
+                outfitStyle: 0,
+                hairStyle: hairStyle,
+                accessory: 0,
+                hasGlasses: age === "40s" || age === "50s" || age === "60s" || (h % 3 === 0)
+            };
+        }
+
+        /* ====================================================================
+           B. 新しい商談アクション9種追加 ＆ 社長のリアルな話し言葉マップ
+           ==================================================================== */
+        const P11_EXTRA_ACTIONS = {
+            sit_in_car: {
+                label: "運転席に座ってもらう",
+                sub: "視界とシートの座り心地を体感",
+                types: ["drive", "family"], weak: ["passion", "color"],
+                pers: { cautious: [6, 6], normal: [4, 4], enthusiast: [4, 5], decisive: [3, 3] },
+                say: function (car) { return "「よかったら運転席に座ってみませんか？ " + car.name + "の視界の広さ、きっと気に入っていただけますよ！」"; },
+                reply: function (car) { return "「わぁ、思ったより見晴らしがいいですね！ ハンドルの握り心地もしっくり来ます♪」"; }
+            },
+            honest_weak: {
+                label: "弱点も正直に伝える",
+                sub: "隠さない誠実さで信頼度大UP",
+                types: ["trust", "hesitate"], weak: ["upkeep", "price"],
+                pers: { cautious: [9, 8], maniac: [7, 7], budget: [4, 4], decisive: [3, 3] },
+                say: function (car) { return "「正直にお伝えしますね。この" + car.name + "、" + (car.accident ? "板金歴はありますが骨格まで点検済み" : "小さな使用感はありますが機関は絶好調") + "なんです！」"; },
+                reply: function () { return "「そこまで隠さず話してくれるお店は初めてです…。一気に信頼できました！」"; }
+            },
+            coffee_break: {
+                label: "コーヒーを淹れて一息つく",
+                sub: "緊張がほぐれて満足度＋大",
+                types: ["hesitate", "family"], weak: ["upkeep", "color"],
+                pers: { cautious: [5, 8], normal: [4, 6], browser: [6, 6], decisive: [-1, 3] },
+                say: function () { return "「少し歩き疲れましたよね？ 挽きたてのコーヒーをどうぞ。焦らずゆっくりお話ししましょう。」"; },
+                reply: function () { return "「わっ、おいしいコーヒーですね☕ なんだか落ち着いて、じっくり考えられる気分になりました。」"; }
+            },
+            holiday_story: {
+                label: "休日のドライブを一緒に想像",
+                sub: "乗った後のワクワク感を演出",
+                types: ["passion", "family"], weak: ["color", "hesitate", "drive"],
+                pers: { enthusiast: [7, 7], normal: [5, 5], decisive: [5, 4], browser: [6, 5] },
+                say: function (car) { return "「次の連休、この" + car.name + "で海や高原へ出かけたら気持ちよさそうですよね！ 荷物もたっぷり載りますよ。」"; },
+                reply: function () { return "「うわ〜、それ想像したらすごくワクワクしてきました！ 週末が楽しみになりそう！」"; }
+            },
+            secret_story: {
+                label: "この車の入庫秘話を語る",
+                sub: "こだわりの1台として魅力UP",
+                types: ["passion", "trust"], weak: ["hesitate"],
+                pers: { enthusiast: [8, 7], maniac: [8, 6], normal: [4, 4] },
+                say: function (car) { return "「実はこの" + car.name + "、オークションで見つけた瞬間に『これは！』と一目惚れして私が直接仕入れた1台なんです。」"; },
+                reply: function () { return "「社長がそこまで惚れ込んだ車なんですね！ そういう背景を聞くと愛着が湧きますね。」"; }
+            },
+            show_other_car: {
+                label: "「隣のあの車も似合いそうですよ」",
+                sub: "別車への興味分岐が起きやすい！",
+                types: ["color", "price", "hesitate"], weak: ["passion"],
+                pers: { browser: [5, 6], cautious: [4, 5], budget: [5, 4], normal: [3, 5] },
+                say: function () { return "「ちなみに…お客様のお雰囲気だと、あちらに停めてある別の在庫車もすごくお似合いになりそうなんですよ！」"; },
+                reply: function () { return "「えっ、本当ですか！？ どれどれ、ちょっと気になりますね！」"; }
+            },
+            maint_pack: {
+                label: "オイル交換2回無料券を付ける",
+                sub: "経費 ¥12,000・購入後の安心感UP",
+                types: ["upkeep", "extra"], weak: ["trust", "price", "shaken"],
+                pers: { budget: [6, 6], haggler: [6, 5], cautious: [5, 6], normal: [4, 5] },
+                say: function () { return "「ご購入後も安心してお乗りいただけるよう、当店ピットでのオイル交換2回無料パスをお付けします！」"; },
+                reply: function () { return "「えっ、メンテまで見てもらえるんですか！ 売りっぱなしじゃないのが嬉しいですね！」"; }
+            },
+            review_show: {
+                label: "お客様の口コミ・評判を見せる",
+                sub: "店の満足度が高いほど大効果",
+                types: ["trust", "family"], weak: ["hesitate"],
+                pers: { cautious: [7, 6], normal: [4, 4], browser: [4, 4] },
+                say: function () { return "「先日納車されたお客様からも、こんな嬉しい口コミをいただいているんです。アフターケアには自信がありますよ！」"; },
+                reply: function () { return "「ほんとだ、評判すごく良いですね！ ここで買えば間違いなさそう。」"; }
+            },
+            photo_spot: {
+                label: "納車記念の撮影サービスを提案",
+                sub: "思い出づくりで満足度UP",
+                types: ["delivery", "extra"], weak: ["family", "passion"],
+                pers: { decisive: [5, 5], normal: [4, 6], enthusiast: [5, 6] },
+                say: function (car) { return "「納車の日は、ピカピカに仕上げた" + car.name + "の前で記念写真をお撮りしてプレゼントしますよ！」"; },
+                reply: function () { return "「それは素敵な記念になりますね！ SNSにも載せたくなっちゃいます♪」"; }
+            }
+        };
+
+        // V3_ACTIONS に統合
+        if (typeof V3_ACTIONS === "object" && V3_ACTIONS) {
+            Object.keys(P11_EXTRA_ACTIONS).forEach(function (k) {
+                if (!V3_ACTIONS[k]) V3_ACTIONS[k] = P11_EXTRA_ACTIONS[k];
+            });
+        }
+
+        // 既存アクション用の「社長の話し言葉」辞書
+        const P11_PRES_LINES = {
+            test_drive:     function (c) { return "「よろしければ、" + c.name + "の試乗コースを一周してみませんか？ 走りの良さがすぐ分かりますよ！」"; },
+            records:        function ()  { return "「こちらが整備記録簿です。これまでの点検履歴と交換部品をすべてお見せしますね。」"; },
+            long_warranty:  function ()  { return "「お値段はそのままですが、1年保証とボディコーティングを当店負担でお付けします！」"; },
+            full_tank:      function ()  { return "「ささやかですが、納車時はガソリン満タンでお渡ししますよ！ そのままドライブへ行けます！」"; },
+            service_pack:   function ()  { return "「納車前のツヤ出しコーティングとオイル交換、今回は無料サービスさせていただきます！」"; },
+            shaken_pack:    function ()  { return "「車検は当店ピットでしっかり通してから納車します！ 当分の出費はご心配いりません。」"; },
+            trade_support:  function ()  { return "「今お乗りのお車の下取り手続きも、面倒な書類ごとすべて当店で代行しますよ！」"; },
+            quick_delivery: function ()  { return "「整備と登録を最優先で手配します！ 最短スケジュールでいち早くお乗りいただけますよ。」"; },
+            rarity_push:    function (c) { return "「正直、この状態の" + c.name + "は全国を探しても滅多に出ません。価値の分かる方にぜひ！」"; },
+            charm_point:    function (c) { return "「この" + c.name + "の一番の魅力は、毎日乗るたびにちょっと嬉しくなるデザインと扱いやすさなんです。」"; },
+            custom_appeal:  function ()  { return "「細部のカスタム装備、ぜひ近くで見てください！ こだわり派の方にはたまらない仕様です。」"; },
+            upkeep_sim:     function ()  { return "「年間の税金・燃費・保険をまとめた試算表を作りました！ 思ったより維持しやすいんですよ。」"; },
+            family_doc:     function ()  { return "「ご家族へ説明しやすいよう、安全装備と広さのポイントをまとめた資料をお渡ししますね！」"; },
+            wait_ok:        function ()  { return "「大きなお買い物ですから、どうぞゆっくり検討してください。押し売りはいたしませんよ。」"; },
+            discount:       function ()  { return "「せっかくのご縁ですから…思い切って店頭価格から約5%お値引きさせていただきます！」"; },
+            swap:           function ()  { return "「もう少し条件にぴったり合いそうな別の在庫車もございます。ご覧になりますか？」"; },
+            equip_service:  function ()  { return "「ご不安な電装品は、納車前に当店でサービス取付してお渡ししますよ！」"; },
+            equip_list:     function ()  { return "「こちらがこの車の装備一覧です！ 実は便利な機能がしっかり揃っているんですよ。」"; },
+            studless:       function ()  { return "「冬道も安心できるよう、スタッドレスタイヤもセットにしてお渡しします！」"; },
+            loan_plan:      function ()  { return "「無理のない月々払いのローンプランをご試算しますね！ 頭金なしでも組めますよ。」"; },
+            tradein_up:     function ()  { return "「今のお車、状態が良いので下取り額を特別に上乗せして頑張らせていただきます！」"; },
+            compare:        function ()  { return "「展示場の他の色・車種と並べて見比べてみましょう！ 実物だと印象がハッキリしますよ。」"; },
+            chat_listen:    function ()  { return "「へえ、そうなんですか！ ぜひもう少し詳しく聞かせてください♪」"; },
+            chat_share:     function ()  { return "「分かります〜！ 実は私もこの前まったく同じことがありましてね（笑）」"; },
+            chat_bridge:    function (c) { return "「なるほど！ それならまさに、この" + c.name + "が大活躍してくれそうですね！」"; },
+            chat_back:      function ()  { return "「ふふ、楽しいお話ですね。…さて、お車の条件のほうも進めていきましょうか！」"; }
+        };
+
+        function p11GetPresLine(choiceId, car) {
+            if (P11_EXTRA_ACTIONS[choiceId] && P11_EXTRA_ACTIONS[choiceId].say) {
+                return P11_EXTRA_ACTIONS[choiceId].say(car);
+            }
+            if (P11_PRES_LINES[choiceId]) return P11_PRES_LINES[choiceId](car);
+            const a = (typeof V3_ACTIONS !== "undefined" && V3_ACTIONS[choiceId]) || (typeof V14_CHAT_ACTIONS !== "undefined" && V14_CHAT_ACTIONS[choiceId]);
+            return a ? "「" + a.label + "、ぜひご検討ください！」" : "「いかがでしょうか？」";
+        }
+
+        /* ====================================================================
+           C. 違う車に興味を持ち始める分岐ロジック
+           ==================================================================== */
+        function p11PickDivertCar(v, curCar) {
+            if (!gameState || !Array.isArray(gameState.inventory) || gameState.inventory.length < 2) return null;
+            const busyIds = new Set(activeVisitors.filter(function (x) { return x.id !== v.id && (x.inModal || x.nego); }).map(function (x) { return (x.nego && x.nego.carId) || x.targetCarId; }));
+            const curPrice = calculateSellValue(curCar);
+            const pool = gameState.inventory.filter(function (c) {
+                if (!c || c.id === curCar.id || busyIds.has(c.id)) return false;
+                if (c.tileId === null || c.tileId === undefined) return false;
+                if (typeof v16IsInbound === "function" && v16IsInbound(c.id)) return false;
+                return true;
+            });
+            if (!pool.length) return null;
+            const alt = pool[Math.floor(Math.random() * pool.length)];
+            const altPrice = calculateSellValue(alt);
+            let reasonKind = "shiny";
+            let line = "";
+            if (alt.classic || (Number(alt.year) || 2020) <= 1995) {
+                reasonKind = "classic";
+                line = "「あっ、社長！ あそこに停まってる " + alt.year + "年式の『" + alt.name + "』…昔あこがれてた車だ！ ちょっと気になっちゃって…」";
+            } else if (altPrice < curPrice * 0.92) {
+                reasonKind = "budget";
+                line = "「ちょっと待って社長！ あっちの『" + alt.name + "』（" + fmtYen(altPrice) + "）、うちの予算にピッタリじゃないですか！ あれも見ていいですか？」";
+            } else if (altPrice > curPrice * 1.15 || alt.rank === "S" || alt.rank === "A") {
+                reasonKind = "dream";
+                line = "「うわっ…展示場の奥にある『" + alt.name + "』、めちゃくちゃカッコいいですね！ 予算オーバーかな…でも見たら欲しくなっちゃった！」";
+            } else {
+                reasonKind = "color";
+                const colName = (alt.color && alt.color.name) ? alt.color.name + "の" : "";
+                line = "「あ、社長！ 隣に並んでる" + colName + "『" + alt.name + "』も素敵ですね！ こっちと迷い始めちゃいました…」";
+            }
+            return { carId: alt.id, carName: alt.name, altPrice: altPrice, reasonKind: reasonKind, line: line };
+        }
+
+        window.p11ChooseDivert = function (mode) {
+            if (!negoSession || !negoSession.p11Divert) return;
+            const v = activeVisitors.find(function (x) { return x.id === negoSession.visitorId; });
+            const curCar = gameState.inventory.find(function (c) { return c.id === negoSession.carId; });
+            const div = negoSession.p11Divert;
+            const altCar = gameState.inventory.find(function (c) { return c.id === div.carId; });
+            negoSession.p11Divert = null;
+            if (!v || !curCar) { if (typeof v3NegoInterrupted === "function") v3NegoInterrupted(v); return; }
+
+            negoSession.p11Log = negoSession.p11Log || [];
+            if (mode === "switch" && altCar) {
+                playSound("fanfare");
+                const altList = calculateSellValue(altCar);
+                negoSession.carId = altCar.id;
+                v.targetCarId = altCar.id;
+                v.budgetCarId = altCar.id;
+                negoSession.priceDelta = 0;
+                // 興味を持った車に合わせて予算も前向きに再設定
+                const nextBudget = Math.round((altList * (div.reasonKind === "dream" ? 1.02 : 1.06)) / 10000) * 10000;
+                negoSession.budget = Math.max(negoSession.budget, nextBudget);
+                v.budget = negoSession.budget;
+                negoSession.v9Sat = v9Clamp((negoSession.v9Sat || 55) + 12, 0, 100);
+                negoSession.v9RateAdj = (negoSession.v9RateAdj || 0) + 10;
+                if (negoSession.turn > negoSession.maxTurns) negoSession.maxTurns = negoSession.turn;
+                p11State().divertsAccepted = (p11State().divertsAccepted || 0) + 1;
+
+                const presTxt = "「お目が高いですね！ ぜひ『" + altCar.name + "』の方をご案内しましょう！ さあ、こちらへどうぞ！」";
+                const custTxt = "「わぁ、近くで見るとさらに最高ですね！ さっきよりずっとテンション上がってきました♪」";
+                negoSession.p11PresSay = presTxt;
+                negoSession.lastReply = custTxt;
+                negoSession.mood = "happy";
+                negoSession.p11LastAnim = "joy";
+                negoSession.p11Log.push({ who: "pres", text: presTxt }, { who: "cust", text: custTxt });
+                if (typeof v3StartTurn === "function") v3StartTurn(v, altCar);
+                showToast("✨ お客様が『" + altCar.name + "』へ興味チェンジ！（成約率+10%・満足度+12%）", "good");
+            } else if (mode === "stay") {
+                const win = Math.random() < (0.68 + Math.min(0.18, (gameState.reputation || 0) * 0.002));
+                playSound(win ? "pop" : "tap");
+                const presTxt = "「あちらも良い車ですが、お客様の使い方には今の『" + curCar.name + "』が一番フィットしますよ！」";
+                let custTxt;
+                if (win) {
+                    negoSession.v9Sat = v9Clamp((negoSession.v9Sat || 55) + 9, 0, 100);
+                    negoSession.v9RateAdj = (negoSession.v9RateAdj || 0) + 12;
+                    negoSession.mood = "happy";
+                    negoSession.p11LastAnim = "joy";
+                    custTxt = "「たしかに…！ 社長にそう断言してもらえると迷いが吹っ切れました。やっぱり『" + curCar.name + "』にします！」";
+                    showToast("🔥 元の車への熱弁が大成功！（成約率+12%）", "good");
+                } else {
+                    negoSession.v9Sat = v9Clamp((negoSession.v9Sat || 55) + 2, 0, 100);
+                    negoSession.mood = "negotiate";
+                    negoSession.p11LastAnim = "speak";
+                    custTxt = "「うーん、たしかに実用的ですよね…。もう少しだけ『" + curCar.name + "』の話を聞かせてください。」";
+                }
+                negoSession.p11PresSay = presTxt;
+                negoSession.lastReply = custTxt;
+                negoSession.p11Log.push({ who: "pres", text: presTxt }, { who: "cust", text: custTxt });
+            } else {
+                // compare: 2台比較で安心感UP＆そのまま今の車で有利に進める
+                playSound("pop");
+                negoSession.v9Sat = v9Clamp((negoSession.v9Sat || 55) + 10, 0, 100);
+                negoSession.v9RateAdj = (negoSession.v9RateAdj || 0) + 6;
+                negoSession.mood = "happy";
+                negoSession.p11LastAnim = "joy";
+                const presTxt = "「2台並べて見比べましょう！ 納得いくまで比べていただくのが一番ですからね。」";
+                const custTxt = "「親切〜！ 見比べたおかげで違いがよく分かりました。安心して決められそうです！」";
+                negoSession.p11PresSay = presTxt;
+                negoSession.lastReply = custTxt;
+                negoSession.p11Log.push({ who: "pres", text: presTxt }, { who: "cust", text: custTxt });
+            }
+            renderBuyNegoModal(false);
+        };
+
+        /* ====================================================================
+           D. 会話型商談モーダルUI（吹き出し・掛け合い・タイプライター演出）
+           ==================================================================== */
+        let _p11TypeTimer = null;
+        let _p11SuppressRender = false;
+        let _p11AutoRunning = false;
+        let _p11ShowLog = false;
+
+        window.p11SkipTypewriter = function () {
+            if (_p11TypeTimer) { clearInterval(_p11TypeTimer); _p11TypeTimer = null; }
+            const el = document.getElementById("p11-type-target");
+            if (el && el.dataset.full) el.textContent = el.dataset.full;
+        };
+
+        window.p11ToggleLog = function () {
+            _p11ShowLog = !_p11ShowLog;
+            const box = document.getElementById("p11-log-drawer");
+            if (box) box.classList.toggle("hidden", !_p11ShowLog);
+        };
+
+        function p11StartTypewriter(fullText) {
+            if (_p11TypeTimer) { clearInterval(_p11TypeTimer); _p11TypeTimer = null; }
+            const el = document.getElementById("p11-type-target");
+            if (!el) return;
+            const clean = String(fullText || "");
+            el.dataset.full = clean;
+            if ((typeof appSettings !== "undefined" && appSettings.lowFx) || clean.length <= 2) {
+                el.textContent = clean;
+                return;
+            }
+            let idx = 0;
+            el.textContent = "";
+            _p11TypeTimer = setInterval(function () {
+                idx += 2;
+                if (idx >= clean.length) {
+                    el.textContent = clean;
+                    clearInterval(_p11TypeTimer);
+                    _p11TypeTimer = null;
+                } else {
+                    el.textContent = clean.slice(0, idx);
+                }
+            }, 18);
+        }
+
+        function p11StripTags(s) {
+            return String(s || "").replace(/<[^>]+>/g, "").trim();
+        }
+
+        function p11RenderConversationalModal(animate) {
+            if (_p11SuppressRender || !negoSession) return;
+            const v = activeVisitors.find(function (x) { return x.id === negoSession.visitorId; });
+            const car = gameState.inventory.find(function (c) { return c.id === negoSession.carId; });
+            if (!v || !car) { if (typeof v3NegoInterrupted === "function") v3NegoInterrupted(v); else closeModal(); return; }
+            if (typeof negoSession.turn !== "number" && typeof v3CreateBuySession === "function") v3CreateBuySession(v, car);
+
+            const st = computeNegoState(v, car);
+            const listPrice = calculateSellValue(car);
+            const rateCol = st.rate < 40 ? "var(--color-dec)" : (st.rate < 70 ? "var(--amber-bright)" : "var(--color-inc)");
+            const satVal = typeof st.sat === "number" ? st.sat : 60;
+            const satCol = satVal < 40 ? "var(--color-dec)" : (satVal < 70 ? "var(--amber-bright)" : "var(--color-inc)");
+            const profit = st.price - car.buyCost - (typeof v9NegoServiceCost === "function" ? v9NegoServiceCost() : 0);
+            const isFinal = negoSession.turn > negoSession.maxTurns;
+            const turnShown = Math.min(negoSession.turn, negoSession.maxTurns);
+            const isChat = !isFinal && !!negoSession.objection && negoSession.objection.type === "chat";
+
+            // 時間帯に合わせたショールーム背景クラス
+            let timeCls = "";
+            if (typeof getCyclePhase === "function") {
+                const ph = getCyclePhase();
+                if (ph >= 0.72 && ph < 0.97) timeCls = "is-night";
+                else if (ph >= 0.60 && ph < 0.72) timeCls = "is-dusk";
+            }
+
+            const presPerson = p11PresidentPerson();
+            const custMood = negoSession.p11Divert ? "happy" : (negoSession.mood || (st.rate >= 70 ? "happy" : st.rate < 35 ? "trouble" : "negotiate"));
+            const presMood = (negoSession.lastEffect && negoSession.lastEffect.dRate < 0) ? "negotiate" : "happy";
+            const custAnim = negoSession.p11LastAnim === "joy" ? "p11-anim-joy" : negoSession.p11LastAnim === "wince" ? "p11-anim-wince" : "p11-anim-speak";
+            const emoSym = custMood === "happy" ? (st.rate >= 80 ? "💖" : "✨") : custMood === "trouble" ? "💦" : (isChat ? "💬" : "💭");
+
+            const pips = Array.from({ length: negoSession.maxTurns }, function (_, i) {
+                const done = i < negoSession.turn - 1;
+                const cur = i === negoSession.turn - 1;
+                return '<i class="' + (done ? "done" : cur ? "cur" : "") + '"></i>';
+            }).join("");
+
+            const persLabel = st.pers.id === "browser" ? (negoSession.browserRevealed ? "下見中" : "ふつう") : st.pers.label;
+            const jobObj = typeof ucp7JobOf === "function" ? ucp7JobOf(v.person) : null;
+            const badges = (v.returning ? '<span class="v3-rt-badge">🔁 再来店</span>' : "")
+                + (typeof ucp6ArrivalBadge === "function" ? ucp6ArrivalBadge(v) : "")
+                + (typeof ucp6DirtyBadge === "function" ? ucp6DirtyBadge(car) : "");
+
+            // 吹き出しの中身組み立て
+            const presBubHtml = negoSession.p11PresSay
+                ? '<div class="p11-bub p11-bub-pres">' +
+                    '<div class="p11-bub-head"><span class="p11-bub-who">👔 ' + p11Esc(typeof presidentTitle === "function" ? presidentTitle() : "社長") + '</span><span style="color:#a8a29e;">あなたの対応</span></div>' +
+                    '<div>' + p11Esc(negoSession.p11PresSay) + '</div>' +
+                  '</div>'
+                : "";
+
+            const eff = negoSession.lastEffect;
+            const effPill = eff
+                ? '<span>' +
+                    '<span class="v3-eff ' + (eff.dRate >= 0 ? "up" : "down") + '">成約 ' + (eff.dRate >= 0 ? "+" : "") + eff.dRate + '%</span>' +
+                    '<span class="v3-eff ' + (eff.dSat >= 0 ? "up" : "down") + '">満足 ' + (eff.dSat >= 0 ? "+" : "") + eff.dSat + '</span>' +
+                  '</span>'
+                : "";
+
+            const div = negoSession.p11Divert;
+            let custMainLine = "";
+            let custSubTag = isFinal ? "最終条件の相談" : isChat ? "💬 ちょっとした雑談" : "お客様からのひとこと";
+            let custToneCls = isChat ? "is-chat" : (custMood === "happy" ? "is-happy" : custMood === "trouble" ? "is-trouble" : "");
+
+            if (div) {
+                custSubTag = "👀 別の展示車に目が留まった！";
+                custToneCls = "is-happy";
+                custMainLine = div.line;
+            } else {
+                const replyTxt = p11StripTags(negoSession.lastReply || "");
+                const objTxt = negoSession.objection ? ("「" + negoSession.objection.text + "」") : "";
+                custMainLine = (replyTxt && objTxt && replyTxt !== objTxt)
+                    ? (replyTxt + "\n" + objTxt)
+                    : (objTxt || replyTxt);
+            }
+
+            const logArr = Array.isArray(negoSession.p11Log) ? negoSession.p11Log : [];
+            const logToggleHtml = logArr.length > 0
+                ? '<div class="mb-2"><button type="button" onclick="p11ToggleLog()" class="text-[11px] font-bold underline" style="color:var(--text-muted);">💬 これまでの会話履歴（' + logArr.length + '件）</button>' +
+                  '<div id="p11-log-drawer" class="' + (_p11ShowLog ? "" : "hidden") + ' p11-log-box mt-1">' +
+                  logArr.slice(-6).map(function (it) {
+                      return '<div style="color:' + (it.who === "pres" ? "#fde68a" : "#d6d3d1") + ';"><b>' + (it.who === "pres" ? "社長" : "お客様") + '：</b>' + p11Esc(it.text) + '</div>';
+                  }).join("") +
+                  '</div></div>'
+                : "";
+
+            // 分岐UI or 通常会話選択肢UI
+            let choicesSectionHtml = "";
+            if (div) {
+                const altCar = gameState.inventory.find(function (c) { return c.id === div.carId; });
+                const altSvg = altCar ? renderIsoCarSVG(altCar, "SW", false) : "";
+                choicesSectionHtml =
+                    '<div class="p11-divert-card">' +
+                        '<div class="flex items-center gap-3 mb-2.5">' +
+                            '<div class="w-24 h-16 shrink-0">' + altSvg + '</div>' +
+                            '<div class="min-w-0 flex-1">' +
+                                '<div class="text-[10px] font-black" style="color:#fbbf24;">✨ 気になった別の車</div>' +
+                                '<div class="text-xs font-black truncate">' + p11Esc(div.carName) + (altCar && typeof v9GradeBadge === "function" ? " " + v9GradeBadge(altCar) : "") + '</div>' +
+                                '<div class="text-[11px] font-bold num-tabular" style="color:#fef08a;">店頭価格 ' + fmtYen(div.altPrice) + '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="space-y-1.5">' +
+                            '<button type="button" onclick="p11ChooseDivert(\'switch\')" class="ui-btn ui-btn-primary w-full p11-choice-btn">' +
+                                '<span class="p11-choice-say" style="color:#1c1917;">「ぜひ！『' + p11Esc(div.carName) + '』をご案内しましょう！」</span>' +
+                                '<span class="p11-choice-sub" style="color:#451a03;">商談の車を切り替える（興味ブースト・成約率+10%・満足度+12%）</span>' +
+                            '</button>' +
+                            '<button type="button" onclick="p11ChooseDivert(\'stay\')" class="ui-btn ui-btn-secondary w-full p11-choice-btn">' +
+                                '<span class="p11-choice-say">「こちらも負けていませんよ！」と今の車を熱弁</span>' +
+                                '<span class="p11-choice-sub">成功すると今の車への愛着が急上昇（成約率+12%）</span>' +
+                            '</button>' +
+                            '<button type="button" onclick="p11ChooseDivert(\'compare\')" class="ui-btn ui-btn-secondary w-full p11-choice-btn">' +
+                                '<span class="p11-choice-say">「2台並べてじっくり見比べましょう！」</span>' +
+                                '<span class="p11-choice-sub">親切対応で安心感アップ（満足度+10%・成約率+6%）</span>' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>';
+            } else if (isFinal) {
+                choicesSectionHtml = '<div class="v3-final-box">💬 お話が弾みましたね！ 最後は価格を整えて、気持ちを込めてご成約を提案しましょう。</div>';
+            } else {
+                const offerIds = negoSession.offer || [];
+                const btns = offerIds.map(function (id) {
+                    const a = (typeof V3_ACTIONS !== "undefined" && V3_ACTIONS[id]) || (typeof V14_CHAT_ACTIONS !== "undefined" && V14_CHAT_ACTIONS[id]);
+                    if (!a) return "";
+                    return '<button type="button" onclick="advanceNegotiation(\'' + id + '\')" class="ui-btn ui-btn-secondary p11-choice-btn">' +
+                        '<span class="p11-choice-say">💬 ' + p11Esc(a.label) + '</span>' +
+                        '<span class="p11-choice-sub">' + p11Esc(a.sub || "") + '</span>' +
+                    '</button>';
+                }).join("");
+                choicesSectionHtml =
+                    '<div class="text-[11px] font-extrabold mb-1.5" style="color:var(--amber-bright);">' +
+                        (isChat ? "💬 どう返事する？（会話で距離を縮めよう）" : "💬 社長の返答を選ぶ（吹き出しで会話が進みます）") +
+                    '</div>' +
+                    '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-2.5">' + btns + '</div>';
+            }
+
+            const autoBtn = (typeof isRelax === "function" && isRelax() && !isFinal && !div)
+                ? '<button type="button" onclick="v8AutoNegotiate()" class="ui-btn ui-btn-ghost w-full !min-h-[38px] text-xs mb-2">🤝 おまかせ会話（自動で進める）</button>'
+                : "";
+
+            const modalHtml =
+                '<div class="flex items-center justify-between mb-2">' +
+                    '<div class="flex items-center gap-2">' +
+                        '<span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded num-tabular">' + (isFinal ? "最終ご提案" : "商談 " + turnShown + " / " + negoSession.maxTurns) + '</span>' +
+                        '<span class="v3-turn-pips">' + pips + '</span>' +
+                    '</div>' +
+                    '<button type="button" onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">' + svgIcon("x", 16) + '</button>' +
+                '</div>' +
+
+                /* 対面ショールームステージ */
+                '<div class="p11-stage ' + timeCls + '">' +
+                    '<div class="p11-stage-spot"></div>' +
+                    '<div class="p11-stage-car">' + renderIsoCarSVG(car, "SW", false) + '</div>' +
+                    '<div class="p11-actors">' +
+                        '<div class="p11-actor">' +
+                            '<span class="p11-emo-burst">' + emoSym + '</span>' +
+                            '<div class="p11-actor-fig ' + custAnim + '">' + renderPersonSVG(v.person, false, 0, custMood, false) + '</div>' +
+                            '<span class="p11-actor-tag">' + p11Esc(v.person.name) + ' 様</span>' +
+                        '</div>' +
+                        '<div class="text-center px-1 pb-1" style="max-width:160px;">' +
+                            '<div class="text-[11px] font-black truncate" style="color:#fef9c3; text-shadow:0 1px 4px #000;">' + p11Esc(car.name) + ' ' + (typeof v9GradeBadge === "function" ? v9GradeBadge(car) : "") + '</div>' +
+                            '<div class="text-[10px] font-bold num-tabular" style="color:#d6d3d1;">' + car.year + '年・' + car.mileage + '万km</div>' +
+                        '</div>' +
+                        '<div class="p11-actor">' +
+                            '<div class="p11-actor-fig p11-anim-speak">' + renderPersonSVG(presPerson, false, 0, presMood, true) + '</div>' +
+                            '<span class="p11-actor-tag is-pres">' + p11Esc(presPerson.name) + ' 社長</span>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+
+                /* 客層＆ヒント1行帯 */
+                '<div class="flex flex-wrap items-center gap-1 mb-2 text-[10px]" style="color:var(--text-muted);">' +
+                    '<span class="px-1.5 py-0.5 rounded bg-stone-900 border border-stone-700 text-stone-200 font-bold">' + p11Esc(v.person.job) + ' / ' + p11Esc(persLabel) + '</span>' +
+                    (jobObj ? '<span style="color:#fde68a; font-weight:800;">重視：' + p11Esc(jobObj.trait) + '</span>' : '') +
+                    badges +
+                '</div>' +
+
+                /* 会話吹き出しタイムライン */
+                '<div class="p11-chat-wrap">' +
+                    presBubHtml +
+                    '<div class="p11-bub p11-bub-cust ' + custToneCls + '" onclick="p11SkipTypewriter()">' +
+                        '<div class="p11-bub-head">' +
+                            '<span class="p11-bub-who">' + p11Esc(v.person.name) + ' 様（' + custSubTag + '）</span>' +
+                            effPill +
+                        '</div>' +
+                        '<div id="p11-type-target" style="white-space:pre-line;">' + p11Esc(custMainLine) + '</div>' +
+                    '</div>' +
+                '</div>' +
+
+                logToggleHtml +
+
+                /* コンパクト気持ちゲージ */
+                '<div class="p11-meters num-tabular">' +
+                    '<div class="p11-meter-card">' +
+                        '<div class="flex justify-between text-[10px] mb-1"><span style="color:var(--text-muted);">購入意欲</span><b style="color:' + rateCol + ';">' + st.rate + '%</b></div>' +
+                        '<div class="h-2 rounded-full overflow-hidden" style="background:#262320;"><div class="h-full rounded-full transition-all duration-300" style="width:' + st.rate + '%; background:' + rateCol + ';"></div></div>' +
+                    '</div>' +
+                    '<div class="p11-meter-card">' +
+                        '<div class="flex justify-between text-[10px] mb-1"><span style="color:var(--text-muted);">安心・満足度</span><b style="color:' + satCol + ';">' + satVal + '%</b></div>' +
+                        '<div class="h-2 rounded-full overflow-hidden" style="background:#262320;"><div class="h-full rounded-full transition-all duration-300" style="width:' + satVal + '%; background:' + satCol + ';"></div></div>' +
+                    '</div>' +
+                '</div>' +
+
+                choicesSectionHtml +
+                autoBtn +
+
+                /* 価格提示エリア */
+                '<div class="p-2.5 rounded-2xl border mb-2.5 num-tabular" style="background:#141210; border-color:#44403c;">' +
+                    '<div class="flex items-center justify-between mb-1.5">' +
+                        '<div><div class="text-[10px]" style="color:var(--text-muted);">提示価格（予算目安 ' + fmtYen(negoSession.budget) + '）</div><div class="text-base font-black" style="color:var(--amber-bright);">' + fmtYen(st.price) + '</div></div>' +
+                        '<div class="text-right"><div class="text-[10px]" style="color:var(--text-muted);">見込粗利</div><div class="text-xs font-black" style="color:' + (profit >= 0 ? "var(--color-inc)" : "var(--color-dec)") + ';">' + (profit >= 0 ? "+" : "") + fmtYen(profit) + '</div></div>' +
+                    '</div>' +
+                    '<div class="grid grid-cols-5 gap-1">' +
+                        '<button type="button" onclick="adjustNegoPrice(-50000)" class="ui-btn ui-btn-ghost !min-h-[38px] text-[11px] px-0">-5万</button>' +
+                        '<button type="button" onclick="adjustNegoPrice(-10000)" class="ui-btn ui-btn-ghost !min-h-[38px] text-[11px] px-0">-1万</button>' +
+                        '<button type="button" onclick="adjustNegoPrice(0)" class="ui-btn ui-btn-ghost !min-h-[38px] text-[10px] px-0">定価</button>' +
+                        '<button type="button" onclick="adjustNegoPrice(10000)" class="ui-btn ui-btn-ghost !min-h-[38px] text-[11px] px-0">+1万</button>' +
+                        '<button type="button" onclick="adjustNegoPrice(50000)" class="ui-btn ui-btn-ghost !min-h-[38px] text-[11px] px-0">+5万</button>' +
+                    '</div>' +
+                '</div>' +
+
+                '<button type="button" onclick="finalizeBuyDeal()" class="ui-btn ui-btn-primary w-full text-sm num-tabular mb-1.5" ' + (div ? "disabled" : "") + '>' +
+                    '🤝 ' + fmtYen(st.price) + ' でご成約をお願いする' +
+                '</button>' +
+                '<button type="button" onclick="v3NegoGiveUp()" class="ui-btn ui-btn-ghost w-full !min-h-[36px] text-[11px]">またのご来店をお待ちする（見送り）</button>';
+
+            openModal(modalHtml, !!animate);
+            p11StartTypewriter(custMainLine);
+            negoSession.p11LastAnim = "";
+        }
+
+        // 既存商談関数のラップ
+        if (typeof v3ActionAvailable === "function") {
+            const baseAvail = v3ActionAvailable;
+            v3ActionAvailable = function (id, v, car) {
+                if (id === "show_other_car") {
+                    if (!negoSession || negoSession.p11DivertDone || !gameState || (gameState.inventory || []).length < 2) return false;
+                }
+                if (id === "maint_pack" && negoSession && negoSession.p11MaintPack) return false;
+                return baseAvail.apply(this, arguments);
+            };
+        }
+
+        if (typeof v9NegoServiceCost === "function") {
+            const baseSvcCost = v9NegoServiceCost;
+            v9NegoServiceCost = function () {
+                return baseSvcCost.apply(this, arguments) + (negoSession && negoSession.p11MaintPack ? 12000 : 0);
+            };
+        }
+
+        if (typeof v3CreateBuySession === "function") {
+            const baseCreate = v3CreateBuySession;
+            v3CreateBuySession = function (v, car) {
+                const r = baseCreate.apply(this, arguments);
+                if (negoSession) {
+                    negoSession.p11PresSay = "「いらっしゃいませ！ " + car.name + "、とても状態が良いですよ。気になることは何でも聞いてくださいね！」";
+                    negoSession.p11Log = [];
+                    negoSession.p11Divert = null;
+                    negoSession.p11DivertDone = false;
+                    negoSession.p11LastAnim = "speak";
+                    _p11ShowLog = false;
+                }
+                return r;
+            };
+        }
+
+        if (typeof renderBuyNegoModal === "function") {
+            renderBuyNegoModal = function (animate) {
+                return p11RenderConversationalModal(animate);
+            };
+        }
+
+        if (typeof advanceNegotiation === "function") {
+            const baseAdv = advanceNegotiation;
+            advanceNegotiation = function (choice) {
+                if (!negoSession) return;
+                const v = activeVisitors.find(function (x) { return x.id === negoSession.visitorId; });
+                const car = gameState.inventory.find(function (c) { return c.id === negoSession.carId; });
+                if (!v || !car) return baseAdv.apply(this, arguments);
+
+                const presSay = p11GetPresLine(choice, car);
+                const extraAct = P11_EXTRA_ACTIONS[choice];
+
+                // 追加アクション固有の事前効果
+                if (choice === "maint_pack") negoSession.p11MaintPack = true;
+                if (choice === "review_show") {
+                    const hist = gameState.satisfactionHistory || [80];
+                    const avg = hist.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, hist.length);
+                    if (avg >= 82) negoSession.v9RateAdj = (negoSession.v9RateAdj || 0) + 5;
+                }
+                if (choice === "coffee_break") {
+                    negoSession.v9Sat = v9Clamp((negoSession.v9Sat || 55) + 4, 0, 100);
+                }
+
+                _p11SuppressRender = true;
+                let res;
+                try {
+                    res = baseAdv.apply(this, arguments);
+                } finally {
+                    _p11SuppressRender = false;
+                }
+                if (!negoSession) return res;
+
+                if (extraAct && extraAct.reply) {
+                    negoSession.lastReply = extraAct.reply(car);
+                }
+                negoSession.p11PresSay = presSay;
+                negoSession.p11Log = negoSession.p11Log || [];
+                negoSession.p11Log.push({ who: "pres", text: presSay });
+                negoSession.p11Log.push({ who: "cust", text: p11StripTags(negoSession.lastReply || "") });
+                if (negoSession.p11Log.length > 16) negoSession.p11Log = negoSession.p11Log.slice(-16);
+
+                const eff = negoSession.lastEffect;
+                negoSession.p11LastAnim = (eff && (eff.dRate >= 6 || eff.dSat >= 5)) ? "joy" : (eff && (eff.dRate < 0 || eff.dSat < 0)) ? "wince" : "speak";
+
+                // 別の車に興味を持ち始める分岐チェック
+                if (!_p11AutoRunning && !negoSession.p11DivertDone && negoSession.turn >= 2 && negoSession.turn <= negoSession.maxTurns) {
+                    const triggerChance = (choice === "show_other_car") ? 0.85 : (choice === "holiday_story" || choice === "compare") ? 0.32 : 0.18;
+                    if (Math.random() < triggerChance) {
+                        const div = p11PickDivertCar(v, car);
+                        if (div) {
+                            negoSession.p11Divert = div;
+                            negoSession.p11DivertDone = true;
+                            playSound("pop");
+                        }
+                    }
+                }
+
+                renderBuyNegoModal(false);
+                return res;
+            };
+        }
+
+        if (typeof adjustNegoPrice === "function") {
+            const baseAdj = adjustNegoPrice;
+            adjustNegoPrice = function (delta) {
+                if (!negoSession) return;
+                _p11SuppressRender = true;
+                let res;
+                try { res = baseAdj.apply(this, arguments); } finally { _p11SuppressRender = false; }
+                if (!negoSession) return res;
+                if (delta < 0) {
+                    negoSession.p11PresSay = "「もう少し頑張ります！ " + Math.abs(delta / 10000) + "万円お値引きではいかがでしょうか？」";
+                    negoSession.p11LastAnim = "joy";
+                } else if (delta > 0) {
+                    negoSession.p11PresSay = "「状態が極上ですので、+" + (delta / 10000) + "万円でご検討いただけますか？」";
+                    negoSession.p11LastAnim = "wince";
+                } else {
+                    negoSession.p11PresSay = "「やはり納得の店頭価格でご案内させてください！」";
+                    negoSession.p11LastAnim = "speak";
+                }
+                renderBuyNegoModal(false);
+                return res;
+            };
+        }
+
+        if (typeof v8AutoNegotiate === "function") {
+            const baseAuto = v8AutoNegotiate;
+            v8AutoNegotiate = function () {
+                _p11AutoRunning = true;
+                try { return baseAuto.apply(this, arguments); } finally { _p11AutoRunning = false; }
+            };
+        }
+
+        /* ====================================================================
+           E. 社員勉強会・地域イベント・季節イベント・社長イベント（21種）
+           ==================================================================== */
+        function p11EventHero(tag, personObj, subtitle, emoji) {
+            const left = personObj
+                ? '<div class="w-12 h-14 shrink-0">' + renderPersonSVG(personObj, false, 0, "happy", false) + '</div>'
+                : '<div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0" style="background:#141210; border:1px solid #57534e;">' + (emoji || "✨") + '</div>';
+            return '<div class="p11-ev-hero">' + left +
+                '<div class="min-w-0 flex-1"><span class="p11-ev-badge">' + p11Esc(tag) + '</span>' +
+                '<div class="text-xs font-extrabold" style="color:var(--text-primary);">' + p11Esc(subtitle) + '</div></div></div>';
+        }
+
+        const P11_EVENTS = [
+            /* --- 1. 社員同士のイベント（5種） --- */
+            {
+                id: "p11_staff_study",
+                cond: function () { return (gameState.hiredStaff || []).length >= 2; },
+                run: function () {
+                    const s1 = gameState.hiredStaff[0];
+                    const s2 = gameState.hiredStaff[1];
+                    eventModal("📚 社員同士のロールプレイング勉強会",
+                        p11EventHero("社員イベント", s1.person, s1.person.name + " & " + s2.person.name + " が自主勉強会を提案！", "📚") +
+                        "閉店前にスタッフ同士でお客さん役・営業役に分かれて接客の練習をしたいそうです。",
+                        [
+                            { label: "社長も講師として一緒に参加！（ストレス+4）", sub: "全スタッフEXP+45・5日間 商談成約率+5%",
+                              run: function () {
+                                  addStress(4);
+                                  gameState.hiredStaff.forEach(function (s) { addStaffExp(s, 45); });
+                                  p11State().studyBuffUntil = gameState.day + 5;
+                                  playSound("fanfare");
+                                  showToast("📚 熱血勉強会が大成功！全スタッフ成長＆5日間成約率+5%", "good");
+                              } },
+                            { label: "お菓子とドリンクを差し入れて任せる（¥30,000）", sub: "全スタッフEXP+30・名声+2・ストレス-3",
+                              disabled: gameState.money < 30000,
+                              run: function () {
+                                  gameState.money -= 30000;
+                                  gameState.hiredStaff.forEach(function (s) { addStaffExp(s, 30); });
+                                  gameState.reputation += 2;
+                                  addStress(-3);
+                                  playSound("cheers");
+                                  showToast("☕ チームワーク抜群！スタッフの笑顔が増えました", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_mech_workshop",
+                cond: function () { return (gameState.hiredStaff || []).some(function (s) { return s.role === "mechanic"; }) && gameState.inventory.length > 0; },
+                run: function () {
+                    const mech = gameState.hiredStaff.find(function (s) { return s.role === "mechanic"; });
+                    eventModal("🔧 整備スタッフの『音で聴き分ける』技術講座",
+                        p11EventHero("ピット勉強会", mech.person, mech.person.name + " がエンジン点検のコツを伝授中", "🔧") +
+                        "ピットで実際の展示車を使って、営業スタッフにも分かりやすい点検講座を開いています。",
+                        [
+                            { label: "展示車の点検実習も兼ねて実施する", sub: "全在庫の整備度+12%・整備士EXP+40",
+                              run: function () {
+                                  gameState.inventory.forEach(function (c) { c.repairProgress = Math.min(100, (c.repairProgress || 0) + 12); });
+                                  addStaffExp(mech, 40);
+                                  playSound("build");
+                                  showToast("🔧 全展示車の整備度+12%！技術力がグッと上がりました", "good");
+                              } },
+                            { label: "動画を撮ってSNSにアップする", sub: "名声+4・SNS口コミ投稿",
+                              run: function () {
+                                  gameState.reputation += 4;
+                                  addStaffExp(mech, 20);
+                                  if (typeof addSnsPost === "function") addSnsPost("service", { title: "プロの点検講座動画", carName: "展示車" });
+                                  playSound("pop");
+                                  showToast("📱 整備の裏側動画が好評！名声+4", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_staff_layout",
+                cond: function () { return (gameState.hiredStaff || []).length >= 1 && gameState.inventory.length >= 2; },
+                run: function () {
+                    const st = gameState.hiredStaff[0];
+                    eventModal("✨ スタッフ発案！展示車の見栄えアップ作戦",
+                        p11EventHero("社員アイデア", st.person, st.person.name + " から展示演出の提案", "✨") +
+                        "「社長、いちばん映える車を道路側に角度をつけて並べて、手書きPOPを付けませんか？」",
+                        [
+                            { label: "いいね！すぐみんなで模様替えしよう（¥20,000）", sub: "美観+3・全車ツヤ+8%・3日間来店UP",
+                              disabled: gameState.money < 20000,
+                              run: function () {
+                                  gameState.money -= 20000;
+                                  gameState.beauty += 3;
+                                  gameState.inventory.forEach(function (c) { c.washProgress = Math.min(100, (c.washProgress || 0) + 8); });
+                                  gameState.promoDaysLeft += 3;
+                                  addStaffExp(st, 30);
+                                  playSound("fanfare");
+                                  showToast("✨ 展示場が一気に華やかに！美観+3＆来店UP", "good");
+                              } },
+                            { label: "アイデアを褒めてPOPだけ試す（¥0）", sub: "スタッフEXP+20・満足度UP",
+                              run: function () {
+                                  addStaffExp(st, 20);
+                                  gameState.satisfactionHistory.push(90);
+                                  playSound("pop");
+                                  showToast("📝 手書きPOPがお客様に好評です！", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_rookie_first",
+                cond: function () { return (gameState.hiredStaff || []).length >= 1; },
+                run: function () {
+                    const st = gameState.hiredStaff[gameState.hiredStaff.length - 1];
+                    eventModal("🌱 スタッフの緊張の接客シーン",
+                        p11EventHero("成長の瞬間", st.person, st.person.name + " が一生懸命お客様に対応中！", "🌱") +
+                        "少し緊張して言葉に詰まりかけています。社長はどうしますか？",
+                        [
+                            { label: "信じて最後まで見守る", sub: "70%で大成長（EXP+60・名声+3）／30%で冷や汗（EXP+25）",
+                              run: function () {
+                                  if (Math.random() < 0.7) {
+                                      addStaffExp(st, 60);
+                                      gameState.reputation += 3;
+                                      playSound("fanfare");
+                                      showToast("🌟 見事にやり切りました！スタッフ大成長＆名声+3", "good");
+                                  } else {
+                                      addStaffExp(st, 25);
+                                      playSound("pop");
+                                      showToast("😅 少し慌てたけど良い経験になりました（EXP+25）", "info");
+                                  }
+                              } },
+                            { label: "さりげなく隣からフォローする", sub: "確実に満足度UP・スタッフEXP+30・名声+2",
+                              run: function () {
+                                  addStaffExp(st, 30);
+                                  gameState.reputation += 2;
+                                  gameState.satisfactionHistory.push(92);
+                                  playSound("pop");
+                                  showToast("🤝 息の合った連携でお客様もにっこり！", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_staff_coffee",
+                cond: function () { return (gameState.hiredStaff || []).length >= 2; },
+                run: function () {
+                    eventModal("☕ 休憩室のスタッフ談義から大発見",
+                        p11EventHero("チーム交流", null, "社員同士が最近の売れ筋について盛り上がっています", "☕") +
+                        "「最近SNSで〇〇系の車がバズってるらしいですよ！」と現場のリアルな情報が集まりました。",
+                        [
+                            { label: "その情報をもとに緊急仕入れリストを更新！（¥0）", sub: "市場リスト無料更新＆全スタッフEXP+20",
+                              run: function () {
+                                  if (typeof refreshMarketListings === "function") refreshMarketListings();
+                                  gameState.hiredStaff.forEach(function (s) { addStaffExp(s, 20); });
+                                  playSound("pop");
+                                  showToast("🔄 現場の目利きでオークション出品リストを更新しました！", "good");
+                              } },
+                            { label: "いい情報ありがとう！カフェ代をご馳走（¥15,000）", sub: "全スタッフEXP+35・ストレス-5",
+                              disabled: gameState.money < 15000,
+                              run: function () {
+                                  gameState.money -= 15000;
+                                  gameState.hiredStaff.forEach(function (s) { addStaffExp(s, 35); });
+                                  addStress(-5);
+                                  playSound("cheers");
+                                  showToast("☕ みんな大喜び！職場の雰囲気がさらに良くなりました", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+
+            /* --- 2. 地域イベント（5種） --- */
+            {
+                id: "p11_town_marche",
+                cond: function () { return gameState.day > 10; },
+                run: function () {
+                    eventModal("🎪 商店街スタンプラリー＆展示場マルシェ",
+                        p11EventHero("地域イベント", null, "地元商店街から共同開催のお誘い！", "🎪") +
+                        "今週末、展示場の片隅で地元パン屋さんとコラボマルシェを開きませんか？ 街の人たちがどっと訪れそうです！",
+                        [
+                            { label: "大歓迎！会場を提供してコラボ開催（¥80,000）", sub: "4日間 来客＆徒歩客急増・名声+6・即1組来店",
+                              disabled: gameState.money < 80000,
+                              run: function () {
+                                  gameState.money -= 80000;
+                                  gameState.reputation += 6;
+                                  p11State().marcheUntil = gameState.day + 4;
+                                  spawnVisitor("buy");
+                                  playSound("cheers");
+                                  spawnConfettiBurst();
+                                  showToast("🎪 マルシェが大盛況！名声+6＆4日間街が賑わいます", "good");
+                              } },
+                            { label: "スタンプラリーの景品協賛だけ参加（¥20,000）", sub: "名声+3",
+                              disabled: gameState.money < 20000,
+                              run: function () {
+                                  gameState.money -= 20000;
+                                  gameState.reputation += 3;
+                                  playSound("pop");
+                                  showToast("🏘️ 地域にしっかり名前を覚えてもらえました（名声+3）", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_school_visit",
+                cond: function () { return gameState.day > 14; },
+                run: function () {
+                    eventModal("🎒 地元小学生の『まち探検』社会科見学",
+                        p11EventHero("地域交流", null, "元気な小学生たちが展示場を見学に来ました！", "🎒") +
+                        "「くるまやさんの社長さーん！ どうやったら車がピカピカになるんですかー？」",
+                        [
+                            { label: "整備ピットと洗車の実演を楽しく見せる", sub: "名声+6・ストレス-8・SNSでほっこり話題に",
+                              run: function () {
+                                  gameState.reputation += 6;
+                                  addStress(-8);
+                                  gameState.satisfactionHistory.push(96);
+                                  if (typeof addSnsPost === "function") addSnsPost("daily", {});
+                                  playSound("cheers");
+                                  showToast("🎒 「将来ここで働きたい！」と子どもたちが大喜び（名声+6）", "good");
+                              } },
+                            { label: "ミニカーのお土産を配る（¥30,000）", sub: "名声+9・親御さんが来店！",
+                              disabled: gameState.money < 30000,
+                              run: function () {
+                                  gameState.money -= 30000;
+                                  gameState.reputation += 9;
+                                  addStress(-6);
+                                  spawnVisitor("buy");
+                                  playSound("fanfare");
+                                  showToast("🚗 ミニカーが大人気！親御さんも展示車を見に来店（名声+9）", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_radio_live",
+                cond: function () { return gameState.day > 18; },
+                run: function () {
+                    eventModal("📻 地元FMラジオの突撃生中継！",
+                        p11EventHero("地域メディア", p11PresidentPerson(), "中継車がお店の前に到着！本番30秒前！", "📻") +
+                        "レポーター「さあリスナーの皆さん！ 今日は話題の『" + (typeof ucpShopName === "function" ? ucpShopName() : "当店") + "』に来ています！」",
+                        [
+                            { label: "社長がおすすめ車と情熱を全力トーク！", sub: "名声+7・4日間集客プロモ+4日",
+                              run: function () {
+                                  gameState.reputation += 7;
+                                  gameState.promoDaysLeft += 4;
+                                  playSound("fanfare");
+                                  showToast("📻 「ラジオ聴きました！」と問い合わせが続々！（名声+7）", "good");
+                              } },
+                            { label: "「ラジオを聴いた」でオイル交換特価を宣言！", sub: "整備依頼+1件・名声+5・満足度UP",
+                              run: function () {
+                                  gameState.reputation += 5;
+                                  gameState.satisfactionHistory.push(93);
+                                  spawnVisitor("trouble");
+                                  playSound("pop");
+                                  showToast("📻 ラジオ特典に反応して整備相談のお客様が来店！", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_car_meet",
+                cond: function () { return gameState.inventory.length >= 1 && gameState.day > 22; },
+                run: function () {
+                    const topCar = gameState.inventory.slice().sort(function (a, b) { return calculateSellValue(b) - calculateSellValue(a); })[0];
+                    eventModal("🏁 隣町の週末カーミーティングへ招待",
+                        p11EventHero("地域イベント", null, "自慢の『" + topCar.name + "』を会場へ出展しませんか？", "🏁") +
+                        "地域の車好きが集まる人気ミーティングです。看板車を並べれば大きな宣伝になります。",
+                        [
+                            { label: "磨き上げて特別ブースへ出展（¥60,000）", sub: "その車のツヤ100%・名声+8・車好き客が来店",
+                              disabled: gameState.money < 60000,
+                              run: function () {
+                                  gameState.money -= 60000;
+                                  topCar.washProgress = 100;
+                                  gameState.reputation += 8;
+                                  spawnVisitor("buy");
+                                  playSound("fanfare");
+                                  spawnConfettiBurst();
+                                  showToast("🏁 会場で注目の的に！『" + topCar.name + "』を目当てに来客（名声+8）", "good");
+                              } },
+                            { label: "チラシだけ配りに行く（¥10,000）", sub: "名声+3・2日間集客UP",
+                              disabled: gameState.money < 10000,
+                              run: function () {
+                                  gameState.money -= 10000;
+                                  gameState.reputation += 3;
+                                  gameState.promoDaysLeft += 2;
+                                  playSound("pop");
+                                  showToast("🏁 車好きの皆さんに当店のチラシを配ってきました！", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_safety_class",
+                cond: function () { return gameState.day > 12; },
+                run: function () {
+                    eventModal("🦺 町内会の安全運転＆死角チェック体験会",
+                        p11EventHero("地域貢献", null, "地域の皆さんと安心ドライブ講習会", "🦺") +
+                        "町内会長から「展示車のバックカメラや安全装備を体験させてほしい」と相談がありました。",
+                        [
+                            { label: "無料で体験会を開催する", sub: "名声+6・満足度大幅UP・高確率で来店客",
+                              run: function () {
+                                  gameState.reputation += 6;
+                                  gameState.satisfactionHistory.push(95);
+                                  if (Math.random() < 0.7) spawnVisitor("buy");
+                                  playSound("cheers");
+                                  showToast("🦺 「安心できるお店だね」と地域の信頼が急上昇！（名声+6）", "good");
+                              } },
+                            { label: "安全冊子を作成して配布（¥40,000）", sub: "名声+9・お得意様の満足度UP",
+                              disabled: gameState.money < 40000,
+                              run: function () {
+                                  gameState.money -= 40000;
+                                  gameState.reputation += 9;
+                                  (gameState.loyalCustomers || []).forEach(function (lc) { lc.satisfaction = Math.min(100, (lc.satisfaction || 80) + 4); });
+                                  playSound("fanfare");
+                                  showToast("🦺 地域で感謝状をいただきました！（名声+9）", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+
+            /* --- 3. 季節イベント（5種・月連動） --- */
+            {
+                id: "p11_season_spring",
+                cond: function () { const m = gameState.dateObj.getMonth() + 1; return m >= 3 && m <= 5; },
+                run: function () {
+                    eventModal("🌸 桜まつり＆新生活応援フェア！",
+                        p11EventHero("春の季節イベント", null, "桜の花びらが舞う絶好の商戦シーズン！", "🌸") +
+                        "新社会人や転勤族のマイカー探しがピークを迎えています。春フェアを盛り上げますか？",
+                        [
+                            { label: "桜デコレーション＆新生活フェア開催（¥90,000）", sub: "美観+4・5日間集客UP・即2組来店！",
+                              disabled: gameState.money < 90000,
+                              run: function () {
+                                  gameState.money -= 90000;
+                                  gameState.beauty += 4;
+                                  gameState.promoDaysLeft += 5;
+                                  spawnVisitor("buy");
+                                  setTimeout(function () { spawnVisitor("buy"); }, 1400);
+                                  playSound("fanfare");
+                                  spawnConfettiBurst();
+                                  showToast("🌸 春の新生活フェア大当たり！お客様が続々来店！", "good");
+                              } },
+                            { label: "スタッフとお花見ランチで英気を養う（¥25,000）", sub: "ストレス-15・全スタッフEXP+25",
+                              disabled: gameState.money < 25000,
+                              run: function () {
+                                  gameState.money -= 25000;
+                                  addStress(-15);
+                                  gameState.hiredStaff.forEach(function (s) { addStaffExp(s, 25); });
+                                  playSound("cheers");
+                                  showToast("🌸 満開の桜の下でリフレッシュ！（ストレス-15）", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_season_rainy",
+                cond: function () { return (gameState.dateObj.getMonth() + 1) === 6; },
+                run: function () {
+                    eventModal("☔ 梅雨の撥水＆視界スッキリ体験会",
+                        p11EventHero("梅雨の季節イベント", null, "雨の日こそプロの技術を見せるチャンス！", "☔") +
+                        "ジメジメした梅雨空が続いています。雨の日限定の撥水ガラス体験会を開いてみませんか？",
+                        [
+                            { label: "全在庫の撥水仕上げ＋雨の日カフェ開催（¥60,000）", sub: "全車ツヤ+18%・名声+5・満足度UP",
+                              disabled: gameState.money < 60000,
+                              run: function () {
+                                  gameState.money -= 60000;
+                                  gameState.inventory.forEach(function (c) { c.washProgress = Math.min(100, (c.washProgress || 0) + 18); });
+                                  gameState.reputation += 5;
+                                  gameState.satisfactionHistory.push(93);
+                                  playSound("pop");
+                                  showToast("☔ 水を弾くピカピカボディが大好評！（全車ツヤ+18%・名声+5）", "good");
+                              } },
+                            { label: "ワンコイン・ワイパー点検デーを実施（¥0）", sub: "売上+¥90,000・名声+2",
+                              run: function () {
+                                  gameState.money += 90000;
+                                  gameState.reputation += 2;
+                                  playSound("coin");
+                                  spawnCoinPopup(90000);
+                                  showToast("☔ ワイパー点検で +¥90,000 ＆ 地域の評判UP！", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_season_summer",
+                cond: function () { const m = gameState.dateObj.getMonth() + 1; return m === 7 || m === 8; },
+                run: function () {
+                    eventModal("🎆 真夏のナイトショールーム＆かき氷祭",
+                        p11EventHero("夏の季節イベント", null, "涼しい夕暮れからライトアップ特別営業！", "🎆") +
+                        "日中は猛暑ですが、夕方から涼しくなって家族連れが外に出始めました！",
+                        [
+                            { label: "かき氷屋台＆ナイト展示会を開催（¥100,000）", sub: "名声+7・ストレス-10・4日間集客UP＆即来店",
+                              disabled: gameState.money < 100000,
+                              run: function () {
+                                  gameState.money -= 100000;
+                                  gameState.reputation += 7;
+                                  addStress(-10);
+                                  gameState.promoDaysLeft += 4;
+                                  spawnVisitor("buy");
+                                  playSound("cheers");
+                                  spawnConfettiBurst();
+                                  showToast("🎆 ナイトショールームが大盛り上がり！（名声+7）", "good");
+                              } },
+                            { label: "エアコン無料点検キャンペーン（¥0）", sub: "売上+¥110,000・名声+3",
+                              run: function () {
+                                  gameState.money += 110000;
+                                  gameState.reputation += 3;
+                                  playSound("coin");
+                                  spawnCoinPopup(110000);
+                                  showToast("❄️ エアコン点検＆ガス補充で +¥110,000 売上！", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_season_autumn",
+                cond: function () { const m = gameState.dateObj.getMonth() + 1; return m >= 9 && m <= 11; },
+                run: function () {
+                    eventModal("🍁 秋の紅葉ドライブ点検＆焼き芋コラボ",
+                        p11EventHero("秋の季節イベント", null, "行楽シーズン到来！展示場に甘い香りが…", "🍁") +
+                        "名物の移動焼き芋屋さんが「展示場の前で一緒にコラボしませんか？」と声をかけてくれました。",
+                        [
+                            { label: "来店特典で焼き芋プレゼント！（¥50,000）", sub: "名声+5・3日間来客UP・満足度大幅UP",
+                              disabled: gameState.money < 50000,
+                              run: function () {
+                                  gameState.money -= 50000;
+                                  gameState.reputation += 5;
+                                  p11State().marcheUntil = gameState.day + 3;
+                                  gameState.satisfactionHistory.push(94);
+                                  spawnVisitor("buy");
+                                  playSound("cheers");
+                                  showToast("🍠 焼き芋片手にゆっくり車選び！大好評です", "good");
+                              } },
+                            { label: "紅葉ドライブ前の安心点検セット販売（¥0）", sub: "売上+¥130,000・整備実績+1",
+                              run: function () {
+                                  gameState.money += 130000;
+                                  gameState.serviceDone += 1;
+                                  playSound("coin");
+                                  spawnCoinPopup(130000);
+                                  showToast("🍁 行楽前点検で +¥130,000 獲得！", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_season_winter",
+                cond: function () { const m = gameState.dateObj.getMonth() + 1; return m === 12 || m <= 2; },
+                run: function () {
+                    const isNewYear = (gameState.dateObj.getMonth() + 1) === 1;
+                    eventModal(isNewYear ? "🎍 初売り福車フェア＆お年玉抽選会" : "🎄 ウィンター・イルミネーション展示会",
+                        p11EventHero("冬の季節イベント", null, isNewYear ? "新年最初のビッグ商戦！" : "冬の夜空に展示場がキラキラ輝く！", isNewYear ? "🎍" : "🎄") +
+                        (isNewYear ? "お正月ムード満点！初売りフェアを盛大に開催しますか？" : "電飾で展示場を彩れば、通りがかりの車が思わず減速する名所になります！"),
+                        [
+                            { label: "盛大に開催する！（¥120,000）", sub: "美観+5・名声+8・5日間集客UP＆即2組来店",
+                              disabled: gameState.money < 120000,
+                              run: function () {
+                                  gameState.money -= 120000;
+                                  gameState.beauty += 5;
+                                  gameState.reputation += 8;
+                                  gameState.promoDaysLeft += 5;
+                                  spawnVisitor("buy");
+                                  setTimeout(function () { spawnVisitor("buy"); }, 1400);
+                                  playSound("fanfare");
+                                  spawnConfettiBurst();
+                                  showToast("✨ 冬の特別フェアが大盛況！名声+8＆美観+5", "good");
+                              } },
+                            { label: "ホットココアのおもてなしで温かく接客（¥20,000）", sub: "満足度UP・ストレス-8・名声+3",
+                              disabled: gameState.money < 20000,
+                              run: function () {
+                                  gameState.money -= 20000;
+                                  addStress(-8);
+                                  gameState.reputation += 3;
+                                  gameState.satisfactionHistory.push(95);
+                                  playSound("pop");
+                                  showToast("☕ 温かいおもてなしでお客様もスタッフもほっこり！", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+
+            /* --- 4. 社長のイベント（6種） --- */
+            {
+                id: "p11_pres_barnfind",
+                cond: function () { return gameState.day > 16; },
+                run: function () {
+                    const car = generateCar(Math.random() < 0.45 ? "S" : "A");
+                    const dealPrice = Math.max(250000, Math.round((car.buyCost * 0.62) / 10000) * 10000);
+                    const free = getAvailableDisplayTiles()[0];
+                    eventModal("🏚️ 社長の休日ドライブで『納屋のお宝』発見！",
+                        p11EventHero("社長イベント", p11PresidentPerson(), "ドライブ途中の古い車庫で眠る名車に遭遇！", "🏚️") +
+                        "気さくなご主人が「もう乗らないから車屋さんに託したい」と、<strong>" + p11Esc(car.name) + "</strong>（店頭予想 " + fmtYen(calculateSellValue(car)) + "）を破格の <strong>" + fmtYen(dealPrice) + "</strong> で譲ってくれるそうです！",
+                        [
+                            { label: fmtYen(dealPrice) + " でその場で買い取る！", sub: free ? "空き展示枠へ搬入（超お買い得！）" : "展示枠が満車です",
+                              disabled: !free || gameState.money < dealPrice,
+                              run: function () {
+                                  const tile = getAvailableDisplayTiles()[0];
+                                  if (!tile) return;
+                                  gameState.money -= dealPrice;
+                                  car.buyCost = dealPrice;
+                                  car.tileId = tile.id;
+                                  car.listedDay = gameState.day;
+                                  car.washProgress = 45;
+                                  gameState.inventory.push(car);
+                                  registerDiscovery(car.modelId);
+                                  playSound("fanfare");
+                                  spawnConfettiBurst();
+                                  showToast("🏚️ 伝説の納屋車『" + car.name + "』を格安入手！磨いて売りましょう", "good");
+                              } },
+                            { label: "今回はご縁だけいただいて見送る", sub: "ストレス-5・名声+1",
+                              run: function () {
+                                  addStress(-5);
+                                  gameState.reputation += 1;
+                                  playSound("tap");
+                                  showToast("楽しいドライブと素敵な出会いでした（ストレス-5）", "info");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_pres_classmate",
+                cond: function () { return gameState.inventory.length >= 1 && gameState.day > 12; },
+                run: function () {
+                    const friend = generatePerson(false);
+                    const car = gameState.inventory[0];
+                    const fullPrice = calculateSellValue(car);
+                    const discPrice = Math.round((fullPrice * 0.88) / 10000) * 10000;
+                    eventModal("🤝 社長の昔の同級生が突然来店！",
+                        p11EventHero("社長イベント", friend, "同級生の " + friend.name + " が展示場に！", "🤝") +
+                        "「おーい！ 噂を聞いて来たぞ！ 立派な店になったなぁ！ ちょうど『" + p11Esc(car.name) + "』みたいな車を探してたんだ！」",
+                        [
+                            { label: "同級生特別価格で気持ちよく販売！（" + fmtYen(discPrice) + "）", sub: "即成約・名声+7・後日別の友人も紹介してくれる！",
+                              run: function () {
+                                  const idx = gameState.inventory.findIndex(function (c) { return c.id === car.id; });
+                                  if (idx === -1) return;
+                                  gameState.inventory.splice(idx, 1);
+                                  gameState.money += discPrice;
+                                  gameState.monthlyProfit += (discPrice - car.buyCost);
+                                  if (typeof recordSale === "function") recordSale(discPrice, car.name);
+                                  gameState.soldCount += 1;
+                                  gameState.reputation += 7;
+                                  recordCustomerSatisfaction(friend.name, 98, friend);
+                                  if (typeof triggerJuiceByAmount === "function") triggerJuiceByAmount(discPrice, { sound: "register" });
+                                  setTimeout(function () { spawnVisitor("buy", { referralFrom: friend.name }); }, 1600);
+                                  showToast("🤝 同級生が大感激！名声+7＆さっそくご友人を紹介！", "good");
+                              } },
+                            { label: "プロとして定価で売り、整備と保証を完璧に！（" + fmtYen(fullPrice) + "）", sub: "即成約・利益しっかり・名声+4",
+                              run: function () {
+                                  const idx = gameState.inventory.findIndex(function (c) { return c.id === car.id; });
+                                  if (idx === -1) return;
+                                  gameState.inventory.splice(idx, 1);
+                                  gameState.money += fullPrice;
+                                  gameState.monthlyProfit += (fullPrice - car.buyCost);
+                                  if (typeof recordSale === "function") recordSale(fullPrice, car.name);
+                                  gameState.soldCount += 1;
+                                  gameState.reputation += 4;
+                                  recordCustomerSatisfaction(friend.name, 90, friend);
+                                  if (typeof triggerJuiceByAmount === "function") triggerJuiceByAmount(fullPrice, { sound: "register" });
+                                  showToast("🤝 「頼もしくなったな！」と満額成約！（+" + fmtYen(fullPrice) + "）", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_pres_ramen",
+                cond: function () { return gameState.day > 15; },
+                run: function () {
+                    eventModal("🍜 行きつけのラーメン屋でライバル社長と隣に！",
+                        p11EventHero("社長の日常", p11PresidentPerson(), "カウンターの隣を見たら、まさかのライバル店社長！", "🍜") +
+                        "ライバル社長「おや、奇遇ですね。おたくの展示場、最近ずいぶん活気があるじゃないですか。」",
+                        [
+                            { label: "「お互い街を盛り上げましょう！」と情報交換", sub: "ストレス-8・次の相場トレンドを先取り（名声+3）",
+                              run: function () {
+                                  addStress(-8);
+                                  gameState.reputation += 3;
+                                  if (typeof refreshMarketListings === "function") refreshMarketListings();
+                                  playSound("pop");
+                                  showToast("🍜 業界の裏話をゲット！ストレス-8＆オークション最新化", "good");
+                              } },
+                            { label: "「今月の勝負、負けませんよ！」と闘志を燃やす", sub: "3日間 商談成約率+5%・ストレス+3",
+                              run: function () {
+                                  addStress(3);
+                                  p11State().studyBuffUntil = Math.max(p11State().studyBuffUntil || 0, gameState.day) + 3;
+                                  playSound("engine");
+                                  showToast("🔥 社長の気合が店全体に伝播！3日間成約率+5%", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_pres_backpain",
+                cond: function () { return gameState.day > 20; },
+                run: function () {
+                    const hasStaff = (gameState.hiredStaff || []).length >= 1;
+                    eventModal("⚡ 社長、洗車を張り切りすぎて腰がピキッ…！",
+                        p11EventHero("社長のハプニング", p11PresidentPerson(), "「うっ…！ ちょっと張り切りすぎたか…」", "⚡") +
+                        "朝から気合を入れて車を磨いていたら腰に違和感が。無理は禁物ですがどうしますか？",
+                        [
+                            { label: hasStaff ? "今日はスタッフに店を任せて整体へ（¥20,000）" : "整体でしっかり休養する（¥20,000）",
+                              sub: hasStaff ? "ストレス-22・全スタッフEXP+45（大きく成長！）" : "ストレス-22",
+                              disabled: gameState.money < 20000,
+                              run: function () {
+                                  gameState.money -= 20000;
+                                  addStress(-22);
+                                  if (hasStaff) gameState.hiredStaff.forEach(function (s) { addStaffExp(s, 45); });
+                                  playSound("pop");
+                                  showToast(hasStaff ? "💆 社長スッキリ＆任されたスタッフが大成長！" : "💆 整体で腰が軽くなりました（ストレス-22）", "good");
+                              } },
+                            { label: "湿布を貼って気合で店頭に立つ！", sub: "ストレス+8・お客様に「働き者だね」と名声+4",
+                              run: function () {
+                                  addStress(8);
+                                  gameState.reputation += 4;
+                                  playSound("tap");
+                                  showToast("💪 社長のガッツに地域のお客様が感動！（名声+4）", "info");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_pres_bizclub",
+                cond: function () { return gameState.day > 24; },
+                run: function () {
+                    eventModal("🥂 地元経営者ランチ会へご招待",
+                        p11EventHero("社長の人脈", p11PresidentPerson(), "商工会の先輩経営者たちと名刺交換のチャンス", "🥂") +
+                        "地域の社長仲間が集まるランチ会に誘われました。人脈を広げる絶好の機会です。",
+                        [
+                            { label: "積極的に参加して自店をアピール（¥50,000）", sub: "名声+6・富裕層のお客様が来店！",
+                              disabled: gameState.money < 50000,
+                              run: function () {
+                                  gameState.money -= 50000;
+                                  gameState.reputation += 6;
+                                  spawnVisitor("buy", { referralFrom: "経営者会の先輩社長" });
+                                  playSound("cheers");
+                                  showToast("🥂 人脈が拡大！先輩社長の紹介客が来店しました（名声+6）", "good");
+                              } },
+                            { label: "銀行支店長とじっくり財務談義（¥30,000）", sub: "名声+3・融資の相談＆ストレス-5",
+                              disabled: gameState.money < 30000,
+                              run: function () {
+                                  gameState.money -= 30000;
+                                  gameState.reputation += 3;
+                                  addStress(-5);
+                                  playSound("pop");
+                                  showToast("🏦 銀行との信頼関係が深まりました（名声+3）", "good");
+                              } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p11_pres_spark",
+                cond: function () { return gameState.inventory.length >= 1; },
+                run: function () {
+                    eventModal("💡 閉館後のショールームで社長のひらめき！",
+                        p11EventHero("社長の閃き", p11PresidentPerson(), "静かな展示場を眺めていて良いアイデアが浮かんだ！", "💡") +
+                        "展示車の見せ方や接客トークに、ちょっとした工夫を加えられそうです。",
+                        [
+                            { label: "1台ずつの『推しポイント』手書きボードを作る", sub: "全在庫のツヤ+10%・3日間成約率+5%",
+                              run: function () {
+                                  gameState.inventory.forEach(function (c) { c.washProgress = Math.min(100, (c.washProgress || 0) + 10); });
+                                  p11State().studyBuffUntil = Math.max(p11State().studyBuffUntil || 0, gameState.day) + 3;
+                                  playSound("fanfare");
+                                  showToast("💡 社長の愛情POPが大好評！3日間成約率+5%", "good");
+                              } },
+                            { label: "展示照明の角度をプロ仕様に調整する", sub: "美観+4・ストレス-4",
+                              run: function () {
+                                  gameState.beauty += 4;
+                                  addStress(-4);
+                                  playSound("pop");
+                                  showToast("✨ 展示車が一段と輝いて見えます！（美観+4）", "good");
+                              } }
+                        ]
+                    );
+                }
+            }
+        ];
+
+        // RANDOM_EVENTS へ統合
+        if (typeof RANDOM_EVENTS !== "undefined" && Array.isArray(RANDOM_EVENTS)) {
+            P11_EVENTS.forEach(function (ev) {
+                if (!RANDOM_EVENTS.some(function (x) { return x.id === ev.id; })) {
+                    RANDOM_EVENTS.push(ev);
+                }
+            });
+        }
+
+        // 季節変わり目の季節イベント保証＆バフ連動
+        if (typeof v16DecoPaceMult === "function") {
+            const basePace = v16DecoPaceMult;
+            v16DecoPaceMult = function () {
+                let m = basePace.apply(this, arguments);
+                const st = p11State();
+                if (gameState.day <= (st.marcheUntil || 0)) m *= 1.3;
+                if (gameState.day === st.rainbowDay) m *= 1.25;
+                return m;
+            };
+        }
+        if (typeof ucp7NegoRateBonus === "function") {
+            const baseRate = ucp7NegoRateBonus;
+            ucp7NegoRateBonus = function () {
+                let b = baseRate.apply(this, arguments);
+                const st = p11State();
+                if (gameState.day <= (st.studyBuffUntil || 0)) b += 5;
+                return b;
+            };
+        }
+
+        let _p11PrevWeather = null;
+        if (typeof advanceDay === "function") {
+            const baseDay = advanceDay;
+            advanceDay = function () {
+                _p11PrevWeather = gameState.weather;
+                const r = baseDay.apply(this, arguments);
+                try {
+                    if (document.getElementById("gameover-overlay")) return r;
+                    const st = p11State();
+                    // イベント間隔を少し軽快に（最大でも6日以内）
+                    if ((gameState.nextEventDay || 0) - gameState.day > 6) {
+                        gameState.nextEventDay = gameState.day + 3 + Math.floor(Math.random() * 4);
+                    }
+                    // 雨上がりにはときどき虹が出る！
+                    if (_p11PrevWeather === "rain" && gameState.weather === "clear" && Math.random() < 0.65) {
+                        st.rainbowDay = gameState.day;
+                        p11SpawnRainbow();
+                        showToast("🌈 雨上がりの空に虹が出ました！今日は来店ペースUP＆ハッピーな1日", "good");
+                    }
+                    // 新しい季節に入ったら季節イベントを優先的に予約
+                    const curSsn = typeof getSeason === "function" ? getSeason() : "spring";
+                    const ssnKey = gameState.dateObj.getFullYear() + "_" + curSsn;
+                    if (st.lastSeasonKey && st.lastSeasonKey !== ssnKey) {
+                        st.lastSeasonKey = ssnKey;
+                        const ssnMap = { spring: "p11_season_spring", rainy: "p11_season_rainy", summer: "p11_season_summer", autumn: "p11_season_autumn", winter: "p11_season_winter" };
+                        const ev = P11_EVENTS.find(function (e) { return e.id === ssnMap[curSsn]; });
+                        if (ev && typeof queuePopup === "function") queuePopup(ev.run);
+                    } else if (!st.lastSeasonKey) {
+                        st.lastSeasonKey = ssnKey;
+                    }
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* ====================================================================
+           F. 空の環境アニメーション＆予測不能なマップ・ハプニング
+           ==================================================================== */
+        let p11Happenings = [];
+        let p11HapSeq = 1;
+
+        function p11EnsureLayer(id) {
+            let el = document.getElementById(id);
+            if (!el) {
+                const world = document.getElementById("iso-world");
+                if (!world) return null;
+                el = document.createElement("div");
+                el.id = id;
+                world.appendChild(el);
+            }
+            return el;
+        }
+
+        function p11SpawnRainbow() {
+            const view = document.getElementById("view-showroom");
+            if (!view || (typeof appSettings !== "undefined" && appSettings.lowFx)) return;
+            const old = view.querySelector(".p11-rainbow");
+            if (old) old.remove();
+            const rb = document.createElement("div");
+            rb.className = "p11-rainbow";
+            rb.style.zIndex = "12";
+            view.appendChild(rb);
+            setTimeout(function () { rb.remove(); }, 26500);
+        }
+
+        function p11SpawnSkyLife() {
+            if (!gameStarted || document.hidden || gameState.speed === 0 || currentMainView !== "showroom") return;
+            if (typeof appSettings !== "undefined" && appSettings.lowFx) return;
+            const sky = p11EnsureLayer("p11-sky-layer");
+            if (!sky || sky.children.length >= 3) return;
+
+            const isNight = !!(document.getElementById("iso-world") && document.getElementById("iso-world").classList.contains("is-night"));
+            const season = typeof getSeason === "function" ? getSeason() : "spring";
+            const roll = Math.random();
+
+            if (isNight && roll < 0.55) {
+                const star = document.createElement("div");
+                star.className = "p11-shoot-star";
+                star.style.left = (480 + Math.random() * 680) + "px";
+                star.style.top = (140 + Math.random() * 240) + "px";
+                sky.appendChild(star);
+                setTimeout(function () { star.remove(); }, 1300);
+            } else if (!isNight && roll < 0.35) {
+                // 鳥の群れ
+                const flock = document.createElement("div");
+                flock.className = "p11-bird-flock";
+                flock.style.top = (210 + Math.random() * 340) + "px";
+                flock.innerHTML = '<svg width="70" height="32" viewBox="0 0 70 32" overflow="visible">' +
+                    '<g class="p11-bird-wing"><path d="M4 16 Q10 8 16 15 Q22 8 28 16" fill="none" stroke="#1f2937" stroke-width="2" stroke-linecap="round"/></g>' +
+                    '<g class="p11-bird-wing" style="animation-delay:.12s"><path d="M26 24 Q31 18 36 23 Q41 18 46 24" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/></g>' +
+                    '<g class="p11-bird-wing" style="animation-delay:.22s"><path d="M42 10 Q47 4 52 9 Q57 4 62 10" fill="none" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/></g>' +
+                    '</svg>';
+                sky.appendChild(flock);
+                setTimeout(function () { flock.remove(); }, 16500);
+            } else if (!isNight && roll < 0.50) {
+                // 宣伝飛行船
+                const blimp = document.createElement("div");
+                blimp.className = "p11-blimp";
+                blimp.style.top = (180 + Math.random() * 190) + "px";
+                const sName = (typeof ucpShopName === "function" ? ucpShopName() : "CAR SHOP").slice(0, 8);
+                blimp.innerHTML = '<svg width="110" height="44" viewBox="0 0 110 44" overflow="visible">' +
+                    '<ellipse cx="52" cy="18" rx="38" ry="14" fill="#f59e0b" stroke="#78350f" stroke-width="1.5"/>' +
+                    '<path d="M84 12 L102 6 L98 18 L102 30 L84 24 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/>' +
+                    '<rect x="42" y="31" width="18" height="7" rx="3" fill="#334155"/>' +
+                    '<text x="50" y="21" text-anchor="middle" font-size="8" font-weight="900" fill="#1c1917">' + p11Esc(sName) + '</text>' +
+                    '</svg>';
+                sky.appendChild(blimp);
+                setTimeout(function () { blimp.remove(); }, 26500);
+            } else if (!isNight && (season === "spring" || season === "summer") && roll < 0.72) {
+                // 蝶々
+                const bf = document.createElement("div");
+                bf.className = "p11-butterfly";
+                bf.textContent = "🦋";
+                const pt = isoToScreen(2 + Math.random() * 7, 2 + Math.random() * 7);
+                bf.style.left = pt.x + "px";
+                bf.style.top = (pt.y - 18) + "px";
+                sky.appendChild(bf);
+                setTimeout(function () { bf.remove(); }, 7800);
+            }
+        }
+
+        function p11RenderHappenings() {
+            const layer = p11EnsureLayer("p11-hap-layer");
+            if (!layer) return;
+            const hide = !gameStarted || currentMainView !== "showroom" || (typeof v16BuildMode !== "undefined" && v16BuildMode.on) || !!window._ucp8Visit;
+            if (hide || p11Happenings.length === 0) {
+                if (layer.innerHTML !== "") layer.innerHTML = "";
+                layer.dataset.sig = "";
+                return;
+            }
+            const sig = p11Happenings.map(function (h) { return h.id; }).join("|");
+            if (layer.dataset.sig === sig) return;
+            layer.dataset.sig = sig;
+            layer.innerHTML = p11Happenings.map(function (h) {
+                const pt = isoToScreen(h.gx, h.gy);
+                return '<button type="button" onpointerdown="event.stopPropagation()" onclick="p11TapHappening(' + h.id + ', event)" ' +
+                    'class="p11-hap-btn ' + (h.cls || "") + '" style="left:' + pt.x + 'px; top:' + (pt.y - 30) + 'px;">' +
+                    '<span>' + h.icon + '</span><span>' + h.label + '</span></button>';
+            }).join("");
+        }
+
+        function p11MaybeSpawnHappening() {
+            if (!gameStarted || document.hidden || gameState.speed === 0 || currentMainView !== "showroom" || window._ucp8Visit) return;
+            if (typeof v16BuildMode !== "undefined" && v16BuildMode.on) return;
+            const now = Date.now();
+            const before = p11Happenings.length;
+            p11Happenings = p11Happenings.filter(function (h) { return h.expireAt > now; });
+            if (p11Happenings.length !== before) p11RenderHappenings();
+            if (p11Happenings.length >= 2) return;
+            if (Math.random() > 0.25) return;
+
+            const pool = [];
+            const invCar = (gameState.inventory || []).find(function (c) { return c.tileId !== null && c.tileId !== undefined; });
+            const invTile = invCar ? gameState.tiles.find(function (t) { return t.id === invCar.tileId; }) : null;
+
+            if (invTile) {
+                pool.push({ kind: "cat", gx: invTile.gx + 0.55, gy: invTile.gy + 0.55, icon: "🐈", label: "ひなたぼっこ猫", cls: "is-cat", carName: invCar.name });
+                pool.push({ kind: "photo", gx: invTile.gx + 0.35, gy: invTile.gy + 0.9, icon: "📸", label: "展示車を撮影中!", cls: "is-photo", carName: invCar.name });
+            }
+            if ((showroomStaffWalkers || []).length >= 2) {
+                const sw = showroomStaffWalkers[0];
+                pool.push({ kind: "staff_chat", gx: sw.gx, gy: sw.gy, icon: "📚", label: "社員ミニ勉強会", cls: "is-study" });
+            }
+            pool.push({ kind: "balloon", gx: 2 + Math.random() * 8, gy: 3 + Math.random() * 7, icon: "🎈", label: "ラッキー風船!", cls: "" });
+            pool.push({ kind: "clover", gx: 1.5 + Math.random() * 9, gy: (typeof V16_SIDEWALK_GY === "number" ? V16_SIDEWALK_GY : 12) + 0.3, icon: "🍀", label: "幸運みっけ!", cls: "" });
+
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            if (!pick) return;
+            p11Happenings.push(Object.assign({ id: p11HapSeq++, expireAt: now + 20000 }, pick));
+            p11RenderHappenings();
+        }
+
+        window.p11TapHappening = function (id, ev) {
+            if (ev && ev.stopPropagation) ev.stopPropagation();
+            const idx = p11Happenings.findIndex(function (h) { return h.id === id; });
+            if (idx === -1) return;
+            const h = p11Happenings.splice(idx, 1)[0];
+            p11State().happeningsTapped = (p11State().happeningsTapped || 0) + 1;
+            const sx = ev ? ev.clientX : window.innerWidth * 0.5;
+            const sy = ev ? ev.clientY : window.innerHeight * 0.4;
+
+            if (h.kind === "cat") {
+                addStress(-4);
+                gameState.reputation += 1;
+                playSound("pop");
+                spawnSFX("🐈 にゃ〜ん♪ ストレス-4・名声+1", "inc", sx, sy);
+                if (typeof addSnsPost === "function" && Math.random() < 0.5) addSnsPost("daily", {});
+                showToast("🐈 『" + h.carName + "』のそばで猫がゴロゴロ！ほっこり話題に", "good");
+            } else if (h.kind === "photo") {
+                const fl = document.createElement("div");
+                fl.className = "p11-cam-flash";
+                fl.style.left = sx + "px"; fl.style.top = sy + "px";
+                document.body.appendChild(fl);
+                setTimeout(function () { fl.remove(); }, 480);
+                gameState.reputation += 2;
+                playSound("pop");
+                spawnSFX("📸 パシャッ！名声+2", "amber", sx, sy);
+                if (typeof addSnsPost === "function") addSnsPost("sale", { carName: h.carName, satScore: 90, ratio: 1, washProgress: 90 });
+                showToast("📸 通りすがりのファンが『" + h.carName + "』をSNSに投稿！（名声+2）", "good");
+            } else if (h.kind === "staff_chat") {
+                (gameState.hiredStaff || []).forEach(function (s) { addStaffExp(s, 20); });
+                playSound("fanfare");
+                spawnSFX("📚 全スタッフ EXP+20！", "amber", sx, sy);
+                showToast("📚 スタッフ同士のミニ勉強会に差し入れ！全員EXP+20", "good");
+            } else if (h.kind === "balloon") {
+                const bonus = (3 + Math.floor(Math.random() * 6)) * 10000;
+                gameState.money += bonus;
+                playSound("coin");
+                spawnCoinPopup(bonus, sx, sy, 6);
+                spawnConfettiBurst();
+                showToast("🎈 ラッキー風船キャッチ！臨時ボーナス +" + fmtYen(bonus), "good");
+            } else {
+                gameState.reputation += 2;
+                addStress(-3);
+                playSound("pop");
+                spawnSFX("🍀 ラッキー！名声+2", "inc", sx, sy);
+                if (Math.random() < 0.4 && activeVisitors.length < 4) {
+                    spawnVisitor("buy");
+                    showToast("🍀 いい予感！ふらっとお客様が来店しました", "good");
+                }
+            }
+            p11RenderHappenings();
+            updateHUD();
+        };
+
+        // 画面切替・建築モード切替と同期
+        if (typeof switchMainView === "function") {
+            const baseSw = switchMainView;
+            switchMainView = function () {
+                const r = baseSw.apply(this, arguments);
+                try { p11RenderHappenings(); } catch (e) {}
+                return r;
+            };
+        }
+        if (typeof v16ToggleBuildMode === "function") {
+            const baseBm = v16ToggleBuildMode;
+            v16ToggleBuildMode = function () {
+                const r = baseBm.apply(this, arguments);
+                try { p11RenderHappenings(); } catch (e) {}
+                return r;
+            };
+        }
+
+        // 軽量タイマーで空の演出＆マップ上ハプニングを動かす
+        setInterval(p11SpawnSkyLife, 5500);
+        setInterval(p11MaybeSpawnHappening, 4500);
+    })();
+</script>
+
+<style id="p12-style">
+/* ===== p12：お店DNA・外観/内装カスタマイズ・社長ファッション ===== */
+.p12-studio-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-bottom: 10px; }
+.p12-tab-btn {
+  min-height: 44px; border-radius: 10px; font-size: 11px; font-weight: 900;
+  background: #141210; color: #a8a29e; border: 1.5px solid #44403c;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  cursor: pointer; transition: transform 0.08s ease, border-color 0.15s ease;
+}
+.p12-tab-btn:active { transform: scale(0.96); }
+.p12-tab-btn.is-on {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  color: #1c1917; border-color: #fef08a;
+}
+.p12-subtabs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; }
+.p12-subtab {
+  min-height: 36px; padding: 0 11px; border-radius: 9999px; font-size: 11px; font-weight: 800;
+  white-space: nowrap; flex-shrink: 0; background: #1c1917; color: #d6d3d1; border: 1px solid #44403c;
+  cursor: pointer;
+}
+.p12-subtab.is-on { background: rgba(245,158,11,0.22); color: #fde68a; border-color: #f59e0b; }
+.p12-preview-box {
+  position: relative; border-radius: 16px; overflow: hidden; margin-bottom: 10px;
+  border: 1.5px solid #57534e; background: #141210;
+}
+.p12-item-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.p12-item-card {
+  padding: 9px; border-radius: 14px; background: #141210; border: 1.5px solid #44403c;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 5px;
+  text-align: left; transition: border-color 0.15s ease, transform 0.08s ease;
+}
+.p12-item-card.is-eq { border-color: #22c55e; background: rgba(34,197,94,0.08); }
+.p12-item-card.is-try { border-color: #fbbf24; background: rgba(245,158,11,0.12); }
+.p12-swatch { width: 18px; height: 18px; border-radius: 9999px; border: 1.5px solid rgba(255,255,255,0.45); display: inline-block; shrink: 0; }
+.p12-dna-bar { height: 8px; border-radius: 9999px; background: #262320; border: 1px solid #44403c; overflow: hidden; }
+.p12-dna-fill { height: 100%; border-radius: 9999px; transition: width 0.35s ease; }
+.p12-perk-card {
+  padding: 8px 10px; border-radius: 12px; background: #141210; border: 1px solid #3f3a36;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.p12-perk-card.is-got { border-color: #f59e0b; background: linear-gradient(135deg, rgba(245,158,11,0.14), #141210); }
+.p12-title-banner {
+  padding: 10px 12px; border-radius: 14px; margin-bottom: 10px; text-align: center;
+  background: radial-gradient(circle at 50% 0%, rgba(251,191,36,0.22), rgba(20,18,16,0.95));
+  border: 1.5px solid #d97706;
+}
+/* 内装カスタマイズ → p11 商談ステージ（.p11-stage）およびプレビューへ反映 */
+.p12-int-room { position: relative; min-height: 128px; padding: 10px 10px 8px; overflow: hidden; }
+.p12-int-wall-brick  { background-image: repeating-linear-gradient(0deg, rgba(0,0,0,0.2) 0 1px, transparent 1px 12px), linear-gradient(180deg, #5c2c22 0%, #3d1d17 58%, #1d1715 58%) !important; }
+.p12-int-wall-marble { background-image: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, transparent 45%, rgba(255,255,255,0.1) 60%, transparent 100%), linear-gradient(180deg, #4b525c 0%, #343a44 58%, #191d23 58%) !important; }
+.p12-int-wall-wa     { background-image: repeating-linear-gradient(90deg, rgba(254,243,199,0.08) 0 2px, transparent 2px 22px), linear-gradient(180deg, #3b3228 0%, #262019 58%, #181410 58%) !important; }
+.p12-int-wall-cyber  { background-image: repeating-linear-gradient(90deg, rgba(34,211,238,0.1) 0 1px, transparent 1px 28px), linear-gradient(180deg, #10192b 0%, #17102a 58%, #0c0f18 58%) !important; }
+.p12-int-wall-botanical { background-image: radial-gradient(circle at 18% 20%, rgba(74,222,128,0.22), transparent 46%), linear-gradient(180deg, #253b2e 0%, #1a2920 58%, #141916 58%) !important; }
+.p12-int-floor-layer { position: absolute; left: 0; right: 0; bottom: 0; height: 42%; pointer-events: none; z-index: 0; }
+.p12-fl-checker { background: repeating-conic-gradient(rgba(255,255,255,0.13) 0% 25%, rgba(0,0,0,0.28) 0% 50%) 0 0 / 18px 14px; }
+.p12-fl-wood    { background: repeating-linear-gradient(90deg, #4a2f1d 0 22px, #3d2617 22px 44px), linear-gradient(180deg, rgba(0,0,0,0.22), transparent); }
+.p12-fl-granite { background: radial-gradient(circle at 50% 20%, rgba(255,255,255,0.16), transparent 65%), linear-gradient(180deg, #1e232a 0%, #0f1216 100%); }
+.p12-fl-red     { background: linear-gradient(180deg, #7f1d1d 0%, #5c1313 100%); border-top: 2px solid #fbbf24; }
+.p12-fl-tatami  { background: repeating-linear-gradient(0deg, rgba(255,255,255,0.06) 0 2px, transparent 2px 4px), linear-gradient(180deg, #5d6b47 0%, #485437 100%); border-top: 2px solid #292524; }
+.p12-int-decor-layer { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+@keyframes p12NeonFlow { 0%,100% { opacity: 0.72; } 50% { opacity: 1; } }
+.p12-neon-pulse { animation: p12NeonFlow 2s ease-in-out infinite; }
+@keyframes p12DnaPop { 0% { opacity: 0; transform: translate(-50%, 6px) scale(0.85); } 20% { opacity: 1; transform: translate(-50%, -4px) scale(1.06); } 100% { opacity: 0; transform: translate(-50%, -26px) scale(0.95); } }
+.p12-dna-toast {
+  position: fixed; left: 50%; top: 18%; z-index: 10045; pointer-events: none;
+  padding: 5px 14px; border-radius: 9999px; font-size: 12px; font-weight: 900;
+  background: #1c1917; color: #fde68a; border: 1.5px solid #f59e0b;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.6); animation: p12DnaPop 1.4s ease-out forwards;
+}
+</style>
+<script id="p12-script">
+(function p12Bootstrap() {
+        if (window._p12Installed) return;
+        window._p12Installed = true;
+
+        function p12Esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
+        }
+
+        /* ====================================================================
+           A. マスターデータ（お店DNA＆固有スキル・外観・内装・社長ファッション）
+           ==================================================================== */
+        const P12_DNA_AXES = [
+            { id: "local",       icon: "🏘️", label: "地域・人情",   color: "#22c55e", desc: "商店街やご近所との絆で愛される温かなお店" },
+            { id: "craft",       icon: "🔧", label: "職人・技術",   color: "#38bdf8", desc: "整備と磨き上げに一切妥協しないプロ工房" },
+            { id: "hospitality", icon: "☕", label: "おもてなし",   color: "#f472b6", desc: "居心地の良さと丁寧な接客で選ばれるサロン" },
+            { id: "buzz",        icon: "📣", label: "話題・映え",   color: "#fbbf24", desc: "SNSやイベントでいつも賑わう名物スポット" },
+            { id: "dealer",      icon: "💎", label: "目利き・商才", color: "#a78bfa", desc: "鋭い相場眼と交渉力で名車を動かす実力店" }
+        ];
+
+        const P12_PERKS = [
+            { id: "local_1", axis: "local",       need: 25,  name: "街の相談窓口",         desc: "徒歩・バス来店客が増えやすく、顧客満足度+3" },
+            { id: "local_2", axis: "local",       need: 60,  name: "ご近所クチコミ網",     desc: "来店ペース+10%・お得意様からの紹介が発生しやすい" },
+            { id: "local_3", axis: "local",       need: 110, name: "愛され商店街の星",     desc: "全商談の成約率+6%・毎日地域応援チップ +¥15,000" },
+
+            { id: "craft_1", axis: "craft",       need: 25,  name: "ピカピカ仕上げ魂",     desc: "洗車・整備の効果+5%・展示車のツヤが長持ち" },
+            { id: "craft_2", axis: "craft",       need: 60,  name: "凄腕ファクトリー",     desc: "洗車・整備費10%オフ・ピット整備報酬+15%" },
+            { id: "craft_3", axis: "craft",       need: 110, name: "伝説のマイスター工房", desc: "全展示車の相場+5%（整備90%以上の車はさらに+3%）" },
+
+            { id: "hosp_1",  axis: "hospitality", need: 25,  name: "ほっと一息カフェ接客", desc: "商談開始時の安心・満足度+8・待ち時間+15%" },
+            { id: "hosp_2",  axis: "hospitality", need: 60,  name: "VIPコンシェルジュ",   desc: "ランクA/S車両の相場+4%・商談成約率+5%" },
+            { id: "hosp_3",  axis: "hospitality", need: 110, name: "五つ星オートサロン",   desc: "全展示車の相場+6%・成約後の満足度大幅UP" },
+
+            { id: "buzz_1",  axis: "buzz",        need: 25,  name: "映え展示の達人",       desc: "美観ボーナス+8・SNS口コミがバズりやすい" },
+            { id: "buzz_2",  axis: "buzz",        need: 60,  name: "地域のトレンド発信地", desc: "来店ペース+18%・イベントの成功度UP" },
+            { id: "buzz_3",  axis: "buzz",        need: 110, name: "バズる名物カーショップ", desc: "来店ペースさらに+15%・商談成約率+5%" },
+
+            { id: "deal_1",  axis: "dealer",      need: 25,  name: "相場マスター",         desc: "同業者ネットワーク仕入れ 3%オフ" },
+            { id: "deal_2",  axis: "dealer",      need: 60,  name: "交渉の達人",           desc: "商談成約率+5%・買取査定の成約率+6%" },
+            { id: "deal_3",  axis: "dealer",      need: 110, name: "カリスマ自動車王",     desc: "全展示車の相場+5%・高額車の利益が伸びる" }
+        ];
+
+        const P12_EXT_CATS = [
+            { id: "roof", label: "屋根カラー" },
+            { id: "sign", label: "看板スタイル" },
+            { id: "ent",  label: "エントランス" },
+            { id: "aura", label: "照明・外構" }
+        ];
+        const P12_EXT_ITEMS = [
+            { id: "roof_default", cat: "roof", name: "標準ルーフ",       cost: 0,       beauty: 0,  color: "#4f72a8", desc: "店舗テーマに合わせた標準屋根" },
+            { id: "roof_crimson", cat: "roof", name: "ロイヤルレッド屋根", cost: 280000,  beauty: 4,  color: "#b91c1c", roofHi: "#dc2626", roofLo: "#7f1d1d", desc: "遠くからでも目を引く鮮やかな赤屋根（美観+4）" },
+            { id: "roof_emerald", cat: "roof", name: "ブリティッシュ緑屋根", cost: 320000, beauty: 5,  color: "#15803d", roofHi: "#22c55e", roofLo: "#14532d", desc: "欧州名車ガレージ風の深いグリーン（美観+5）" },
+            { id: "roof_carbon",  cat: "roof", name: "マットカーボン屋根", cost: 520000,  beauty: 7,  color: "#1e293b", roofHi: "#334155", roofLo: "#0f172a", desc: "スポーティで精悍なブラックルーフ（美観+7）" },
+            { id: "roof_gold",    cat: "roof", name: "シャンパンゴールド屋根", cost: 950000, beauty: 10, color: "#d97706", roofHi: "#f59e0b", roofLo: "#92400e", desc: "高級感あふれる黄金色のラグジュアリー屋根（美観+10）" },
+
+            { id: "sign_default", cat: "sign", name: "標準サイン看板",   cost: 0,       beauty: 0,  color: "#d99b34", desc: "スタンダードなディーラー看板" },
+            { id: "sign_neon",    cat: "sign", name: "アメリカンネオン枠", cost: 360000,  beauty: 6,  color: "#f472b6", desc: "ピンク＆シアンのネオン管が看板を縁取る（美観+6・来店UP）" },
+            { id: "sign_wood",    cat: "sign", name: "銘木ヴィンテージ看板", cost: 300000, beauty: 5,  color: "#92400e", desc: "温かみのある天然木＆真鍮フレーム看板（美観+5）" },
+            { id: "sign_led",     cat: "sign", name: "電光LEDティッカー", cost: 680000,  beauty: 9,  color: "#22d3ee", desc: "輝くLEDドット装飾で夜間も大迫力（美観+9・相場+1%）" },
+            { id: "sign_crown",   cat: "sign", name: "王冠ゴールドエンブレム", cost: 1200000, beauty: 12, color: "#fde047", desc: "看板の上に輝く王冠紋章（美観+12・相場+2%）" },
+
+            { id: "ent_default",  cat: "ent",  name: "標準エントランス", cost: 0,       beauty: 0,  color: "#78716c", desc: "シンプルな自動ドア入口" },
+            { id: "ent_carpet",   cat: "ent",  name: "VIPレッドカーペット", cost: 240000, beauty: 5,  color: "#dc2626", desc: "金ポール付きカーペットでお出迎え（美観+5・満足度+2）" },
+            { id: "ent_flower",   cat: "ent",  name: "季節のフラワーアーチ", cost: 340000, beauty: 7,  color: "#f472b6", desc: "色とりどりの花アーチで優しい印象に（美観+7・来店UP）" },
+            { id: "ent_checker",  cat: "ent",  name: "チェッカーレース門", cost: 380000, beauty: 6,  color: "#f8fafc", desc: "サーキット風の白黒チェッカー装飾（美観+6）" },
+            { id: "ent_noren",    cat: "ent",  name: "和モダン暖簾＆提灯", cost: 420000, beauty: 8,  color: "#1e3a8a", desc: "藍色の暖簾と赤い提灯で粋な店構え（美観+8）" },
+
+            { id: "aura_default", cat: "aura", name: "標準ライティング", cost: 0,       beauty: 0,  color: "#94a3b8", desc: "落ち着いた通常照明" },
+            { id: "aura_warm",    cat: "aura", name: "暖色ホテルダウンライト", cost: 350000, beauty: 6,  color: "#fde68a", desc: "軒下から柔らかな暖色光で包む（美観+6）" },
+            { id: "aura_cyber",   cat: "aura", name: "エッジLEDネオンライン", cost: 580000, beauty: 9,  color: "#38bdf8", desc: "建物の稜線がシアンブルーに光る（美観+9）" },
+            { id: "aura_star",    cat: "aura", name: "スターライトイルミ", cost: 720000, beauty: 11, color: "#fef08a", desc: "屋根まわりに輝く星粒イルミネーション（美観+11・来店UP）" },
+            { id: "aura_green",   cat: "aura", name: "ボタニカルテラス緑化", cost: 460000, beauty: 8,  color: "#4ade80", desc: "軒先と壁面を爽やかなグリーンで彩る（美観+8）" }
+        ];
+
+        const P12_INT_CATS = [
+            { id: "wall",  label: "壁・空間" },
+            { id: "floor", label: "フロア床" },
+            { id: "desk",  label: "商談席" },
+            { id: "decor", label: "内装装飾" }
+        ];
+        const P12_INT_ITEMS = [
+            { id: "wall_default",   cat: "wall",  name: "スタンダード鉄骨壁", cost: 0,      beauty: 0, color: "#2b323d", cls: "", desc: "無骨で落ち着いた整備工場スタイル" },
+            { id: "wall_brick",     cat: "wall",  name: "赤レンガ＆ガレージ", cost: 280000, beauty: 4, color: "#7c2d12", cls: "p12-int-wall-brick", desc: "クラシック名車が映える温かなレンガ壁（商談満足度+3）" },
+            { id: "wall_marble",    cat: "wall",  name: "ホテル風大理石壁",   cost: 650000, beauty: 8, color: "#cbd5e1", cls: "p12-int-wall-marble", desc: "高級正規ディーラーのような品格（相場+2%・満足度+4）" },
+            { id: "wall_wa",        cat: "wall",  name: "和モダン格子＆障子", cost: 480000, beauty: 6, color: "#92400e", cls: "p12-int-wall-wa", desc: "木の温もりと格子戸の落ち着く空間（満足度+5）" },
+            { id: "wall_cyber",     cat: "wall",  name: "近未来ネオンラウンジ", cost: 780000, beauty: 9, color: "#22d3ee", cls: "p12-int-wall-cyber", desc: "スポーツカーが映えるシアン＆パープル空間（成約率+3%）" },
+            { id: "wall_botanical", cat: "wall",  name: "森のボタニカル壁",   cost: 360000, beauty: 5, color: "#22c55e", cls: "p12-int-wall-botanical", desc: "緑に癒やされるナチュラルなショールーム（満足度+4）" },
+
+            { id: "floor_default", cat: "floor", name: "標準コンクリート床", cost: 0,      beauty: 0, color: "#262320", cls: "", desc: "シンプルな舗装フロア" },
+            { id: "floor_checker", cat: "floor", name: "チェッカータイル床", cost: 220000, beauty: 4, color: "#e2e8f0", cls: "p12-fl-checker", desc: "アメリカンガレージ定番の白黒市松床（美観+4）" },
+            { id: "floor_wood",    cat: "floor", name: "高級ウォルナット床", cost: 340000, beauty: 5, color: "#78350f", cls: "p12-fl-wood", desc: "カフェのように寛げる天然木フローリング（満足度+3）" },
+            { id: "floor_granite", cat: "floor", name: "鏡面ブラック御影石", cost: 580000, beauty: 8, color: "#0f172a", cls: "p12-fl-granite", desc: "展示車が床に映り込む高級ミラー床（相場+2%）" },
+            { id: "floor_red",     cat: "floor", name: "レッド絨毯フロア",   cost: 420000, beauty: 6, color: "#991b1b", cls: "p12-fl-red", desc: "特別感を演出する深紅のカーペット（成約率+2%）" },
+            { id: "floor_tatami",  cat: "floor", name: "琉球畳ラウンジ床",   cost: 380000, beauty: 5, color: "#65a30d", cls: "p12-fl-tatami", desc: "靴を脱ぎたくなるくつろぎの和フロア（満足度+4）" },
+
+            { id: "desk_default",  cat: "desk",  name: "標準商談テーブル",   cost: 0,      beauty: 0, color: "#57534e", icon: "🪑", desc: "機能的な商談セット" },
+            { id: "desk_cafe",     cat: "desk",  name: "バリスタ・カフェ席", cost: 260000, beauty: 4, color: "#b45309", icon: "☕", desc: "挽きたてコーヒー香るおしゃれ席（満足度+4）" },
+            { id: "desk_vip",      cat: "desk",  name: "本革VIPソファ席",    cost: 640000, beauty: 8, color: "#d97706", icon: "🛋️", desc: "包み込む極上ソファで成約率+3%＆満足度+5" },
+            { id: "desk_diner",    cat: "desk",  name: "赤レザー・ダイナー席", cost: 320000, beauty: 5, color: "#dc2626", icon: "🍔", desc: "楽しく会話が弾むアメリカンブース（成約率+2%）" },
+            { id: "desk_chashitsu",cat: "desk",  name: "日本茶・囲炉裏卓",   cost: 440000, beauty: 6, color: "#15803d", icon: "🍵", desc: "お茶菓子付きでじっくり話せる席（満足度+5）" },
+
+            { id: "decor_default", cat: "decor", name: "シンプル内装",       cost: 0,      beauty: 0, color: "#57534e", icon: "✨", desc: "すっきりとした空間" },
+            { id: "decor_wheels",  cat: "decor", name: "鍛造ホイール＆ポスター壁", cost: 290000, beauty: 5, color: "#38bdf8", icon: "🛞", desc: "車好きの目が輝くギャラリー壁（成約率+2%）" },
+            { id: "decor_trophy",  cat: "decor", name: "トロフィー＆実績棚", cost: 380000, beauty: 6, color: "#fbbf24", icon: "🏆", desc: "信頼感がグッと上がる栄誉の展示棚（信頼＆成約率+3%）" },
+            { id: "decor_plants",  cat: "decor", name: "観葉植物＆間接照明", cost: 250000, beauty: 5, color: "#4ade80", icon: "🪴", desc: "リラックスできるグリーン演出（満足度+4）" },
+            { id: "decor_aquarium",cat: "decor", name: "大型アクアリウム水槽", cost: 880000, beauty: 10, color: "#0ea5e9", icon: "🐠", desc: "幻想的な青の水槽が空間を格上げ（美観+10・満足度+6）" }
+        ];
+
+        const P12_PRES_CATS = [
+            { id: "outfit",  label: "服装" },
+            { id: "hair",    label: "髪型" },
+            { id: "hairCol", label: "髪色" },
+            { id: "eyewear", label: "メガネ" },
+            { id: "neck",    label: "首元" },
+            { id: "hat",     label: "帽子" }
+        ];
+        const P12_PRES_ITEMS = [
+            // 服装
+            { id: "suit_navy",    cat: "outfit", name: "ネイビースーツ",     cost: 0,       color: "#1e3a5f", kind: "suit",     bonus: "", desc: "王道の誠実ディーラースーツ" },
+            { id: "suit_charcoal",cat: "outfit", name: "高級チャコールスーツ", cost: 180000, color: "#27272a", kind: "suit",     bonus: "成約率+1%", desc: "仕立ての良いイタリア生地スーツ" },
+            { id: "suit_wine",    cat: "outfit", name: "ワインレッドジャケット", cost: 240000, color: "#7f1d1d", kind: "suit",     bonus: "名声+3", desc: "華やかで記憶に残る情熱コーデ" },
+            { id: "tux_white",    cat: "outfit", name: "白タキシード",       cost: 680000,  color: "#f1f5f9", kind: "tux",      bonus: "成約率+2%・美観+5", desc: "VIP客も唸るパーティースタイル" },
+            { id: "leather_blk",  cat: "outfit", name: "ヴィンテージ革ジャン", cost: 320000, color: "#1c1917", kind: "leather",  bonus: "車好き満足度UP", desc: "旧車・スポーツカー乗りに刺さる一着" },
+            { id: "racing_red",   cat: "outfit", name: "レーシングジャケット", cost: 360000, color: "#dc2626", kind: "racing",   bonus: "成約率+2%", desc: "サーキット魂あふれるチェッカー柄" },
+            { id: "mech_blue",    cat: "outfit", name: "プロ整備ツナギ",     cost: 150000,  color: "#1d4ed8", kind: "mechanic", bonus: "整備・洗車費-5%", desc: "現場主義の頼れる職人社長スタイル" },
+            { id: "polo_green",   cat: "outfit", name: "爽やかポロシャツ",   cost: 120000,  color: "#15803d", kind: "polo",     bonus: "ストレス軽減", desc: "親しみやすく話しかけやすい印象" },
+            { id: "aloha_teal",   cat: "outfit", name: "リゾートアロハ",     cost: 220000,  color: "#0e7490", kind: "aloha",    bonus: "ストレス軽減", desc: "開放的な気分でリラックス接客" },
+            { id: "haori_wa",     cat: "outfit", name: "和モダン羽織",       cost: 540000,  color: "#312e81", kind: "haori",    bonus: "満足度+4・名声+4", desc: "粋な和装で一目置かれる名物社長に" },
+
+            // 髪型
+            { id: "hair_auto", cat: "hair", name: "標準スタイル",     cost: 0,      hs: null, color: "#44403c", desc: "社長の標準ヘアスタイル" },
+            { id: "hair_0",    cat: "hair", name: "さわやか短髪",     cost: 30000,  hs: 0,    color: "#57534e", desc: "清潔感のある王道ショート" },
+            { id: "hair_2",    cat: "hair", name: "アクティブショート", cost: 40000, hs: 2,    color: "#57534e", desc: "元気で勢いのあるツンツンヘア" },
+            { id: "hair_5",    cat: "hair", name: "大人サイド流し",   cost: 50000,  hs: 5,    color: "#57534e", desc: "知的な印象のサイドパート" },
+            { id: "hair_6",    cat: "hair", name: "トレンドマッシュ", cost: 50000,  hs: 6,    color: "#57534e", desc: "今どきのおしゃれマッシュ" },
+            { id: "hair_1",    cat: "hair", name: "上品ボブ",         cost: 50000,  hs: 1,    color: "#57534e", desc: "知的で華やかなボブカット" },
+            { id: "hair_4",    cat: "hair", name: "アクティブポニテ", cost: 50000,  hs: 4,    color: "#57534e", desc: "動きやすく明るいポニーテール" },
+            { id: "hair_7",    cat: "hair", name: "エレガントセミロング", cost: 60000, hs: 7,  color: "#57534e", desc: "やわらかな印象の外ハネセミロング" },
+            { id: "hair_3",    cat: "hair", name: "ストレートロング", cost: 60000,  hs: 3,    color: "#57534e", desc: "優雅なロングヘア" },
+
+            // 髪色
+            { id: "hcol_auto",   cat: "hairCol", name: "標準カラー",       cost: 0,     color: "#2b2623", val: null,      desc: "自然な地毛カラー" },
+            { id: "hcol_black",  cat: "hairCol", name: "漆黒ブラック",     cost: 20000, color: "#1c1917", val: "#1c1917", desc: "引き締まった黒髪" },
+            { id: "hcol_brown",  cat: "hairCol", name: "チェスナットブラウン", cost: 30000, color: "#6b3f22", val: "#6b3f22", desc: "親しみやすい茶髪" },
+            { id: "hcol_ash",    cat: "hairCol", name: "クールアッシュ",   cost: 45000, color: "#525d6b", val: "#525d6b", desc: "都会的なスモーキーグレー" },
+            { id: "hcol_gold",   cat: "hairCol", name: "シャイニーゴールド", cost: 80000, color: "#d4a537", val: "#d4a537", desc: "目を引くカリスマ金髪" },
+            { id: "hcol_wine",   cat: "hairCol", name: "バーガンディレッド", cost: 70000, color: "#7f1d1d", val: "#7f1d1d", desc: "個性的なワインカラー" },
+            { id: "hcol_silver", cat: "hairCol", name: "プラチナシルバー", cost: 120000, color: "#cbd5e1", val: "#cbd5e1", desc: "大物オーラ漂う銀髪" },
+
+            // アイウェア
+            { id: "eye_none",  cat: "eyewear", name: "メガネなし",         cost: 0,      color: "#57534e", desc: "素顔の表情で勝負" },
+            { id: "eye_smart", cat: "eyewear", name: "知性派スクエア眼鏡", cost: 60000,  color: "#334155", desc: "誠実で頼れる印象アップ" },
+            { id: "eye_round", cat: "eyewear", name: "ゴールド丸メガネ",   cost: 120000, color: "#d4a537", desc: "クラシック＆こだわり派に似合う" },
+            { id: "eye_sung",  cat: "eyewear", name: "クールサングラス",   cost: 180000, color: "#0f172a", desc: "スポーツ＆スーパーカーが似合う！" },
+            { id: "eye_amber", cat: "eyewear", name: "アンバーティント眼鏡", cost: 160000, color: "#b45309", desc: "おしゃれな業界人スタイル" },
+
+            // 首元・胸元
+            { id: "neck_none",  cat: "neck", name: "標準ネクタイ",     cost: 0,      color: "#b8323a", desc: "定番スタイル" },
+            { id: "neck_gold",  cat: "neck", name: "開運ゴールドタイ", cost: 90000,  color: "#fbbf24", desc: "商売繁盛の黄金ネクタイ" },
+            { id: "neck_bow",   cat: "neck", name: "深紅の蝶ネクタイ", cost: 110000, color: "#dc2626", desc: "パーティー＆名物社長感UP" },
+            { id: "neck_scarf", cat: "neck", name: "シルクスカーフ",   cost: 130000, color: "#38bdf8", desc: "上品で華やかな首元演出" },
+            { id: "neck_pearl", cat: "neck", name: "真珠ネックレス",   cost: 180000, color: "#fefce8", desc: "気品あふれるエレガント装い" },
+
+            // 帽子
+            { id: "hat_none",    cat: "hat", name: "帽子なし",         cost: 0,      color: "#57534e", desc: "ヘアスタイルをそのまま見せる" },
+            { id: "hat_cap",     cat: "hat", name: "ディーラーキャップ", cost: 50000, color: "#1e3a8a", desc: "元気な現場キャップ" },
+            { id: "hat_fedora",  cat: "hat", name: "クラシック中折れ帽", cost: 180000, color: "#292524", desc: "ダンディ＆名車オーナー風" },
+            { id: "hat_hunting", cat: "hat", name: "英国風ハンチング", cost: 140000, color: "#78350f", desc: "欧州レトロガレージの装い" },
+            { id: "hat_crown",   cat: "hat", name: "ミニ王冠ブローチ", cost: 500000, color: "#fde047", desc: "自動車王の証（名声+5）" }
+        ];
+
+        /* ====================================================================
+           B. セーブデータ初期化＆DNA・特長・スタイル計算
+           ==================================================================== */
+        function p12EnsureState() {
+            if (!gameState) return {};
+            const cur = gameState.p12 && typeof gameState.p12 === "object" ? gameState.p12 : {};
+            const dna = cur.dna && typeof cur.dna === "object" ? cur.dna : {};
+            gameState.p12 = {
+                dna: {
+                    local:       Math.max(0, Math.floor(Number(dna.local) || 0)),
+                    craft:       Math.max(0, Math.floor(Number(dna.craft) || 0)),
+                    hospitality: Math.max(0, Math.floor(Number(dna.hospitality) || 0)),
+                    buzz:        Math.max(0, Math.floor(Number(dna.buzz) || 0)),
+                    dealer:      Math.max(0, Math.floor(Number(dna.dealer) || 0))
+                },
+                perks: Array.isArray(cur.perks) ? cur.perks.slice() : [],
+                extOwned: Array.isArray(cur.extOwned) ? cur.extOwned.slice() : ["roof_default", "sign_default", "ent_default", "aura_default"],
+                extEq: Object.assign({ roof: "roof_default", sign: "sign_default", ent: "ent_default", aura: "aura_default" }, cur.extEq || {}),
+                intOwned: Array.isArray(cur.intOwned) ? cur.intOwned.slice() : ["wall_default", "floor_default", "desk_default", "decor_default"],
+                intEq: Object.assign({ wall: "wall_default", floor: "floor_default", desk: "desk_default", decor: "decor_default" }, cur.intEq || {}),
+                presOwned: Array.isArray(cur.presOwned) ? cur.presOwned.slice() : ["suit_navy", "hair_auto", "hcol_auto", "eye_none", "neck_none", "hat_none"],
+                presEq: Object.assign({ outfit: "suit_navy", hair: "hair_auto", hairCol: "hcol_auto", eyewear: "eye_none", neck: "neck_none", hat: "hat_none" }, cur.presEq || {})
+            };
+            return gameState.p12;
+        }
+        window.p12EnsureState = p12EnsureState;
+
+        function p12HasPerk(id) {
+            return p12EnsureState().perks.includes(id);
+        }
+
+        function p12GetShopTitle() {
+            const dna = p12EnsureState().dna;
+            const sorted = P12_DNA_AXES.map(function (a) { return { a: a, v: dna[a.id] || 0 }; }).sort(function (x, y) { return y.v - x.v; });
+            if (sorted[0].v < 15) return { title: "可能性を秘めた街角カーショップ", sub: "イベントの選択でお店ならではの特長が育ちます" };
+            const top = sorted[0].a.id;
+            const second = sorted[1].v >= 15 ? sorted[1].a.id : null;
+            const pairKey = second ? (top + "_" + second) : top;
+            const pairs = {
+                local_craft: "人情と確かな腕の街角名工場",
+                craft_local: "街の頼れるマイスター整備館",
+                local_hospitality: "心あたたまる地域のおもてなし店",
+                hospitality_local: "ご近所に愛される寛ぎオートサロン",
+                local_buzz: "街じゅうが笑顔で集まる名物カーショップ",
+                buzz_local: "地域No.1の賑わいフェス系カーショップ",
+                craft_dealer: "極上車だけを見極める伝説のチューナー館",
+                dealer_craft: "目利きと職人技が光るプロフェッショナル店",
+                hospitality_dealer: "VIPが通い詰める高級コンシェルジュサロン",
+                dealer_hospitality: "洗練された目利きのプレミアムディーラー",
+                buzz_hospitality: "SNSで憧れの的！映える極上オートカフェ",
+                hospitality_buzz: "居心地と話題性を両立する新世代サロン",
+                buzz_dealer: "トレンドを制するカリスマ自動車ギャラリー",
+                dealer_buzz: "バズる名車を次々発掘する話題の名店",
+                craft_hospitality: "極上仕上げ＆丁寧接客の信頼ディーラー",
+                hospitality_craft: "安心品質でおもてなしする極上ショールーム",
+                craft_buzz: "凄腕カスタムが話題を呼ぶ人気ガレージ",
+                buzz_craft: "魅せる整備と映え展示のトレンド工房",
+                local_dealer: "地元密着で相場に強い頼れる車屋さん",
+                dealer_local: "街に根差した凄腕バイヤーの店"
+            };
+            const singles = {
+                local: "地域に寄り添う人情カーショップ",
+                craft: "技術とツヤにこだわる職人ガレージ",
+                hospitality: "極上の居心地を誇るおもてなしサロン",
+                buzz: "いつも賑わう話題の名物ショールーム",
+                dealer: "鋭い目利きと交渉力の本格ディーラー"
+            };
+            const mainTitle = pairs[pairKey] || singles[top];
+            return {
+                title: mainTitle,
+                sub: "主力DNA：" + sorted[0].a.icon + sorted[0].a.label + "（" + sorted[0].v + "pt）" + (second ? " × " + sorted[1].a.icon + sorted[1].a.label + "（" + sorted[1].v + "pt）" : "")
+            };
+        }
+
+        function p12AddDna(axisId, pts, reason) {
+            if (!axisId || !pts) return;
+            const st = p12EnsureState();
+            if (typeof st.dna[axisId] !== "number") return;
+            st.dna[axisId] += pts;
+            const axis = P12_DNA_AXES.find(function (a) { return a.id === axisId; });
+
+            // ふわっとDNA成長バッジ表示
+            const toast = document.createElement("div");
+            toast.className = "p12-dna-toast";
+            toast.textContent = (axis ? axis.icon + " " + axis.label : "お店DNA") + " +" + pts + (reason ? "（" + reason + "）" : "");
+            document.body.appendChild(toast);
+            setTimeout(function () { toast.remove(); }, 1450);
+
+            // 新しいショップ特長（パーク）解放チェック
+            const newlyUnlocked = [];
+            P12_PERKS.forEach(function (pk) {
+                if (pk.axis === axisId && !st.perks.includes(pk.id) && st.dna[axisId] >= pk.need) {
+                    st.perks.push(pk.id);
+                    newlyUnlocked.push(pk);
+                    if (pk.id === "buzz_1") gameState.beauty = (gameState.beauty || 0) + 8;
+                }
+            });
+
+            if (newlyUnlocked.length > 0) {
+                const pk = newlyUnlocked[newlyUnlocked.length - 1];
+                setTimeout(function () {
+                    playSound("fanfare");
+                    if (typeof spawnConfettiBurst === "function") spawnConfettiBurst();
+                    if (typeof v9Banner === "function") {
+                        v9Banner("🏅 お店の特長が開花！", pk.name, pk.desc, "gold");
+                    }
+                    showToast("🏅 新しいお店の特長「" + pk.name + "」を獲得！（" + pk.desc + "）", "good");
+                }, 450);
+            }
+            if (typeof scheduleSave === "function") scheduleSave();
+        }
+        window.p12AddDna = p12AddDna;
+
+        /* 既存・p11イベントの選択肢テキストからDNAを自動判定して育てる */
+        function p12InferDnaFromChoice(choiceText) {
+            const t = String(choiceText || "");
+            if (/地域|商店|小学生|町内|祭り|マルシェ|安全|紹介|同級生|協賛/.test(t)) return "local";
+            if (/整備|点検|洗車|磨|ピット|撥水|レストア|塗装|ガレージ|技術/.test(t)) return "craft";
+            if (/コーヒー|カフェ|保証|丁寧|無償|おもてなし|ココア|整体|休養|ゆっくり|誠実|お菓子/.test(t)) return "hospitality";
+            if (/SNS|動画|テレビ|TV|ラジオ|取材|フェア|イルミ|ナイト|映え|POP|チラシ|宣伝|広告/.test(t)) return "buzz";
+            if (/仕入|買取|値切|オークション|法人|売る|契約|定価|リスト|情報|闘志|納屋/.test(t)) return "dealer";
+            return null;
+        }
+
+        if (typeof chooseEventOption === "function") {
+            const baseChooseEv = chooseEventOption;
+            chooseEventOption = function (idx) {
+                let axisHit = null;
+                try {
+                    const choices = window._eventChoices || [];
+                    const c = choices[idx];
+                    if (c) {
+                        axisHit = c.dna || p12InferDnaFromChoice((c.label || "") + " " + (c.sub || ""));
+                    }
+                } catch (e) {}
+                const r = baseChooseEv.apply(this, arguments);
+                try {
+                    if (axisHit) p12AddDna(axisHit, 12, "イベント選択");
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* お店の個性を大きく方向づける経営方針イベント（6種） */
+        const P12_DNA_EVENTS = [
+            {
+                id: "p12_ev_philosophy",
+                cond: function () { return gameState.day >= 8; },
+                run: function () {
+                    eventModal("🧭 お店の看板キャッチコピーを決めよう！",
+                        "店頭の大きな幕に載せる、当店のモットーを社長が決めることになりました。どの方向性を打ち出しますか？",
+                        [
+                            { label: "『街のみんなの頼れる車屋さん』", sub: "🏘️ 地域・人情DNA +22・名声+3", dna: "local",
+                              run: function () { p12AddDna("local", 10); gameState.reputation += 3; playSound("pop"); showToast("🏘️ 地域密着路線が浸透しました！", "good"); } },
+                            { label: "『1台1台、魂を込めて仕上げる』", sub: "🔧 職人・技術DNA +22・全在庫ツヤ＆整備+8%", dna: "craft",
+                              run: function () { p12AddDna("craft", 10); (gameState.inventory || []).forEach(function (c) { c.washProgress = Math.min(100, c.washProgress + 8); c.repairProgress = Math.min(100, c.repairProgress + 8); }); playSound("build"); showToast("🔧 職人魂に火が付きました！", "good"); } },
+                            { label: "『ホテルのように寛げる車選び』", sub: "☕ おもてなしDNA +22・顧客満足度UP", dna: "hospitality",
+                              run: function () { p12AddDna("hospitality", 10); gameState.satisfactionHistory.push(95); playSound("pop"); showToast("☕ 上質なおもてなしを掲げました！", "good"); } },
+                            { label: "『毎日がフェス！話題のカーショップ』", sub: "📣 話題・映えDNA +22・集客プロモ+3日", dna: "buzz",
+                              run: function () { p12AddDna("buzz", 10); gameState.promoDaysLeft += 3; playSound("cheers"); showToast("📣 街の注目スポットを目指します！", "good"); } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p12_ev_magazine_feature",
+                cond: function () { return gameState.day >= 18; },
+                run: function () {
+                    eventModal("📖 全国自動車専門誌の取材テーマ選択",
+                        "全国誌の編集長が『お店の最大の強みを1つ特集したい！』と訪ねてきました。何を一番に見せますか？",
+                        [
+                            { label: "凄腕ピットの整備風景＆こだわり工具を見せる", sub: "🔧 職人・技術DNA +25・名声+4", dna: "craft",
+                              run: function () { p12AddDna("craft", 13); gameState.reputation += 4; playSound("fanfare"); showToast("🔧 全国の車好きから『腕の良い店』と注目！", "good"); } },
+                            { label: "社長の鋭い目利きと仕入れ裏話を語る", sub: "💎 目利き・商才DNA +25・名声+4", dna: "dealer",
+                              run: function () { p12AddDna("dealer", 13); gameState.reputation += 4; playSound("fanfare"); showToast("💎 業界内で『目利きの名店』と評判に！", "good"); } },
+                            { label: "こだわりの内外装と接客サービスを特集してもらう", sub: "☕ おもてなしDNA +25・名声+4", dna: "hospitality",
+                              run: function () { p12AddDna("hospitality", 13); gameState.reputation += 4; playSound("fanfare"); showToast("☕ 『一度行ってみたい憧れのサロン』と紹介！", "good"); } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p12_ev_fashion_stylist",
+                cond: function () { return gameState.day >= 14; },
+                run: function () {
+                    eventModal("👔 地元スタイリストから社長コーデのご提案",
+                        "『社長の装いでお店の印象ってグッと変わるんですよ！よかったらファッションを見直してみませんか？』",
+                        [
+                            { label: "今すぐ社長ファッションスタジオを覗く！", sub: "📣 話題・映えDNA +18・コーデ画面を開く", dna: "buzz",
+                              run: function () { p12AddDna("buzz", 6); playSound("pop"); setTimeout(function () { p12OpenStudio("pres"); }, 180); } },
+                            { label: "今のスタイルに誇りを持って接客を磨く", sub: "🏘️ 地域・人情DNA +18・名声+2", dna: "local",
+                              run: function () { p12AddDna("local", 6); gameState.reputation += 2; playSound("tap"); showToast("気取らない社長の人柄が好評です！", "good"); } }
+                        ]
+                    );
+                }
+            },
+            {
+                id: "p12_ev_interior_designer",
+                cond: function () { return gameState.day >= 20; },
+                run: function () {
+                    eventModal("🛋️ 店舗デザイナーがショールームを訪問",
+                        "『外観の屋根や看板、商談スペースの床や壁を変えるだけで、お店の個性も単価も劇的に変わりますよ！』",
+                        [
+                            { label: "外観・内装カスタマイズスタジオを見てみる！", sub: "☕ おもてなしDNA +18・カスタム画面を開く", dna: "hospitality",
+                              run: function () { p12AddDna("hospitality", 6); playSound("pop"); setTimeout(function () { p12OpenStudio("interior"); }, 180); } },
+                            { label: "まずは仕入れと販売に資金を集中する", sub: "💎 目利き・商才DNA +20・臨時仕入れ情報", dna: "dealer",
+                              run: function () { p12AddDna("dealer", 8); if (typeof refreshMarketListings === "function") refreshMarketListings(); playSound("pop"); showToast("💎 実利重視の経営判断！市場リストを更新しました", "good"); } }
+                        ]
+                    );
+                }
+            }
+        ];
+
+        if (typeof RANDOM_EVENTS !== "undefined" && Array.isArray(RANDOM_EVENTS)) {
+            P12_DNA_EVENTS.forEach(function (ev) {
+                if (!RANDOM_EVENTS.some(function (x) { return x.id === ev.id; })) RANDOM_EVENTS.push(ev);
+            });
+        }
+
+        /* ====================================================================
+           C. 外観カスタマイズ → マップ建物（#showroom-bld）へリアルタイム反映
+           ==================================================================== */
+        function p12ApplyExteriorToBuildings() {
+            const sr = document.getElementById("showroom-bld");
+            if (!sr) return;
+            const svg = sr.querySelector("svg");
+            if (!svg) return;
+            const st = p12EnsureState();
+            const eq = st.extEq;
+
+            // 1. 屋根カラー差し替え
+            const roofItem = P12_EXT_ITEMS.find(function (x) { return x.id === eq.roof; });
+            if (roofItem && roofItem.roofHi) {
+                const grad = svg.querySelector("#srRoofGrad");
+                if (grad) {
+                    const stops = grad.querySelectorAll("stop");
+                    if (stops[0]) stops[0].setAttribute("stop-color", roofItem.roofHi);
+                    if (stops[1]) stops[1].setAttribute("stop-color", roofItem.roofLo);
+                }
+            }
+
+            // 既存のp12オーバーレイを差し替え
+            const old = svg.querySelector("#p12-ext-layer");
+            if (old) old.remove();
+
+            let overlay = "";
+            const hasUpper = (typeof gameState !== "undefined" && gameState && ((Array.isArray(gameState.facilities) && gameState.facilities.includes("vip_lounge")) || (gameState.stage || 1) >= 3));
+            const signY = hasUpper ? 54 : 26;
+
+            // 2. 看板スタイル
+            if (eq.sign === "sign_neon") {
+                overlay += '<rect x="50" y="' + (signY - 2) + '" width="140" height="27" rx="8" fill="none" stroke="#f472b6" stroke-width="2.2" class="p12-neon-pulse"/>' +
+                    '<rect x="53" y="' + (signY + 1) + '" width="134" height="21" rx="6" fill="none" stroke="#22d3ee" stroke-width="1"/>';
+            } else if (eq.sign === "sign_wood") {
+                overlay += '<rect x="50" y="' + (signY - 2) + '" width="140" height="27" rx="6" fill="none" stroke="#b45309" stroke-width="3"/>' +
+                    '<circle cx="55" cy="' + (signY + 3) + '" r="1.5" fill="#fde047"/><circle cx="185" cy="' + (signY + 3) + '" r="1.5" fill="#fde047"/>';
+            } else if (eq.sign === "sign_led") {
+                overlay += '<rect x="49" y="' + (signY - 3) + '" width="142" height="29" rx="8" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="5,3" class="p12-neon-pulse"/>';
+            } else if (eq.sign === "sign_crown") {
+                overlay += '<path d="M107 ' + (signY - 1) + ' L111 ' + (signY - 12) + ' L116 ' + (signY - 5) + ' L120 ' + (signY - 14) + ' L124 ' + (signY - 5) + ' L129 ' + (signY - 12) + ' L133 ' + (signY - 1) + ' Z" fill="#fde047" stroke="#92400e" stroke-width="1"/>';
+            }
+
+            // 3. エントランス装飾
+            if (eq.ent === "ent_carpet") {
+                overlay += '<path d="M104 140 L120 148 L136 140 L120 132 Z" fill="#dc2626" stroke="#fde047" stroke-width="1.2"/>' +
+                    '<line x1="106" y1="138" x2="106" y2="128" stroke="#fbbf24" stroke-width="1.6"/>' +
+                    '<line x1="134" y1="138" x2="134" y2="128" stroke="#fbbf24" stroke-width="1.6"/>';
+            } else if (eq.ent === "ent_flower") {
+                overlay += '<path d="M104 134 Q104 102 120 100 Q136 102 136 134" fill="none" stroke="#16a34a" stroke-width="3.2" stroke-linecap="round"/>' +
+                    '<circle cx="107" cy="116" r="2.6" fill="#f472b6"/><circle cx="113" cy="105" r="2.6" fill="#fde047"/>' +
+                    '<circle cx="120" cy="101" r="2.8" fill="#fb7185"/><circle cx="127" cy="105" r="2.6" fill="#fef08a"/>' +
+                    '<circle cx="133" cy="116" r="2.6" fill="#f472b6"/>';
+            } else if (eq.ent === "ent_checker") {
+                for (let i = 0; i < 6; i++) {
+                    overlay += '<rect x="' + (105 + i * 5) + '" y="102" width="5" height="4" fill="' + (i % 2 ? "#111827" : "#f8fafc") + '"/>';
+                }
+            } else if (eq.ent === "ent_noren") {
+                overlay += '<path d="M107 107 L120 113 L120 124 L107 118 Z" fill="#1e3a8a" stroke="#e2e8f0" stroke-width="0.6"/>' +
+                    '<path d="M120 113 L133 107 L133 118 L120 124 Z" fill="#1d4ed8" stroke="#e2e8f0" stroke-width="0.6"/>' +
+                    '<ellipse cx="102" cy="112" rx="3.4" ry="4.8" fill="#dc2626" stroke="#7f1d1d" stroke-width="0.7"/>' +
+                    '<ellipse cx="138" cy="112" rx="3.4" ry="4.8" fill="#dc2626" stroke="#7f1d1d" stroke-width="0.7"/>';
+            }
+
+            // 4. 照明＆外構
+            if (eq.aura === "aura_warm") {
+                overlay += '<path d="M36 66 L120 107 L204 66" fill="none" stroke="#fde68a" stroke-width="2.6" opacity="0.75"/>';
+            } else if (eq.aura === "aura_cyber") {
+                overlay += '<path d="M26 59 L120 13 L214 59 L120 105 Z" fill="none" stroke="#38bdf8" stroke-width="2" class="p12-neon-pulse"/>' +
+                    '<path d="M34 99 L120 141 L206 99" fill="none" stroke="#e879f9" stroke-width="1.8" class="p12-neon-pulse"/>';
+            } else if (eq.aura === "aura_star") {
+                const pts = [[42,52],[68,38],[94,25],[120,14],[146,25],[172,38],[198,52],[76,83],[120,104],[164,83]];
+                pts.forEach(function (pt, idx) {
+                    overlay += '<circle cx="' + pt[0] + '" cy="' + pt[1] + '" r="2.1" fill="' + (idx % 2 ? "#fef08a" : "#ffffff") + '" class="p12-neon-pulse"/>';
+                });
+            } else if (eq.aura === "aura_green") {
+                overlay += '<circle cx="38" cy="98" r="7" fill="#22c55e" stroke="#14532d" stroke-width="1"/>' +
+                    '<circle cx="48" cy="104" r="5.5" fill="#4ade80" stroke="#14532d" stroke-width="0.9"/>' +
+                    '<circle cx="202" cy="98" r="7" fill="#22c55e" stroke="#14532d" stroke-width="1"/>' +
+                    '<circle cx="192" cy="104" r="5.5" fill="#4ade80" stroke="#14532d" stroke-width="0.9"/>';
+            }
+
+            if (overlay) {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("id", "p12-ext-layer");
+                g.setAttribute("pointer-events", "none");
+                g.innerHTML = overlay;
+                svg.appendChild(g);
+            }
+        }
+
+        if (typeof renderBuildings === "function") {
+            const baseBld = renderBuildings;
+            renderBuildings = function () {
+                const r = baseBld.apply(this, arguments);
+                try { p12ApplyExteriorToBuildings(); } catch (e) {}
+                return r;
+            };
+        }
+
+        /* ====================================================================
+           D. 内装カスタマイズ → p11 商談ステージ（.p11-stage）へリアルタイム反映
+           ==================================================================== */
+        function p12InteriorDecorHTML(intEq) {
+            const floorItem = P12_INT_ITEMS.find(function (x) { return x.id === intEq.floor; });
+            const deskItem  = P12_INT_ITEMS.find(function (x) { return x.id === intEq.desk; });
+            const decorItem = P12_INT_ITEMS.find(function (x) { return x.id === intEq.decor; });
+
+            let decSvg = "";
+            if (intEq.decor === "decor_wheels") {
+                decSvg = '<div style="position:absolute;left:12px;top:8px;font-size:16px;opacity:0.8;">🛞</div>' +
+                    '<div style="position:absolute;right:12px;top:8px;font-size:16px;opacity:0.8;">🏁</div>';
+            } else if (intEq.decor === "decor_trophy") {
+                decSvg = '<div style="position:absolute;left:10px;top:6px;font-size:14px;background:rgba(20,18,16,0.7);padding:2px 6px;border-radius:8px;border:1px solid #d97706;">🏆🎖️🏆</div>';
+            } else if (intEq.decor === "decor_plants") {
+                decSvg = '<div style="position:absolute;left:6px;bottom:34px;font-size:20px;opacity:0.9;">🪴</div>' +
+                    '<div style="position:absolute;right:6px;bottom:34px;font-size:20px;opacity:0.9;">🌿</div>';
+            } else if (intEq.decor === "decor_aquarium") {
+                decSvg = '<div style="position:absolute;left:50%;top:6px;transform:translateX(-50%);width:150px;height:22px;border-radius:8px;background:linear-gradient(90deg,#0284c7,#0ea5e9,#0369a1);border:1px solid #bae6fd;display:flex;align-items:center;justify-content:space-around;font-size:12px;opacity:0.88;"><span>🐠</span><span>🫧</span><span>🐟</span></div>';
+            }
+            const deskBadge = (deskItem && deskItem.id !== "desk_default")
+                ? '<div style="position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:10px;font-weight:900;padding:1px 8px;border-radius:99px;background:rgba(20,18,16,0.78);color:#fde68a;border:1px solid #57534e;white-space:nowrap;">' + deskItem.icon + ' ' + p12Esc(deskItem.name) + '</div>'
+                : "";
+            return '<div class="p12-int-floor-layer ' + (floorItem ? floorItem.cls : "") + '"></div>' +
+                   '<div class="p12-int-decor-layer">' + decSvg + deskBadge + '</div>';
+        }
+
+        function p12ApplyInteriorToStage(stageEl, customEq) {
+            if (!stageEl) return;
+            const eq = customEq || p12EnsureState().intEq;
+            const wallItem = P12_INT_ITEMS.find(function (x) { return x.id === eq.wall; });
+            ["p12-int-wall-brick", "p12-int-wall-marble", "p12-int-wall-wa", "p12-int-wall-cyber", "p12-int-wall-botanical"].forEach(function (c) {
+                stageEl.classList.remove(c);
+            });
+            if (wallItem && wallItem.cls) stageEl.classList.add(wallItem.cls);
+            stageEl.querySelectorAll(".p12-int-floor-layer, .p12-int-decor-layer").forEach(function (n) { n.remove(); });
+            stageEl.insertAdjacentHTML("afterbegin", p12InteriorDecorHTML(eq));
+        }
+
+        if (typeof renderBuyNegoModal === "function") {
+            const baseNegoRender = renderBuyNegoModal;
+            renderBuyNegoModal = function () {
+                const r = baseNegoRender.apply(this, arguments);
+                try {
+                    const stg = document.querySelector("#modal-card .p11-stage");
+                    if (stg) p12ApplyInteriorToStage(stg);
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* ====================================================================
+           E. 社長ファッション → アバター＆SVGディテール描画へ反映
+           ==================================================================== */
+        function p12BuildPresidentAvatar(overrideEq) {
+            const eq = overrideEq || p12EnsureState().presEq;
+            const p = (gameState && gameState.president) || { name: "社長", age: "30s", field: "sales" };
+            const outfitItem = P12_PRES_ITEMS.find(function (x) { return x.id === eq.outfit; }) || P12_PRES_ITEMS[0];
+            const hairItem   = P12_PRES_ITEMS.find(function (x) { return x.id === eq.hair; });
+            const hcolItem   = P12_PRES_ITEMS.find(function (x) { return x.id === eq.hairCol; });
+
+            const isF = (typeof FIRST_NAMES_F !== "undefined" && FIRST_NAMES_F.some(function (n) { return String(p.name || "").includes(n); }));
+            const defaultHs = isF ? 1 : 0;
+            const hs = (hairItem && hairItem.hs !== null && hairItem.hs !== undefined) ? hairItem.hs : defaultHs;
+            const genderFromHair = [1, 3, 4, 7].includes(hs) ? "F" : (isF && (!hairItem || hairItem.hs === null) ? "F" : "M");
+
+            return {
+                name: p.name || "社長",
+                gender: genderFromHair,
+                job: "オーナー社長",
+                isStaff: false,
+                skinCol: "#f7d6b5",
+                hairCol: (hcolItem && hcolItem.val) ? hcolItem.val : "#2b2623",
+                outfitCol: outfitItem.color || "#1e3a5f",
+                outfitStyle: outfitItem.kind === "polo" ? 3 : (outfitItem.kind === "aloha" ? 4 : 0),
+                hairStyle: hs,
+                accessory: 0,
+                hasGlasses: eq.eyewear === "eye_smart",
+                p12Fashion: {
+                    outfitKind: outfitItem.kind,
+                    outfitCol: outfitItem.color,
+                    eyewear: eq.eyewear,
+                    neck: eq.neck,
+                    hat: eq.hat
+                }
+            };
+        }
+        window.p12BuildPresidentAvatar = p12BuildPresidentAvatar;
+
+        /* renderPersonSVG をラップして社長専用ファッション装飾を重ね描き */
+        if (typeof renderPersonSVG === "function") {
+            const baseRenderP = renderPersonSVG;
+            renderPersonSVG = function (p) {
+                const html = baseRenderP.apply(this, arguments);
+                try {
+                    const f = p && p.p12Fashion;
+                    if (!f) return html;
+                    let extraBody = "";
+                    let extraHead = "";
+
+                    // 服装の質感アクセント
+                    if (f.outfitKind === "leather") {
+                        extraBody += '<path d="M31 34 L34 42 L37 34" fill="none" stroke="#94a3b8" stroke-width="1.2"/>' +
+                            '<line x1="34" y1="42" x2="34.2" y2="52" stroke="#cbd5e1" stroke-width="0.9"/>' +
+                            '<circle cx="30" cy="39" r="0.6" fill="#cbd5e1"/><circle cx="37.5" cy="39" r="0.6" fill="#cbd5e1"/>';
+                    } else if (f.outfitKind === "tux") {
+                        extraBody += '<path d="M31 33.8 L34.2 42.5 L36.6 33.8 Z" fill="#ffffff"/>' +
+                            '<path d="M30.4 33.8 L33.4 42.6 M37.2 33.8 L35 42.6" stroke="#94a3b8" stroke-width="1"/>';
+                    } else if (f.outfitKind === "racing") {
+                        extraBody += '<path d="M26 42 L38.5 41.8" stroke="#ffffff" stroke-width="2"/>' +
+                            '<path d="M26 44.5 L38.5 44.3" stroke="#111827" stroke-width="1.4" stroke-dasharray="2,2"/>';
+                    } else if (f.outfitKind === "haori") {
+                        extraBody += '<path d="M30.5 34 L33.8 43 L37 34" fill="none" stroke="#fde68a" stroke-width="1.3"/>' +
+                            '<circle cx="33.8" cy="43.5" r="1.2" fill="#f59e0b"/>';
+                    }
+
+                    // 首元アクセサリー
+                    if (f.neck === "neck_gold") {
+                        extraBody += '<path d="M33.4 35 L35 35 L35.4 41.5 L34.2 43.4 L33.1 41.5 Z" fill="#fbbf24" stroke="#92400e" stroke-width="0.4"/>';
+                    } else if (f.neck === "neck_bow") {
+                        extraBody += '<path d="M31.6 34.4 L34.2 35.8 L36.8 34.4 L36.8 37.2 L34.2 35.8 L31.6 37.2 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="0.4"/>';
+                    } else if (f.neck === "neck_scarf") {
+                        extraBody += '<path d="M30.5 34.2 Q34 37.5 37.2 34.2 L36.6 36.8 Q34 39.2 31.2 36.8 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="0.4"/>';
+                    } else if (f.neck === "neck_pearl") {
+                        extraBody += '<path d="M31.2 35.4 Q34.2 38.4 36.8 35.4" fill="none" stroke="#fefce8" stroke-width="1.3" stroke-dasharray="1.3,1.1" stroke-linecap="round"/>';
+                    }
+
+                    // アイウェア
+                    if (f.eyewear === "eye_round") {
+                        extraHead += '<circle cx="33.8" cy="23.2" r="1.9" fill="rgba(254,243,199,0.18)" stroke="#d4a537" stroke-width="0.65"/>' +
+                            '<circle cx="37.7" cy="23.0" r="1.5" fill="rgba(254,243,199,0.18)" stroke="#d4a537" stroke-width="0.65"/>' +
+                            '<line x1="35.7" y1="23.0" x2="36.2" y2="23.0" stroke="#d4a537" stroke-width="0.6"/>';
+                    } else if (f.eyewear === "eye_sung" || f.eyewear === "eye_amber") {
+                        const lens = f.eyewear === "eye_sung" ? "#0f172a" : "#b45309";
+                        extraHead += '<rect x="31.7" y="21.5" width="4.2" height="3.1" rx="1.2" fill="' + lens + '" opacity="0.9" stroke="#1e293b" stroke-width="0.5"/>' +
+                            '<rect x="36.3" y="21.4" width="3.0" height="3.0" rx="1.0" fill="' + lens + '" opacity="0.9" stroke="#1e293b" stroke-width="0.5"/>' +
+                            '<line x1="35.9" y1="22.4" x2="36.3" y2="22.4" stroke="#1e293b" stroke-width="0.6"/>' +
+                            '<line x1="32.4" y1="22.3" x2="33.8" y2="22.0" stroke="#ffffff" stroke-width="0.5" opacity="0.65" stroke-linecap="round"/>';
+                    }
+
+                    // 帽子
+                    if (f.hat === "hat_cap") {
+                        extraHead += '<path d="M26.4 20.6 C26.2 15.2 29.8 12.6 34.2 12.8 C38.4 13 40.6 15.8 40.4 19.6 C36 18.6 31 19 26.4 20.6 Z" fill="#1e3a8a" stroke="#0f172a" stroke-width="0.55"/>' +
+                            '<path d="M36.6 18.8 Q41.6 18 44.2 19.8 Q42.4 21.2 38.4 20.6 Z" fill="#172554" stroke="#0f172a" stroke-width="0.5"/>';
+                    } else if (f.hat === "hat_fedora") {
+                        extraHead += '<ellipse cx="34" cy="18.2" rx="9.4" ry="2.2" fill="#292524" stroke="#0c0a09" stroke-width="0.5"/>' +
+                            '<path d="M28.2 17.8 L29.4 12.2 Q34 11.4 38.6 12.2 L39.8 17.8 Z" fill="#3a3633" stroke="#0c0a09" stroke-width="0.55"/>' +
+                            '<path d="M28.5 16.5 Q34 17.4 39.5 16.5" fill="none" stroke="#d97706" stroke-width="1.3"/>';
+                    } else if (f.hat === "hat_hunting") {
+                        extraHead += '<path d="M26.2 18.8 C27 13.6 31.8 12.4 36.8 13.4 C40.4 14.2 42.6 16.6 42.2 18.8 C37.8 19.8 31.2 19.8 26.2 18.8 Z" fill="#78350f" stroke="#451a03" stroke-width="0.55"/>';
+                    } else if (f.hat === "hat_crown") {
+                        extraHead += '<path d="M29.4 15.4 L30.6 10.6 L32.8 13.2 L34.4 9.8 L36 13.2 L38.2 10.6 L39.2 15.4 Z" fill="#fde047" stroke="#92400e" stroke-width="0.55" stroke-linejoin="round"/>';
+                    }
+
+                    let out = html;
+                    if (extraBody) {
+                        const marker = "</g>\n                    <g transform=\"translate(33.4 31)";
+                        const idx = out.indexOf("translate(33.4 31)");
+                        if (idx !== -1) {
+                            const gStart = out.lastIndexOf("<g", idx);
+                            if (gStart !== -1) out = out.slice(0, gStart) + '<g pointer-events="none">' + extraBody + '</g>' + out.slice(gStart);
+                        }
+                    }
+                    if (extraHead) {
+                        const idxH = out.indexOf("translate(33.4 31)");
+                        if (idxH !== -1) {
+                            const closeIdx = out.indexOf("</g>", idxH);
+                            if (closeIdx !== -1) out = out.slice(0, closeIdx) + '<g pointer-events="none">' + extraHead + '</g>' + out.slice(closeIdx);
+                        }
+                    }
+                    return out;
+                } catch (e) {
+                    return html;
+                }
+            };
+        }
+
+        // p11の社長アバターにも連動させる（商談画面の社長がそのまま着替えた姿になる）
+        const _p12BindPres = setInterval(function () {
+            // p11が読み込まれていた場合、商談モーダル生成時に社長アバターを差し替え
+            if (typeof renderBuyNegoModal === "function") {
+                clearInterval(_p12BindPres);
+                const prevRender = renderBuyNegoModal;
+                renderBuyNegoModal = function () {
+                    const r = prevRender.apply(this, arguments);
+                    try {
+                        const actors = document.querySelectorAll("#modal-card .p11-actors .p11-actor-fig");
+                        if (actors.length >= 2) {
+                            const presAv = p12BuildPresidentAvatar();
+                            actors[1].innerHTML = renderPersonSVG(presAv, false, 0, "happy", true);
+                        }
+                    } catch (e) {}
+                    return r;
+                };
+            }
+        }, 300);
+
+        /* ====================================================================
+           F. ショップ特長・内装・ファッションの経営効果フック
+           ==================================================================== */
+        if (typeof getExtraPriceMult === "function") {
+            const basePrice = getExtraPriceMult;
+            getExtraPriceMult = function (car) {
+                let m = basePrice.apply(this, arguments);
+                try {
+                    const st = p12EnsureState();
+                    if (p12HasPerk("craft_3")) m *= (car && (car.repairProgress || 0) >= 90) ? 1.08 : 1.05;
+                    if (p12HasPerk("hosp_2") && car && (car.rank === "A" || car.rank === "S")) m *= 1.04;
+                    if (p12HasPerk("hosp_3")) m *= 1.06;
+                    if (p12HasPerk("deal_3")) m *= 1.05;
+                    if (st.extEq.sign === "sign_led") m *= 1.01;
+                    if (st.extEq.sign === "sign_crown") m *= 1.02;
+                    if (st.intEq.wall === "wall_marble") m *= 1.02;
+                    if (st.intEq.floor === "floor_granite") m *= 1.02;
+                } catch (e) {}
+                return m;
+            };
+        }
+
+        if (typeof ucp7NegoRateBonus === "function") {
+            const baseNego = ucp7NegoRateBonus;
+            ucp7NegoRateBonus = function (v, car) {
+                let b = baseNego.apply(this, arguments);
+                try {
+                    const st = p12EnsureState();
+                    if (p12HasPerk("local_3")) b += 6;
+                    if (p12HasPerk("hosp_2") && car && (car.rank === "A" || car.rank === "S")) b += 5;
+                    if (p12HasPerk("buzz_3")) b += 5;
+                    if (p12HasPerk("deal_2")) b += 5;
+                    if (st.intEq.wall === "wall_cyber") b += 3;
+                    if (st.intEq.floor === "floor_red") b += 2;
+                    if (st.intEq.desk === "desk_vip") b += 3;
+                    if (st.intEq.desk === "desk_diner") b += 2;
+                    if (st.intEq.decor === "decor_wheels") b += 2;
+                    if (st.intEq.decor === "decor_trophy") b += 3;
+                    if (st.presEq.outfit === "suit_charcoal") b += 1;
+                    if (st.presEq.outfit === "tux_white" || st.presEq.outfit === "racing_red") b += 2;
+                } catch (e) {}
+                return b;
+            };
+        }
+
+        if (typeof v16DecoPaceMult === "function") {
+            const basePace = v16DecoPaceMult;
+            v16DecoPaceMult = function () {
+                let m = basePace.apply(this, arguments);
+                try {
+                    const st = p12EnsureState();
+                    if (p12HasPerk("local_2")) m *= 1.10;
+                    if (p12HasPerk("buzz_2")) m *= 1.18;
+                    if (p12HasPerk("buzz_3")) m *= 1.15;
+                    if (st.extEq.sign === "sign_neon" || st.extEq.ent === "ent_flower" || st.extEq.aura === "aura_star") m *= 1.08;
+                } catch (e) {}
+                return m;
+            };
+        }
+
+        if (typeof advanceDay === "function") {
+            const baseAdvDay = advanceDay;
+            advanceDay = function () {
+                const r = baseAdvDay.apply(this, arguments);
+                try {
+                    if (p12HasPerk("local_3")) {
+                        gameState.money += 15000;
+                        gameState.monthlyProfit = (gameState.monthlyProfit || 0) + 15000;
+                    }
+                    if (p12HasPerk("craft_1")) {
+                        (gameState.inventory || []).forEach(function (c) {
+                            if (c) c.washProgress = Math.min(100, (c.washProgress || 0) + 2);
+                        });
+                    }
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* ====================================================================
+           G. カスタマイズスタジオ UI（🏅特長 / 🏛️外観 / 🛋️内装 / 👔社長）
+           ==================================================================== */
+        let _p12StudioTab = "dna";
+        let _p12SubCat = { exterior: "roof", interior: "wall", pres: "outfit" };
+        let _p12TryItem = null; // 未購入の試着ID
+
+        window.p12OpenStudio = function (tabName) {
+            p12EnsureState();
+            if (tabName) _p12StudioTab = tabName;
+            _p12TryItem = null;
+            playSound("pop");
+            p12RenderStudioModal(true);
+        };
+
+        window.p12SwitchStudioTab = function (tabName) {
+            _p12StudioTab = tabName;
+            _p12TryItem = null;
+            playSound("tap");
+            p12RenderStudioModal(false);
+        };
+
+        window.p12SwitchSubCat = function (studioTab, catId) {
+            _p12SubCat[studioTab] = catId;
+            _p12TryItem = null;
+            playSound("tap");
+            p12RenderStudioModal(false);
+        };
+
+        window.p12TryOrEquip = function (studioTab, itemId) {
+            const st = p12EnsureState();
+            const map = {
+                exterior: { list: P12_EXT_ITEMS, owned: st.extOwned, eq: st.extEq },
+                interior: { list: P12_INT_ITEMS, owned: st.intOwned, eq: st.intEq },
+                pres:     { list: P12_PRES_ITEMS, owned: st.presOwned, eq: st.presEq }
+            }[studioTab];
+            if (!map) return;
+            const item = map.list.find(function (x) { return x.id === itemId; });
+            if (!item) return;
+
+            if (map.owned.includes(itemId)) {
+                map.eq[item.cat] = itemId;
+                _p12TryItem = null;
+                playSound("pop");
+                if (studioTab === "exterior") p12ApplyExteriorToBuildings();
+                if (typeof scheduleSave === "function") scheduleSave();
+                showToast("✨ 「" + item.name + "」に変更しました！", "good");
+            } else {
+                _p12TryItem = itemId;
+                playSound("tap");
+            }
+            p12RenderStudioModal(false);
+        };
+
+        window.p12BuyStudioItem = function (studioTab, itemId) {
+            const st = p12EnsureState();
+            const map = {
+                exterior: { list: P12_EXT_ITEMS, owned: st.extOwned, eq: st.extEq },
+                interior: { list: P12_INT_ITEMS, owned: st.intOwned, eq: st.intEq },
+                pres:     { list: P12_PRES_ITEMS, owned: st.presOwned, eq: st.presEq }
+            }[studioTab];
+            if (!map) return;
+            const item = map.list.find(function (x) { return x.id === itemId; });
+            if (!item || map.owned.includes(itemId)) return;
+            if (gameState.money < item.cost) {
+                playSound("error");
+                showToast("資金が不足しています", "warn");
+                return;
+            }
+            gameState.money -= item.cost;
+            map.owned.push(itemId);
+            map.eq[item.cat] = itemId;
+            _p12TryItem = null;
+            if (item.beauty) gameState.beauty = (gameState.beauty || 0) + item.beauty;
+            if (item.id === "suit_wine") gameState.reputation += 3;
+            if (item.id === "haori_wa") gameState.reputation += 4;
+            if (item.id === "hat_crown") gameState.reputation += 5;
+
+            playSound("build");
+            if (typeof spawnSFX === "function") spawnSFX("-" + fmtYen(item.cost), "dec");
+            if (studioTab === "exterior") p12ApplyExteriorToBuildings();
+            if (typeof updateHUD === "function") updateHUD();
+            if (typeof saveGame === "function") saveGame();
+            showToast("🎉 「" + item.name + "」を購入＆適用しました！", "good");
+            p12RenderStudioModal(false);
+        };
+
+        function p12BuildDnaBody() {
+            const st = p12EnsureState();
+            const info = p12GetShopTitle();
+            const bars = P12_DNA_AXES.map(function (a) {
+                const v = st.dna[a.id] || 0;
+                const pct = Math.min(100, Math.round((v / 110) * 100));
+                return '<div class="mb-2">' +
+                    '<div class="flex justify-between text-[11px] font-extrabold mb-0.5 num-tabular">' +
+                        '<span>' + a.icon + ' ' + a.label + '</span>' +
+                        '<span style="color:' + a.color + ';">' + v + ' pt</span>' +
+                    '</div>' +
+                    '<div class="p12-dna-bar"><div class="p12-dna-fill" style="width:' + pct + '%; background:' + a.color + ';"></div></div>' +
+                    '<div class="text-[10px] mt-0.5" style="color:var(--text-muted);">' + a.desc + '</div>' +
+                '</div>';
+            }).join("");
+
+            const perksHtml = P12_PERKS.map(function (pk) {
+                const got = st.perks.includes(pk.id);
+                const axis = P12_DNA_AXES.find(function (a) { return a.id === pk.axis; });
+                return '<div class="p12-perk-card ' + (got ? "is-got" : "") + '">' +
+                    '<div class="min-w-0">' +
+                        '<div class="text-xs font-black ' + (got ? "text-amber-300" : "text-stone-400") + '">' + (got ? "🏅 " : "🔒 ") + pk.name + '</div>' +
+                        '<div class="text-[10px]" style="color:var(--text-secondary);">' + pk.desc + '</div>' +
+                    '</div>' +
+                    '<span class="text-[10px] font-black shrink-0 px-2 py-0.5 rounded-full num-tabular" style="background:#262320; color:' + (got ? "#4ade80" : "#a8a29e") + ';">' +
+                        (got ? "発動中" : (axis ? axis.icon : "") + pk.need + "pt") +
+                    '</span>' +
+                '</div>';
+            }).join("");
+
+            return '<div class="p12-title-banner">' +
+                    '<div class="text-[10px] font-black tracking-widest" style="color:var(--amber-bright);">現在のお店の称号</div>' +
+                    '<div class="text-base font-black text-amber-200 mt-0.5">『' + p12Esc(info.title) + '』</div>' +
+                    '<div class="text-[10px] mt-0.5" style="color:var(--text-secondary);">' + p12Esc(info.sub) + '</div>' +
+                '</div>' +
+                '<div class="steel-panel rounded-2xl p-3 mb-3">' +
+                    '<div class="text-xs font-extrabold mb-2" style="color:var(--amber-bright);">お店DNAバランス（イベントの選択で成長）</div>' +
+                    bars +
+                '</div>' +
+                '<div class="text-xs font-extrabold mb-1.5 px-1" style="color:var(--amber-bright);">固有スキル・特長一覧（解放済み ' + st.perks.length + ' / ' + P12_PERKS.length + '）</div>' +
+                '<div class="space-y-1.5">' + perksHtml + '</div>';
+        }
+
+        function p12BuildCustomizeBody(studioTab) {
+            const st = p12EnsureState();
+            const cfg = {
+                exterior: { cats: P12_EXT_CATS, items: P12_EXT_ITEMS, owned: st.extOwned, eq: st.extEq },
+                interior: { cats: P12_INT_CATS, items: P12_INT_ITEMS, owned: st.intOwned, eq: st.intEq },
+                pres:     { cats: P12_PRES_CATS, items: P12_PRES_ITEMS, owned: st.presOwned, eq: st.presEq }
+            }[studioTab];
+            const curCat = _p12SubCat[studioTab] || cfg.cats[0].id;
+            const previewEq = Object.assign({}, cfg.eq);
+            if (_p12TryItem) {
+                const tryObj = cfg.items.find(function (x) { return x.id === _p12TryItem; });
+                if (tryObj) previewEq[tryObj.cat] = tryObj.id;
+            }
+
+            // ライブプレビュー描画
+            let previewHtml = "";
+            if (studioTab === "pres") {
+                const av = p12BuildPresidentAvatar(previewEq);
+                const outObj = P12_PRES_ITEMS.find(function (x) { return x.id === previewEq.outfit; });
+                previewHtml = '<div class="p12-preview-box p-3 flex items-center gap-4" style="background:radial-gradient(circle at 30% 30%, rgba(251,191,36,0.18), #141210 72%);">' +
+                    '<div class="w-24 h-28 shrink-0 mx-auto">' + renderPersonSVG(av, false, 0, "happy", false) + '</div>' +
+                    '<div class="w-16 h-24 shrink-0">' + renderPersonSVG(av, false, 0, "happy", false, { map: true }) + '</div>' +
+                    '<div class="flex-1 min-w-0 text-xs">' +
+                        '<div class="font-black text-amber-300">' + p12Esc(av.name) + ' 社長</div>' +
+                        '<div class="text-[11px] text-stone-300 mt-0.5">' + p12Esc(outObj ? outObj.name : "") + '</div>' +
+                        (_p12TryItem ? '<span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-stone-950">試着プレビュー中</span>' : '<span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300">現在のコーデ</span>') +
+                    '</div>' +
+                '</div>';
+            } else if (studioTab === "interior") {
+                const av = p12BuildPresidentAvatar();
+                const sampleCar = (gameState.inventory && gameState.inventory[0]) || { id: 1, bodyType: "sports", color: CAR_COLORS[2], washProgress: 95, customs: [] };
+                const wallObj = P12_INT_ITEMS.find(function (x) { return x.id === previewEq.wall; });
+                previewHtml = '<div id="p12-int-preview" class="p12-preview-box p12-int-room ' + (wallObj ? wallObj.cls : "") + '">' +
+                    p12InteriorDecorHTML(previewEq) +
+                    '<div class="relative z-10 flex items-end justify-between px-2 pt-3">' +
+                        '<div class="w-28 h-20">' + renderIsoCarSVG(sampleCar, "SW", false) + '</div>' +
+                        '<div class="w-16 h-20">' + renderPersonSVG(av, false, 0, "happy", true) + '</div>' +
+                    '</div>' +
+                    '<div class="relative z-10 text-center text-[10px] font-bold text-stone-300 mt-1">' + (_p12TryItem ? "✨ 試着プレビュー中（商談画面に反映されます）" : "現在の商談ショールーム内装") + '</div>' +
+                '</div>';
+            } else {
+                const rItem = P12_EXT_ITEMS.find(function (x) { return x.id === previewEq.roof; });
+                const sItem = P12_EXT_ITEMS.find(function (x) { return x.id === previewEq.sign; });
+                const eItem = P12_EXT_ITEMS.find(function (x) { return x.id === previewEq.ent; });
+                const aItem = P12_EXT_ITEMS.find(function (x) { return x.id === previewEq.aura; });
+                previewHtml = '<div class="p12-preview-box p-3 text-xs space-y-1.5">' +
+                    '<div class="flex items-center justify-between"><span class="font-black text-amber-300">🏛️ 現在の外観パーツ構成</span>' + (_p12TryItem ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-stone-950">プレビュー中</span>' : '<span class="text-[10px] text-emerald-400 font-bold">マップ即時反映</span>') + '</div>' +
+                    '<div class="grid grid-cols-2 gap-1.5 text-[11px]">' +
+                        '<div class="p-2 rounded-xl bg-stone-900/90 border border-stone-800"><span class="text-stone-400">屋根：</span><b>' + p12Esc(rItem ? rItem.name : "") + '</b></div>' +
+                        '<div class="p-2 rounded-xl bg-stone-900/90 border border-stone-800"><span class="text-stone-400">看板：</span><b>' + p12Esc(sItem ? sItem.name : "") + '</b></div>' +
+                        '<div class="p-2 rounded-xl bg-stone-900/90 border border-stone-800"><span class="text-stone-400">入口：</span><b>' + p12Esc(eItem ? eItem.name : "") + '</b></div>' +
+                        '<div class="p-2 rounded-xl bg-stone-900/90 border border-stone-800"><span class="text-stone-400">照明：</span><b>' + p12Esc(aItem ? aItem.name : "") + '</b></div>' +
+                    '</div>' +
+                '</div>';
+            }
+
+            const subTabsHtml = '<div class="p12-subtabs">' + cfg.cats.map(function (c) {
+                return '<button type="button" onclick="p12SwitchSubCat(\'' + studioTab + '\', \'' + c.id + '\')" class="p12-subtab ' + (c.id === curCat ? "is-on" : "") + '">' + c.label + '</button>';
+            }).join("") + '</div>';
+
+            const filtered = cfg.items.filter(function (x) { return x.cat === curCat; });
+            const cardsHtml = '<div class="p12-item-grid">' + filtered.map(function (it) {
+                const owned = cfg.owned.includes(it.id);
+                const eqNow = cfg.eq[it.cat] === it.id;
+                const tryNow = _p12TryItem === it.id;
+                let btnHtml = "";
+                if (eqNow) {
+                    btnHtml = '<span class="text-[10px] font-black text-center py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300">適用中 ✓</span>';
+                } else if (owned) {
+                    btnHtml = '<button type="button" onclick="p12TryOrEquip(\'' + studioTab + '\', \'' + it.id + '\')" class="ui-btn ui-btn-secondary !min-h-[36px] text-[11px] w-full">これに変更</button>';
+                } else {
+                    const canBuy = gameState.money >= it.cost;
+                    btnHtml = '<div class="grid grid-cols-2 gap-1">' +
+                        '<button type="button" onclick="p12TryOrEquip(\'' + studioTab + '\', \'' + it.id + '\')" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-0 px-1 text-[10px]">' + (tryNow ? "試着中" : "試着") + '</button>' +
+                        '<button type="button" onclick="p12BuyStudioItem(\'' + studioTab + '\', \'' + it.id + '\')" class="ui-btn ui-btn-primary !min-h-[36px] !min-w-0 px-1 text-[10px] num-tabular" ' + (canBuy ? "" : "disabled") + '>購入</button>' +
+                    '</div>';
+                }
+                return '<div class="p12-item-card ' + (eqNow ? "is-eq" : tryNow ? "is-try" : "") + '">' +
+                    '<div>' +
+                        '<div class="flex items-center gap-1.5 mb-1">' +
+                            '<span class="p12-swatch" style="background:' + (it.color || "#57534e") + ';"></span>' +
+                            '<span class="text-xs font-black leading-tight">' + p12Esc(it.name) + '</span>' +
+                        '</div>' +
+                        '<div class="text-[10px] leading-snug mb-1" style="color:var(--text-secondary);">' + p12Esc(it.desc) + '</div>' +
+                        '<div class="text-[10px] font-black num-tabular" style="color:' + (owned ? "#4ade80" : "#fbbf24") + ';">' + (owned ? "所有済み" : fmtYen(it.cost)) + (it.bonus ? " / " + it.bonus : "") + '</div>' +
+                    '</div>' +
+                    btnHtml +
+                '</div>';
+            }).join("") + '</div>';
+
+            return previewHtml + subTabsHtml + cardsHtml;
+        }
+
+        function p12RenderStudioModal(animate) {
+            const tabs = [
+                { id: "dna",      ico: "🏅", lbl: "店の特長" },
+                { id: "exterior", ico: "🏛️", lbl: "外観" },
+                { id: "interior", ico: "🛋️", lbl: "内装" },
+                { id: "pres",     ico: "👔", lbl: "社長服" }
+            ];
+            const tabsHtml = '<div class="p12-studio-tabs">' + tabs.map(function (t) {
+                return '<button type="button" onclick="p12SwitchStudioTab(\'' + t.id + '\')" class="p12-tab-btn ' + (_p12StudioTab === t.id ? "is-on" : "") + '">' +
+                    '<span>' + t.ico + '</span><span>' + t.lbl + '</span></button>';
+            }).join("") + '</div>';
+
+            const body = _p12StudioTab === "dna" ? p12BuildDnaBody() : p12BuildCustomizeBody(_p12StudioTab);
+
+            openModal(
+                '<div class="flex items-center justify-between mb-2.5">' +
+                    '<div class="flex items-center gap-2">' +
+                        '<span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">🎨 カスタマイズスタジオ</span>' +
+                    '</div>' +
+                    '<button type="button" onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">' + svgIcon("x", 16) + '</button>' +
+                '</div>' +
+                tabsHtml +
+                body,
+                !!animate
+            );
+        }
+
+        /* ====================================================================
+           H. メニュー（店舗改装・実績＆社長室）への導線カード差し込み
+           ==================================================================== */
+        if (typeof renderOfficeView === "function") {
+            const baseOffice = renderOfficeView;
+            renderOfficeView = function () {
+                const r = baseOffice.apply(this, arguments);
+                try {
+                    const box = document.getElementById("office-tab-content");
+                    if (!box || box.querySelector("[data-p12-entry]")) return r;
+                    const st = p12EnsureState();
+                    const info = p12GetShopTitle();
+                    if (currentOfficeTab === "facility") {
+                        const card = document.createElement("div");
+                        card.dataset.p12Entry = "1";
+                        card.className = "steel-panel hazard-trim rounded-2xl p-3.5 mb-3";
+                        card.innerHTML =
+                            '<div class="flex items-center justify-between gap-2 mb-1.5">' +
+                                '<span class="text-xs font-black text-amber-300">🎨 外観パーツ・内装・社長ファッション</span>' +
+                                '<span class="text-[10px] font-bold text-emerald-400">自由コーデ対応</span>' +
+                            '</div>' +
+                            '<p class="text-[11px] mb-2.5" style="color:var(--text-secondary);">屋根・看板・エントランス・商談ルームの壁や床・社長の服装まで自分好みにカスタムできます！</p>' +
+                            '<div class="grid grid-cols-3 gap-1.5">' +
+                                '<button type="button" onclick="p12OpenStudio(\'exterior\')" class="ui-btn ui-btn-primary !min-h-[40px] px-1 text-[11px]">🏛️ 外観</button>' +
+                                '<button type="button" onclick="p12OpenStudio(\'interior\')" class="ui-btn ui-btn-primary !min-h-[40px] px-1 text-[11px]">🛋️ 内装</button>' +
+                                '<button type="button" onclick="p12OpenStudio(\'pres\')" class="ui-btn ui-btn-secondary !min-h-[40px] px-1 text-[11px]">👔 社長服</button>' +
+                            '</div>';
+                        box.insertBefore(card, box.firstChild);
+                    } else if (currentOfficeTab === "achievements") {
+                        const av = p12BuildPresidentAvatar();
+                        const card = document.createElement("div");
+                        card.dataset.p12Entry = "1";
+                        card.className = "steel-panel hazard-trim rounded-2xl p-3 mb-3";
+                        card.innerHTML =
+                            '<div class="flex items-center gap-3 mb-2">' +
+                                '<div class="w-14 h-16 shrink-0">' + renderPersonSVG(av, false, 0, "happy", false) + '</div>' +
+                                '<div class="min-w-0 flex-1">' +
+                                    '<div class="text-[10px] font-black text-amber-300">お店の個性・称号（特長 ' + st.perks.length + '個獲得）</div>' +
+                                    '<div class="text-sm font-black truncate">『' + p12Esc(info.title) + '』</div>' +
+                                    '<div class="text-[10px] truncate" style="color:var(--text-muted);">' + p12Esc(info.sub) + '</div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="grid grid-cols-2 gap-1.5">' +
+                                '<button type="button" onclick="p12OpenStudio(\'dna\')" class="ui-btn ui-btn-primary !min-h-[40px] text-xs">🏅 お店の特長を見る</button>' +
+                                '<button type="button" onclick="p12OpenStudio(\'pres\')" class="ui-btn ui-btn-secondary !min-h-[40px] text-xs">👔 社長を着せ替える</button>' +
+                            '</div>';
+                        box.insertBefore(card, box.firstChild);
+                    }
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        // 起動時・ロード時に外観パーツを即時反映
+        const applyOnce = function () {
+            try { p12EnsureState(); p12ApplyExteriorToBuildings(); } catch (e) {}
+        };
+        if (document.readyState === "complete") setTimeout(applyOnce, 120);
+        else window.addEventListener("load", function () { setTimeout(applyOnce, 120); });
+    })();
+</script>
 </body>
 </html>
