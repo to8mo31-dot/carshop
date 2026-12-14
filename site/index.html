@@ -5009,6 +5009,15 @@ function createInitialGameState() {
               adBoostSlot: null, adBoostUntil: 0, adAuctionCar: null, adAuctionCarDay: null },
         // v9：VIPオーダー・クレーム対応などの記録（中身は v9State() が補完）
         v9: {},
+        // p9：連続成約コンボ・商売繁盛フィーバー・仕上げミニゲーム設定
+        p9: {
+            combo: 0,
+            maxCombo: 0,
+            feverUntilDay: 0,
+            perfectFinishes: 0,
+            spotsCleared: 0,
+            skipTimingGame: false
+        },
         // v6: 30年ライフシミュレーション・企業経営拡張データ
         v6: {
             schemaVersion: 2,
@@ -5226,6 +5235,7 @@ function loadGame() {
         }
         try { ucp7EnsureState(); } catch (e) { console.error(e); }
         try { if (typeof ucp8EnsureState === "function") ucp8EnsureState(); } catch (e) { console.error(e); }   // p8   // p7：店名・出店エリア・特色・制服（旧セーブは既定値）
+        try { if (typeof p9EnsureState === "function") p9EnsureState(); } catch (e) { console.error(e); }   // p9：男女整合・コンボ状態補完
 
         if (Array.isArray(gameState.inventory)) {
             let maxId = 99;
@@ -5624,7 +5634,9 @@ function registerDiscovery(modelId) {
 }
 
 const LAST_NAMES = ["佐藤", "鈴木", "高橋", "田中", "伊藤", "渡辺", "山本", "中村", "小林", "加藤", "吉田", "山田", "佐々木", "山口", "松本"];
-const FIRST_NAMES = ["健太", "美咲", "翔太", "陽菜", "大輔", "愛美", "拓海", "結衣", "誠", "彩乃", "直樹", "真由", "隆司", "恵子"];
+const FIRST_NAMES_M = ["健太", "翔太", "大輔", "拓海", "誠", "直樹", "隆司", "蓮", "陽翔", "悠真", "亮", "剛", "和也", "達也"];
+const FIRST_NAMES_F = ["美咲", "陽菜", "愛美", "結衣", "彩乃", "真由", "恵子", "葵", "凛", "さくら", "千尋", "菜々子", "美穂", "優花"];
+const FIRST_NAMES = [...FIRST_NAMES_M, ...FIRST_NAMES_F];
 /* p7：客層15種（job：職業・属性 / trait：重視ポイント / focus：price・safety・style・rare / favCats：好みのボディタイプ / budgetMult：予算倍率 / w：基本の来店しやすさ） */
 const PERSON_JOBS = [
     { id: "office",    job: "会社員",                     trait: "コスパ重視",               focus: "price",  favCats: ["kei", "compact", "sedan"],          budgetMult: 1.00, w: 1.3 },
@@ -5744,7 +5756,51 @@ function getPersonality(person) {
 
 const HAIR_COLS = ["#2b2623", "#4d2c19", "#734626", "#3d4451", "#855331", "#78736e"];
 const SKIN_COLS = ["#f7d6b5", "#f5deb3", "#f0c399", "#fae4cd"];
-const OUTFIT_COLS = ["#4872b0", "#43856b", "#c47d3b", "#775ca6", "#b84b4b", "#3f7e9c", "#586270", "#a64b74"];
+const OUTFIT_COLS_M = ["#3b5f96", "#3b7a62", "#b56e35", "#4c566a", "#9e4242", "#356e8a", "#525b66", "#2f5d62"];
+const OUTFIT_COLS_F = ["#c95b7a", "#5b89c4", "#5aa184", "#d98b4c", "#9474bd", "#d46a6a", "#4f9aa8", "#c28a3e"];
+const OUTFIT_COLS = [...OUTFIT_COLS_M, ...OUTFIT_COLS_F];
+
+const HAIR_STYLES_M = [0, 2, 5, 6]; // 0:短髪 2:ツンツン短髪 5:サイド流し 6:マッシュ
+const HAIR_STYLES_F = [1, 3, 4, 7]; // 1:ボブ 3:ロング 4:ポニーテール 7:セミロング
+
+function p9NameHash(str) {
+    let h = 2166136261;
+    const s = String(str || "");
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+}
+
+/* 名前・既存プロパティから性別を判定（名前と性別が食い違っている場合は名前に合わせる） */
+function inferPersonGender(person) {
+    if (!person || typeof person !== "object") return "M";
+    const parts = String(person.name || "").trim().split(/\s+/);
+    const fn = parts.length > 1 ? parts[parts.length - 1] : parts[0];
+    if (FIRST_NAMES_F.includes(fn)) return "F";
+    if (FIRST_NAMES_M.includes(fn)) return "M";
+    if (person.gender === "F" || person.gender === "M") return person.gender;
+    if (HAIR_STYLES_F.includes(person.hairStyle)) return "F";
+    return "M";
+}
+
+/* 既存セーブデータも含め、性別と髪型・小物の不一致を自動補正する */
+function fixPersonGenderAppearance(person) {
+    if (!person || typeof person !== "object") return person;
+    const g = inferPersonGender(person);
+    person.gender = g;
+    const h = p9NameHash(person.name || `${person.hairStyle}_${person.outfitStyle}`);
+    const validHair = g === "F" ? HAIR_STYLES_F : HAIR_STYLES_M;
+    if (!validHair.includes(person.hairStyle)) {
+        person.hairStyle = validHair[h % validHair.length];
+    }
+    if (!person.isStaff) {
+        if (g === "F" && person.accessory === 1) {
+            person.accessory = [0, 3, 4][h % 3];
+        } else if (g === "M" && person.accessory === 4) {
+            person.accessory = [0, 1, 2, 3][h % 4];
+        }
+    }
+    return person;
+}
 
 /* p7：客層の予算倍率（dampen：狙いの車が決まっているときは差を穏やかにして商談バランスを保つ） */
 function ucp7BudgetMult(person, dampen) {
@@ -5752,27 +5808,42 @@ function ucp7BudgetMult(person, dampen) {
     const m = j ? j.budgetMult : 1;
     return dampen ? 1 + (m - 1) * 0.25 : m;
 }
-function generatePerson(isStaff = false) {
+
+function generatePerson(isStaff = false, forceGender = null) {
+    const gender = (forceGender === "M" || forceGender === "F")
+        ? forceGender
+        : (Math.random() < 0.5 ? "M" : "F");
     const ln = LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)];
-    const fn = FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)];
-    const pj = isStaff ? PERSON_JOBS[0] : ucp7PickJob();   // p7：エリア・特色・展示車に合わせて客層を選ぶ
+    const fnPool = gender === "F" ? FIRST_NAMES_F : FIRST_NAMES_M;
+    const fn = fnPool[Math.floor(Math.random() * fnPool.length)];
+    const pj = isStaff ? PERSON_JOBS[0] : ucp7PickJob();
     let personality = isStaff ? "normal" : pickPersonality();
-    try {   // スポーツ＆カスタム専門店：車マニア客が来やすい
-        if (!isStaff && gameState && gameState.shopSpecialty === "sports" && (pj.id === "touge" || pj.id === "creator") && Math.random() < 0.45) personality = "enthusiast";
+    try {
+        if (!isStaff && gameState && gameState.shopSpecialty === "sports" && (pj.id === "touge" || pj.id === "creator") && Math.random() < 0.45) {
+            personality = "enthusiast";
+        }
     } catch (e) {}
+
+    const hairPool = gender === "F" ? HAIR_STYLES_F : HAIR_STYLES_M;
+    const outfitCols = gender === "F" ? OUTFIT_COLS_F : OUTFIT_COLS_M;
+    const accPool = isStaff
+        ? [1]
+        : (gender === "F" ? [0, 0, 2, 3, 4] : [0, 0, 1, 2, 3]);
+
     return {
         name: `${ln} ${fn}`,
+        gender,
         job: isStaff ? "ディーラースタッフ" : pj.job,
         trait: pj.trait,
         focus: pj.focus,
         isStaff,
         skinCol: SKIN_COLS[Math.floor(Math.random() * SKIN_COLS.length)],
         hairCol: HAIR_COLS[Math.floor(Math.random() * HAIR_COLS.length)],
-        outfitCol: isStaff ? "#1e293b" : OUTFIT_COLS[Math.floor(Math.random() * OUTFIT_COLS.length)],
+        outfitCol: isStaff ? "#1e293b" : outfitCols[Math.floor(Math.random() * outfitCols.length)],
         outfitStyle: isStaff ? 99 : Math.floor(Math.random() * 5),
-        hairStyle: Math.floor(Math.random() * 6),
-        accessory: isStaff ? 1 : Math.floor(Math.random() * 4),
-        hasGlasses: !isStaff && Math.random() < 0.25,
+        hairStyle: hairPool[Math.floor(Math.random() * hairPool.length)],
+        accessory: accPool[Math.floor(Math.random() * accPool.length)],
+        hasGlasses: !isStaff && Math.random() < 0.24,
         personality
     };
 }
@@ -6387,32 +6458,42 @@ let _personUidSeq = 1;
 function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "normal", facingLeft = false, opts = {}) {
     const person = p || {
         skinCol: "#f7d6b5", hairCol: "#2b2623", outfitCol: "#4872b0",
-        outfitStyle: 0, hairStyle: 0, accessory: 0, hasGlasses: false, isStaff: false
+        outfitStyle: 0, hairStyle: 0, accessory: 0, hasGlasses: false, isStaff: false, gender: "M"
     };
+    const gender = inferPersonGender(person);
+    const isFemale = gender === "F";
     const isMap = !!(opts && opts.map);
     const isStaff = !!person.isStaff;
     const uid = `pp${_personUidSeq++}`;
     const f1 = n => +n.toFixed(2);
+    const blinkDelay = ((p9NameHash(person.name || uid) % 42) / 10).toFixed(1);
 
-    // ---- 配色 ----
     const skin = person.skinCol || "#f7d6b5";
     const skinHi = lightenHex(skin, 0.22), skinSh = darkenHex(skin, 0.15), skinDeep = darkenHex(skin, 0.3), skinLine = darkenHex(skin, 0.5);
     const hair = person.hairCol || "#2b2623";
     const hairSh = darkenHex(hair, 0.38), hairHi = lightenHex(hair, 0.38);
     const os = isStaff ? 99 : (person.outfitStyle || 0);
-    const uni = isStaff ? (typeof ucp7Uniform === "function" ? ucp7Uniform() : { style: "suit", color: "#243149" }) : null;   // p7：社員の制服
+    const uni = isStaff ? (typeof ucp7Uniform === "function" ? ucp7Uniform() : { style: "suit", color: "#243149" }) : null;
     const ust = uni ? uni.style : "";
     const top = isStaff ? uni.color : (person.outfitCol || "#4872b0");
     const topHi = lightenHex(top, 0.16), topSh = darkenHex(top, 0.22), topDeep = darkenHex(top, 0.4), topLine = darkenHex(top, 0.58);
-    const pants = isStaff ? (ust === "mechanic" ? darkenHex(top, 0.06) : ust === "aloha" ? "#cbb994" : ust === "suit" ? darkenHex(top, 0.3) : "#2a2e35") : (os === 3 ? darkenHex(top, 0.45) : ["#2f3b52", "#4a4f57", "#5b4636", "#2f3b52", "#3b3f46"][os % 5]);
+    const hasSkirt = isFemale && !isStaff && (os === 0 || os === 3);
+    const pants = hasSkirt
+        ? "#2a2d34"
+        : (isStaff
+            ? (ust === "mechanic" ? darkenHex(top, 0.06) : ust === "aloha" ? "#cbb994" : ust === "suit" ? darkenHex(top, 0.3) : "#2a2e35")
+            : (os === 3 ? darkenHex(top, 0.45) : ["#2f3b52", "#4a4f57", "#5b4636", "#2f3b52", "#3b3f46"][os % 5]));
     const pantsHi = lightenHex(pants, 0.14), pantsSh = darkenHex(pants, 0.3), pantsLine = darkenHex(pants, 0.55);
-    const shoe = isStaff ? ({ mechanic: "#3b3127", polo: "#f1f1ef", racing: "#e5e7eb", aloha: "#7a4a2a" }[ust] || "#16181c") : ["#3a2a20", "#f1f1ef", "#2b2b2b", "#7a4a2a", "#e5e7eb"][os % 5];
+    const skirtCol = os === 0 ? darkenHex(top, 0.14) : darkenHex(top, 0.35);
+    const skirtLine = darkenHex(skirtCol, 0.48);
+    const shoe = isStaff
+        ? ({ mechanic: "#3b3127", polo: "#f1f1ef", racing: "#e5e7eb", aloha: "#7a4a2a" }[ust] || "#16181c")
+        : (isFemale ? ["#4a2c2a", "#f1f1ef", "#3b2c2a", "#7a3e3e", "#e5e7eb"][os % 5] : ["#3a2a20", "#f1f1ef", "#2b2b2b", "#7a4a2a", "#e5e7eb"][os % 5]);
     const shoeLight = ["#f1f1ef", "#e5e7eb"].includes(shoe);
     const shoeSole = (isStaff && !shoeLight) ? "#0b0c0e" : (shoeLight ? "#a8adb5" : "#141414");
     const shoeLine = darkenHex(shoe, shoeLight ? 0.4 : 0.55);
     const eyeCol = "#2a211d";
 
-    // ---- 歩行サイクル（0＝前脚の踵接地） ----
     const TAU = Math.PI * 2, D = Math.PI / 180;
     const step = isWalking ? (Math.floor((walkPhase || 0) * 4) % 16) : 0;
     const th = step / 16 * TAU;
@@ -6423,12 +6504,12 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
         const hip = 23 * Math.cos(phi);
         let knee, foot;
         if (phi < Math.PI) {
-            knee = 4 + 13 * Math.sin(phi);                       // 立脚期：軽く膝を緩める
+            knee = 4 + 13 * Math.sin(phi);
             foot = phi < 0.16 * Math.PI ? 13 * (1 - phi / (0.16 * Math.PI))
                  : phi < 0.62 * Math.PI ? 0 : -32 * ((phi - 0.62 * Math.PI) / (0.38 * Math.PI));
         } else {
             const s = (phi - Math.PI) / Math.PI;
-            knee = 4 + 54 * Math.sin(Math.PI * Math.pow(s, 0.72));  // 遊脚期：膝を大きく曲げて振り出す
+            knee = 4 + 54 * Math.sin(Math.PI * Math.pow(s, 0.72));
             foot = -32 * (1 - s) + 13 * s;
         }
         return { hip, knee, foot };
@@ -6440,18 +6521,20 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
         const K = [hx + LT * Math.sin(a1), hy + LT * Math.cos(a1)];
         const A = [K[0] + LS * Math.sin(a2), K[1] + LS * Math.cos(a2)];
         const fr = -pose.foot * D;
-        const footPts = [[-2.3, 0.6], [1.4, -0.8], [4.6, 0.9], [6.1, 2.4], [6.0, 3.3], [-2.4, 3.3]].map(([x, y]) => { const r = rot(x, y, fr); return [A[0] + r[0], A[1] + r[1]]; });
+        const footPts = [[-2.3, 0.6], [1.4, -0.8], [4.6, 0.9], [6.1, 2.4], [6.0, 3.3], [-2.4, 3.3]].map(([x, y]) => {
+            const r = rot(x, y, fr);
+            return [A[0] + r[0], A[1] + r[1]];
+        });
         return { H: [hx, hy], K, A, footPts, fr };
     };
-    const legN = legJoints(29.9, 52.2, legPose(th));             // 手前の脚
-    const legF = legJoints(34.3, 51.8, legPose(th + Math.PI));   // 奥の脚
+    const legN = legJoints(29.9, 52.2, legPose(th));
+    const legF = legJoints(34.3, 51.8, legPose(th + Math.PI));
     const lowest = Math.max(...legN.footPts.map(q => q[1]), ...legF.footPts.map(q => q[1]));
     const groundY = 80.2;
-    const bodyDy = f1(groundY - lowest);                          // 接地している足に合わせて全身を上下
+    const bodyDy = f1(groundY - lowest);
     const lean = isWalking ? 3.2 : 0;
-    const twist = isWalking ? Math.cos(th) * 0.7 : 0;           // 肩の逆回旋
+    const twist = isWalking ? Math.cos(th) * 0.7 : 0;
 
-    // ---- 汎用：太さが変わる手足のシルエット ----
     const limbPath = (pts, ws) => {
         const n = pts.length, Lp = [], Rp = [];
         for (let i = 0; i < n; i++) {
@@ -6467,7 +6550,7 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
             Lp.push([pts[i][0] + nx, pts[i][1] + ny]); Rp.push([pts[i][0] - nx, pts[i][1] - ny]);
         }
         const P = q => `${f1(q[0])} ${f1(q[1])}`;
-        const e = pts[n - 1], s = pts[0];
+        const e = pts[n - 1];
         let d = `M ${P(Lp[0])}`;
         for (let i = 1; i < n; i++) d += ` L ${P(Lp[i])}`;
         const ex = e[0] - pts[n - 2][0], ey = e[1] - pts[n - 2][1], el = Math.hypot(ex, ey) || 1;
@@ -6477,24 +6560,23 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
     };
     const polyline = pts => pts.map((q, i) => `${i ? "L" : "M"} ${f1(q[0])} ${f1(q[1])}`).join(" ");
 
-    // ---- 脚と靴 ----
+    const legWidths = hasSkirt ? [6.4, 4.8, 3.8] : (isFemale ? [7.0, 5.2, 4.2] : [7.8, 5.8, 4.7]);
     const leg = (J, far) => {
         const shade = far ? `opacity="0.88"` : "";
         const hem = [J.A[0], J.A[1] - 0.4];
         const fp = J.footPts;
         return `<g ${shade}>
-            <path d="${limbPath([J.H, J.K, hem], [7.8, 5.8, 4.7])}" fill="url(#${uid}_pants)" stroke="${pantsLine}" stroke-width="0.55" stroke-linejoin="round"/>
-            <path d="${polyline([[J.H[0] + 1.6, J.H[1] + 1], [J.K[0] + 1.3, J.K[1]], [hem[0] + 1, hem[1] - 0.6]])}" fill="none" stroke="${pantsSh}" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
+            <path d="${limbPath([J.H, J.K, hem], legWidths)}" fill="url(#${uid}_pants)" stroke="${pantsLine}" stroke-width="0.55" stroke-linejoin="round"/>
+            <path d="${polyline([[J.H[0] + 1.6, J.H[1] + 1], [J.K[0] + 1.3, J.K[1]], [hem[0] + 1, hem[1] - 0.6]])}" fill="none" stroke="${pantsSh}" stroke-width="1.0" stroke-linecap="round" opacity="0.5"/>
             <path d="M ${f1(fp[0][0])} ${f1(fp[0][1])} C ${f1(fp[1][0])} ${f1(fp[1][1] - 0.6)} ${f1(fp[2][0])} ${f1(fp[2][1] - 0.4)} ${f1(fp[3][0])} ${f1(fp[3][1])} L ${f1(fp[4][0])} ${f1(fp[4][1])} L ${f1(fp[5][0])} ${f1(fp[5][1])} Z" fill="${shoe}" stroke="${shoeLine}" stroke-width="0.55" stroke-linejoin="round"/>
             <path d="${polyline([fp[5], fp[4]])}" stroke="${shoeSole}" stroke-width="1" stroke-linecap="round"/>
             <path d="${polyline([[fp[1][0] - 0.6, fp[1][1] + 0.5], [fp[2][0] - 0.4, fp[2][1] + 0.1]])}" stroke="#ffffff" stroke-width="0.5" opacity="${shoeLight ? 0.6 : 0.3}" stroke-linecap="round"/>
         </g>`;
     };
 
-    // ---- 腕 ----
     const armPose = (phi, side) => {
         if (!isWalking) return { sh: side ? -3 : 4, el: 12 };
-        const sw = -19 * Math.cos(wrap(phi));                    // 同じ側の脚と逆に振る
+        const sw = -19 * Math.cos(wrap(phi));
         return { sh: sw, el: 12 + Math.max(0, sw) * 1.1 };
     };
     const LU = 9.8, LF = 8.8;
@@ -6504,40 +6586,44 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
         const W = [E[0] + LF * Math.sin(a2), E[1] + LF * Math.cos(a2)];
         return { S: [sx, sy], E, W, a2 };
     };
-    const armN = armJoints(24.9 - twist, 37.0, armPose(th + Math.PI, 0));
-    const armF = armJoints(39.5 + twist, 36.6, armPose(th, 1));
+    const armShift = isFemale ? 1.1 : 0;
+    const armN = armJoints(24.9 + armShift - twist, 37.0, armPose(th + Math.PI, 0));
+    const armF = armJoints(39.5 - armShift + twist, 36.6, armPose(th, 1));
     const sleeveFill = os === 4 ? `url(#${uid}_stripe)` : `url(#${uid}_sleeve)`;
+    const armWidths = isFemale ? [5.1, 4.1, 3.5] : [6.0, 4.8, 4.1];
     const arm = (J, far) => {
         const hx = J.W[0] + Math.sin(J.a2) * 1.7, hy = J.W[1] + Math.cos(J.a2) * 1.7;
         const cuff = [J.W[0] - Math.sin(J.a2) * 0.2, J.W[1] - Math.cos(J.a2) * 0.2];
         return `<g ${far ? `opacity="0.9"` : ""}>
-            <ellipse cx="${f1(hx)}" cy="${f1(hy)}" rx="1.9" ry="2.4" transform="rotate(${f1(-J.a2 / D)} ${f1(hx)} ${f1(hy)})" fill="${far ? skinSh : skin}" stroke="${skinLine}" stroke-width="0.45"/>
-            <path d="${limbPath([J.S, J.E, cuff], [6.0, 4.8, 4.1])}" fill="${sleeveFill}" stroke="${topLine}" stroke-width="0.55" stroke-linejoin="round"/>
-            <path d="${polyline([[J.S[0] + 1.3, J.S[1] + 1.2], [J.E[0] + 1.1, J.E[1]], [cuff[0] + 0.9, cuff[1]]])}" fill="none" stroke="${topDeep}" stroke-width="0.9" stroke-linecap="round" opacity="0.4"/>
-            ${(isStaff && ust === "suit") || os === 0 ? `<path d="${polyline([[cuff[0] - 1.5 * Math.cos(J.a2), cuff[1] + 1.5 * Math.sin(J.a2)], [cuff[0] + 1.5 * Math.cos(J.a2), cuff[1] - 1.5 * Math.sin(J.a2)]])}" stroke="#f1f5f9" stroke-width="0.9" stroke-linecap="round"/>` : ""}
+            <ellipse cx="${f1(hx)}" cy="${f1(hy)}" rx="${isFemale ? 1.7 : 1.9}" ry="${isFemale ? 2.1 : 2.4}" transform="rotate(${f1(-J.a2 / D)} ${f1(hx)} ${f1(hy)})" fill="${far ? skinSh : skin}" stroke="${skinLine}" stroke-width="0.45"/>
+            <path d="${limbPath([J.S, J.E, cuff], armWidths)}" fill="${sleeveFill}" stroke="${topLine}" stroke-width="0.55" stroke-linejoin="round"/>
+            <path d="${polyline([[J.S[0] + 1.2, J.S[1] + 1.2], [J.E[0] + 1.0, J.E[1]], [cuff[0] + 0.8, cuff[1]]])}" fill="none" stroke="${topDeep}" stroke-width="0.85" stroke-linecap="round" opacity="0.4"/>
+            ${(isStaff && ust === "suit") || os === 0 ? `<path d="${polyline([[cuff[0] - 1.4 * Math.cos(J.a2), cuff[1] + 1.4 * Math.sin(J.a2)], [cuff[0] + 1.4 * Math.cos(J.a2), cuff[1] - 1.4 * Math.sin(J.a2)]])}" stroke="#f1f5f9" stroke-width="0.9" stroke-linecap="round"/>` : ""}
         </g>`;
     };
 
-    // ---- 胴体（3/4ビュー：正面の中心線は x≈34） ----
     const torsoPath = `M 30.2 33.6 C 28 34.2 25.4 34.8 24.6 37 C 24.2 39.6 25.4 42.6 26.2 45.4 C 26.8 47.6 27 49.6 26.8 52.8 L 37.6 52.6 C 37.4 49.6 37.4 47.6 37.8 45.4 C 38.6 42.4 39.8 39.6 39.6 37.2 C 39 35 36.8 34.2 35 33.6 Z`;
     const pelvisPath = `M 25.8 50.6 L 38.8 50.4 L 38.6 55.4 Q 35 57.2 32.2 56.8 Q 28.2 57 26 55.6 Z`;
+    const skirtHTML = hasSkirt ? `
+        <path d="M 26.1 50.2 L 38.5 50.0 L 40.6 62.2 Q 32.6 64.2 24.4 62.2 Z" fill="${skirtCol}" stroke="${skirtLine}" stroke-width="0.55" stroke-linejoin="round"/>
+        <path d="M 30.0 51.4 L 29.0 62.4 M 34.8 51.2 L 35.8 62.4" stroke="${darkenHex(skirtCol, 0.25)}" stroke-width="0.65" opacity="0.55"/>` : "";
     let outfit = "";
     const placketX = 34;
-    if (isStaff && ust === "mechanic") {        // p7：整備ツナギ
+    if (isStaff && ust === "mechanic") {
         outfit = `
             <path d="M 30.6 33.8 L 34 37.8 L 37.2 33.8" fill="none" stroke="${topLine}" stroke-width="0.8" stroke-linejoin="round"/>
             <path d="M 34 37.8 L 34.2 52.4" stroke="#d1d5db" stroke-width="0.7"/>
             <rect x="27.6" y="39.2" width="4.6" height="3.4" rx="0.5" fill="${topSh}" stroke="${topLine}" stroke-width="0.45"/>
             <rect x="35.3" y="39.4" width="3.3" height="1.7" rx="0.3" fill="#f8fafc" stroke="${topLine}" stroke-width="0.3"/>
             <path d="M 26.6 46.6 L 37.8 46.4" stroke="${topDeep}" stroke-width="1.1" opacity="0.6"/>`;
-    } else if (isStaff && ust === "polo") {     // p7：スポーティポロ
+    } else if (isStaff && ust === "polo") {
         outfit = `
             <path d="M 30.6 33.6 L 33.8 36.4 L 31.8 38 Z M 37 33.6 L 34 36.4 L 36 38 Z" fill="#f8fafc" stroke="${topLine}" stroke-width="0.45" stroke-linejoin="round"/>
             <path d="M 34 36.4 L 34.1 41.2" stroke="${topLine}" stroke-width="0.55"/>
             <circle cx="33.6" cy="38.4" r="0.42" fill="#f8fafc"/><circle cx="33.6" cy="40.2" r="0.42" fill="#f8fafc"/>
             <circle cx="28.9" cy="39.8" r="1.15" fill="#fbbf24" stroke="${topLine}" stroke-width="0.3"/>
             <path d="M 25.4 44 L 38.8 43.8" stroke="#f8fafc" stroke-width="0.8" opacity="0.7"/>`;
-    } else if (isStaff && ust === "racing") {   // p7：レーシングピットシャツ
+    } else if (isStaff && ust === "racing") {
         outfit = `
             <path d="M 30.8 33.6 Q 34 35.4 36.8 33.6 L 36.6 35 Q 34 36.6 31 35 Z" fill="${topDeep}"/>
             <path d="M 25.4 37.8 L 26.9 52.6" stroke="#f8fafc" stroke-width="1.6"/><path d="M 39.1 37.8 L 37.5 52.6" stroke="#f8fafc" stroke-width="1.6"/>
@@ -6545,7 +6631,7 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
             <rect x="27.8" y="38.6" width="4" height="1.8" rx="0.3" fill="#ef4444"/><rect x="35.1" y="38.6" width="3.2" height="1.8" rx="0.3" fill="#fbbf24"/>
             <rect x="29" y="43.2" width="6.6" height="2" rx="0.3" fill="#f8fafc" stroke="${topLine}" stroke-width="0.3"/>
             ${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${27.4 + i * 1.6}" y="${47.6 + (i % 2) * 0.8}" width="0.8" height="0.8" fill="#f8fafc"/><rect x="${28.2 + i * 1.6}" y="${47.6 + ((i + 1) % 2) * 0.8}" width="0.8" height="0.8" fill="#111827"/>`).join("")}`;
-    } else if (isStaff && ust === "aloha") {    // p7：リゾートシャツ
+    } else if (isStaff && ust === "aloha") {
         const fl = (x, y, c) => `<g transform="translate(${x} ${y})"><circle cx="0" cy="-0.9" r="0.75" fill="${c}"/><circle cx="0.9" cy="0" r="0.75" fill="${c}"/><circle cx="0" cy="0.9" r="0.75" fill="${c}"/><circle cx="-0.9" cy="0" r="0.75" fill="${c}"/><circle r="0.45" fill="#fde047"/></g>`;
         outfit = `
             <path d="M 31.6 33.8 L 34 38.8 L 36.2 33.8 Z" fill="${skin}"/>
@@ -6554,7 +6640,13 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
             ${fl(28.4, 40.6, "#fef3c7")}${fl(37.4, 43.2, "#fda4af")}${fl(30.2, 47.6, "#fda4af")}${fl(36.2, 49.6, "#fef3c7")}
             <path d="M 27 44.6 q 1.2 -1 2.4 0 M 32.4 45.4 q 1 -0.9 2 0" stroke="#16a34a" stroke-width="0.6" fill="none" opacity="0.8"/>`;
     } else if (isStaff) {
-        outfit = `
+        outfit = isFemale ? `
+            <path d="M 31.0 33.8 L 34.2 42.0 L 36.6 33.8 Z" fill="#fefce8" stroke="#cbd5e1" stroke-width="0.4"/>
+            <path d="M 32.4 35.6 L 34.2 37.0 L 36.0 35.6 L 35.2 38.2 L 34.2 37.2 L 33.2 38.2 Z" fill="#f59e0b" stroke="#92400e" stroke-width="0.35" stroke-linejoin="round"/>
+            <path d="M 31 33.8 L 33.4 42.4 L 33.2 52.4 M 36.6 33.8 L 35.2 42.4 L 36.0 52.4" fill="none" stroke="${topLine}" stroke-width="0.65" stroke-linecap="round"/>
+            <rect x="27.4" y="39.8" width="4.4" height="2.6" rx="0.5" fill="#fef9c3" stroke="#ca8a04" stroke-width="0.45"/>
+            <line x1="28.1" y1="41.1" x2="31.1" y2="41.1" stroke="#78350f" stroke-width="0.5"/>`
+            : `
             <path d="M 31.2 33.8 L 34.2 42.4 L 36.4 33.8 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.4"/>
             <path d="M 33.5 35 L 34.9 35 L 35.3 41.4 L 34.2 43 L 33.2 41.4 Z" fill="#e0a33a" stroke="#9a6a12" stroke-width="0.4" stroke-linejoin="round"/>
             <path d="M 31 33.8 L 33.4 42.6 L 33 52.4 M 36.6 33.8 L 35.2 42.6 L 36.2 52.4" fill="none" stroke="${topLine}" stroke-width="0.7" stroke-linecap="round"/>
@@ -6563,7 +6655,12 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
             <line x1="28.1" y1="40.9" x2="31.1" y2="40.9" stroke="#78350f" stroke-width="0.5"/>
             <circle cx="33.6" cy="46.6" r="0.6" fill="#cbd5e1"/><circle cx="33.5" cy="49.6" r="0.6" fill="#cbd5e1"/>`;
     } else if (os === 0) {
-        outfit = `
+        outfit = isFemale ? `
+            <path d="M 31.2 33.8 L 34.2 41.6 L 36.6 33.8 Z" fill="#fffbeb" stroke="#e2e8f0" stroke-width="0.4"/>
+            <path d="M 32.0 36.0 Q 34.2 38.2 36.0 36.0" fill="none" stroke="#fde68a" stroke-width="0.85" stroke-dasharray="1.1,0.9" stroke-linecap="round"/>
+            <path d="M 31.0 33.8 L 33.4 41.8 L 33.2 52.4 M 36.6 33.8 L 35.2 41.8 L 36.0 52.4" fill="none" stroke="${topLine}" stroke-width="0.65" stroke-linecap="round"/>
+            <circle cx="33.8" cy="46.2" r="0.55" fill="#f8fafc"/>`
+            : `
             <path d="M 31.4 33.8 L 34.2 41.2 L 36.6 33.8 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.4"/>
             <path d="M 33.5 35 L 34.9 35 L 35.2 40.6 L 34.2 42 L 33.3 40.6 Z" fill="#b8323a" stroke="#7f1d1d" stroke-width="0.4" stroke-linejoin="round"/>
             <path d="M 31.2 33.8 L 33.4 41.6 L 33 52.4 M 36.6 33.8 L 35.2 41.6 L 36.2 52.4" fill="none" stroke="${topLine}" stroke-width="0.7" stroke-linecap="round"/>
@@ -6584,7 +6681,11 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
             <path d="M 31.6 34 L 31.8 52.6 M 36.4 34 L 36.6 52.6" stroke="${topLine}" stroke-width="0.8"/>
             <circle cx="31.2" cy="40" r="0.5" fill="${topLine}"/><circle cx="31.3" cy="44.4" r="0.5" fill="${topLine}"/><circle cx="31.4" cy="48.6" r="0.5" fill="${topLine}"/>`;
     } else if (os === 3) {
-        outfit = `
+        outfit = isFemale ? `
+            <path d="M 30.8 33.8 Q 34.0 37.2 37.0 33.8 L 36.4 36.4 Q 34.0 38.2 31.4 36.4 Z" fill="#fffbeb" stroke="${topLine}" stroke-width="0.45"/>
+            <path d="M 33.8 37.4 L 34.0 50.2" stroke="${topLine}" stroke-width="0.45" opacity="0.6"/>
+            <circle cx="33.3" cy="40.6" r="0.45" fill="#fffbeb"/><circle cx="33.4" cy="44.4" r="0.45" fill="#fffbeb"/>`
+            : `
             <path d="M 30.8 33.6 L 33.8 36.8 L 32 38.2 Z M 37 33.6 L 33.8 36.8 L 35.8 38.2 Z" fill="${topHi}" stroke="${topLine}" stroke-width="0.45" stroke-linejoin="round"/>
             <path d="M ${placketX} 36.8 L ${placketX + 0.2} 50.6" stroke="${topLine}" stroke-width="0.55" opacity="0.8"/>
             <circle cx="${placketX - 0.7}" cy="40.2" r="0.45" fill="#f8fafc"/><circle cx="${placketX - 0.6}" cy="43.8" r="0.45" fill="#f8fafc"/><circle cx="${placketX - 0.5}" cy="47.4" r="0.45" fill="#f8fafc"/>
@@ -6592,75 +6693,93 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
     } else {
         outfit = `<path d="M 30.8 33.8 Q 33 36 35.4 33.8" fill="none" stroke="${topLine}" stroke-width="0.7"/>`;
     }
-    const belt = (os === 0 || os === 2 || os === 3 || (isStaff && ust !== "mechanic" && ust !== "aloha")) ? `
+    const belt = (!hasSkirt && (os === 0 || os === 2 || os === 3 || (isStaff && ust !== "mechanic" && ust !== "aloha"))) ? `
         <path d="M 26.9 51.2 L 37.6 51" stroke="#1d1a17" stroke-width="1.3"/>
         <rect x="33" y="50.4" width="1.8" height="1.3" rx="0.3" fill="#c9a24b"/>` : "";
 
-    // ---- 頭部（3/4ビュー・右向き。描いた後 1.0 倍して顎を基準に据える） ----
     const headPath = "M 30.2 29.2 C 28 27.6 27 25.4 27 22.6 C 27 18.2 30 15.2 33.6 15.2 C 37.2 15.2 39.5 18 39.5 21.6 C 39.5 22.8 39.3 23.6 39.6 24.4 L 40 25.7 C 40.1 26.2 39.7 26.4 39.2 26.5 C 39.2 27.3 39.1 28.1 38.6 28.9 C 37.8 30.2 36.2 31 34.4 31 C 32.8 31 31.2 30.3 30.2 29.2 Z";
-    const hs = isStaff ? (person.hairStyle === 3 || person.hairStyle === 1 ? 4 : person.hairStyle || 0) : (person.hairStyle || 0);
+    const validHair = isFemale ? HAIR_STYLES_F : HAIR_STYLES_M;
+    let hs = validHair.includes(person.hairStyle) ? person.hairStyle : validHair[p9NameHash(person.name || uid) % validHair.length];
+    if (isStaff && isFemale && hs === 3) hs = 4;
+
     let hairBack = "", hairFront = "";
-    const hb = (d) => `<path d="${d}" fill="${hairSh}" stroke="${darkenHex(hair, 0.55)}" stroke-width="0.5" stroke-linejoin="round"/>`;
-    const hf = (d) => `<path d="${d}" fill="url(#${uid}_hair)" stroke="${hairSh}" stroke-width="0.55" stroke-linejoin="round"/>`;
-    if (hs === 0) {          // 短髪
+    const hb = d => `<path d="${d}" fill="${hairSh}" stroke="${darkenHex(hair, 0.55)}" stroke-width="0.5" stroke-linejoin="round"/>`;
+    const hf = d => `<path d="${d}" fill="url(#${uid}_hair)" stroke="${hairSh}" stroke-width="0.55" stroke-linejoin="round"/>`;
+    if (hs === 0) {
         hairFront = hf("M 27 24.6 C 25.8 18.4 29.4 14 34 14.2 C 38.2 14.4 40.6 17.2 40 20.6 C 38.8 19.4 37 18.8 35.2 19.2 C 34 19.8 33 20.6 32.4 21.6 L 31.8 24.8 C 30.6 23.8 29.2 23.8 28.4 26 Z");
-    } else if (hs === 1) {   // ボブ
+    } else if (hs === 1) {
         hairBack = hb("M 26.2 23 C 25.4 16.6 29.6 13.6 34 13.8 C 38.6 14 40.8 17.6 40.4 21 L 30 31.4 Q 27.4 31.2 26.4 29.8 Z");
         hairFront = hf("M 26.4 26.6 C 25.2 18.6 29.4 14 34.2 14.2 C 38.6 14.4 41 17.4 40.4 21.4 C 39.4 20.2 38.2 19.6 36.6 19.6 L 35.6 21.2 L 34.6 19.8 C 33 20.4 32 21.6 31.6 23.2 C 31.4 26.4 31.2 28.8 30.2 31 C 28.6 31 27.2 29.4 26.4 26.6 Z");
-    } else if (hs === 2) {   // ツンツン短髪
+    } else if (hs === 2) {
         hairFront = hf("M 27 24.4 C 26.2 21 26 19 26.8 17.4 L 26 15.6 L 28.4 15.8 L 28.6 13.4 L 31 14.4 L 32.4 12.2 L 34 14 L 36.2 12.6 L 36.8 14.8 L 39.4 14.4 L 38.8 16.6 L 41 17.6 L 39.8 19.4 L 40.2 20.8 C 38.8 19.6 36.8 19.2 35 19.6 C 33.8 20.2 32.8 21 32.4 22 L 31.8 24.8 C 30.6 23.8 29.2 23.8 28.4 26 Z");
-    } else if (hs === 3) {   // ロング
-        hairBack = hb("M 26 22.4 C 25 16 29.6 13.4 34 13.6 C 38.8 13.8 41 17.4 40.4 21.6 L 37.6 30 L 37.8 40.4 Q 32 42.6 25.6 40.6 Q 24.6 33 25 28 Z");
+    } else if (hs === 3) {
+        hairBack = `<g class="p9-hair-sway">${hb("M 26 22.4 C 25 16 29.6 13.4 34 13.6 C 38.8 13.8 41 17.4 40.4 21.6 L 37.6 30 L 37.8 40.4 Q 32 42.6 25.6 40.6 Q 24.6 33 25 28 Z")}</g>`;
         hairFront = hf("M 26.6 27.4 C 25.2 18.6 29.4 14 34.2 14.2 C 38.8 14.4 41.2 17.6 40.4 21.8 C 39 19.8 37.2 19 35.4 19.2 C 33.4 20 32 21.4 31.6 23.2 C 31.2 27 30.8 31.4 29.6 36 C 27.6 34.4 26.8 31 26.6 27.4 Z");
-    } else if (hs === 4) {   // ポニーテール
-        hairBack = `<path d="M 27.4 19.6 C 24.2 19.8 22.6 23.4 23.2 27.6 C 23.6 30.4 22.8 32.6 21.6 34 C 25 33.8 26.8 31 27 27.6 C 27.2 25 27.6 22.2 28.6 20.8 Z" fill="url(#${uid}_hair)" stroke="${hairSh}" stroke-width="0.55" stroke-linejoin="round"/>
-            <ellipse cx="27.6" cy="20.4" rx="1.2" ry="1.4" fill="#e05a6b"/>`;
+    } else if (hs === 4) {
+        const tieCol = isStaff ? "#f59e0b" : "#e05a6b";
+        hairBack = `<g class="p9-hair-sway"><path d="M 27.4 19.6 C 24.2 19.8 22.6 23.4 23.2 27.6 C 23.6 30.4 22.8 32.6 21.6 34 C 25 33.8 26.8 31 27 27.6 C 27.2 25 27.6 22.2 28.6 20.8 Z" fill="url(#${uid}_hair)" stroke="${hairSh}" stroke-width="0.55" stroke-linejoin="round"/>
+            <ellipse cx="27.6" cy="20.4" rx="1.2" ry="1.4" fill="${tieCol}"/></g>`;
         hairFront = hf("M 27 24.4 C 25.8 18 29.6 14 34.2 14.2 C 38.6 14.4 40.8 17.4 40.2 21 C 39 19.6 37.2 19 35.2 19.4 C 33.8 20 32.6 21 32.2 22.2 L 31.8 24.8 C 30.6 23.8 29.2 23.6 28.4 25.6 Z");
-    } else {                 // サイド流し
+    } else if (hs === 6) {
+        hairFront = hf("M 26.6 25.0 C 25.4 17.8 29.2 13.4 34.2 13.6 C 39.0 13.8 41.2 17.4 40.4 21.4 C 39.2 20.6 37.8 20.2 36.2 20.4 L 35.2 21.6 L 34.0 20.2 C 32.6 20.6 31.8 21.8 31.5 23.4 L 31.0 25.6 C 29.6 24.4 28.0 24.4 26.6 25.0 Z");
+    } else if (hs === 7) {
+        hairBack = `<g class="p9-hair-sway">${hb("M 26.0 22.6 C 25.2 16.2 29.6 13.4 34.2 13.6 C 38.8 13.8 40.8 17.4 40.4 21.4 L 36.2 31.4 Q 31.8 35.8 25.2 35.2 Q 24.2 33.6 26.2 31.2 Z")}</g>`;
+        hairFront = hf("M 26.4 27.0 C 25.2 18.4 29.4 13.8 34.2 14.0 C 38.8 14.2 41.0 17.4 40.4 21.4 C 39.0 19.6 37.4 19.2 35.8 19.6 L 34.8 21.0 L 34.0 19.6 C 32.4 20.2 31.6 21.8 31.4 24.0 C 31.2 27.2 30.6 30.4 28.8 33.0 Q 26.8 31.8 26.4 27.0 Z");
+    } else {
         hairFront = hf("M 27 24.6 C 25.6 18.2 29.6 13.8 34.4 14.2 C 38.6 14.6 41 17.6 40.4 21.6 C 39.8 20.4 39 19.6 37.8 19.2 C 36.2 18.6 34 18.8 32.6 20 C 32 21.2 31.8 22.6 31.8 24.8 C 30.6 23.8 29.2 23.8 28.4 26 Z");
     }
-    const hasCap = !isStaff && person.accessory === 1;
+
+    const hasCap = !isStaff && !isFemale && person.accessory === 1;
     const hairShine = hasCap ? "" : `<path d="M 29.4 16.8 Q 32.6 14.8 36.4 15.6" fill="none" stroke="${hairHi}" stroke-width="0.9" stroke-linecap="round" opacity="0.55"/>`;
     const capFill = "#4a5568";
     const capHTML = hasCap ? `
         <path d="M 26.4 21.6 C 26 16.2 29.6 13.2 34 13.4 C 38.4 13.6 40.6 16.6 40.4 20.4 C 36 19.2 31 19.8 26.4 21.6 Z" fill="${capFill}" stroke="${darkenHex(capFill, 0.45)}" stroke-width="0.55" stroke-linejoin="round"/>
         <path d="M 36.8 19.6 Q 41.6 18.8 44.2 20.4 Q 42.6 21.8 38.6 21.4 Z" fill="${darkenHex(capFill, 0.25)}" stroke="${darkenHex(capFill, 0.5)}" stroke-width="0.5" stroke-linejoin="round"/>
         <path d="M 28.6 16.6 Q 31.6 14.6 34.8 14.8" fill="none" stroke="#ffffff" stroke-width="0.7" opacity="0.3" stroke-linecap="round"/>` : "";
+    const hairpinHTML = (isFemale && !isStaff && person.accessory === 4) ? `
+        <path d="M 29.2 20.6 L 31.6 19.6" stroke="#fbbf24" stroke-width="1.2" stroke-linecap="round"/>
+        <circle cx="30.0" cy="26.0" r="0.85" fill="#fde047" stroke="#b45309" stroke-width="0.25"/>` : "";
 
-    // ---- 表情（3/4ビュー：手前の目 x≈33.8、奥の目 x≈37.7） ----
     const EN = [33.8, 23.2], EF = [37.7, 23.0];
+    const browW = isFemale ? 0.55 : 0.82;
     const brow = (dn = 0, df = 0, tilt = 0) => `
-        <path d="M ${EN[0] - 1.6} ${f1(EN[1] - 2.1 + dn + tilt)} Q ${EN[0]} ${f1(EN[1] - 2.9 + dn)} ${EN[0] + 1.5} ${f1(EN[1] - 2.3 + dn - tilt)}" fill="none" stroke="${hairSh}" stroke-width="0.75" stroke-linecap="round"/>
-        <path d="M ${EF[0] - 1.1} ${f1(EF[1] - 2.3 + df - tilt)} Q ${EF[0]} ${f1(EF[1] - 2.9 + df)} ${EF[0] + 1.0} ${f1(EF[1] - 2.2 + df + tilt)}" fill="none" stroke="${hairSh}" stroke-width="0.7" stroke-linecap="round"/>`;
-    const eyesOpen = `
-        <ellipse cx="${EN[0]}" cy="${EN[1]}" rx="0.95" ry="1.15" fill="#fbfaf7"/>
-        <ellipse cx="${EN[0] + 0.25}" cy="${EN[1] + 0.05}" rx="0.72" ry="0.98" fill="${eyeCol}"/>
-        <ellipse cx="${EF[0]}" cy="${EF[1]}" rx="0.7" ry="1.1" fill="#fbfaf7"/>
-        <ellipse cx="${EF[0] + 0.15}" cy="${EF[1] + 0.05}" rx="0.55" ry="0.95" fill="${eyeCol}"/>
-        <circle cx="${EN[0] - 0.05}" cy="${EN[1] - 0.4}" r="0.28" fill="#ffffff"/>
-        <circle cx="${EF[0] - 0.05}" cy="${EF[1] - 0.4}" r="0.22" fill="#ffffff"/>
-        <path d="M ${EN[0] - 1.1} ${EN[1] - 0.8} Q ${EN[0]} ${EN[1] - 1.6} ${EN[0] + 1.1} ${EN[1] - 0.8}" fill="none" stroke="${eyeCol}" stroke-width="0.55" stroke-linecap="round"/>
-        <path d="M ${EF[0] - 0.8} ${EF[1] - 0.8} Q ${EF[0]} ${EF[1] - 1.5} ${EF[0] + 0.8} ${EF[1] - 0.8}" fill="none" stroke="${eyeCol}" stroke-width="0.5" stroke-linecap="round"/>`;
-    const nose = `<path d="M 38.9 23.6 Q 39.7 25 39.3 26.1 Q 38.7 26.5 38.1 26.2" fill="none" stroke="${skinDeep}" stroke-width="0.5" stroke-linecap="round" opacity="0.8"/>`;
-    const cheek = op => `<ellipse cx="33.2" cy="26.2" rx="1.6" ry="0.9" fill="#e8737f" opacity="${op}"/>`;
+        <path d="M ${EN[0] - 1.6} ${f1(EN[1] - 2.1 + dn + tilt)} Q ${EN[0]} ${f1(EN[1] - 2.9 + dn)} ${EN[0] + 1.5} ${f1(EN[1] - 2.3 + dn - tilt)}" fill="none" stroke="${hairSh}" stroke-width="${browW}" stroke-linecap="round"/>
+        <path d="M ${EF[0] - 1.1} ${f1(EF[1] - 2.3 + df - tilt)} Q ${EF[0]} ${f1(EF[1] - 2.9 + df)} ${EF[0] + 1.0} ${f1(EF[1] - 2.2 + df + tilt)}" fill="none" stroke="${hairSh}" stroke-width="${f1(browW - 0.05)}" stroke-linecap="round"/>`;
+    const lash = isFemale ? `
+        <path d="M ${EN[0] - 1.15} ${EN[1] - 0.7} L ${EN[0] - 1.65} ${EN[1] - 1.15}" stroke="${eyeCol}" stroke-width="0.55" stroke-linecap="round"/>
+        <path d="M ${EF[0] + 0.75} ${EF[1] - 0.7} L ${EF[0] + 1.15} ${EF[1] - 1.15}" stroke="${eyeCol}" stroke-width="0.5" stroke-linecap="round"/>` : "";
+    const eyesOpen = `<g class="p9-blink" style="animation-delay:-${blinkDelay}s">
+        <ellipse cx="${EN[0]}" cy="${EN[1]}" rx="${isFemale ? 1.02 : 0.95}" ry="${isFemale ? 1.24 : 1.15}" fill="#fbfaf7"/>
+        <ellipse cx="${EN[0] + 0.25}" cy="${EN[1] + 0.05}" rx="${isFemale ? 0.78 : 0.72}" ry="${isFemale ? 1.06 : 0.98}" fill="${eyeCol}"/>
+        <ellipse cx="${EF[0]}" cy="${EF[1]}" rx="${isFemale ? 0.76 : 0.7}" ry="${isFemale ? 1.18 : 1.1}" fill="#fbfaf7"/>
+        <ellipse cx="${EF[0] + 0.15}" cy="${EF[1] + 0.05}" rx="${isFemale ? 0.6 : 0.55}" ry="${isFemale ? 1.02 : 0.95}" fill="${eyeCol}"/>
+        <circle cx="${EN[0] - 0.05}" cy="${EN[1] - 0.4}" r="0.3" fill="#ffffff"/>
+        <circle cx="${EF[0] - 0.05}" cy="${EF[1] - 0.4}" r="0.24" fill="#ffffff"/>
+        <path d="M ${EN[0] - 1.1} ${EN[1] - 0.8} Q ${EN[0]} ${EN[1] - 1.6} ${EN[0] + 1.1} ${EN[1] - 0.8}" fill="none" stroke="${eyeCol}" stroke-width="${isFemale ? 0.65 : 0.55}" stroke-linecap="round"/>
+        <path d="M ${EF[0] - 0.8} ${EF[1] - 0.8} Q ${EF[0]} ${EF[1] - 1.5} ${EF[0] + 0.8} ${EF[1] - 0.8}" fill="none" stroke="${eyeCol}" stroke-width="${isFemale ? 0.6 : 0.5}" stroke-linecap="round"/>
+        ${lash}
+    </g>`;
+    const nose = `<path d="M 38.9 23.6 Q 39.7 25 39.3 26.1 Q 38.7 26.5 38.1 26.2" fill="none" stroke="${skinDeep}" stroke-width="0.48" stroke-linecap="round" opacity="0.75"/>`;
+    const cheek = op => `<ellipse cx="33.2" cy="26.2" rx="1.65" ry="0.95" fill="#e8737f" opacity="${isFemale ? f1(op + 0.12) : op}"/>`;
+    const mouthCol = isFemale ? "#c95b68" : skinLine;
     let faceHTML;
     if (expression === "happy") {
         faceHTML = `${brow(-0.3, -0.3)}
             <path d="M ${EN[0] - 1} ${EN[1] + 0.3} Q ${EN[0]} ${EN[1] - 1} ${EN[0] + 1} ${EN[1] + 0.3}" fill="none" stroke="${eyeCol}" stroke-width="0.75" stroke-linecap="round"/>
             <path d="M ${EF[0] - 0.7} ${EF[1] + 0.3} Q ${EF[0]} ${EF[1] - 0.9} ${EF[0] + 0.7} ${EF[1] + 0.3}" fill="none" stroke="${eyeCol}" stroke-width="0.7" stroke-linecap="round"/>
             ${nose}${cheek(0.32)}
-            <path d="M 35.4 27.6 Q 37.2 30.4 38.8 27.6 Z" fill="#9e3b45" stroke="${skinLine}" stroke-width="0.45" stroke-linejoin="round"/>
+            <path d="M 35.4 27.6 Q 37.2 30.4 38.8 27.6 Z" fill="#9e3b45" stroke="${mouthCol}" stroke-width="0.48" stroke-linejoin="round"/>
             <path d="M 35.9 27.8 Q 37.2 28.4 38.4 27.8" fill="none" stroke="#ffffff" stroke-width="0.55"/>`;
     } else if (expression === "negotiate") {
         faceHTML = `${brow(0, -0.4)}${eyesOpen}${nose}${cheek(0.22)}
-            <path d="M 35.6 28.1 Q 37.2 28.9 38.6 27.7" fill="none" stroke="${skinLine}" stroke-width="0.6" stroke-linecap="round"/>`;
+            <path d="M 35.6 28.1 Q 37.2 28.9 38.6 27.7" fill="none" stroke="${mouthCol}" stroke-width="${isFemale ? 0.7 : 0.6}" stroke-linecap="round"/>`;
     } else if (expression === "trouble") {
         faceHTML = `${brow(-0.3, -0.3, 0.7)}${eyesOpen}${nose}${cheek(0.15)}
-            <path d="M 35.8 28.9 Q 37.3 27.9 38.6 28.7" fill="none" stroke="${skinLine}" stroke-width="0.6" stroke-linecap="round"/>
+            <path d="M 35.8 28.9 Q 37.3 27.9 38.6 28.7" fill="none" stroke="${mouthCol}" stroke-width="0.6" stroke-linecap="round"/>
             <path d="M 41.6 18.6 Q 42.8 20.8 41.6 21.8 Q 40.4 20.8 41.6 18.6 Z" fill="#9bdcfb" stroke="#3b82f6" stroke-width="0.4"/>`;
     } else {
         faceHTML = `${brow(0, 0)}${eyesOpen}${nose}${cheek(0.2)}
-            <path d="M 35.7 27.9 Q 37.2 28.9 38.6 27.8" fill="none" stroke="${skinLine}" stroke-width="0.6" stroke-linecap="round"/>`;
+            <path d="M 35.7 27.9 Q 37.2 28.9 38.6 27.8" fill="none" stroke="${mouthCol}" stroke-width="${isFemale ? 0.7 : 0.6}" stroke-linecap="round"/>`;
     }
     const glassesHTML = (person.hasGlasses || person.accessory === 2) ? `
         <rect x="${EN[0] - 1.9}" y="${EN[1] - 1.6}" width="3.8" height="3" rx="1.1" fill="#dbeafe" fill-opacity="0.16" stroke="#2f3640" stroke-width="0.5"/>
@@ -6670,17 +6789,20 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
     const ear = `<path d="M 30.9 22.2 C 29.4 21.6 28.6 22.8 28.9 24.4 C 29.2 25.8 30.2 26.4 31.2 26 Z" fill="${skin}" stroke="${skinLine}" stroke-width="0.45"/>
         <path d="M 30.4 23.2 Q 29.6 23.8 30.2 25.1" fill="none" stroke="${skinDeep}" stroke-width="0.45" stroke-linecap="round"/>`;
 
+    const bagCol1 = isFemale ? "#c96f7b" : "#b06a35";
+    const bagCol2 = isFemale ? "#8f4350" : "#7c4420";
     const bagHTML = (!isStaff && person.accessory === 3) ? `
-        <path d="M 27 35.6 L 38.6 49.4" stroke="#6b3d1e" stroke-width="0.9" stroke-linecap="round"/>
-        <path d="M 37.2 47.4 L 43 47.2 Q 43.8 47.2 43.8 48 L 43.6 53 Q 43.6 53.8 42.8 53.8 L 37.6 53.8 Q 36.8 53.8 36.8 53 L 36.6 48 Q 36.6 47.4 37.2 47.4 Z" fill="url(#${uid}_bag)" stroke="#5c3317" stroke-width="0.55"/>
-        <path d="M 36.7 49.6 L 43.7 49.4" stroke="#5c3317" stroke-width="0.5"/>
+        <path d="M 27 35.6 L 38.6 49.4" stroke="${bagCol2}" stroke-width="0.9" stroke-linecap="round"/>
+        <path d="M 37.2 47.4 L 43 47.2 Q 43.8 47.2 43.8 48 L 43.6 53 Q 43.6 53.8 42.8 53.8 L 37.6 53.8 Q 36.8 53.8 36.8 53 L 36.6 48 Q 36.6 47.4 37.2 47.4 Z" fill="url(#${uid}_bag)" stroke="${bagCol2}" stroke-width="0.55"/>
+        <path d="M 36.7 49.6 L 43.7 49.4" stroke="${bagCol2}" stroke-width="0.5"/>
         <circle cx="40.2" cy="50.4" r="0.5" fill="#e5c07b"/>` : "";
 
-    // ---- 構図 ----
     const vb = isMap ? "0 0 64 90" : "15 11.5 34 42";
     const flipAttr = facingLeft ? `transform="translate(64, 0) scale(-1, 1)"` : "";
     const idleClass = isWalking ? "" : "person-breathe";
     const upperT = `rotate(${lean} 32 52)`;
+    const torsoScaleX = isFemale ? 1.03 : 1.18;
+    const backLong = hairBack && (hs === 3 || hs === 7);
 
     return `
     <svg viewBox="${vb}" class="w-full h-full overflow-visible">
@@ -6709,7 +6831,7 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
                 <stop offset="100%" stop-color="${hairSh}"/>
             </linearGradient>
             <linearGradient id="${uid}_bag" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#b06a35"/><stop offset="100%" stop-color="#7c4420"/>
+                <stop offset="0%" stop-color="${bagCol1}"/><stop offset="100%" stop-color="${bagCol2}"/>
             </linearGradient>
             <pattern id="${uid}_stripe" width="4" height="3.2" patternUnits="userSpaceOnUse">
                 <rect width="4" height="3.2" fill="${top}"/><rect y="1.9" width="4" height="1.3" fill="#f8fafc" opacity="0.85"/>
@@ -6723,14 +6845,15 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
         ${isMap ? `<ellipse cx="32.6" cy="80.4" rx="13" ry="3.8" fill="url(#${uid}_shadow)"/>` : ""}
         <g ${flipAttr}>
             <g class="${idleClass}" transform="translate(0, ${bodyDy})">
-                ${hairBack && hs === 3 ? `<g transform="${upperT}"><g transform="translate(33.4 31) scale(1.0) translate(-33.4 -31)">${hairBack}</g></g>` : ""}
+                ${backLong ? `<g transform="${upperT}"><g transform="translate(33.4 31) scale(1.0) translate(-33.4 -31)">${hairBack}</g></g>` : ""}
                 <g transform="${upperT}">${arm(armF, true)}</g>
                 ${leg(legF, true)}
                 ${leg(legN, false)}
                 <path d="${pelvisPath}" fill="url(#${uid}_pants)" stroke="${pantsLine}" stroke-width="0.55" stroke-linejoin="round"/>
+                ${skirtHTML}
                 <g transform="${upperT}">
                     <path d="M 31.4 28.6 L 35.4 28.6 L 35.8 34.6 Q 33.6 35.8 31.2 34.6 Z" fill="${skinSh}"/>
-                    <g transform="translate(32.2 0) scale(1.16 1) translate(-32.2 0)">
+                    <g transform="translate(32.2 0) scale(${torsoScaleX} 1) translate(-32.2 0)">
                     <path d="${torsoPath}" fill="${os === 4 ? `url(#${uid}_stripe)` : `url(#${uid}_top)`}" stroke="${topLine}" stroke-width="0.6" stroke-linejoin="round"/>
                     <g clip-path="url(#${uid}_torso)">
                         <path d="M 36.4 34 C 38.6 38 38.4 46 37.2 53 L 41 53 L 41 33 Z" fill="${topDeep}" opacity="0.28"/>
@@ -6742,7 +6865,7 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
                     ${bagHTML}
                     ${arm(armN, false)}
                     <g transform="translate(33.4 31) scale(1.0) translate(-33.4 -31)">
-                        ${hs === 3 ? "" : hairBack}
+                        ${backLong ? "" : hairBack}
                         <path d="${headPath}" fill="url(#${uid}_skin)" stroke="${skinLine}" stroke-width="0.55" stroke-linejoin="round"/>
                         <path d="M 30.6 29.4 C 32.2 30.8 34.6 31.2 36.6 30.6" fill="none" stroke="${skinDeep}" stroke-width="0.7" opacity="0.35" stroke-linecap="round"/>
                         ${ear}
@@ -6750,6 +6873,7 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
                         ${hairFront}
                         ${hairShine}
                         ${capHTML}
+                        ${hairpinHTML}
                         ${glassesHTML}
                     </g>
                 </g>
@@ -6757,7 +6881,6 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
         </g>
     </svg>`;
 }
-
 
 /* ============================================================================
    6. ミニチュア質感2.5D展示場マップ描画
@@ -24505,6 +24628,691 @@ async function v8RwClaimProfit(id) {
     } else {
         observeTargets();
     }
+})();
+</script>
+
+<style id="p9-style">
+/* =====================================================================
+   p9：キャラ生動アニメ・ジャスト仕上げ・連続成約フィーバー・お宝スポット
+   ===================================================================== */
+@keyframes p9Blink {
+    0%, 91%, 96%, 100% { transform: scaleY(1); }
+    93.5%              { transform: scaleY(0.08); }
+}
+.p9-blink {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: p9Blink 4.6s ease-in-out infinite;
+}
+@keyframes p9HairSway {
+    0%, 100% { transform: rotate(0deg); }
+    50%      { transform: rotate(3.2deg); }
+}
+.p9-hair-sway {
+    transform-box: fill-box;
+    transform-origin: 50% 8%;
+    animation: p9HairSway 2.4s ease-in-out infinite;
+}
+@keyframes p9ReactJoy {
+    0%   { transform: translateY(0) scale(1); }
+    30%  { transform: translateY(-9px) scale(1.1); }
+    58%  { transform: translateY(0) scale(0.95); }
+    78%  { transform: translateY(-4px) scale(1.04); }
+    100% { transform: translateY(0) scale(1); }
+}
+@keyframes p9ReactNod {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    45%      { transform: translateY(3px) rotate(4deg); }
+}
+@keyframes p9ReactWince {
+    0%, 100% { transform: translateX(0); }
+    20%      { transform: translateX(-5px) rotate(-4deg); }
+    50%      { transform: translateX(5px) rotate(4deg); }
+    80%      { transform: translateX(-3px); }
+}
+.p9-react-joy   { animation: p9ReactJoy 0.52s cubic-bezier(.22,1,.36,1); }
+.p9-react-nod   { animation: p9ReactNod 0.38s ease-in-out 2; }
+.p9-react-wince { animation: p9ReactWince 0.42s ease-in-out; }
+
+@keyframes p9DeltaFloat {
+    0%   { opacity: 0; transform: translate(-50%, 6px) scale(0.8); }
+    20%  { opacity: 1; transform: translate(-50%, -6px) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -28px) scale(0.96); }
+}
+.p9-delta-pop {
+    position: fixed;
+    z-index: 10035;
+    pointer-events: none;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 900;
+    background: #141210;
+    border: 1.5px solid currentColor;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    animation: p9DeltaFloat 0.95s ease-out forwards;
+}
+
+.p9-timing-wrap {
+    position: fixed;
+    inset: 0;
+    z-index: 10032;
+    background: rgba(12, 10, 9, 0.82);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+}
+.p9-timing-track {
+    position: relative;
+    height: 30px;
+    border-radius: 9999px;
+    background: #141210;
+    border: 2px solid #57534e;
+    overflow: hidden;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.7);
+}
+.p9-zone-good {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 26%; width: 48%;
+    background: rgba(34, 197, 94, 0.28);
+}
+.p9-zone-perfect {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 41%; width: 18%;
+    background: linear-gradient(180deg, #fde047, #f59e0b);
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.85);
+}
+.p9-timing-needle {
+    position: absolute;
+    top: -2px; bottom: -2px;
+    width: 6px;
+    margin-left: -3px;
+    border-radius: 3px;
+    background: #ffffff;
+    box-shadow: 0 0 10px #ffffff, 0 0 4px #1c1917;
+    will-change: left;
+}
+@keyframes p9StampIn {
+    0%   { opacity: 0; transform: scale(2.1) rotate(-10deg); }
+    65%  { opacity: 1; transform: scale(0.94) rotate(2deg); }
+    100% { opacity: 1; transform: scale(1) rotate(-2deg); }
+}
+.p9-judge-stamp {
+    display: inline-block;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    animation: p9StampIn 0.32s cubic-bezier(.2,1.2,.3,1) forwards;
+}
+
+@keyframes p9FeverBorder {
+    0%, 100% { box-shadow: inset 0 0 0 2px rgba(251, 191, 36, 0.45), 0 0 40px rgba(0, 0, 0, 0.75); }
+    50%      { box-shadow: inset 0 0 0 3px rgba(251, 191, 36, 0.85), 0 0 26px rgba(245, 158, 11, 0.42); }
+}
+#game-shell.p9-fever {
+    animation: p9FeverBorder 1.8s ease-in-out infinite;
+}
+.p9-fever-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, #b45309, #f59e0b, #b45309);
+    color: #1c1917;
+    border: 1.5px solid #fef08a;
+    font-size: 11px;
+    font-weight: 900;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+}
+
+@keyframes p9SpotBob {
+    0%, 100% { transform: translate(-50%, -50%) translateY(0) scale(1); }
+    50%      { transform: translate(-50%, -50%) translateY(-6px) scale(1.08); }
+}
+.p9-spot-btn {
+    position: absolute;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: radial-gradient(circle at 32% 28%, #fef08a 0%, #f59e0b 68%, #b45309 100%);
+    color: #1c1917;
+    border: 2px solid #fef9c3;
+    font-size: 12px;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.78), 0 4px 10px rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+    pointer-events: auto;
+    animation: p9SpotBob 1.35s ease-in-out infinite;
+}
+.p9-spot-btn:active {
+    transform: translate(-50%, -50%) scale(0.9);
+}
+
+.low-p2 .p9-blink, .low-p2 .p9-hair-sway, .low-p2 #game-shell.p9-fever { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+    .p9-blink, .p9-hair-sway, .p9-spot-btn, #game-shell.p9-fever { animation: none !important; }
+}
+</style>
+<script id="p9-script">
+/* ============================================================================
+   p9：男女容姿整合マイグレーション ＋ ジャスト仕上げ ＋ 連続成約フィーバー
+       ＋ 商談リアクション ＋ 展示場巡回スポット
+   ============================================================================ */
+function p9EnsureState() {
+    if (!gameState) return;
+    const p9 = gameState.p9 && typeof gameState.p9 === "object" ? gameState.p9 : {};
+    gameState.p9 = {
+        combo: Math.max(0, Math.floor(Number(p9.combo) || 0)),
+        maxCombo: Math.max(0, Math.floor(Number(p9.maxCombo) || 0)),
+        feverUntilDay: Math.max(0, Math.floor(Number(p9.feverUntilDay) || 0)),
+        perfectFinishes: Math.max(0, Math.floor(Number(p9.perfectFinishes) || 0)),
+        spotsCleared: Math.max(0, Math.floor(Number(p9.spotsCleared) || 0)),
+        skipTimingGame: !!p9.skipTimingGame
+    };
+    const fix = obj => { if (obj && obj.person) fixPersonGenderAppearance(obj.person); };
+    (gameState.hiredStaff || []).forEach(fix);
+    (gameState.loyalCustomers || []).forEach(fix);
+    (gameState.returningCustomers || []).forEach(fix);
+    (gameState.staffCandidates || []).forEach(fix);
+    (gameState.franchiseShops || []).forEach(fix);
+    (gameState.formerStaffRivals || []).forEach(fix);
+    (gameState.soldCarHistory || []).forEach(h => { if (h && h.buyerPerson) fixPersonGenderAppearance(h.buyerPerson); });
+}
+
+function p9IsFever() {
+    return !!(gameState && gameState.p9 && gameState.day <= (gameState.p9.feverUntilDay || 0));
+}
+
+function p9SyncFeverUI() {
+    const shell = document.getElementById("game-shell");
+    const fever = p9IsFever();
+    if (shell) shell.classList.toggle("p9-fever", fever);
+
+    const stack = document.getElementById("v9-notice-stack");
+    if (!stack) return;
+    let pill = document.getElementById("p9-fever-pill");
+    const combo = (gameState && gameState.p9 && gameState.p9.combo) || 0;
+    if (fever || combo >= 2) {
+        if (!pill) {
+            pill = document.createElement("div");
+            pill.id = "p9-fever-pill";
+            pill.className = "p9-fever-pill num-tabular";
+            stack.insertBefore(pill, stack.firstChild);
+        }
+        if (fever) {
+            const left = Math.max(1, gameState.p9.feverUntilDay - gameState.day + 1);
+            pill.textContent = `🔥 商売繁盛フィーバー中（残${left}日）来店1.35倍・成約+8%・相場+5%`;
+        } else {
+            pill.textContent = `⚡ ${combo} 連続成約中！（あと${3 - (combo % 3)}件でフィーバー）`;
+        }
+    } else if (pill) {
+        pill.remove();
+    }
+}
+
+let _p9BypassTiming = false;
+let _p9TimingOpen = false;
+
+function p9WorkLabel(kind) {
+    return { wash: "洗車・磨き", repair: "点検整備", interior: "内装クリーニング", panel: "板金塗装" }[kind] || "仕上げ作業";
+}
+
+function p9OpenTimingMiniGame(car, kind, cost, executeBase) {
+    if (_p9TimingOpen) return;
+    _p9TimingOpen = true;
+    playSound("pop");
+
+    const ov = document.createElement("div");
+    ov.className = "p9-timing-wrap";
+    ov.innerHTML = `
+        <div class="w-full max-w-[380px] steel-panel hazard-trim rounded-3xl p-4 text-center modal-card-anim">
+            <div class="flex items-center justify-between mb-1">
+                <span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">✨ ジャスト仕上げ（${p9WorkLabel(kind)}）</span>
+                <button type="button" id="p9-t-skip-btn" class="ui-btn ui-btn-ghost !min-h-[34px] px-2.5 text-[10px]">次回からスキップ</button>
+            </div>
+            <div class="w-44 h-24 mx-auto my-1 relative">${renderIsoCarSVG(car, "SW", false)}</div>
+            <p class="text-[11px] font-bold mb-2.5" style="color: var(--text-secondary);">
+                中央の<strong style="color: var(--amber-bright);">ゴールド帯</strong>でタップすると大成功（効果1.6倍＆20%還元）！
+            </p>
+            <div class="p9-timing-track mb-3">
+                <div class="p9-zone-good"></div>
+                <div class="p9-zone-perfect"></div>
+                <div id="p9-needle" class="p9-timing-needle" style="left: 5%;"></div>
+            </div>
+            <div id="p9-judge-box" class="h-8 mb-2 flex items-center justify-center"></div>
+            <button type="button" id="p9-t-hit-btn" class="ui-btn ui-btn-primary w-full !min-h-[56px] text-sm">
+                今だ！タップで仕上げる
+            </button>
+        </div>
+    `;
+    document.body.appendChild(ov);
+
+    const needle = ov.querySelector("#p9-needle");
+    const hitBtn = ov.querySelector("#p9-t-hit-btn");
+    const skipBtn = ov.querySelector("#p9-t-skip-btn");
+    const judgeBox = ov.querySelector("#p9-judge-box");
+
+    let pos = 5, dir = 1, done = false, rafId = null, lastT = performance.now();
+    const speed = 135;
+
+    const tick = now => {
+        if (done) return;
+        const dt = Math.min(0.05, (now - lastT) / 1000);
+        lastT = now;
+        pos += dir * speed * dt;
+        if (pos >= 96) { pos = 96; dir = -1; }
+        if (pos <= 4)  { pos = 4;  dir = 1; }
+        if (needle) needle.style.left = `${pos.toFixed(1)}%`;
+        rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+
+    const finish = (forcedGrade = null) => {
+        if (done) return;
+        done = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        clearTimeout(autoTimer);
+
+        const dist = Math.abs(pos - 50);
+        const grade = forcedGrade || (dist <= 9.5 ? "PERFECT" : dist <= 24 ? "GOOD" : "NORMAL");
+
+        if (hitBtn) hitBtn.disabled = true;
+        if (judgeBox) {
+            const col = grade === "PERFECT" ? "#fde047" : (grade === "GOOD" ? "var(--color-inc)" : "var(--text-secondary)");
+            const txt = grade === "PERFECT" ? "★ PERFECT!! ★" : (grade === "GOOD" ? "GOOD! +ボーナス" : "FINISH!");
+            judgeBox.innerHTML = `<span class="p9-judge-stamp" style="color:${col};">${txt}</span>`;
+        }
+        if (grade === "PERFECT") {
+            playSound("fanfare");
+            triggerScreenShake("light");
+            spawnConfettiBurst();
+        } else if (grade === "GOOD") {
+            playSound("coin");
+        } else {
+            playSound("tap");
+        }
+
+        setTimeout(() => {
+            ov.remove();
+            _p9TimingOpen = false;
+            _p9BypassTiming = true;
+            try { executeBase(); } finally { _p9BypassTiming = false; }
+
+            const target = gameState.inventory.find(c => c.id === car.id);
+            if (target && grade !== "NORMAL") {
+                const extra = grade === "PERFECT" ? 15 : 6;
+                if (kind === "wash") target.washProgress = Math.min(100, (target.washProgress || 0) + extra);
+                else if (kind === "repair") target.repairProgress = Math.min(100, (target.repairProgress || 0) + extra);
+                else if (kind === "interior") target.interiorProgress = Math.min(100, (target.interiorProgress || 0) + extra);
+                else if (kind === "panel") target.washProgress = Math.min(100, (target.washProgress || 0) + extra);
+
+                if (grade === "PERFECT") {
+                    p9EnsureState();
+                    gameState.p9.perfectFinishes += 1;
+                    const refund = Math.round((cost * 0.2) / 1000) * 1000;
+                    if (refund > 0) {
+                        gameState.money += refund;
+                        spawnSFX(`腕前還元 +${fmtYen(refund)}`, "inc");
+                    }
+                    if (!target.p9ProFinish && target.washProgress >= 90 && target.repairProgress >= 90) {
+                        target.p9ProFinish = true;
+                        showToast(`✨ PERFECT仕上げ！「プロ仕上げ（相場+5%）」が付きました！`, "good");
+                    } else {
+                        showToast(`★ PERFECT仕上げ！効果大幅UP＆作業費20%還元`, "good");
+                    }
+                } else {
+                    showToast(`👍 GOOD仕上げ！仕上がり+${extra}%ボーナス`, "good");
+                }
+                renderTilesAndCars();
+                renderMapLabels();
+                updateHUD();
+                openCarDetailModal(target.id);
+            }
+        }, 420);
+    };
+
+    const autoTimer = setTimeout(() => finish("NORMAL"), 4800);
+    if (hitBtn) hitBtn.addEventListener("click", () => finish());
+    if (skipBtn) skipBtn.addEventListener("click", () => {
+        p9EnsureState();
+        gameState.p9.skipTimingGame = true;
+        saveGame();
+        showToast("仕上げミニゲームをスキップ設定にしました（設定から戻せます）", "info");
+        finish("NORMAL");
+    });
+}
+
+let p9Spots = [];
+let p9SpotSeq = 1;
+
+function p9GetSpotsLayer() {
+    let layer = document.getElementById("p9-spots-layer");
+    if (!layer) {
+        const world = document.getElementById("iso-world");
+        if (!world) return null;
+        layer = document.createElement("div");
+        layer.id = "p9-spots-layer";
+        layer.className = "absolute inset-0 pointer-events-none";
+        layer.style.zIndex = "2520";
+        world.appendChild(layer);
+    }
+    return layer;
+}
+
+function p9RenderSpots() {
+    const layer = p9GetSpotsLayer();
+    if (!layer) return;
+    const hide = !gameStarted || currentMainView !== "showroom" || (typeof v16BuildMode !== "undefined" && v16BuildMode.on) || !!window._ucp8Visit;
+    if (hide || p9Spots.length === 0) {
+        if (layer.innerHTML !== "") layer.innerHTML = "";
+        layer.dataset.sig = "";
+        return;
+    }
+    const sig = p9Spots.map(s => `${s.id}_${s.gx}_${s.gy}`).join("|");
+    if (layer.dataset.sig === sig) return;
+    layer.dataset.sig = sig;
+    layer.innerHTML = p9Spots.map(s => {
+        const pt = isoToScreen(s.gx, s.gy);
+        return `<button type="button" onpointerdown="event.stopPropagation()" onclick="p9TapSpot(${s.id}, event)"
+                        class="p9-spot-btn" style="left:${pt.x}px; top:${pt.y - 26}px;">
+                    <span>${s.icon}</span><span>${s.label}</span>
+                </button>`;
+    }).join("");
+}
+
+function p9MaybeSpawnSpot() {
+    if (!gameStarted || document.hidden || gameState.speed === 0 || currentMainView !== "showroom" || window._ucp8Visit) return;
+    if (typeof v16BuildMode !== "undefined" && v16BuildMode.on) return;
+
+    const now = Date.now();
+    const beforeLen = p9Spots.length;
+    p9Spots = p9Spots.filter(s => s.expireAt > now);
+    if (p9Spots.length !== beforeLen) p9RenderSpots();
+    if (p9Spots.length >= 2) return;
+    if (Math.random() > 0.22) return;
+
+    const candidates = [];
+    const dirtyCar = (gameState.inventory || []).find(c => c.tileId !== null && (c.washProgress || 0) < 96);
+    if (dirtyCar) {
+        const tile = gameState.tiles.find(t => t.id === dirtyCar.tileId);
+        if (tile) candidates.push({ kind: "spot_wash", carId: dirtyCar.id, gx: tile.gx + 0.5, gy: tile.gy + 0.5, icon: "🫧", label: "サッと磨き" });
+    }
+    const pit = typeof v16FindItem === "function" ? v16FindItem("pit") : null;
+    if (pit) {
+        candidates.push({ kind: "pit_tip", gx: pit.gx + 1.0, gy: pit.gy + 1.1, icon: "🔧", label: "工具チェック" });
+    }
+    candidates.push({ kind: "greet", gx: 2.5 + Math.random() * 6, gy: V16_SIDEWALK_GY + 0.45, icon: "👋", label: "元気に挨拶" });
+
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    if (!pick) return;
+    p9Spots.push({ id: p9SpotSeq++, ...pick, expireAt: now + 18000 });
+    p9RenderSpots();
+}
+
+function p9TapSpot(spotId, ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    const idx = p9Spots.findIndex(s => s.id === spotId);
+    if (idx === -1) return;
+    const spot = p9Spots.splice(idx, 1)[0];
+    p9EnsureState();
+    gameState.p9.spotsCleared += 1;
+
+    const sx = ev ? ev.clientX : null;
+    const sy = ev ? ev.clientY : null;
+    if (spot.kind === "spot_wash") {
+        const car = gameState.inventory.find(c => c.id === spot.carId);
+        if (car) {
+            car.washProgress = Math.min(100, (car.washProgress || 0) + 8);
+            addStress(-2);
+            playSound("pop");
+            spawnSFX("🫧 ツヤ+8% / ストレス-2", "inc", sx, sy);
+            renderTilesAndCars();
+        }
+    } else if (spot.kind === "pit_tip") {
+        const bonus = 25000;
+        gameState.money += bonus;
+        (gameState.inventory || []).forEach(c => { c.repairProgress = Math.min(100, (c.repairProgress || 0) + 2); });
+        playSound("coin");
+        spawnCoinPopup(bonus, sx, sy, 4);
+        showToast("🔧 ピット点検ボーナス！+¥25,000＆全車整備度+2%", "good");
+    } else {
+        gameState.reputation += 1;
+        addStress(-1);
+        playSound("pop");
+        spawnSFX("👋 名声+1！", "amber", sx, sy);
+        if (Math.random() < 0.3 && activeVisitors.length < 4) {
+            spawnVisitor("buy");
+            showToast("👋 明るい挨拶に惹かれてお客様が立ち寄りました！", "good");
+        }
+    }
+    p9RenderSpots();
+    updateHUD();
+}
+
+function p9PlayNegoReaction(dRate, dSat) {
+    const card = document.getElementById("modal-card");
+    if (!card) return;
+    const avatar = card.querySelector(".w-14.h-18");
+    const cls = (dRate >= 6 || dSat >= 5) ? "p9-react-joy" : (dRate < 0 || dSat < 0) ? "p9-react-wince" : "p9-react-nod";
+    if (avatar) {
+        avatar.classList.remove("p9-react-joy", "p9-react-nod", "p9-react-wince");
+        void avatar.offsetWidth;
+        avatar.classList.add(cls);
+    }
+    if (dRate !== 0) {
+        const rect = card.getBoundingClientRect();
+        const pop = document.createElement("div");
+        pop.className = "p9-delta-pop num-tabular";
+        pop.style.left = `${Math.round(rect.left + rect.width * 0.72)}px`;
+        pop.style.top = `${Math.round(rect.top + 140)}px`;
+        pop.style.color = dRate > 0 ? "var(--color-inc)" : "var(--color-dec)";
+        pop.textContent = `成約見込み ${dRate > 0 ? "+" : ""}${dRate}%`;
+        document.body.appendChild(pop);
+        setTimeout(() => pop.remove(), 980);
+    }
+}
+
+(function p9Install() {
+    if (window._p9Installed) return;
+    window._p9Installed = true;
+    try { p9EnsureState(); } catch (e) {}
+
+    if (typeof v3MakeCandidate === "function") {
+        const baseCand = v3MakeCandidate;
+        v3MakeCandidate = function () {
+            const c = baseCand.apply(this, arguments);
+            if (c && c.person) {
+                fixPersonGenderAppearance(c.person);
+                const cols = c.person.gender === "F" ? OUTFIT_COLS_F : OUTFIT_COLS_M;
+                c.person.outfitCol = cols[Math.floor(Math.random() * cols.length)];
+            }
+            return c;
+        };
+    }
+
+    const wrapTiming = (fnName, getCost) => {
+        const base = window[fnName];
+        if (typeof base !== "function") return;
+        window[fnName] = function (carId, kind) {
+            if (_p9BypassTiming || (gameState.p9 && gameState.p9.skipTimingGame)) {
+                return base.apply(this, arguments);
+            }
+            const car = gameState.inventory.find(c => c.id === carId);
+            if (!car || !v9WorkAvailable(car, kind)) return base.apply(this, arguments);
+            const cost = getCost(car, kind);
+            if (gameState.money < cost) return base.apply(this, arguments);
+            const args = arguments;
+            p9OpenTimingMiniGame(car, kind, cost, () => base.apply(this, args));
+        };
+    };
+    wrapTiming("performCarAction", (car, kind) => kind === "repair" ? ucpPartsCost(getCarActionCost(kind)) : getCarActionCost(kind));
+    wrapTiming("v9PerformCarWork", (car, kind) => kind === "panel" ? ucpPartsCost(v9WorkCost(car, kind)) : v9WorkCost(car, kind));
+
+    const basePriceMult = getExtraPriceMult;
+    getExtraPriceMult = function (car) {
+        let m = basePriceMult.apply(this, arguments);
+        if (car && car.p9ProFinish) m *= 1.05;
+        if (p9IsFever()) m *= 1.05;
+        return m;
+    };
+    const baseTags = v9CarTags;
+    v9CarTags = function (car) {
+        const base = baseTags.apply(this, arguments);
+        if (!car || !car.p9ProFinish) return base;
+        const tag = `<span class="v9-tag v9-tag-good">✨ プロ仕上げ+5%</span>`;
+        return base ? base.replace(/<\/span>$/, `${tag}</span>`) : `<span class="v9-tags">${tag}</span>`;
+    };
+
+    if (typeof v16DecoPaceMult === "function") {
+        const basePace = v16DecoPaceMult;
+        v16DecoPaceMult = function () {
+            const m = basePace.apply(this, arguments);
+            return p9IsFever() ? m * 1.35 : m;
+        };
+    }
+    if (typeof ucp7NegoRateBonus === "function") {
+        const baseRate = ucp7NegoRateBonus;
+        ucp7NegoRateBonus = function () {
+            let b = baseRate.apply(this, arguments);
+            if (p9IsFever()) b += 8;
+            return b;
+        };
+    }
+
+    const baseAdv = advanceNegotiation;
+    advanceNegotiation = function () {
+        const s = negoSession;
+        const v = s && activeVisitors.find(x => x.id === s.visitorId);
+        const car = s && gameState.inventory.find(c => c.id === s.carId);
+        const r0 = (v && car) ? computeNegoState(v, car).rate : null;
+        const r = baseAdv.apply(this, arguments);
+        try {
+            if (negoSession && r0 !== null) {
+                const v2 = activeVisitors.find(x => x.id === negoSession.visitorId);
+                const c2 = gameState.inventory.find(c => c.id === negoSession.carId);
+                if (v2 && c2) {
+                    const r1 = computeNegoState(v2, c2).rate;
+                    const dSat = (negoSession.lastEffect && negoSession.lastEffect.dSat) || 0;
+                    p9PlayNegoReaction(r1 - r0, dSat);
+                }
+            }
+        } catch (e) {}
+        return r;
+    };
+    const baseAdj = adjustNegoPrice;
+    adjustNegoPrice = function () {
+        const s = negoSession;
+        const v = s && activeVisitors.find(x => x.id === s.visitorId);
+        const car = s && gameState.inventory.find(c => c.id === s.carId);
+        const r0 = (v && car) ? computeNegoState(v, car).rate : null;
+        const r = baseAdj.apply(this, arguments);
+        try {
+            if (negoSession && r0 !== null) {
+                const v2 = activeVisitors.find(x => x.id === negoSession.visitorId);
+                const c2 = gameState.inventory.find(c => c.id === negoSession.carId);
+                if (v2 && c2) p9PlayNegoReaction(computeNegoState(v2, c2).rate - r0, 0);
+            }
+        } catch (e) {}
+        return r;
+    };
+
+    const resetCombo = () => {
+        p9EnsureState();
+        if (gameState.p9.combo > 0) {
+            gameState.p9.combo = 0;
+            p9SyncFeverUI();
+        }
+    };
+    if (typeof p5DeclineExtend === "function") {
+        const baseDecl = p5DeclineExtend;
+        p5DeclineExtend = function () { const r = baseDecl.apply(this, arguments); resetCombo(); return r; };
+    }
+    if (typeof p5DeclineExtendAfterClose === "function") {
+        const baseDecl2 = p5DeclineExtendAfterClose;
+        p5DeclineExtendAfterClose = function () { const r = baseDecl2.apply(this, arguments); resetCombo(); return r; };
+    }
+
+    const baseFinal = finalizeBuyDeal;
+    finalizeBuyDeal = function () {
+        const sold0 = gameState.soldCount;
+        const money0 = gameState.money;
+        const r = baseFinal.apply(this, arguments);
+        try {
+            p9EnsureState();
+            if (gameState.soldCount > sold0) {
+                gameState.p9.combo += 1;
+                gameState.p9.maxCombo = Math.max(gameState.p9.maxCombo, gameState.p9.combo);
+                const combo = gameState.p9.combo;
+                if (combo >= 2) {
+                    const earned = Math.max(0, gameState.money - money0);
+                    const pct = Math.min(0.10, (combo - 1) * 0.02);
+                    const tip = Math.round((earned * pct) / 1000) * 1000;
+                    if (tip > 0) {
+                        gameState.money += tip;
+                        gameState.monthlyProfit = (gameState.monthlyProfit || 0) + tip;
+                        spawnSFX(`⚡ ${combo} COMBO! +${fmtYen(tip)}`, "amber");
+                    }
+                }
+                if (combo >= 3 && combo % 3 === 0) {
+                    gameState.p9.feverUntilDay = Math.max(gameState.p9.feverUntilDay || 0, gameState.day) + 3;
+                    if (typeof v9Banner === "function") v9Banner("🔥 FEVER TIME!", "商売繁盛フィーバー！", "3日間 来店1.35倍・成約+8%・相場+5%", "gold");
+                    playSound("fanfare");
+                    spawnConfettiBurst();
+                }
+                p9SyncFeverUI();
+                updateHUD();
+            } else if (!negoSession && !(typeof p5ExtendPending !== "undefined" && p5ExtendPending)) {
+                resetCombo();
+            }
+        } catch (e) { console.error(e); }
+        return r;
+    };
+
+    const baseSettings = openSettingsModal;
+    openSettingsModal = function () {
+        const r = baseSettings.apply(this, arguments);
+        try {
+            if (!gameStarted) return r;
+            p9EnsureState();
+            const card = document.getElementById("modal-card");
+            if (!card || card.querySelector("[data-p9-setting]")) return r;
+            const on = !gameState.p9.skipTimingGame;
+            const wrap = document.createElement("div");
+            wrap.dataset.p9Setting = "1";
+            wrap.innerHTML = settingRow(
+                "ジャスト仕上げミニゲーム",
+                "洗車・整備でタイミング押しに挑戦（PERFECTで効果1.6倍＆20%還元）",
+                on,
+                "gameState.p9.skipTimingGame = !gameState.p9.skipTimingGame; saveGame(); playSound('tap'); openSettingsModal();"
+            );
+            const firstBtn = card.querySelector("button[onclick*='haptic']");
+            if (firstBtn) firstBtn.insertAdjacentElement("afterend", wrap);
+        } catch (e) {}
+        return r;
+    };
+
+    const baseStart = startGameSession;
+    startGameSession = function () { const r = baseStart.apply(this, arguments); try { p9EnsureState(); p9SyncFeverUI(); } catch (e) {} return r; };
+    const baseHud = updateHUD;
+    updateHUD = function () { const r = baseHud.apply(this, arguments); try { p9SyncFeverUI(); } catch (e) {} return r; };
+    const baseSwitch = switchMainView;
+    switchMainView = function () { const r = baseSwitch.apply(this, arguments); try { p9RenderSpots(); } catch (e) {} return r; };
+    const baseBuild = v16ToggleBuildMode;
+    v16ToggleBuildMode = function () { const r = baseBuild.apply(this, arguments); try { p9RenderSpots(); } catch (e) {} return r; };
+
+    setInterval(p9MaybeSpawnSpot, 3000);
 })();
 </script>
 </body>
