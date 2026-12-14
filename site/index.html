@@ -25197,8 +25197,11 @@ function p9MaybeSpawnSpot() {
     const beforeLen = p9Spots.length;
     p9Spots = p9Spots.filter(s => s.expireAt > now);
     if (p9Spots.length !== beforeLen) p9RenderSpots();
-    if (p9Spots.length >= 2) return;
-    if (Math.random() > 0.22) return;
+    if (p9Spots.length >= 1) return;
+    p9EnsureState();
+    if (typeof gameState.p9.nextSpotDay !== "number") gameState.p9.nextSpotDay = gameState.day + 7 + Math.floor(Math.random() * 10);
+    if (gameState.day < gameState.p9.nextSpotDay) return;
+    gameState.p9.nextSpotDay = gameState.day + 9 + Math.floor(Math.random() * 14);
 
     const candidates = [];
     const dirtyCar = (gameState.inventory || []).find(c => c.tileId !== null && (c.washProgress || 0) < 96);
@@ -27526,9 +27529,9 @@ function p9PlayNegoReaction(dRate, dSat) {
                 try {
                     if (document.getElementById("gameover-overlay")) return r;
                     const st = p11State();
-                    // イベント間隔を少し軽快に（最大でも6日以内）
-                    if ((gameState.nextEventDay || 0) - gameState.day > 6) {
-                        gameState.nextEventDay = gameState.day + 3 + Math.floor(Math.random() * 4);
+                    // イベント間隔を落ち着いたペースに（7〜15日おき）
+                    if ((gameState.nextEventDay || 0) - gameState.day > 15) {
+                        gameState.nextEventDay = gameState.day + 7 + Math.floor(Math.random() * 8);
                     }
                     // 雨上がりにはときどき虹が出る！
                     if (_p11PrevWeather === "rain" && gameState.weather === "clear" && Math.random() < 0.65) {
@@ -27665,8 +27668,11 @@ function p9PlayNegoReaction(dRate, dSat) {
             const before = p11Happenings.length;
             p11Happenings = p11Happenings.filter(function (h) { return h.expireAt > now; });
             if (p11Happenings.length !== before) p11RenderHappenings();
-            if (p11Happenings.length >= 2) return;
-            if (Math.random() > 0.25) return;
+            if (p11Happenings.length >= 1) return;
+            const st = p11State();
+            if (typeof st.nextHapDay !== "number") st.nextHapDay = gameState.day + 6 + Math.floor(Math.random() * 10);
+            if (gameState.day < st.nextHapDay) return;
+            st.nextHapDay = gameState.day + 8 + Math.floor(Math.random() * 21);
 
             const pool = [];
             const invCar = (gameState.inventory || []).find(function (c) { return c.tileId !== null && c.tileId !== undefined; });
@@ -28913,6 +28919,891 @@ function p9PlayNegoReaction(dRate, dSat) {
         };
         if (document.readyState === "complete") setTimeout(applyOnce, 120);
         else window.addEventListener("load", function () { setTimeout(applyOnce, 120); });
+    })();
+</script>
+
+<style id="p13-style">
+/* ===== p13：深掘り交渉UI・希望メモ・納得ゲージ・反応バッジ ===== */
+.p13-wish-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 7px 10px; border-radius: 12px; margin-bottom: 8px;
+  background: linear-gradient(135deg, rgba(245,158,11,0.12), rgba(20,18,16,0.94));
+  border: 1px solid #57534e; font-size: 10.5px;
+}
+.p13-wish-title { font-weight: 900; color: #fde68a; }
+.p13-wish-sub { color: #d6d3d1; font-weight: 700; }
+.p13-resolve-pills { display: inline-flex; align-items: center; gap: 4px; }
+.p13-rpill {
+  display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 9999px;
+  font-size: 10px; font-weight: 900; border: 1px solid #57534e; background: #1c1917; color: #a8a29e;
+}
+.p13-rpill.is-ok { background: rgba(34,197,94,0.18); border-color: #22c55e; color: #86efac; }
+.p13-rpill.is-warn { background: rgba(239,68,68,0.16); border-color: #ef4444; color: #fca5a5; }
+.p13-react-tag {
+  display: inline-block; font-size: 10px; font-weight: 900; padding: 1px 7px;
+  border-radius: 9999px; margin-bottom: 4px;
+}
+.p13-react-tag.is-hit   { background: #15803d; color: #f0fdf4; }
+.p13-react-tag.is-good  { background: #b45309; color: #fefce8; }
+.p13-react-tag.is-miss  { background: #57534e; color: #f5f5f4; }
+.p13-react-tag.is-taboo { background: #b91c1c; color: #fef2f2; }
+.p13-cost-chip {
+  display: inline-block; font-size: 9.5px; font-weight: 900; padding: 0 5px;
+  border-radius: 5px; background: rgba(239,68,68,0.16); color: #fca5a5;
+  border: 1px solid rgba(239,68,68,0.38); margin-left: 4px; vertical-align: middle;
+}
+.p13-warn-note {
+  font-size: 10.5px; font-weight: 800; text-align: center; padding: 5px 8px;
+  border-radius: 10px; margin-bottom: 7px;
+  background: rgba(239,68,68,0.12); border: 1px dashed rgba(239,68,68,0.45); color: #fca5a5;
+}
+.p13-gender-chip {
+  display: inline-flex; align-items: center; gap: 2px; font-size: 10px; font-weight: 900;
+  padding: 1px 6px; border-radius: 6px; border: 1px solid;
+}
+.p13-gender-f { background: rgba(244,114,182,0.15); color: #fbcfe8; border-color: rgba(244,114,182,0.45); }
+.p13-gender-m { background: rgba(56,189,248,0.15); color: #bae6fd; border-color: rgba(56,189,248,0.45); }
+</style>
+<script id="p13-script">
+(function p13Bootstrap() {
+        if (window._p13Installed) return;
+        window._p13Installed = true;
+
+        function p13Esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
+        }
+        function p13Pick(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+        function p13Gender(person) {
+            if (typeof inferPersonGender === "function") return inferPersonGender(person);
+            return (person && person.gender === "F") ? "F" : "M";
+        }
+        function p13State() {
+            if (!gameState) return {};
+            if (!gameState.p13 || typeof gameState.p13 !== "object") {
+                gameState.p13 = {
+                    monthExtraCost: { autoCare: 0, customMaint: 0, negoCost: 0 },
+                    toughDealsWon: 0
+                };
+            }
+            if (!gameState.p13.monthExtraCost) {
+                gameState.p13.monthExtraCost = { autoCare: 0, customMaint: 0, negoCost: 0 };
+            }
+            return gameState.p13;
+        }
+
+        /* ====================================================================
+           A. 16種類の「お客様の希望・こだわりテーマ（WISHES）」とキャラ感受性
+           ==================================================================== */
+        const P13_WISHES = [
+            {
+                id: "clean_cabin", label: "清潔な車内とピカピカ外装", hint: "におい・汚れに敏感。内装やツヤの良さを気にしている",
+                genders: ["F"], jobs: ["送迎メインのママ・パパ", "子育てファミリー", "新米・初心者ドライバー", "定年後のご夫婦"],
+                fav: ["clean_cabin_appeal", "service_pack", "seat_comfort", "coffee_break"],
+                taboo: ["rarity_push", "chat_back"],
+                carCheck: function (c) { return (c.washProgress || 0) >= 80 && (c.interiorProgress || 65) >= 80; },
+                carPenalty: function (c) { return ((c.washProgress || 0) < 65 || (c.interiorProgress || 65) < 65) ? -10 : 0; }
+            },
+            {
+                id: "easy_park", label: "運転と駐車のしやすさ", hint: "取り回し・視界・バックカメラの有無をとても気にしている",
+                genders: ["F"], jobs: ["新米・初心者ドライバー", "送迎メインのママ・パパ", "定年後のご夫婦", "会社員"],
+                fav: ["blindspot_demo", "sit_in_car", "test_drive", "equip_service"],
+                taboo: ["rarity_push", "custom_appeal"],
+                carCheck: function (c) { return (["kei", "compact"].includes(c.bodyType)) || (typeof v15Has === "function" && (v15Has(c, "backcam") || v15Has(c, "around"))); },
+                carPenalty: function (c) { return (["pickup", "camper", "supercar"].includes(c.bodyType)) ? -9 : 0; }
+            },
+            {
+                id: "family_safety", label: "家族を守る安全装備と広さ", hint: "後部座席の快適さやブレーキ補助など家族目線",
+                genders: ["F", "M"], jobs: ["子育てファミリー", "送迎メインのママ・パパ", "定年後のご夫婦"],
+                fav: ["family_doc", "seat_comfort", "long_warranty", "warranty_roadmap"],
+                taboo: ["rarity_push", "chat_back"],
+                carCheck: function (c) { return ["minivan", "suv", "kei", "compact", "sedan"].includes(c.bodyType) && !c.accident; },
+                carPenalty: function (c) { return c.accident ? -10 : 0; }
+            },
+            {
+                id: "strict_budget", label: "総額と維持費をとことん節約", hint: "初期費用も維持費もシビア。透明な見積もりを求めている",
+                genders: ["M", "F"], jobs: ["会社員", "新米・初心者ドライバー", "転勤族・単身赴任者", "医療・シフト勤務ワーカー"],
+                fav: ["total_cost_sheet", "upkeep_sim", "loan_plan", "discount", "maint_pack"],
+                taboo: ["rarity_push", "custom_proposal"],
+                carCheck: function (c) { return ["kei", "compact", "sedan"].includes(c.bodyType); },
+                carPenalty: function (c) { return (c.rank === "S") ? -8 : 0; }
+            },
+            {
+                id: "driving_fun", label: "走りの気持ちよさと機関の良さ", hint: "エンジン音や足回り、乗って楽しい車かを見極めている",
+                genders: ["M"], jobs: ["峠・スポーツ走行ファン", "車好きドライバー", "若手クリエイター・配信者"],
+                fav: ["engine_sound_check", "test_drive", "custom_appeal", "secret_story", "records"],
+                taboo: ["family_doc", "wait_ok"],
+                carCheck: function (c) { return ["sports", "roadster", "supercar"].includes(c.bodyType) || (c.repairProgress || 0) >= 85; },
+                carPenalty: function (c) { return (c.repairProgress || 0) < 65 ? -10 : 0; }
+            },
+            {
+                id: "insta_style", label: "見た目とボディカラーの映え", hint: "色味・おしゃれ感・SNSに載せたくなる特別感を重視",
+                genders: ["F", "M"], jobs: ["若手クリエイター・配信者", "会社員", "新米・初心者ドライバー"],
+                fav: ["color_sunlight", "photo_spot", "night_light_demo", "charm_point", "custom_proposal"],
+                taboo: ["upkeep_sim", "chat_back"],
+                carCheck: function (c) { return (c.washProgress || 0) >= 85 || (c.customs || []).length > 0; },
+                carPenalty: function (c) { return (c.washProgress || 0) < 60 ? -10 : 0; }
+            },
+            {
+                id: "status_vip", label: "格上感とスマートなおもてなし", hint: "品格ある接客と高い完成度を求める。安売りトークは好まない",
+                genders: ["M", "F"], jobs: ["会社経営者・役員", "富裕層コレクター"],
+                fav: ["secret_story", "night_light_demo", "long_warranty", "quick_delivery", "coffee_break"],
+                taboo: ["full_tank", "loan_plan"],
+                carCheck: function (c) { return c.rank === "A" || c.rank === "S" || (typeof v9CarGrade === "function" && v9CarGrade(c) === "S"); },
+                carPenalty: function (c) { return (c.rank === "C" || (c.washProgress || 0) < 75) ? -10 : 0; }
+            },
+            {
+                id: "honest_trust", label: "隠さず正直に向き合う信頼感", hint: "弱点も含めた丁寧な説明と購入後の安心感を最優先",
+                genders: ["F", "M"], jobs: ["定年後のご夫婦", "子育てファミリー", "医療・シフト勤務ワーカー", "会社員"],
+                fav: ["honest_weak", "records", "warranty_roadmap", "review_show", "wait_ok"],
+                taboo: ["rarity_push", "quick_delivery", "chat_back"],
+                carCheck: function (c) { return (c.repairProgress || 0) >= 80; },
+                carPenalty: function (c) { return (c.repairProgress || 0) < 60 ? -9 : 0; }
+            },
+            {
+                id: "quick_commute", label: "すぐ乗れて毎日止まらない信頼性", hint: "テンポよく話を進めたい。車検と整備の確実さを重視",
+                genders: ["M", "F"], jobs: ["転勤族・単身赴任者", "医療・シフト勤務ワーカー", "会社員"],
+                fav: ["quick_delivery", "shaken_pack", "records", "chat_back", "total_cost_sheet"],
+                taboo: ["wait_ok", "coffee_break", "chat_listen"],
+                carCheck: function (c) { return (c.repairProgress || 0) >= 80 && (c.shakenMonths || 0) >= 8; },
+                carPenalty: function (c) { return (c.repairProgress || 0) < 65 ? -9 : 0; }
+            },
+            {
+                id: "outdoor_gear", label: "趣味の道具が積めるタフな相棒", hint: "荷室の広さ・4WD・週末レジャーでの活躍を想像している",
+                genders: ["M", "F"], jobs: ["アウトドア・キャンプ愛好家", "釣り・車中泊ファン", "地元農家・建築職人"],
+                fav: ["cargo_check", "holiday_story", "studless", "engine_sound_check", "sit_in_car"],
+                taboo: ["photo_spot", "night_light_demo"],
+                carCheck: function (c) { return ["suv", "camper", "pickup", "minivan"].includes(c.bodyType); },
+                carPenalty: function (c) { return ["roadster", "supercar"].includes(c.bodyType) ? -9 : 0; }
+            },
+            {
+                id: "classic_romance", label: "名車の歴史と手入れの良さ", hint: "年式相応の味や前オーナーの物語、丁寧な整備に心が動く",
+                genders: ["M"], jobs: ["旧車・ネオクラシック愛好家", "富裕層コレクター", "峠・スポーツ走行ファン"],
+                fav: ["secret_story", "engine_sound_check", "honest_weak", "rarity_push", "records"],
+                taboo: ["discount", "family_doc"],
+                carCheck: function (c) { return !!c.classic || (Number(c.year) || 2020) <= 1998 || !!(c.lostItem && c.lostItem.found); },
+                carPenalty: function () { return 0; }
+            },
+            {
+                id: "deal_hunter", label: "納得の条件と『得した』実感", hint: "特典や値引き・下取り条件など目に見えるお得さを求める",
+                genders: ["M", "F"], jobs: ["会社員", "地元農家・建築職人", "自営業オーナー"],
+                fav: ["discount", "tradein_up", "maint_pack", "full_tank", "service_pack"],
+                taboo: ["rarity_push", "wait_ok"],
+                carCheck: function () { return false; },
+                carPenalty: function () { return 0; }
+            },
+            {
+                id: "couple_trip", label: "大切な人と遠出する居心地の良さ", hint: "静粛性・シートの座り心地・アフターサポートを重視",
+                genders: ["F", "M"], jobs: ["定年後のご夫婦", "子育てファミリー", "会社経営者・役員"],
+                fav: ["seat_comfort", "holiday_story", "coffee_break", "warranty_roadmap", "test_drive"],
+                taboo: ["rarity_push", "chat_back"],
+                carCheck: function (c) { return (c.interiorProgress || 65) >= 80 && (c.repairProgress || 0) >= 80; },
+                carPenalty: function (c) { return (c.interiorProgress || 65) < 60 ? -8 : 0; }
+            },
+            {
+                id: "first_car", label: "マイカー購入の不安をぜんぶ解消", hint: "維持費・保険・メンテまで優しく伴走してほしい",
+                genders: ["F", "M"], jobs: ["新米・初心者ドライバー", "送迎メインのママ・パパ"],
+                fav: ["total_cost_sheet", "blindspot_demo", "warranty_roadmap", "maint_pack", "wait_ok"],
+                taboo: ["rarity_push", "chat_back"],
+                carCheck: function (c) { return ["kei", "compact"].includes(c.bodyType); },
+                carPenalty: function (c) { return (c.rank === "S") ? -8 : 0; }
+            }
+        ];
+
+        function p13PickWish(v, car) {
+            const g = p13Gender(v.person);
+            const job = (v.person && v.person.job) || "";
+            const pers = typeof getPersonality === "function" ? getPersonality(v.person).id : "normal";
+            const scored = P13_WISHES.map(function (w) {
+                let wt = 1.0;
+                if (w.genders.includes(g)) wt += 1.6;
+                if (w.jobs.includes(job)) wt += 4.0;
+                if (pers === "haggler" && w.id === "deal_hunter") wt += 5.0;
+                if (pers === "budget" && w.id === "strict_budget") wt += 5.0;
+                if (pers === "cautious" && (w.id === "honest_trust" || w.id === "family_safety")) wt += 3.5;
+                if ((pers === "enthusiast" || pers === "maniac") && (w.id === "driving_fun" || w.id === "classic_romance")) wt += 4.5;
+                if (pers === "decisive" && (w.id === "quick_commute" || w.id === "status_vip")) wt += 3.5;
+                if ((v.arrivalMode === "walk" || v.arrivalMode === "bus") && w.id === "first_car") wt += 3.0;
+                if (car && w.carCheck(car)) wt += 1.2;
+                return { w: w, wt: wt };
+            });
+            let r = Math.random() * scored.reduce(function (s, x) { return s + x.wt; }, 0);
+            for (let i = 0; i < scored.length; i++) {
+                r -= scored[i].wt;
+                if (r <= 0) return scored[i].w;
+            }
+            return scored[0].w;
+        }
+
+        /* キャラ別の満足度・購入意欲の上下感度（キャラごとに揺れ幅がハッキリ変わる！） */
+        function p13Sensitivity(v) {
+            const g = p13Gender(v.person);
+            const pers = typeof getPersonality === "function" ? getPersonality(v.person).id : "normal";
+            const map = {
+                cautious:   { satUp: 0.85, satDown: 1.45, rateUp: 0.85, rateDown: 1.35, leaveAt: 28, style: "慎重で警戒心が強い" },
+                haggler:    { satUp: 0.90, satDown: 1.15, rateUp: 0.95, rateDown: 1.20, leaveAt: 22, style: "お得感にシビア" },
+                budget:     { satUp: 0.85, satDown: 1.35, rateUp: 0.85, rateDown: 1.40, leaveAt: 24, style: "予算超過にとても厳しい" },
+                decisive:   { satUp: 1.20, satDown: 1.30, rateUp: 1.15, rateDown: 1.25, leaveAt: 25, style: "テンポ重視で白黒ハッキリ" },
+                enthusiast: { satUp: 1.30, satDown: 1.10, rateUp: 1.15, rateDown: 1.10, leaveAt: 22, style: "刺されば熱いがニワカ話には冷める" },
+                maniac:     { satUp: 1.15, satDown: 1.40, rateUp: 0.90, rateDown: 1.35, leaveAt: 26, style: "状態と説明の深さを厳しく見る" },
+                browser:    { satUp: 0.95, satDown: 1.25, rateUp: 0.80, rateDown: 1.25, leaveAt: 24, style: "最初は気楽な下見ムード" },
+                normal:     { satUp: 1.00, satDown: 1.00, rateUp: 1.00, rateDown: 1.00, leaveAt: 20, style: "バランス重視" }
+            };
+            const base = Object.assign({}, map[pers] || map.normal);
+            // 性別による繊細なニュアンス差（女性客は接客・清潔感の満足度反応が大きく、男性客は条件・スペックの購入意欲反応が出やすい）
+            if (g === "F") {
+                base.satUp *= 1.12;
+                base.satDown *= 1.12;
+            } else {
+                base.rateUp *= 1.06;
+                base.rateDown *= 1.08;
+            }
+            return base;
+        }
+
+        /* ====================================================================
+           B. 新規の会話アクション10種（実費経費あり）＆ 性別/キャラ別悩み24種
+           ==================================================================== */
+        const P13_ACTION_COSTS = {
+            test_drive:         3000, // 試乗ガソリン・保険実費
+            coffee_break:       1500, // 挽きたてコーヒー・お茶菓子代
+            family_doc:         1000, // 資料印刷・クリアファイル費
+            total_cost_sheet:   1000, // 諸費用＆3年試算表作成費
+            photo_spot:         3000, // フォトフレーム＆プリント実費
+            clean_cabin_appeal: 4000, // 商談前の瞬間除菌・消臭スプレー仕上げ
+            custom_proposal:    2000  // カタログ・取付フィッティング見積り
+        };
+
+        const P13_NEW_ACTIONS = {
+            clean_cabin_appeal: {
+                label: "車内の除菌消臭＆内装の綺麗さを確認",
+                sub: "実費 ¥4,000・清潔感重視の客に大効果",
+                types: ["clean", "trust", "family"], weak: ["color", "hesitate"],
+                pers: { cautious: [6, 8], normal: [4, 6], maniac: [5, 5], browser: [4, 5] },
+                say: function (c) { return "「ドアを開けて車内の空気を確かめてみてください！ " + c.name + "は除菌・消臭仕上げ済みで、シートもさっぱり清潔ですよ！」"; },
+                replyF: function () { return "「ほんとだ、嫌なにおいが全然しない！ これなら子どもや友達を乗せても安心ですね✨」"; },
+                replyM: function () { return "「おお、中古車特有のにおいがないですね。前のオーナーも丁寧に乗ってたんだな。」"; }
+            },
+            blindspot_demo: {
+                label: "駐車の見切り＆バック視界を実演",
+                sub: "初心者・送迎派の不安を一気に解消",
+                types: ["drive", "equip", "family"], weak: ["hesitate", "trust"],
+                pers: { cautious: [7, 7], normal: [5, 5], budget: [4, 4], decisive: [2, 2] },
+                say: function () { return "「実際にバックギアに入れてモニターと死角の見え方を試してみましょう！ 狭い駐車場でもコツさえ掴めば簡単ですよ。」"; },
+                replyF: function () { return "「わぁ、これならスーパーの駐車場でも怖くなさそう！ すごく丁寧に教えてくださって安心しました♪」"; },
+                replyM: function () { return "「なるほど、ミラーの位置とセンサーの反応が分かりやすいですね。これなら家族と共用できそうだ。」"; }
+            },
+            total_cost_sheet: {
+                label: "乗り出し総額＆3年間の維持費明細を提示",
+                sub: "実費 ¥1,000・予算派・慎重派の強い味方",
+                types: ["price", "upkeep", "loan"], weak: ["trust", "shaken"],
+                pers: { budget: [8, 7], cautious: [6, 6], haggler: [5, 4], decisive: [4, 3] },
+                say: function () { return "「後から追加請求は一切なし！ 税金・保険・車検まで含めた3年間のリアルな維持費シートをお作りしました。」"; },
+                replyF: function () { return "「ここまでハッキリ数字で見せてくれると家計の計算がしやすいです！ 良心的なお店ですね。」"; },
+                replyM: function () { return "「諸費用の内訳までガラス張りなのは信頼できるな。これなら予算計画が狂わずに済みそうだ。」"; }
+            },
+            engine_sound_check: {
+                label: "ボンネットを開けて機関＆音を聴き比べ",
+                sub: "車好き・マニア・職人派に強く刺さる",
+                types: ["trust", "passion", "drive"], weak: ["shaken"],
+                pers: { enthusiast: [8, 8], maniac: [9, 8], cautious: [5, 5], browser: [2, 2] },
+                say: function () { return "「ぜひエンジンを掛けて音を聴いてみてください！ ベルトやオイル滲みまで、今ここで一緒に確認しましょう。」"; },
+                replyF: function () { return "「静かで安定した音ですね！ ちゃんと中身まで見せてくれると安心感が違います。」"; },
+                replyM: function () { return "「おおっ…アイドリングがビシッと安定してる！ しっかり手が入ってる個体ですね！」"; }
+            },
+            cargo_check: {
+                label: "後席を倒して荷室スペースを実測",
+                sub: "アウトドア・ファミリー・仕事用途に効果大",
+                types: ["cargo", "family", "drive"], weak: ["passion", "hesitate"],
+                pers: { normal: [5, 6], cautious: [5, 5], decisive: [4, 4], enthusiast: [3, 3] },
+                say: function () { return "「後ろのシートを倒してみましょう！ ベビーカーもキャンプ道具も、ほら、こんなにフラットに積めるんです！」"; },
+                replyF: function () { return "「えっ、こんなに広くなるんですか！？ 週末のまとめ買いも旅行の荷物も余裕ですね♪」"; },
+                replyM: function () { return "「おっ、フルフラットになるのか！ これなら趣味の道具も仕事道具もガンガン積めるな！」"; }
+            },
+            night_light_demo: {
+                label: "ライト点灯＆夜のコックピット演出",
+                sub: "高級感・映え重視・VIP客の心を掴む",
+                types: ["color", "passion", "equip"], weak: ["drive"],
+                pers: { enthusiast: [6, 7], decisive: [5, 5], normal: [4, 5], budget: [-1, 1] },
+                say: function () { return "「ライトとメーターのイルミネーションを点けてみますね！ 夜のドライブで乗ると、この雰囲気がたまらないんです。」"; },
+                replyF: function () { return "「うわぁ、メーターの光り方がおしゃれ！ 夜に運転するのが楽しみになりそう✨」"; },
+                replyM: function () { return "「カッコいいな…！ コックピット感があって所有欲がくすぐられますね。」"; }
+            },
+            warranty_roadmap: {
+                label: "納車後〜次の車検までのサポート計画",
+                sub: "初めての購入・シニア・慎重派に絶大な安心",
+                types: ["trust", "shaken", "upkeep"], weak: ["family", "hesitate"],
+                pers: { cautious: [8, 8], normal: [5, 6], budget: [5, 5], decisive: [2, 3] },
+                say: function () { return "「買って終わりじゃありません。半年点検から次の車検、急なトラブルまで当店ピットが専属でサポートします！」"; },
+                replyF: function () { return "「何かあってもすぐ相談できるのは本当に心強いです！ 初めてでも安心して任せられます。」"; },
+                replyM: function () { return "「かかりつけの整備ピットが付いてくると思えば、長い目で見てかなり安心だな。」"; }
+            },
+            seat_comfort: {
+                label: "後部座席の広さと乗り降りを体験",
+                sub: "家族連れ・夫婦・送迎客の満足度アップ",
+                types: ["family", "clean", "drive"], weak: ["hesitate"],
+                pers: { cautious: [5, 6], normal: [5, 6], decisive: [4, 4], enthusiast: [1, 2] },
+                say: function () { return "「ぜひ後ろの席にも座ってみてください！ 足元のゆとりと乗り降りのしやすさ、ご家族にもきっと喜ばれますよ。」"; },
+                replyF: function () { return "「ほんとだ、足がゆったり伸ばせますね！ これなら長距離ドライブでも家族が疲れなさそう♪」"; },
+                replyM: function () { return "「なるほど、後席のクッションも悪くないな。これなら親や家族を乗せても文句は出ないね。」"; }
+            },
+            color_sunlight: {
+                label: "光の当たり方で変わる塗装のツヤを確認",
+                sub: "色迷い・映え派・ツヤ重視に効果大",
+                types: ["color", "passion"], weak: ["clean", "hesitate"],
+                pers: { enthusiast: [6, 6], normal: [4, 5], browser: [5, 6], budget: [1, 1] },
+                say: function (c) { return "「斜めからボディラインを見てみてください！ " + ((c.color && c.color.name) || "この色") + "は光の加減で表情が変わってすごく映えるんですよ。」"; },
+                replyF: function () { return "「わっ、本当だ！ 写真で見るよりずっと上品で可愛い色ですね！ 一気に気に入っちゃいました✨」"; },
+                replyM: function () { return "「たしかに塗装の深みがいいな。このラインの映り込み、悪くないね！」"; }
+            },
+            custom_proposal: {
+                label: "納車前のプチカスタム＆装備アレンジ提案",
+                sub: "実費 ¥2,000・個性派＆配信者・マニアに◎",
+                types: ["equip", "passion", "color"], weak: ["extra"],
+                pers: { enthusiast: [7, 7], maniac: [6, 6], normal: [3, 4], budget: [-5, -5] },
+                say: function () { return "「ホイールやドラレコ、マットなど、納車前にお客様だけのオリジナル仕様に仕立てることもできますよ！」"; },
+                replyF: function () { return "「えっ、自分好みにちょっとアレンジできるんですか？ 愛着が倍増しそう♪」"; },
+                replyM: function () { return "「納車時から自分仕様に組めるのはアツいな！ 想像が膨らんできたよ。」"; }
+            }
+        };
+
+        if (typeof V3_ACTIONS === "object" && V3_ACTIONS) {
+            Object.keys(P13_NEW_ACTIONS).forEach(function (k) {
+                if (!V3_ACTIONS[k]) V3_ACTIONS[k] = P13_NEW_ACTIONS[k];
+            });
+        }
+
+        /* 性別×職業×キャラ別の新しい「お客様の悩み・希望トーク」24種を V3_OBJECTIONS へ追加 */
+        const P13_NEW_OBJECTIONS = [
+            // 女性客ならではのリアルな悩み・希望
+            { id: "p13_f_park",    type: "drive",  when: function (v) { return p13Gender(v.person) === "F"; },
+              text: "スーパーの狭い駐車場でも、ぶつけずに停められますかね…？ 駐車がちょっと苦手で" },
+            { id: "p13_f_smell",   type: "clean",  when: function (v) { return p13Gender(v.person) === "F"; },
+              text: "前の方がタバコやペットを乗せてなかったか、車内のにおいが少し気になってて…" },
+            { id: "p13_f_pickup",  type: "family", when: function (v) { return p13Gender(v.person) === "F" && /ママ|ファミリー|会社員/.test(v.person.job || ""); },
+              text: "雨の日の送り迎えや買い物のとき、荷物の出し入れや乗り降りってしやすいですか？" },
+            { id: "p13_f_jargon",  type: "trust",  when: function (v) { return p13Gender(v.person) === "F"; },
+              text: "私、車のメカのことが全然わからなくて…。買った後に困ったとき、すぐ頼れますか？" },
+            { id: "p13_f_cute",    type: "color",  when: function (v) { return p13Gender(v.person) === "F"; },
+              text: "せっかく自分の車を持つなら、毎日見て気分が上がるおしゃれな色とデザインがいいんですよね♪" },
+            { id: "p13_f_night",   type: "equip",  when: function (v) { return p13Gender(v.person) === "F"; },
+              text: "仕事帰りが遅い日もあるので、夜道が明るくて安全装備がちゃんとしてるか気になります" },
+            { id: "p13_f_budget",  type: "price",  when: function (v) { return p13Gender(v.person) === "F"; },
+              text: "車両価格のほかに、車検とか税金とか『あとから掛かるお金』がどれくらいか心配で…" },
+            { id: "p13_f_friend",  type: "family", when: function (v) { return p13Gender(v.person) === "F"; },
+              text: "週末に友達や家族を後ろに乗せてカフェ巡りしたいんです。後部座席って狭くないですか？" },
+
+            // 男性客ならではのリアルな悩み・希望
+            { id: "p13_m_engine",  type: "trust",  when: function (v) { return p13Gender(v.person) === "M"; },
+              text: "外見は綺麗でも、エンジンのかかり具合とか下回りの状態って実際どうなんですか？" },
+            { id: "p13_m_highway", type: "drive",  when: function (v) { return p13Gender(v.person) === "M"; },
+              text: "休日に高速道路で遠出するんですが、合流の加速や長距離の疲れにくさはどうでしょう？" },
+            { id: "p13_m_cargo",   type: "cargo",  when: function (v) { return p13Gender(v.person) === "M"; },
+              text: "趣味の道具や大きい荷物を積むことが多いんです。トランクの使い勝手が気になりますね" },
+            { id: "p13_m_wife",    type: "family", when: function (v) { return p13Gender(v.person) === "M"; },
+              text: "正直、妻に『また趣味に走って！』って言われそうで…納得してもらえる強みってあります？（笑）" },
+            { id: "p13_m_resale",  type: "price",  when: function (v) { return p13Gender(v.person) === "M"; },
+              text: "3〜4年乗って乗り換えるときの価値も考えてまして。長い目で見て損しない買い物ですかね？" },
+            { id: "p13_m_cockpit", type: "passion",when: function (v) { return p13Gender(v.person) === "M"; },
+              text: "運転席に座ったときのワクワク感って大事じゃないですか。乗ってて飽きない車かな？" },
+            { id: "p13_m_snow",    type: "winter", when: function (v, c) { return p13Gender(v.person) === "M" && (!v15Has || !v15Has(c, "studless")); },
+              text: "冬の朝や山道に行くこともあるので、タイヤや足回りの備えが気になるところです" },
+            { id: "p13_m_quick",   type: "delivery",when: function (v, c, p) { return p13Gender(v.person) === "M" && p !== "cautious"; },
+              text: "あんまりダラダラ悩むのは好きじゃなくてね。ズバッと納得できる条件なら今日決めますよ" },
+
+            // 職業・キャラ固有の濃いバリエーション
+            { id: "p13_j_exec",    type: "passion", when: function (v) { return /経営者|富裕層/.test(v.person.job || ""); },
+              text: "取引先へ乗っていくので、安っぽく見えず品格のある1台を探しているんだよね" },
+            { id: "p13_j_senior",  type: "clean",   when: function (v) { return /定年後/.test(v.person.job || ""); },
+              text: "夫婦でのんびり温泉旅をしたいんです。乗り降りがラクで静かな車だと嬉しいですね" },
+            { id: "p13_j_creator", type: "color",   when: function (v) { return /クリエイター/.test(v.person.job || ""); },
+              text: "動画やSNSに載せても映える、ちょっと個性的な雰囲気があるかどうかが勝負なんです！" },
+            { id: "p13_j_outdoor", type: "cargo",   when: function (v) { return /アウトドア|釣り|農家/.test(v.person.job || ""); },
+              text: "荷物をガシガシ積んで、ちょっと泥道に入ってもへこたれないタフさが欲しいんですよ" },
+            { id: "p13_j_shift",   type: "trust",   when: function (v) { return /シフト|転勤/.test(v.person.job || ""); },
+              text: "早朝や深夜の通勤で絶対に止まってほしくないんです。消耗品ってちゃんと換えてありますか？" },
+            { id: "p13_j_haggle",  type: "extra",   when: function (v, c, p) { return p === "haggler"; },
+              text: "社長、正直なところ『今日ハンコ押すからこれサービスして！』って言ったら何が付きます？（ニヤリ）" },
+            { id: "p13_j_maniac",  type: "passion", when: function (v, c, p) { return p === "maniac" || p === "enthusiast"; },
+              text: "カタログスペックだけじゃなく、この個体ならではの『推しポイント』と『弱点』をプロ目線で聞きたいですね" },
+            { id: "p13_j_first",   type: "upkeep",  when: function (v) { return /初心者/.test(v.person.job || "") || v.arrivalMode === "walk" || v.arrivalMode === "bus"; },
+              text: "初めて車を買うので、ガソリン代やオイル交換のペースもよくわからなくて不安なんです…" }
+        ];
+
+        if (typeof V3_OBJECTIONS !== "undefined" && Array.isArray(V3_OBJECTIONS)) {
+            P13_NEW_OBJECTIONS.forEach(function (o) {
+                if (!V3_OBJECTIONS.some(function (x) { return x.id === o.id; })) {
+                    V3_OBJECTIONS.push(o);
+                }
+            });
+        }
+
+        /* ====================================================================
+           C. 交渉セッション拡張＆キャラ別の満足度/意欲計算・歯ごたえ調整
+           ==================================================================== */
+        function p13EnsureProfile(v, car) {
+            if (!negoSession || !v || !car) return null;
+            if (negoSession.p13 && negoSession.p13.wishId) return negoSession.p13;
+            const g = p13Gender(v.person);
+            const wish = p13PickWish(v, car);
+            const sens = p13Sensitivity(v);
+            const carMatchesWish = wish.carCheck(car);
+            const carPen = wish.carPenalty(car);
+
+            negoSession.p13 = {
+                gender: g,
+                wishId: wish.id,
+                wishLabel: wish.label,
+                wishHint: wish.hint,
+                sens: sens,
+                resolved: carMatchesWish ? 1 : 0, // 車自体が希望に合致していれば1つクリア済み
+                carMatched: carMatchesWish,
+                carPen: carPen,
+                tabooHits: 0,
+                lastTag: null,
+                negoSpent: 0,
+                turnsTalked: 0
+            };
+            return negoSession.p13;
+        }
+
+        /* 商談開始時：簡単すぎないように初期基準を引き締め、キャラ別の挨拶へ */
+        if (typeof v3CreateBuySession === "function") {
+            const baseCreate = v3CreateBuySession;
+            v3CreateBuySession = function (v, car) {
+                const r = baseCreate.apply(this, arguments);
+                try {
+                    if (!negoSession || !v || !car) return r;
+                    const prof = p13EnsureProfile(v, car);
+                    const relax = (typeof isRelax === "function" && isRelax());
+
+                    // 歯ごたえ調整：開始時の購入意欲を引き締める（話すだけで簡単に90%超えさせない）
+                    negoSession.baseRate = (negoSession.baseRate || 50) - (relax ? 10 : 16) + prof.carPen;
+                    negoSession.v9Sat = v9Clamp((negoSession.v9Sat || 50) - (relax ? 4 : 8) + (prof.carMatched ? 5 : -2), 18, 72);
+
+                    // 予算もキャラ別にメリハリをつける
+                    const persId = typeof getPersonality === "function" ? getPersonality(v.person).id : "normal";
+                    if (persId === "budget" || persId === "haggler") {
+                        negoSession.budget = Math.max(150000, Math.round((negoSession.budget * 0.96) / 10000) * 10000);
+                        negoSession.budget0 = negoSession.budget;
+                    }
+
+                    // 性別×希望テーマに沿った自然な初回挨拶
+                    if (!v.returning && !v.referralFrom) {
+                        const isF = prof.gender === "F";
+                        const greetPool = isF ? [
+                            "「こんにちは！ " + car.name + "が気になって見に来ました。私、『" + prof.wishLabel + "』をすごく大事にしていて…」",
+                            "「すみません、ちょっと見せてください♪ この" + car.name + "、実は『" + prof.wishLabel + "』に合うか確かめたくて！」"
+                        ] : [
+                            "「こんにちは。" + car.name + "を見せてください。今回は『" + prof.wishLabel + "』を基準にじっくり選びたいんです。」",
+                            "「お邪魔します。この" + car.name + "が気になってね。『" + prof.wishLabel + "』の面がどうか教えてもらえますか？」"
+                        ];
+                        negoSession.lastReply = p13Pick(greetPool);
+                    }
+                } catch (e) { console.error(e); }
+                return r;
+            };
+        }
+
+        /* 成約率計算の歯ごたえ調整：常時ボーナスの暴走を抑え、会話での納得度を重視 */
+        if (typeof computeNegoState === "function") {
+            const baseCompute = computeNegoState;
+            computeNegoState = function (v, car) {
+                const st = baseCompute.apply(this, arguments);
+                try {
+                    if (!negoSession || !v || !car) return st;
+                    const prof = p13EnsureProfile(v, car);
+                    const relax = (typeof isRelax === "function" && isRelax());
+                    let rate = st.rate;
+
+                    // 1. 会話の納得度（p13.resolved）による補正：話を詰めずに即申し込みは厳しい！
+                    const res = prof.resolved || 0;
+                    if (res === 0) {
+                        rate -= (relax ? 10 : 18);
+                    } else if (res === 1) {
+                        rate -= (relax ? 3 : 7);
+                    } else if (res >= 3) {
+                        rate += 6;
+                    }
+
+                    // 2. 地雷を踏んだ回数による不信ペナルティ
+                    if (prof.tabooHits > 0) {
+                        rate -= prof.tabooHits * 7;
+                    }
+
+                    // 3. 満足度が低いと成約率が大きく落ち込む
+                    const sat = typeof st.sat === "number" ? st.sat : 50;
+                    if (sat < 45) {
+                        rate -= Math.round((45 - sat) * 0.65);
+                    }
+
+                    // 4. 設備・パークの常時バフだけで会話前から80〜90%にならないよう、会話進度に応じた上限キャップ
+                    const capByProgress = (prof.turnsTalked === 0)
+                        ? (st.pers.id === "decisive" || v.returning ? 58 : 48)
+                        : (res <= 0 ? 58 : res === 1 ? 76 : 94);
+                    rate = Math.min(capByProgress, rate);
+
+                    st.rate = Math.round(Math.max(4, Math.min(95, rate)));
+                    st.mood = st.rate >= 68 && sat >= 62 ? "happy" : (st.rate < 35 || sat < 40 ? "trouble" : "negotiate");
+                } catch (e) {}
+                return st;
+            };
+        }
+
+        /* 選択肢の選定（v3BuildOffer）を拡張：希望テーマに刺さるカードと地雷カードも織り交ぜて読み合いを作る */
+        if (typeof v3BuildOffer === "function") {
+            const baseBuildOffer = v3BuildOffer;
+            v3BuildOffer = function (v, car) {
+                baseBuildOffer.apply(this, arguments);
+                try {
+                    if (!negoSession || !v || !car) return;
+                    if (negoSession.objection && negoSession.objection.type === "chat") return;
+                    const prof = p13EnsureProfile(v, car);
+                    const wish = P13_WISHES.find(function (w) { return w.id === prof.wishId; });
+                    if (!wish) return;
+
+                    const offer = Array.isArray(negoSession.offer) ? negoSession.offer.slice() : [];
+                    const used = negoSession.usedActions || {};
+                    const isAvail = function (id) {
+                        return !!V3_ACTIONS[id] && !used[id] && !offer.includes(id) && (typeof v3ActionAvailable !== "function" || v3ActionAvailable(id, v, car));
+                    };
+
+                    // 希望に刺さる未提示アクションを1枚混ぜる（4〜5択の中に「読み解けば当たる本命」が必ず存在する）
+                    const favPool = wish.fav.filter(isAvail);
+                    if (favPool.length > 0 && !offer.some(function (id) { return wish.fav.includes(id); })) {
+                        const inject = p13Pick(favPool);
+                        if (offer.length >= 4) offer[offer.length - 1] = inject;
+                        else offer.push(inject);
+                    }
+
+                    // ときどき「地雷になりうる選択肢」も1枚混ぜて、無思考連打では失敗する緊張感を出す
+                    const tabooPool = wish.taboo.filter(isAvail);
+                    if (tabooPool.length > 0 && Math.random() < 0.55 && !offer.some(function (id) { return wish.taboo.includes(id); })) {
+                        const tb = p13Pick(tabooPool);
+                        if (offer.length < 5) offer.push(tb);
+                    }
+
+                    negoSession.offer = (typeof v3Shuffle === "function") ? v3Shuffle(offer) : offer;
+                } catch (e) {}
+            };
+        }
+
+        /* 会話実行（advanceNegotiation）：キャラ別の上下倍率・大好物・地雷・実費経費・途中離脱を反映 */
+        if (typeof advanceNegotiation === "function") {
+            const baseAdvP13 = advanceNegotiation;
+            advanceNegotiation = function (choice) {
+                if (!negoSession) return;
+                const v = activeVisitors.find(function (x) { return x.id === negoSession.visitorId; });
+                const car = gameState.inventory.find(function (c) { return c.id === negoSession.carId; });
+                if (!v || !car) return baseAdvP13.apply(this, arguments);
+
+                const prof = p13EnsureProfile(v, car);
+                const wish = P13_WISHES.find(function (w) { return w.id === prof.wishId; });
+
+                // 接客実費チェック（コーヒー・試乗ガソリン・除菌仕上げなど）
+                const actCost = P13_ACTION_COSTS[choice] || 0;
+                if (actCost > 0) {
+                    if (gameState.money < actCost) {
+                        playSound("error");
+                        showToast("この接客にかかる実費（" + fmtYen(actCost) + "）の資金が不足しています", "warn");
+                        return;
+                    }
+                    gameState.money -= actCost;
+                    gameState.monthlyProfit = (gameState.monthlyProfit || 0) - actCost;
+                    prof.negoSpent += actCost;
+                    p13State().monthExtraCost.negoCost += actCost;
+                    if (typeof spawnSFX === "function") spawnSFX("接客実費 -" + fmtYen(actCost), "dec");
+                    if (typeof updateHUD === "function") updateHUD();
+                }
+
+                const satBefore = negoSession.v9Sat || 50;
+                const rateBefore = negoSession.v9RateAdj || 0;
+                const objBefore = negoSession.objection;
+
+                // 基底の advanceNegotiation（p11ラップ込み）を実行
+                const res = baseAdvP13.apply(this, arguments);
+                if (!negoSession) return res;
+
+                try {
+                    prof.turnsTalked += 1;
+                    const sens = prof.sens;
+                    const newAct = P13_NEW_ACTIONS[choice];
+                    const isF = prof.gender === "F";
+
+                    // 新規アクションの社長セリフ＆性別別返答を適用
+                    if (newAct) {
+                        negoSession.p11PresSay = newAct.say(car);
+                        negoSession.lastReply = isF ? newAct.replyF(car) : newAct.replyM(car);
+                    }
+
+                    // 今回の生デルタを取り出して、キャラ別感受性＆大好物/地雷を適用
+                    const rawDRate = (negoSession.v9RateAdj || 0) - rateBefore;
+                    const rawDSat  = (negoSession.v9Sat || 50) - satBefore;
+
+                    const isFav = !!(wish && wish.fav.includes(choice));
+                    const isTaboo = !!(wish && wish.taboo.includes(choice));
+                    const isTypeMatch = !!(objBefore && V3_ACTIONS[choice] && (V3_ACTIONS[choice].types || []).includes(objBefore.type));
+
+                    let adjRate = rawDRate >= 0 ? Math.round(rawDRate * sens.rateUp) : Math.round(rawDRate * sens.rateDown);
+                    let adjSat  = rawDSat  >= 0 ? Math.round(rawDSat  * sens.satUp)  : Math.round(rawDSat  * sens.satDown);
+
+                    if (isTaboo) {
+                        prof.tabooHits += 1;
+                        adjRate = Math.min(adjRate, -8) - 4;
+                        adjSat  = Math.min(adjSat, -10) - 4;
+                        prof.lastTag = { cls: "is-taboo", text: "💢 キャラのNGポイント！" };
+                        const tabooLinesF = [
+                            "「あ…すみません、そういうのはちょっと私の求めている方向と違って…」",
+                            "「うーん…ちょっと押しが強すぎるというか、少し身構えちゃいました…」"
+                        ];
+                        const tabooLinesM = [
+                            "「いや、そういう話じゃないんだよな…。ちょっと感覚が合わないかも。」",
+                            "「うーん、そこを推されてもピンとこないなぁ…。」"
+                        ];
+                        negoSession.lastReply = p13Pick(isF ? tabooLinesF : tabooLinesM);
+                        negoSession.mood = "trouble";
+                        negoSession.p11LastAnim = "wince";
+                        playSound("error");
+                    } else if (isFav && isTypeMatch) {
+                        prof.resolved = Math.min(4, (prof.resolved || 0) + 2);
+                        adjRate += 6;
+                        adjSat  += 7;
+                        prof.lastTag = { cls: "is-hit", text: "💖 希望にドンピシャ！" };
+                        negoSession.mood = "happy";
+                        negoSession.p11LastAnim = "joy";
+                        playSound("coin");
+                    } else if (isFav || isTypeMatch) {
+                        prof.resolved = Math.min(4, (prof.resolved || 0) + 1);
+                        adjRate += isFav ? 4 : 2;
+                        adjSat  += isFav ? 5 : 2;
+                        prof.lastTag = { cls: "is-good", text: isFav ? "✨ こだわりポイントに好反応！" : "👍 気がかりを解消！" };
+                        negoSession.mood = "happy";
+                        negoSession.p11LastAnim = "joy";
+                    } else if (objBefore && objBefore.type !== "chat") {
+                        // 外れ返答：キャラによってはしっかり減点
+                        adjRate -= Math.round(2 * sens.rateDown);
+                        adjSat  -= Math.round(3 * sens.satDown);
+                        prof.lastTag = { cls: "is-miss", text: "💭 少し話がズレたかも…" };
+                        if (adjSat <= -4) {
+                            negoSession.mood = "trouble";
+                            negoSession.p11LastAnim = "wince";
+                        }
+                    } else {
+                        prof.lastTag = { cls: "is-good", text: "💬 距離が縮まった" };
+                    }
+
+                    // 補正した差分をセッションへ反映
+                    negoSession.v9RateAdj = rateBefore + adjRate;
+                    negoSession.v9Sat = v9Clamp(satBefore + adjSat, 0, 100);
+                    negoSession.lastEffect = { dRate: adjRate, dSat: adjSat };
+
+                    // ログの最新1件も更新
+                    if (Array.isArray(negoSession.p11Log) && negoSession.p11Log.length >= 2) {
+                        negoSession.p11Log[negoSession.p11Log.length - 2].text = negoSession.p11PresSay || "";
+                        negoSession.p11Log[negoSession.p11Log.length - 1].text = String(negoSession.lastReply || "").replace(/<[^>]+>/g, "");
+                    }
+
+                    // 満足度がキャラの我慢限界を下回ると途中離脱！（歯ごたえ演出）
+                    const curSat = computeNegoState(v, car).sat;
+                    if (curSat <= sens.leaveAt && prof.turnsTalked >= 2 && !(typeof isRelax === "function" && isRelax() && prof.tabooHits < 2)) {
+                        const custName = v.person.name;
+                        playSound("error");
+                        showToast("💦 " + custName + " 様「すみません、ちょっとイメージと違うので他のお店も見てきます…」", "warn");
+                        v.nego = null;
+                        negoSession = null;
+                        closeModal();
+                        dismissVisitor(v.id, "trouble");
+                        return res;
+                    }
+
+                    renderBuyNegoModal(false);
+                } catch (e) { console.error(e); }
+                return res;
+            };
+        }
+
+        /* 商談モーダル描画後に「希望メモ・納得度・反応タグ・実費チップ」を差し込む */
+        if (typeof renderBuyNegoModal === "function") {
+            const baseRenderP13 = renderBuyNegoModal;
+            renderBuyNegoModal = function () {
+                const r = baseRenderP13.apply(this, arguments);
+                try {
+                    if (!negoSession) return r;
+                    const v = activeVisitors.find(function (x) { return x.id === negoSession.visitorId; });
+                    const car = gameState.inventory.find(function (c) { return c.id === negoSession.carId; });
+                    if (!v || !car) return r;
+                    const prof = p13EnsureProfile(v, car);
+                    const card = document.getElementById("modal-card");
+                    if (!card) return r;
+
+                    // 1. 希望メモ＆納得度バーを会話エリア直前に差し込む
+                    const chatWrap = card.querySelector(".p11-chat-wrap");
+                    if (chatWrap && !card.querySelector(".p13-wish-bar")) {
+                        const gBadge = prof.gender === "F"
+                            ? '<span class="p13-gender-chip p13-gender-f">👩 女性客</span>'
+                            : '<span class="p13-gender-chip p13-gender-m">👨 男性客</span>';
+                        const resN = prof.resolved || 0;
+                        const pillCls = resN >= 2 ? "is-ok" : resN === 0 ? "is-warn" : "";
+                        const pillTxt = resN >= 2 ? ("✓ 納得 " + resN + "/2") : ("納得 " + resN + "/2（会話で解消しよう）");
+                        const barHtml =
+                            '<div class="p13-wish-bar">' +
+                                '<div class="min-w-0 flex-1">' +
+                                    '<div class="flex items-center gap-1.5 mb-0.5">' + gBadge +
+                                        '<span class="p13-wish-title">🎯 希望：' + p13Esc(prof.wishLabel) + '</span>' +
+                                    '</div>' +
+                                    '<div class="p13-wish-sub">' + p13Esc(prof.wishHint) + '（' + p13Esc(prof.sens.style) + '）</div>' +
+                                '</div>' +
+                                '<div class="p13-resolve-pills">' +
+                                    '<span class="p13-rpill ' + pillCls + '">' + pillTxt + '</span>' +
+                                '</div>' +
+                            '</div>';
+                        chatWrap.insertAdjacentHTML("beforebegin", barHtml);
+                    }
+
+                    // 2. お客様吹き出し内に反応タグを表示
+                    const custBub = card.querySelector(".p11-bub-cust");
+                    if (custBub && prof.lastTag && !custBub.querySelector(".p13-react-tag")) {
+                        const head = custBub.querySelector(".p11-bub-head");
+                        if (head) {
+                            head.insertAdjacentHTML("afterend", '<div><span class="p13-react-tag ' + prof.lastTag.cls + '">' + p13Esc(prof.lastTag.text) + '</span></div>');
+                        }
+                    }
+
+                    // 3. 選択肢ボタンに「実費経費チップ」を明示
+                    card.querySelectorAll("button.p11-choice-btn").forEach(function (btn) {
+                        const oc = btn.getAttribute("onclick") || "";
+                        const m = oc.match(/advanceNegotiation\('([^']+)'\)/);
+                        if (!m) return;
+                        const cost = P13_ACTION_COSTS[m[1]];
+                        const sayEl = btn.querySelector(".p11-choice-say");
+                        if (cost && sayEl && !sayEl.querySelector(".p13-cost-chip")) {
+                            sayEl.insertAdjacentHTML("beforeend", '<span class="p13-cost-chip">実費 ' + fmtYen(cost) + '</span>');
+                        }
+                    });
+
+                    // 4. 納得度が0のままなら「成約ボタン」上にヒント表示
+                    if ((prof.resolved || 0) === 0 && !card.querySelector(".p13-warn-note")) {
+                        const dealBtn = card.querySelector("button[onclick='finalizeBuyDeal()']");
+                        if (dealBtn) {
+                            dealBtn.insertAdjacentHTML("beforebegin",
+                                '<div class="p13-warn-note">💡 まだ希望や気がかりが未解消のため成約しにくい状態です。会話で相手の希望に応えましょう！</div>'
+                            );
+                        }
+                    }
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* ====================================================================
+           D. 設備維持・自動洗車/ガレージ消耗品・カスタム維持費のリアル経費化
+           ==================================================================== */
+        function p13CalcExtraDailyCosts() {
+            const relaxMult = (typeof isRelax === "function" && isRelax()) ? 0.8 : 1.0;
+            const tiles = (gameState.tiles || []).filter(function (t) { return gameState.ownedParcels.includes(t.parcel); });
+            const hasWashBay = tiles.some(function (t) { return t.type === "wash_bay"; });
+            const hasGarage  = tiles.some(function (t) { return t.type === "garage"; });
+            const inv = gameState.inventory || [];
+
+            // 自動洗車機・自動ガレージが実際に稼働したときの消耗品費（洗剤・ワックス・水道・オイル等）
+            const washTargets = hasWashBay ? inv.filter(function (c) { return (c.washProgress || 0) < 98; }).length : 0;
+            const repTargets  = hasGarage  ? inv.filter(function (c) { return (c.repairProgress || 0) < 98; }).length : 0;
+            const autoCare = Math.round((washTargets * 2500 + repTargets * 4000) * relaxMult);
+
+            // p12の外観照明・内装設備の電気代＆メンテナンス費
+            let customMaint = 0;
+            if (gameState.p12) {
+                const ext = gameState.p12.extEq || {};
+                const intr = gameState.p12.intEq || {};
+                if (ext.sign && ext.sign !== "sign_default") customMaint += (ext.sign === "sign_led" || ext.sign === "sign_neon") ? 2000 : 1000;
+                if (ext.aura && ext.aura !== "aura_default") customMaint += (ext.aura === "aura_cyber" || ext.aura === "aura_star") ? 2500 : 1200;
+                if (ext.ent  && ext.ent  !== "ent_default")  customMaint += 1000;
+                if (intr.decor === "decor_aquarium") customMaint += 3500;
+                else if (intr.decor && intr.decor !== "decor_default") customMaint += 1000;
+                if (intr.desk === "desk_cafe" || intr.desk === "desk_vip" || intr.desk === "desk_chashitsu") customMaint += 1800;
+                if (intr.wall && intr.wall !== "wall_default") customMaint += 800;
+            }
+            customMaint = Math.round(customMaint * relaxMult);
+
+            return { autoCare: autoCare, customMaint: customMaint, washTargets: washTargets, repTargets: repTargets, total: autoCare + customMaint };
+        }
+
+        // p6の日次維持費システムへ自然に統合する
+        if (typeof ucp6DailyBreakdown === "function") {
+            const baseBreak = ucp6DailyBreakdown;
+            ucp6DailyBreakdown = function () {
+                const b = baseBreak.apply(this, arguments);
+                try {
+                    const ex = p13CalcExtraDailyCosts();
+                    b.util += ex.total;
+                    b.total += ex.total;
+                    b.p13AutoCare = ex.autoCare;
+                    b.p13CustomMaint = ex.customMaint;
+                } catch (e) {}
+                return b;
+            };
+        }
+
+        // 「販促・銀行」タブの日次維持費カードへ内訳を追記して可視化
+        if (typeof renderOfficeView === "function") {
+            const baseOff13 = renderOfficeView;
+            renderOfficeView = function () {
+                const r = baseOff13.apply(this, arguments);
+                try {
+                    if (currentOfficeTab !== "finance") return r;
+                    const box = document.getElementById("office-tab-content");
+                    if (!box) return r;
+                    const ex = p13CalcExtraDailyCosts();
+                    const noteP = Array.from(box.querySelectorAll("p")).find(function (p) { return p.textContent.includes("在庫1台/日"); });
+                    if (noteP && !noteP.dataset.p13Cost && (ex.total > 0 || p13State().monthExtraCost.negoCost > 0)) {
+                        noteP.dataset.p13Cost = "1";
+                        noteP.insertAdjacentHTML("beforebegin",
+                            '<div class="ucp6-cost-row" style="color:#d6d3d1;"><span>　うち洗車/整備稼働消耗品（洗剤・部品）</span><span class="num-tabular">-' + fmtYen(ex.autoCare) + '</span></div>' +
+                            '<div class="ucp6-cost-row" style="color:#d6d3d1;"><span>　うち外装照明・内装設備の電気/維持費</span><span class="num-tabular">-' + fmtYen(ex.customMaint) + '</span></div>'
+                        );
+                    }
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* p9巡回スポットの無料バラマキを抑え、洗車・点検にも少額の消耗品費がかかるリアルな仕様へ */
+        if (typeof p9TapSpot === "function") {
+            const baseTapSpot = p9TapSpot;
+            p9TapSpot = function (spotId, ev) {
+                try {
+                    const spot = (typeof p9Spots !== "undefined" && Array.isArray(p9Spots))
+                        ? p9Spots.find(function (s) { return s.id === spotId; })
+                        : null;
+                    if (spot && spot.kind === "spot_wash" && gameState.money >= 3000) {
+                        gameState.money -= 3000;
+                        gameState.monthlyProfit = (gameState.monthlyProfit || 0) - 3000;
+                        if (typeof spawnSFX === "function") spawnSFX("洗車用品 -¥3,000", "dec", ev ? ev.clientX : null, ev ? ev.clientY - 22 : null);
+                    } else if (spot && spot.kind === "pit_tip") {
+                        // 工具点検：+¥25,000の無料バラマキではなく、消耗品費¥2,000で全車の整備度+4%＆名声+1
+                        const idx = p9Spots.findIndex(function (s) { return s.id === spotId; });
+                        if (idx !== -1) {
+                            p9Spots.splice(idx, 1);
+                            if (gameState.money >= 2000) {
+                                gameState.money -= 2000;
+                                gameState.monthlyProfit = (gameState.monthlyProfit || 0) - 2000;
+                            }
+                            (gameState.inventory || []).forEach(function (c) { c.repairProgress = Math.min(100, (c.repairProgress || 0) + 4); });
+                            gameState.reputation += 1;
+                            playSound("build");
+                            showToast("🔧 工具＆ピット点検完了（消耗品費 ¥2,000・全車整備+4%・名声+1）", "good");
+                            if (typeof p9RenderSpots === "function") p9RenderSpots();
+                            if (typeof updateHUD === "function") updateHUD();
+                            return;
+                        }
+                    }
+                } catch (e) {}
+                return baseTapSpot.apply(this, arguments);
+            };
+        }
     })();
 </script>
 </body>
