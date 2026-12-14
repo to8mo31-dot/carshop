@@ -23783,31 +23783,188 @@ function ucp8RemoveFriend(id) {
      ・#reward-ad-banner に審査なしWeb広告（300×250）のタグを貼り付ける
      ===================================================================== -->
 <div id="v8-ad-overlay" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="v8-rw-title">
-    <div class="v8-rw-card steel-panel">
-        <div class="v8-rw-label">スポンサー広告表示中</div>
-        <div id="v8-rw-title" class="v8-rw-title">特典</div>
-        <div id="reward-ad-banner"><!-- ここに300x250の広告タグを貼り付け --></div>
-        <div id="v8-rw-countdown" class="v8-rw-countdown num-tabular" aria-live="polite">あと6秒で特典を受け取れます</div>
-        <button type="button" id="v8-rw-claim" class="ui-btn ui-btn-primary w-full text-xs" disabled>特典を受け取って閉じる</button>
+    <div class="v8-rw-card">
+        <div class="p10-ad-head">
+            <div class="p10-ad-head-row">
+                <span class="v8-rw-label">SPONSOR AD</span>
+                <div id="v8-rw-countdown" class="v8-rw-countdown num-tabular" aria-live="polite">あと6秒で特典を受け取れます</div>
+            </div>
+            <div id="v8-rw-title" class="v8-rw-title">特典</div>
+            <div class="p10-ad-prog" aria-hidden="true"><div id="p10-ad-prog-bar" class="p10-ad-prog-bar"></div></div>
+        </div>
+        <div class="p10-ad-stage">
+            <div id="reward-ad-banner"><!-- ここに300x250またはレスポンシブ広告タグを貼り付け --></div>
+        </div>
+        <div class="p10-ad-foot">
+            <button type="button" id="v8-rw-claim" class="ui-btn ui-btn-primary w-full text-sm" disabled>特典を受け取って閉じる</button>
+        </div>
     </div>
 </div>
 <style id="v8-rw-style">
-/* ===== Web版リワード広告（モードA：300×250モーダル） ===== */
-#v8-ad-overlay { padding: 8px; }
+/* ===== Web版リワード広告（p10：全機種対応・全画面レイアウト） ===== */
+#v8-ad-overlay, #v8-ad-overlay-test {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    z-index: 10060 !important;
+    background: radial-gradient(circle at 50% 35%, #232832 0%, #0b0d10 75%) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    overflow: hidden !important;
+}
 #v8-ad-overlay[hidden] { display: none !important; }
-.v8-rw-card { width: 324px; max-width: 100%; padding: 14px 12px 16px; border-radius: 18px; text-align: center; }
-.v8-rw-label { display: inline-block; font-size: 10px; font-weight: 900; letter-spacing: 0.12em; padding: 2px 8px; border-radius: 4px;
-               background: #3a3531; color: var(--text-muted); border: 1px solid #57534e; margin-bottom: 6px; }
-.v8-rw-title { font-size: 13px; font-weight: 900; color: var(--amber-bright); margin-bottom: 10px; }
-#reward-ad-banner { width: 300px; height: 250px; margin: 0 auto; overflow: hidden; position: relative; background: #0f0d0c;
-                    display: flex; align-items: center; justify-content: center; }
+.v8-rw-card {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-top: max(12px, env(safe-area-inset-top, 0px));
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+    text-align: center;
+}
+.p10-ad-head {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    flex-shrink: 0;
+    padding-bottom: 10px;
+}
+.p10-ad-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+.v8-rw-label {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    padding: 3px 9px;
+    border-radius: 4px;
+    background: rgba(255, 186, 87, 0.16);
+    color: var(--amber-bright);
+    border: 1px solid rgba(255, 186, 87, 0.45);
+    margin: 0;
+}
+.v8-rw-title {
+    font-size: clamp(14px, 3.8vw, 18px);
+    font-weight: 900;
+    color: var(--text-primary);
+    margin: 0 0 8px;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.v8-rw-countdown {
+    margin: 0;
+    min-height: 0;
+    font-size: clamp(11px, 3.1vw, 13px);
+    font-weight: 800;
+    color: var(--amber-bright);
+    white-space: nowrap;
+}
+.p10-ad-prog {
+    width: 100%;
+    height: 5px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+}
+.p10-ad-prog-bar {
+    width: 0%;
+    height: 100%;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, #f59e0b, #fde047, #22c55e);
+    transition: width 0.95s linear;
+}
+.p10-ad-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+}
+#reward-ad-banner {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 220px;
+    margin: 0 auto;
+    border-radius: 14px;
+    border: 1.5px solid #3f4854;
+    background:
+        radial-gradient(circle at 50% 42%, rgba(251, 191, 36, 0.14) 0%, rgba(15, 18, 23, 0.96) 68%),
+        repeating-linear-gradient(-45deg, rgba(255,255,255,0.02) 0 12px, transparent 12px 24px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 14px 36px rgba(0,0,0,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+}
 #reward-ad-banner[hidden] { display: none !important; }
-#reward-ad-banner:empty::before { content: "広告枠（300×250）"; font-size: 11px; color: var(--text-muted); }
-.v8-rw-countdown { margin-top: 12px; min-height: 18px; font-size: 12px; font-weight: 800; color: var(--text-secondary); }
-/* 誤タップ防止：広告枠とボタンの間は 24px 以上あける（カウントダウン表示 12px＋18px＋ボタン上 24px） */
-#v8-rw-claim { margin-top: 24px; }
+#reward-ad-banner > iframe,
+#reward-ad-banner > ins {
+    max-width: 100% !important;
+    max-height: 100% !important;
+}
+#reward-ad-banner:empty::before {
+    content: "FULLSCREEN SPONSOR AD\A広告を表示しています（全機種フルスクリーン対応）";
+    white-space: pre-wrap;
+    line-height: 1.8;
+    font-size: clamp(12px, 3.4vw, 15px);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #d6d3d1;
+    padding: 20px;
+    text-align: center;
+}
+.p10-ad-foot {
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    flex-shrink: 0;
+    padding-top: 24px;
+}
+#v8-rw-claim {
+    margin-top: 0 !important;
+    min-height: 52px !important;
+    font-size: 14px !important;
+}
+#v8-rw-claim:not(:disabled) {
+    box-shadow: 0 3px 0 #78350f, 0 0 22px rgba(251, 191, 36, 0.55) !important;
+}
 .v8-rw-bonus-btn { margin-top: 10px; }
 .v8-rw-bonus-note { margin-top: 4px; }
+@media (max-height: 520px) {
+    .p10-ad-head { padding-bottom: 6px; }
+    .v8-rw-title { margin-bottom: 4px; font-size: 13px; }
+    #reward-ad-banner { min-height: 140px; border-radius: 10px; }
+    .p10-ad-foot { padding-top: 24px; }
+    #v8-rw-claim { min-height: 44px !important; }
+}
 </style>
 <script id="v8-rw-script">
 /* ===========================================================================
@@ -25313,6 +25470,447 @@ function p9PlayNegoReaction(dRate, dSat) {
     v16ToggleBuildMode = function () { const r = baseBuild.apply(this, arguments); try { p9RenderSpots(); } catch (e) {} return r; };
 
     setInterval(p9MaybeSpawnSpot, 3000);
+})();
+</script>
+
+<style id="p10-style">
+/* =====================================================================
+   p10：建物・車の高品質質感スタイル＆全画面テスト広告
+   ===================================================================== */
+#showroom-bld > svg,
+#buildings-layer > div > svg {
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
+}
+#tiles-layer > div > svg {
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.22));
+}
+.p10-win-glint { pointer-events: none; }
+#iso-world.is-night .p10-night-warm { opacity: 0.92 !important; }
+#iso-world.is-night .p10-night-cool { opacity: 0.85 !important; }
+.p10-night-warm, .p10-night-cool {
+    opacity: 0;
+    transition: opacity 1.5s ease;
+    pointer-events: none;
+}
+@keyframes p10AdShimmer {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(200%); }
+}
+.p10-ad-test-box { position: relative; overflow: hidden; }
+.p10-ad-test-box::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+    animation: p10AdShimmer 2.8s ease-in-out infinite;
+    pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .p10-ad-test-box::after { animation: none; }
+}
+</style>
+<script id="p10-script">
+/* ============================================================================
+   p10：① 車両の高品質造形（クリアコート反射・室内透視・ワイパー・プレスライン・灯火）
+        ② 建物＆敷地内施設のジオラマ級ディテール強化（ショールーム・ピット・各施設）
+        ③ 全機種対応フルスクリーン広告プログレス＆テスト広告全画面化
+   ============================================================================ */
+(function p10Install() {
+    if (window._p10Installed) return;
+    window._p10Installed = true;
+
+    /* A. 全画面リワード広告：プログレスバー連動＆テスト広告の全画面化 */
+    if (typeof v8RwPlayModal === "function") {
+        const basePlayModal = v8RwPlayModal;
+        v8RwPlayModal = function (title, grant) {
+            const bar = document.getElementById("p10-ad-prog-bar");
+            const countdown = document.getElementById("v8-rw-countdown");
+            const totalSec = (typeof V8_RW_COUNTDOWN_SEC === "number" && V8_RW_COUNTDOWN_SEC > 0) ? V8_RW_COUNTDOWN_SEC : 6;
+            if (bar) {
+                bar.style.transition = "none";
+                bar.style.width = "0%";
+                void bar.offsetWidth;
+                bar.style.transition = "width 0.95s linear";
+            }
+            let obs = null;
+            if (countdown && bar) {
+                const syncBar = () => {
+                    const txt = countdown.textContent || "";
+                    const m = txt.match(/あと(\d+)秒/);
+                    if (m) {
+                        const left = Math.max(0, Math.min(totalSec, parseInt(m[1], 10)));
+                        const pct = Math.round(((totalSec - left) / totalSec) * 100);
+                        bar.style.width = pct + "%";
+                    } else if (txt.includes("受け取れます")) {
+                        bar.style.width = "100%";
+                    }
+                };
+                obs = new MutationObserver(syncBar);
+                obs.observe(countdown, { childList: true, characterData: true, subtree: true });
+                setTimeout(() => { if (bar.style.width === "0%") bar.style.width = Math.round(100 / totalSec) + "%"; }, 80);
+            }
+            return Promise.resolve(basePlayModal.apply(this, arguments)).finally(() => {
+                if (obs) obs.disconnect();
+            });
+        };
+    }
+
+    if (typeof AdService === "object" && AdService && typeof AdService._fakeAd === "function") {
+        AdService._fakeAd = function (label, sec) {
+            return new Promise(resolve => {
+                const total = Math.max(1, Number(sec) || 3);
+                const ov = document.createElement("div");
+                ov.id = "v8-ad-overlay-test";
+                const safeLabel = String(label || "広告テスト").replace(/[<>"'&]/g, "");
+                ov.innerHTML =
+                    '<div class="v8-rw-card">' +
+                        '<div class="p10-ad-head">' +
+                            '<div class="p10-ad-head-row">' +
+                                '<span class="v8-rw-label">AD TEST / FULLSCREEN</span>' +
+                                '<span id="p10-fake-cd" class="v8-rw-countdown num-tabular">あと' + total + '秒</span>' +
+                            '</div>' +
+                            '<div class="v8-rw-title">' + safeLabel + '</div>' +
+                            '<div class="p10-ad-prog"><div id="p10-fake-bar" class="p10-ad-prog-bar" style="width:0%;"></div></div>' +
+                        '</div>' +
+                        '<div class="p10-ad-stage">' +
+                            '<div class="p10-ad-test-box w-full h-full rounded-2xl border flex flex-col items-center justify-center p-6" style="border-color:#44403c; background:radial-gradient(circle at 50% 40%, rgba(251,191,36,0.16), #121418 72%);">' +
+                                '<div class="text-4xl mb-3">🎬</div>' +
+                                '<div class="text-base font-black text-amber-300 mb-1">全画面広告プレビュー</div>' +
+                                '<div class="text-xs text-stone-300 leading-relaxed">どの端末サイズでも全画面で表示されます。<br>アプリ版ではここに AdMob 全画面広告が表示されます。</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="p10-ad-foot">' +
+                            '<button id="v8-ad-close" class="ui-btn ui-btn-primary w-full text-sm" style="min-height:52px;" disabled>あと' + total + '秒</button>' +
+                        '</div>' +
+                    '</div>';
+                document.body.appendChild(ov);
+                const btn = ov.querySelector("#v8-ad-close");
+                const cd = ov.querySelector("#p10-fake-cd");
+                const bar = ov.querySelector("#p10-fake-bar");
+                let left = total;
+                setTimeout(() => { if (bar) bar.style.width = Math.round(100 / total) + "%"; }, 60);
+                const timer = setInterval(() => {
+                    if (document.hidden) return;
+                    left -= 1;
+                    if (bar) bar.style.width = Math.min(100, Math.round(((total - left) / total) * 100)) + "%";
+                    if (left > 0) {
+                        if (btn) btn.textContent = "あと" + left + "秒";
+                        if (cd) cd.textContent = "あと" + left + "秒";
+                        return;
+                    }
+                    clearInterval(timer);
+                    if (cd) cd.textContent = "特典を受け取れます";
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = "閉じる（報酬を受け取る）";
+                        btn.onclick = () => { ov.remove(); resolve(true); };
+                    }
+                }, 1000);
+            });
+        };
+    }
+
+    /* B. 車両デザインの高品質化（renderIsoCarSVG ラップ） */
+    const P10_SPECS = {
+        kei:      { L: 0.84, W: 0.48, zB: 0.14, noseZ: 0.42, tailZ: 0.46, zR: 0.86, uCF: 0.44, uCR: -0.78, uRF: 0.24, uRR: -0.74, isSport: false },
+        compact:  { L: 0.92, W: 0.50, zB: 0.14, noseZ: 0.40, tailZ: 0.44, zR: 0.76, uCF: 0.42, uCR: -0.82, uRF: 0.14, uRR: -0.70, isSport: false },
+        sedan:    { L: 1.04, W: 0.52, zB: 0.13, noseZ: 0.39, tailZ: 0.42, zR: 0.72, uCF: 0.44, uCR: -0.70, uRF: 0.14, uRR: -0.46, isSport: false },
+        minivan:  { L: 1.08, W: 0.55, zB: 0.15, noseZ: 0.46, tailZ: 0.50, zR: 0.92, uCF: 0.58, uCR: -0.98, uRF: 0.30, uRR: -0.94, isSport: false },
+        suv:      { L: 1.02, W: 0.56, zB: 0.21, noseZ: 0.53, tailZ: 0.55, zR: 0.90, uCF: 0.42, uCR: -0.90, uRF: 0.16, uRR: -0.84, isSport: false },
+        sports:   { L: 1.04, W: 0.54, zB: 0.11, noseZ: 0.32, tailZ: 0.38, zR: 0.63, uCF: 0.34, uCR: -0.72, uRF: 0.02, uRR: -0.50, isSport: true },
+        supercar: { L: 1.08, W: 0.58, zB: 0.10, noseZ: 0.27, tailZ: 0.36, zR: 0.57, uCF: 0.40, uCR: -0.80, uRF: 0.04, uRR: -0.56, isSport: true },
+        camper:   { L: 1.12, W: 0.58, zB: 0.17, noseZ: 0.48, tailZ: 0.52, zR: 1.06, uCF: 0.62, uCR: -1.06, uRF: 0.72, uRR: -1.02, isSport: false },
+        pickup:   { L: 1.10, W: 0.56, zB: 0.20, noseZ: 0.52, tailZ: 0.54, zR: 0.86, uCF: 0.44, uCR: -0.22, uRF: 0.20, uRR: -0.18, isSport: false },
+        roadster: { L: 0.98, W: 0.52, zB: 0.11, noseZ: 0.33, tailZ: 0.37, zR: 0.58, uCF: 0.30, uCR: -0.56, uRF: 0.14, uRR: -0.50, isSport: true },
+        retrovan: { L: 1.02, W: 0.54, zB: 0.15, noseZ: 0.50, tailZ: 0.52, zR: 0.90, uCF: 0.88, uCR: -0.96, uRF: 0.74, uRR: -0.90, isSport: false }
+    };
+
+    if (typeof renderIsoCarSVG === "function") {
+        const baseCarSVG = renderIsoCarSVG;
+        renderIsoCarSVG = function (car, dir = "SW", isMoving = false) {
+            const html = baseCarSVG.apply(this, arguments);
+            try {
+                if (!car) return html;
+                if (dir === false) dir = "SW";
+                if (dir === true) dir = "SE";
+                const m = /id="([^"]+)_sideclip"/.exec(html);
+                if (!m) return html;
+                const uid = m[1];
+                const bt = car.bodyType || "sedan";
+                const y = car.year || 2015;
+                const spec = typeof v10EraSpec === "function" ? v10EraSpec(P10_SPECS[bt] || P10_SPECS.sedan, y) : { ...(P10_SPECS[bt] || P10_SPECS.sedan) };
+                const look = typeof v11Look === "function" ? v11Look(car.modelId) : { len: 1, hgt: 1, nose: 0 };
+                ["L", "uCF", "uCR", "uRF", "uRR"].forEach(k => { spec[k] *= look.len; });
+                spec.zR = spec.noseZ + (spec.zR - spec.noseZ) * look.hgt;
+                spec.noseZ += look.nose;
+                spec.tailZ += look.nose / 2;
+
+                const { L, W, zB, noseZ, tailZ, zR, uCF, uCR, uRF, uRR, isSport } = spec;
+                const zM = (noseZ + tailZ) * 0.5;
+                const wR = W * 0.8;
+                const rear = dir === "NW" || dir === "NE";
+                const uSign = rear ? -1 : 1;
+                const ef = y < 1990 ? 0.35 : y >= 2019 ? 1.25 : 0.95;
+                const rc = Math.min(W * 0.42, 0.07 + 0.08 * ef);
+                const P = (u, v, z) => {
+                    const uu = (typeof v12WrapEnd === "function" ? v12WrapEnd(u, v, L, W, rc) : u) * uSign;
+                    return [+(80 + (uu - v) * 44).toFixed(1), +(76 + (uu + v) * 22 - z * 42).toFixed(1)];
+                };
+                const pts = arr => arr.map(p => p[0] + "," + p[1]).join(" ");
+                const seg = (a, b, col, w, op = 1) => '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round" opacity="' + op + '"/>';
+
+                const c = car.color || (typeof CAR_COLORS !== "undefined" ? CAR_COLORS[0] : { hex: "#cbd5e1", mid: "#94a3b8", dark: "#475569" });
+                const wash = typeof car.washProgress === "number" ? car.washProgress : 80;
+                const gloss = (wash >= 85 || (car.customs || []).includes("coat") || car.p9ProFinish) ? 1 : 0.65;
+                const bodyDark = typeof darkenHex === "function" ? darkenHex(c.dark, 0.38) : "#1f2937";
+
+                const defs = '<defs>' +
+                    '<linearGradient id="' + uid + '_p10cc" x1="0" y1="0" x2="0" y2="1">' +
+                        '<stop offset="0%" stop-color="#e0f2fe" stop-opacity="' + (0.32 * gloss).toFixed(2) + '"/>' +
+                        '<stop offset="38%" stop-color="#ffffff" stop-opacity="0"/>' +
+                        '<stop offset="46%" stop-color="#ffffff" stop-opacity="' + (0.34 * gloss).toFixed(2) + '"/>' +
+                        '<stop offset="53%" stop-color="#0f172a" stop-opacity="0.24"/>' +
+                        '<stop offset="86%" stop-color="#94a3b8" stop-opacity="0.12"/>' +
+                        '<stop offset="100%" stop-color="#000000" stop-opacity="0.28"/>' +
+                    '</linearGradient>' +
+                    '<linearGradient id="' + uid + '_p10sky" x1="0" y1="0" x2="1" y2="1">' +
+                        '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.42"/>' +
+                        '<stop offset="45%" stop-color="#bae6fd" stop-opacity="0.14"/>' +
+                        '<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>' +
+                    '</linearGradient>' +
+                '</defs>';
+
+                let layer = '<g clip-path="url(#' + uid + '_sideclip)" pointer-events="none"><rect x="0" y="0" width="160" height="112" fill="url(#' + uid + '_p10cc)"/></g>';
+
+                const sideBlink = P(L * 0.44, W * 1.008, zM - 0.11);
+                layer += '<ellipse cx="' + sideBlink[0] + '" cy="' + sideBlink[1] + '" rx="1.7" ry="0.9" fill="#fbbf24" stroke="#92400e" stroke-width="0.45" opacity="0.9"/>';
+                if (bt !== "camper") {
+                    const fuel = [P(-L * 0.42, W * 1.007, zM - 0.05), P(-L * 0.54, W * 1.007, zM - 0.05), P(-L * 0.54, W * 1.007, zM - 0.14), P(-L * 0.42, W * 1.007, zM - 0.14)];
+                    layer += '<polygon points="' + pts(fuel) + '" fill="none" stroke="' + bodyDark + '" stroke-width="0.55" opacity="0.65"/>';
+                }
+
+                if (!rear) {
+                    if (L - uCF > 0.25) {
+                        [0.44, -0.44].forEach(k => {
+                            layer += seg(P(L * 0.88, W * k, noseZ + 0.012), P(uCF + 0.04, W * k * 1.12, zM + 0.008), "#ffffff", 0.75, 0.34);
+                            layer += seg(P(L * 0.88, W * (k - 0.04), noseZ + 0.01), P(uCF + 0.04, W * (k * 1.12 - 0.04), zM + 0.006), bodyDark, 0.55, 0.24);
+                        });
+                    }
+                    layer += seg(P(uCF + 0.01, W * 0.58, zM + 0.02), P(uCF - 0.03, W * 0.08, zM + 0.055), "#111827", 1.05, 0.88);
+                    layer += seg(P(uCF + 0.01, -W * 0.04, zM + 0.02), P(uCF - 0.03, -W * 0.52, zM + 0.052), "#111827", 1.05, 0.88);
+                    const rm = P((uCF * 0.28 + uRF * 0.72), 0, zR - 0.06);
+                    layer += '<rect x="' + (rm[0] - 2.6).toFixed(1) + '" y="' + (rm[1] - 1.1).toFixed(1) + '" width="5.2" height="2.1" rx="0.8" fill="#0f172a" opacity="0.85"/>';
+                    if (bt !== "roadster") {
+                        [0.32, -0.32].forEach(k => {
+                            const hr = P((uCF * 0.45 + uRF * 0.55), W * k, zM + 0.14);
+                            layer += '<ellipse cx="' + hr[0] + '" cy="' + hr[1] + '" rx="2.6" ry="2.2" fill="#0f172a" opacity="0.38"/>';
+                        });
+                        const shade = [P(uRF + 0.02, wR * 0.9, zR - 0.01), P(uRF + 0.02, -wR * 0.9, zR - 0.01), P(uRF * 0.72 + uCF * 0.28, -W * 0.84, zR * 0.74 + zM * 0.26), P(uRF * 0.72 + uCF * 0.28, W * 0.84, zR * 0.74 + zM * 0.26)];
+                        layer += '<polygon points="' + pts(shade) + '" fill="url(#' + uid + '_p10sky)"/>';
+                    }
+                    [0.72, -0.72].forEach(k => {
+                        const fg = P(L + 0.02, W * k, zB + 0.055);
+                        layer += '<circle cx="' + fg[0] + '" cy="' + fg[1] + '" r="1.7" fill="#e0f2fe" stroke="#334155" stroke-width="0.6" opacity="0.92"/>';
+                    });
+                    if (y >= 2012) {
+                        layer += seg(P(L + 0.022, W * 0.42, zB + 0.025), P(L + 0.022, -W * 0.42, zB + 0.025), "#e2e8f0", 0.95, 0.72);
+                    }
+                } else {
+                    [0.74, -0.74].forEach(k => {
+                        const rf = [P(-L - 0.018, W * (k + 0.1 * Math.sign(k)), zB + 0.075), P(-L - 0.018, W * (k - 0.1 * Math.sign(k)), zB + 0.075), P(-L - 0.018, W * (k - 0.1 * Math.sign(k)), zB + 0.045), P(-L - 0.018, W * (k + 0.1 * Math.sign(k)), zB + 0.045)];
+                        layer += '<polygon points="' + pts(rf) + '" fill="#ef4444" stroke="#7f1d1d" stroke-width="0.45"/>';
+                    });
+                    if (isSport || (car.customs || []).includes("aero")) {
+                        const dif = [P(-L - 0.016, W * 0.62, zB + 0.065), P(-L - 0.016, -W * 0.62, zB + 0.065), P(-L - 0.016, -W * 0.56, zB + 0.005), P(-L - 0.016, W * 0.56, zB + 0.005)];
+                        layer += '<polygon points="' + pts(dif) + '" fill="#111827" opacity="0.92"/>';
+                        [-0.3, -0.1, 0.1, 0.3].forEach(k => { layer += seg(P(-L - 0.02, W * k, zB + 0.06), P(-L - 0.02, W * k, zB + 0.01), "#475569", 0.75, 0.85); });
+                        const rmuf = P(-L - 0.022, -W * 0.58, zB + 0.022);
+                        layer += '<ellipse cx="' + rmuf[0] + '" cy="' + rmuf[1] + '" rx="2.3" ry="1.5" fill="#e2e8f0" stroke="#475569" stroke-width="0.8"/>';
+                    }
+                    if (["kei", "compact", "minivan", "suv"].includes(bt)) {
+                        layer += seg(P(uCR - 0.01, 0, zM + 0.03), P(uCR - 0.02, W * 0.38, zM + 0.09), "#111827", 0.9, 0.8);
+                    }
+                }
+
+                if (y >= 2014 && bt !== "roadster" && bt !== "camper" && bt !== "retrovan") {
+                    const antA = P(uRR + 0.14, 0, zR + 0.002);
+                    const antB = P(uRR + 0.05, 0, zR + 0.065);
+                    const antC = P(uRR + 0.03, 0, zR + 0.002);
+                    layer += '<polygon points="' + pts([antA, antB, antC]) + '" fill="' + c.dark + '" stroke="' + bodyDark + '" stroke-width="0.6" stroke-linejoin="round"/>';
+                }
+
+                return html.replace(/<\/g>\s*<\/svg>\s*$/, defs + layer + "</g></svg>");
+            } catch (e) {
+                return html;
+            }
+        };
+    }
+
+    /* C. 建物（ショールーム＆整備ピット）の高品質ディテール強化 */
+    function p10ShowroomDetailsSVG() {
+        const stg = (typeof gameState !== "undefined" && gameState && gameState.stage) || 1;
+        const srLv = (typeof v16FindItem === "function" && typeof v16Lv === "function") ? v16Lv(v16FindItem("showroom")) : 1;
+        const hasUpper = (typeof gameState !== "undefined" && gameState && (gameState.facilities.includes("vip_lounge") || stg >= 3 || srLv >= 5));
+        const roofY = hasUpper ? -34 : 0;
+        const solar = stg >= 3
+            ? '<g transform="translate(78, 48)"><path d="M -16 0 L 0 -8 L 16 0 L 0 8 Z" fill="#1e3a8a" stroke="#93c5fd" stroke-width="0.9"/><path d="M -8 -4 L 8 4 M -8 4 L 8 -4" stroke="#60a5fa" stroke-width="0.6" opacity="0.75"/></g>'
+            : "";
+        return '<!-- p10：ショールーム高品質建築ディテール -->' +
+            '<g pointer-events="none">' +
+                '<path d="M 34 99 L 120 141 L 206 99" fill="none" stroke="#57534e" stroke-width="2.6" stroke-linecap="round"/>' +
+                '<path d="M 105 139 L 120 146 L 135 139 L 120 132 Z" fill="#b91c1c" stroke="#fef08a" stroke-width="0.8" opacity="0.92"/>' +
+                '<g opacity="0.85">' +
+                    '<ellipse cx="62" cy="89" rx="4" ry="1.8" fill="#fef3c7" opacity="0.7"/>' +
+                    '<ellipse cx="86" cy="101" rx="4" ry="1.8" fill="#fef3c7" opacity="0.7"/>' +
+                    '<ellipse cx="156" cy="101" rx="4" ry="1.8" fill="#fef3c7" opacity="0.7"/>' +
+                    '<ellipse cx="180" cy="89" rx="4" ry="1.8" fill="#fef3c7" opacity="0.7"/>' +
+                    '<path d="M 134 114 L 154 104 L 154 118 L 134 128 Z" fill="#44403c" stroke="#a8a29e" stroke-width="0.7"/>' +
+                    '<rect x="140" y="107" width="7" height="5" rx="1" fill="#7dd3fc" transform="skewY(-26)" opacity="0.85"/>' +
+                    '<circle cx="50" cy="101" r="4.2" fill="#4d7c49" opacity="0.88"/>' +
+                    '<circle cx="191" cy="94" r="3.8" fill="#4d7c49" opacity="0.88"/>' +
+                '</g>' +
+                '<g class="p10-night-warm">' +
+                    '<ellipse cx="74" cy="106" rx="26" ry="12" fill="#fde68a" opacity="0.42"/>' +
+                    '<ellipse cx="166" cy="106" rx="26" ry="12" fill="#fde68a" opacity="0.38"/>' +
+                '</g>' +
+                '<path class="p10-win-glint" d="M 48 79 L 62 86 L 52 104 L 44 100 Z M 82 95 L 92 100 L 82 119 L 72 114 Z" fill="#ffffff" opacity="0.26"/>' +
+                '<path class="p10-win-glint" d="M 150 99 L 162 93 L 172 111 L 160 117 Z" fill="#ffffff" opacity="0.2"/>' +
+                '<path d="M 42 100 L 112 134 M 128 134 L 198 100" stroke="#f8fafc" stroke-width="1.2" opacity="0.7"/>' +
+                '<path d="M 111 108 L 120 112 L 129 108" fill="none" stroke="#111827" stroke-width="2.2"/>' +
+                '<line x1="117.5" y1="121" x2="117.5" y2="131" stroke="#e2e8f0" stroke-width="1.1" stroke-linecap="round"/>' +
+                '<line x1="122.5" y1="121" x2="122.5" y2="131" stroke="#e2e8f0" stroke-width="1.1" stroke-linecap="round"/>' +
+                '<line x1="35.5" y1="65" x2="35.5" y2="99" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>' +
+                '<line x1="204.5" y1="65" x2="204.5" y2="99" stroke="#475569" stroke-width="2" stroke-linecap="round"/>' +
+                '<path d="M 28 59 L 120 104 L 212 59" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.2"/>' +
+                '<g transform="translate(0, ' + (hasUpper ? 28 : 0) + ')">' +
+                    '<line x1="82" y1="25" x2="82" y2="19" stroke="#334155" stroke-width="1.6"/>' +
+                    '<line x1="158" y1="25" x2="158" y2="19" stroke="#334155" stroke-width="1.6"/>' +
+                    '<circle cx="82" cy="19" r="2.2" fill="#fef3c7" stroke="#475569" stroke-width="0.6"/>' +
+                    '<circle cx="158" cy="19" r="2.2" fill="#fef3c7" stroke="#475569" stroke-width="0.6"/>' +
+                    '<path class="p10-night-warm" d="M 82 20 L 62 48 L 102 48 Z M 158 20 L 138 48 L 178 48 Z" fill="#fde68a" opacity="0.28"/>' +
+                '</g>' +
+                '<g transform="translate(0, ' + roofY + ')">' +
+                    '<g transform="translate(160, 48)">' +
+                        '<path d="M -10 0 L 0 5 L 10 0 L 0 -5 Z" fill="#cbd5e1" stroke="#475569" stroke-width="0.8"/>' +
+                        '<path d="M -10 0 L 0 5 L 0 11 L -10 6 Z" fill="#94a3b8" stroke="#475569" stroke-width="0.8"/>' +
+                        '<path d="M 0 5 L 10 0 L 10 6 L 0 11 Z" fill="#64748b" stroke="#475569" stroke-width="0.8"/>' +
+                        '<ellipse cx="0" cy="0" rx="4.2" ry="2.1" fill="#334155"/>' +
+                    '</g>' +
+                    solar +
+                '</g>' +
+            '</g>';
+    }
+
+    function p10PitDetailsSVG() {
+        return '<!-- p10：整備ピット高品質ディテール -->' +
+            '<g pointer-events="none">' +
+                '<path d="M 42 100 L 104 131" stroke="#facc15" stroke-width="3.2" stroke-dasharray="5,4"/>' +
+                '<path d="M 42 100 L 104 131" stroke="#1c1917" stroke-width="3.2" stroke-dasharray="4,5" stroke-dashoffset="4"/>' +
+                '<path d="M 50 107 L 95 129" stroke="#64748b" stroke-width="2.2" stroke-dasharray="2,2" opacity="0.85"/>' +
+                '<line x1="54" y1="79" x2="96" y2="100" stroke="#e0f2fe" stroke-width="2.2" stroke-linecap="round" opacity="0.9"/>' +
+                '<ellipse class="p10-night-cool" cx="75" cy="94" rx="26" ry="12" fill="#bae6fd" opacity="0.42"/>' +
+                '<line x1="140" y1="109" x2="152" y2="103" stroke="#fef2f2" stroke-width="0.8" opacity="0.75"/>' +
+                '<line x1="140" y1="113" x2="152" y2="107" stroke="#fef2f2" stroke-width="0.8" opacity="0.75"/>' +
+                '<rect x="128" y="76" width="14" height="10" rx="1.5" fill="#facc15" stroke="#1c1917" stroke-width="0.7" transform="skewY(-26)" transform-origin="135 81"/>' +
+                '<line x1="35.5" y1="60" x2="35.5" y2="93" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>' +
+                '<line x1="194.5" y1="60" x2="194.5" y2="93" stroke="#475569" stroke-width="2" stroke-linecap="round"/>' +
+                '<path d="M 74 44 L 94 34 L 106 40 L 86 50 Z" fill="#bae6fd" stroke="#334155" stroke-width="0.9" opacity="0.75"/>' +
+                '<path d="M 124 40 L 144 30 L 156 36 L 136 46 Z" fill="#bae6fd" stroke="#334155" stroke-width="0.9" opacity="0.75"/>' +
+                '<path class="p10-night-warm" d="M 74 44 L 94 34 L 106 40 L 86 50 Z M 124 40 L 144 30 L 156 36 L 136 46 Z" fill="#fef08a" opacity="0.72"/>' +
+                '<g transform="translate(115, 62)">' +
+                    '<ellipse cx="0" cy="2" rx="7" ry="3.5" fill="#334155"/>' +
+                    '<ellipse cx="0" cy="-1" rx="6" ry="3" fill="#cbd5e1" stroke="#475569" stroke-width="0.8"/>' +
+                    '<path d="M -4 -1 L 4 -1" stroke="#64748b" stroke-width="0.8"/>' +
+                '</g>' +
+                '<g transform="translate(201, 93)">' +
+                    '<ellipse cx="0" cy="6" rx="5.5" ry="2.8" fill="#0c0a09" opacity="0.3"/>' +
+                    '<rect x="-4.5" y="-6" width="9" height="12" rx="2" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="0.8"/>' +
+                    '<ellipse cx="0" cy="-6" rx="4.5" ry="2.2" fill="#60a5fa" stroke="#1e3a8a" stroke-width="0.7"/>' +
+                    '<line x1="-4.5" y1="0" x2="4.5" y2="0" stroke="#93c5fd" stroke-width="0.9"/>' +
+                '</g>' +
+            '</g>';
+    }
+
+    function enhanceBuildingsDOM() {
+        const layer = document.getElementById("buildings-layer");
+        if (!layer) return;
+        const html = layer.innerHTML;
+        if (!html || html.includes("p10：ショールーム高品質建築ディテール")) return;
+
+        let next = html;
+        const srIdx = next.indexOf('id="showroom-bld"');
+        if (srIdx !== -1) {
+            const srEnd = next.indexOf("</svg>", srIdx);
+            if (srEnd !== -1) next = next.slice(0, srEnd) + p10ShowroomDetailsSVG() + next.slice(srEnd);
+        }
+        const pitIdx = next.indexOf("openServicePitModal");
+        if (pitIdx !== -1) {
+            const pitEnd = next.indexOf("</svg>", pitIdx);
+            if (pitEnd !== -1) next = next.slice(0, pitEnd) + p10PitDetailsSVG() + next.slice(pitEnd);
+        }
+        if (next !== html) layer.innerHTML = next;
+    }
+
+    if (typeof renderBuildings === "function") {
+        const baseBld = renderBuildings;
+        renderBuildings = function () {
+            const r = baseBld.apply(this, arguments);
+            try { enhanceBuildingsDOM(); } catch (e) {}
+            return r;
+        };
+    }
+
+    /* D. 敷地内施設（洗車・ガレージ・オプションピット・タイヤ保管庫）の高品質化 */
+    const P10_WASH_EXTRA = '<g pointer-events="none"><!-- 回転洗車ブラシ -->' +
+        '<rect x="54" y="25" width="9" height="26" rx="4.5" fill="#38bdf8" stroke="#0369a1" stroke-width="0.9" opacity="0.92"/>' +
+        '<rect x="97" y="46" width="9" height="26" rx="4.5" fill="#38bdf8" stroke="#0369a1" stroke-width="0.9" opacity="0.92"/>' +
+        '<path d="M 56 32 H 61 M 56 39 H 61 M 56 46 H 61 M 99 53 H 104 M 99 60 H 104 M 99 67 H 104" stroke="#e0f2fe" stroke-width="1.1" opacity="0.8"/>' +
+        '<path d="M 52 11 L 108 39" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<path d="M 56 60 L 104 84" stroke="#64748b" stroke-width="2.6" stroke-dasharray="2,2"/>' +
+        '<ellipse cx="80" cy="62" rx="20" ry="9" fill="#38bdf8" opacity="0.22"/></g>';
+    const P10_GARAGE_EXTRA = '<g pointer-events="none">' +
+        '<path d="M 32 78 L 74 99" stroke="#facc15" stroke-width="2.5" stroke-dasharray="4,3"/>' +
+        '<path d="M 58 34 L 74 26 L 84 31 L 68 39 Z" fill="#bae6fd" stroke="#334155" stroke-width="0.8" opacity="0.78"/>' +
+        '<ellipse cx="104" cy="42" rx="5.5" ry="2.8" fill="#cbd5e1" stroke="#475569" stroke-width="0.8"/>' +
+        '<line x1="40" y1="64" x2="66" y2="77" stroke="#e0f2fe" stroke-width="1.6" opacity="0.85"/></g>';
+    const P10_OPTPIT_EXTRA = '<g pointer-events="none">' +
+        '<path d="M 22 46 L 80 76 L 138 46" fill="none" stroke="#38bdf8" stroke-width="1.5" opacity="0.85"/>' +
+        '<ellipse class="p10-night-cool" cx="54" cy="78" rx="18" ry="9" fill="#38bdf8" opacity="0.42"/>' +
+        '<rect x="98" y="68" width="12" height="8" rx="1.5" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="0.8" transform="skewY(-26)" transform-origin="104 72"/></g>';
+    const P10_TIRE_EXTRA = '<g pointer-events="none">' +
+        '<path d="M 26 50 L 80 77 L 134 50" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/>' +
+        '<path d="M 36 62 L 74 81 M 86 81 L 124 62" stroke="#78716c" stroke-width="1.3"/>' +
+        '<circle cx="80" cy="74" r="2.2" fill="#fef08a"/>' +
+        '<circle class="p10-night-warm" cx="80" cy="76" r="12" fill="#fde68a" opacity="0.38"/></g>';
+
+    function enhanceTilesDOM() {
+        const layer = document.getElementById("tiles-layer");
+        if (!layer) return;
+        const html = layer.innerHTML;
+        if (!html || html.includes("回転洗車ブラシ")) return;
+        const next = html
+            .replace(/(洗車ゲート<\/text>\s*)(<\/svg>)/g, "$1" + P10_WASH_EXTRA + "$2")
+            .replace(/(整備ガレージ<\/text>\s*)(<\/svg>)/g, "$1" + P10_GARAGE_EXTRA + "$2")
+            .replace(/(オプション取付<\/text>\s*)(<\/svg>)/g, "$1" + P10_OPTPIT_EXTRA + "$2")
+            .replace(/(タイヤ保管庫<\/text>\s*)(<\/svg>)/g, "$1" + P10_TIRE_EXTRA + "$2");
+        if (next !== html) layer.innerHTML = next;
+    }
+
+    if (typeof renderTilesAndCars === "function") {
+        const baseTiles = renderTilesAndCars;
+        renderTilesAndCars = function () {
+            const r = baseTiles.apply(this, arguments);
+            try { enhanceTilesDOM(); } catch (e) {}
+            return r;
+        };
+    }
+
+    const refreshNow = () => {
+        try { enhanceBuildingsDOM(); enhanceTilesDOM(); } catch (e) {}
+    };
+    if (document.readyState === "complete") setTimeout(refreshNow, 80);
+    else window.addEventListener("load", () => setTimeout(refreshNow, 80));
 })();
 </script>
 </body>
