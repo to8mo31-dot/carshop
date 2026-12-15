@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p14">
+    <meta name="app-version" content="p15">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -30512,6 +30512,1908 @@ function p9PlayNegoReaction(dRate, dSat) {
         setInterval(function () {
             if (!document.hidden) window.p14CheckForUpdate({ fromResume: false });
         }, 600000);
+    })();
+</script>
+
+<style id="p15-style">
+/* ===== p15：6×6スタート・最大30×30縦横自由拡張・不動産買収＆改築撤去UI ===== */
+#iso-world { overflow: visible !important; isolation: isolate; }
+#ground-svg { overflow: visible !important; position: relative; z-index: -5000; }
+@keyframes p15PinBob { 0%, 100% { transform: translate(-50%, -50%) translateY(0); } 50% { transform: translate(-50%, -50%) translateY(-4px); } }
+#p15-land-pins { position: absolute; inset: 0; pointer-events: none; z-index: 2480; }
+.p15-forsale-pin {
+  position: absolute; pointer-events: auto; cursor: pointer;
+  display: inline-flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 5px 10px; border-radius: 12px; min-height: 44px; min-width: 82px;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef08a 100%); color: #1c1917;
+  border: 2px solid #b45309;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  animation: p15PinBob 2.4s ease-in-out infinite;
+  transition: transform 0.1s ease;
+}
+.p15-forsale-pin:active { transform: translate(-50%, -50%) scale(0.94); }
+.p15-forsale-pin.is-woods {
+  background: linear-gradient(180deg, #ecfdf5 0%, #bbf7d0 100%); border-color: #15803d;
+}
+.p15-forsale-pin.is-bld {
+  background: linear-gradient(180deg, #fff1f2 0%, #fecdd3 100%); border-color: #be123c;
+}
+.p15-forsale-pin.is-reno {
+  background: linear-gradient(180deg, #fef3c7 0%, #f59e0b 100%); border-color: #78350f;
+}
+.p15-forsale-tag {
+  font-size: 9px; font-weight: 900; letter-spacing: 0.05em; padding: 0 5px; border-radius: 4px;
+  background: #b91c1c; color: #fef9c3;
+}
+.p15-forsale-pin.is-woods .p15-forsale-tag { background: #166534; color: #dcfce7; }
+.p15-forsale-pin.is-bld .p15-forsale-tag { background: #9f1239; color: #ffe4e6; }
+.p15-forsale-pin.is-reno .p15-forsale-tag { background: #1c1917; color: #fde047; }
+.p15-forsale-name { font-size: 10.5px; font-weight: 900; line-height: 1.2; white-space: nowrap; }
+.p15-forsale-price { font-size: 10px; font-weight: 900; color: #92400e; }
+/* 30×30 インタラクティブ敷地拡張マップ */
+.p15-minimap-wrap {
+  background: #141210; border: 1.5px solid #44403c; border-radius: 16px;
+  padding: 10px; margin-bottom: 10px;
+}
+.p15-map-canvas-box {
+  width: 100%; border-radius: 12px; overflow: hidden; background: #0f1310;
+  border: 1px solid #3f3a36; touch-action: manipulation;
+}
+.p15-map-cell { cursor: pointer; transition: opacity 0.12s ease; }
+.p15-map-cell:hover { opacity: 0.85; }
+.p15-legend { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 7px; font-size: 10px; color: #d6d3d1; }
+.p15-legend-item { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; }
+.p15-legend-dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; border: 1px solid rgba(255,255,255,0.28); }
+.p15-inspect-card {
+  padding: 11px; border-radius: 14px; background: #141210; border: 1.5px solid #57534e;
+  margin-bottom: 9px;
+}
+.p15-inspect-card.is-vacant { border-color: #ca8a04; }
+.p15-inspect-card.is-woods { border-color: #16a34a; }
+.p15-inspect-card.is-building { border-color: #e11d48; }
+.p15-inspect-card.is-pending { border-color: #f59e0b; background: rgba(245, 158, 11, 0.1); }
+.p15-cost-table { background: #1c1917; border: 1px solid #3f3a36; border-radius: 10px; padding: 7px 9px; margin: 7px 0; font-size: 11px; }
+.p15-cost-row { display: flex; justify-content: space-between; align-items: center; padding: 2px 0; }
+.p15-cost-row.is-total { border-top: 1px solid #44403c; margin-top: 4px; padding-top: 5px; font-weight: 900; color: #fde68a; }
+.p15-dir-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
+.p15-dir-btn {
+  min-height: 38px; border-radius: 10px; font-size: 10.5px; font-weight: 900;
+  background: #1c1917; color: #fafaf9; border: 1px solid #57534e; cursor: pointer;
+}
+.p15-dir-btn:active:not(:disabled) { transform: scale(0.96); }
+.p15-dir-btn:disabled { opacity: 0.35; cursor: default; }
+.p15-garage-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9999px;
+  font-size: 10px; font-weight: 900; background: rgba(245, 158, 11, 0.2); color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+}
+.p15-pit-hidden { display: none !important; pointer-events: none !important; }
+.p15-tile-unowned { display: none !important; pointer-events: none !important; }
+#iso-world.is-night .p15-night-warm { opacity: 0.9 !important; }
+#iso-world.is-night .p15-night-cool { opacity: 0.88 !important; }
+.p15-night-warm, .p15-night-cool { opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .p15-forsale-pin { animation: none !important; } }
+</style>
+<script id="p15-script">
+(function p15Bootstrap() {
+        if (window._p15Installed) return;
+        window._p15Installed = true;
+
+        function p15Esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
+        }
+
+        /* ====================================================================
+           A. 30×30 マスター座標系・地形／既存不動産データ生成
+           ・道路は既存の gy = ROAD_GY（通常12）に固定することで交通・来客動線を完全維持
+           ・30×30 範囲：gx ∈ [-9 .. 20]（横30マス）、gy ∈ [-18 .. 11]（縦30マス）
+           ・初期 6×6 コア：gx ∈ [3 .. 8]、gy ∈ [6 .. 11]（道路沿い中央）
+           ==================================================================== */
+        function p15RoadGy() {
+            if (typeof V16_SIDEWALK_GY === "number" && V16_SIDEWALK_GY >= 6) {
+                return Math.round(V16_SIDEWALK_GY);
+            }
+            if (gameState && Array.isArray(gameState.tiles)) {
+                let maxY = 0;
+                gameState.tiles.forEach(function (t) {
+                    if (t && Number(t.gy) >= 0) maxY = Math.max(maxY, Math.floor(Number(t.gy)));
+                });
+                if (maxY >= 8) return 12;
+            }
+            return 12;
+        }
+
+        function p15WorldSpec() {
+            const roadGy = p15RoadGy(); // 12
+            const maxSpan = 30;
+            // 初期6×6コアを道路沿い中央に配置
+            const coreX0 = roadGy >= 10 ? 3 : 0;
+            const coreX1 = coreX0 + 5;               // 8
+            const coreY0 = roadGy - 6;               // 6
+            const coreY1 = roadGy - 1;               // 11
+            // 30×30 全体境界（東西12マスずつ＋コア6マス＝30、北24マス＋コア6マス＝30）
+            const minGx = coreX0 - 12;               // -9
+            const maxGx = minGx + maxSpan - 1;       // 20
+            const maxGy = coreY1;                    // 11（道路のすぐ手前）
+            const minGy = maxGy - maxSpan + 1;       // -18
+            return {
+                roadGy: roadGy,
+                maxSpan: maxSpan,
+                maxCells: maxSpan * maxSpan, // 900
+                coreX0: coreX0, coreX1: coreX1,
+                coreY0: coreY0, coreY1: coreY1,
+                minGx: minGx, maxGx: maxGx,
+                minGy: minGy, maxGy: maxGy
+            };
+        }
+
+        function p15Key(gx, gy) {
+            return Math.floor(gx) + "," + Math.floor(gy);
+        }
+
+        function p15ParseKey(k) {
+            const p = String(k).split(",");
+            return { gx: parseInt(p[0], 10), gy: parseInt(p[1], 10) };
+        }
+
+        function p15Hash2(gx, gy) {
+            let h = (gx * 374761393 + gy * 668265263) ^ 0x5bf03635;
+            h = Math.imul(h ^ (h >>> 13), 1274126177);
+            return (h ^ (h >>> 16)) >>> 0;
+        }
+
+        /* 既存建物の種別マスター（最終拡張・外周エリアに点在する不動産物件） */
+        const P15_BLD_TYPES = {
+            house: {
+                id: "house",
+                name: "古民家・木造住宅",
+                shortName: "古民家",
+                icon: "🏠",
+                buyBase: 380000,
+                demoCost: 180000,
+                renoCost: 240000,
+                renoTileType: "parking",
+                renoName: "舗装済み来客駐車場へ改築",
+                renoDesc: "解体＋舗装を一括実施し、すぐ使える来客用駐車場へ転用します。",
+                beauty: 3, rep: 1,
+                roofCol: "#8c4632", roofDark: "#5c2b1d", wallL: "#f2efe9", wallR: "#d6d1c9"
+            },
+            shop: {
+                id: "shop",
+                name: "ロードサイド古店舗",
+                shortName: "古店舗",
+                icon: "🏪",
+                buyBase: 480000,
+                demoCost: 220000,
+                renoCost: 300000,
+                renoTileType: "display",
+                renoName: "屋根付き展示ブースへ改築",
+                renoDesc: "既存店舗の基礎を活かし、美観ボーナス付きの車両展示ブースへ改築します。",
+                beauty: 4, rep: 2,
+                roofCol: "#3b5680", roofDark: "#243754", wallL: "#f5f0e6", wallR: "#d8cfc0"
+            },
+            warehouse: {
+                id: "warehouse",
+                name: "町工場・シャッター倉庫",
+                shortName: "古倉庫",
+                icon: "🏭",
+                buyBase: 560000,
+                demoCost: 260000,
+                renoCost: 380000,
+                renoTileType: "garage",
+                renoName: "サービスガレージ棟へ改築（お得！）",
+                renoDesc: "鉄骨倉庫をそのまま活かして整備ガレージ棟へリノベ！（新築¥380万より大幅にお得）",
+                beauty: 6, rep: 2,
+                roofCol: "#525d6b", roofDark: "#333a44", wallL: "#cbd5e1", wallR: "#94a3b8"
+            },
+            apart: {
+                id: "apart",
+                name: "古アパート・集合住宅",
+                shortName: "古アパート",
+                icon: "🏘️",
+                buyBase: 720000,
+                demoCost: 340000,
+                renoCost: 420000,
+                renoTileType: "wash_bay",
+                renoName: "屋根付き洗車・磨き場へ改築（お得！）",
+                renoDesc: "給排水設備を活かして立体洗車・磨き場へ転用！（新築¥180万より大幅にお得）",
+                beauty: 6, rep: 3,
+                roofCol: "#7c5a44", roofDark: "#4f3728", wallL: "#ede4d3", wallR: "#cfc3ad"
+            },
+            office_bld: {
+                id: "office_bld",
+                name: "商業ビル・大型物件",
+                shortName: "商業ビル",
+                icon: "🏢",
+                buyBase: 980000,
+                demoCost: 460000,
+                renoCost: 580000,
+                renoTileType: "garage",
+                renoName: "大型認証ガレージ棟へ改築（名声+4）",
+                renoDesc: "頑丈な鉄筋構造を活かし、高級整備ガレージ棟へ大規模リノベーションします。",
+                beauty: 8, rep: 4,
+                roofCol: "#334155", roofDark: "#1e293b", wallL: "#e2e8f0", wallR: "#94a3b8"
+            }
+        };
+
+        /* 座標 (gx, gy) の地形・不動産・費用を決定論的に算出 */
+        function p15CellInfo(gx, gy) {
+            const sp = p15WorldSpec();
+            const fx = Math.floor(gx);
+            const fy = Math.floor(gy);
+            const inBounds = fx >= sp.minGx && fx <= sp.maxGx && fy >= sp.minGy && fy <= sp.maxGy;
+            const dx = fx < sp.coreX0 ? (sp.coreX0 - fx) : (fx > sp.coreX1 ? (fx - sp.coreX1) : 0);
+            const dy = fy < sp.coreY0 ? (sp.coreY0 - fy) : (fy > sp.coreY1 ? (fy - sp.coreY1) : 0);
+            const ring = Math.max(dx, dy);
+            const isRoadside = fy >= sp.coreY1 - 2; // 道路沿い3列はロードサイド優良地
+            const h = p15Hash2(fx, fy);
+
+            if (ring === 0) {
+                return {
+                    gx: fx, gy: fy, inBounds: true, ring: 0, kind: "core",
+                    label: "初期敷地", icon: "🏪",
+                    landCost: 0, clearCost: 0, totalBuyCost: 0,
+                    demoCost: 0, renoCost: 0, beauty: 0, rep: 0
+                };
+            }
+
+            // 距離に応じて「空き地 → 雑木林 → 既存建物あり不動産」へ段階的に変化
+            let kind = "vacant";
+            if (ring <= 2) {
+                kind = "vacant";
+            } else if (ring === 3) {
+                kind = (h % 10 < 6) ? "vacant" : "woods";
+            } else if (ring <= 7) {
+                if (isRoadside && ring >= 6 && (h % 3 === 0)) kind = "building";
+                else if (h % 6 === 0) kind = "vacant";
+                else kind = "woods";
+            } else if (ring <= 12) {
+                if (isRoadside || (h % 10 < 7)) kind = "building";
+                else kind = "woods";
+            } else {
+                // 最終拡張エリア（ring >= 13）：ほぼ既存建物が建ち並ぶ市街地・商業エリア
+                kind = (h % 12 === 0) ? "woods" : "building";
+            }
+
+            const roadMult = isRoadside ? 1.18 : 1.0;
+
+            if (kind === "vacant") {
+                const landCost = Math.round(((130000 + ring * 22000) * roadMult) / 10000) * 10000;
+                const clearCost = 30000; // 簡易整地費
+                return {
+                    gx: fx, gy: fy, inBounds: inBounds, ring: ring, kind: "vacant",
+                    isRoadside: isRoadside,
+                    label: isRoadside ? "ロードサイド空き地" : "草地の空き地",
+                    shortLabel: "空き地",
+                    icon: "🌿",
+                    landCost: landCost,
+                    clearCost: clearCost,
+                    clearLabel: "簡易整地費",
+                    totalBuyCost: landCost + clearCost,
+                    demoCost: 0, renoCost: 0,
+                    beauty: 1, rep: 0,
+                    desc: "建物がない更地・空き地です。土地の買収と簡単な整地だけですぐに使えます。"
+                };
+            }
+
+            if (kind === "woods") {
+                const landCost = Math.round(((160000 + ring * 24000) * roadMult) / 10000) * 10000;
+                const clearCost = Math.round((110000 + Math.min(90000, ring * 10000)) / 10000) * 10000; // 伐採・抜根整地費
+                return {
+                    gx: fx, gy: fy, inBounds: inBounds, ring: ring, kind: "woods",
+                    isRoadside: isRoadside,
+                    label: "雑木林・茂みエリア",
+                    shortLabel: "雑木林",
+                    icon: "🌲",
+                    landCost: landCost,
+                    clearCost: clearCost,
+                    clearLabel: "伐採・抜根整地費",
+                    totalBuyCost: landCost + clearCost,
+                    demoCost: 0, renoCost: 0,
+                    beauty: 2, rep: 0,
+                    desc: "木々が生い茂る雑木林です。買収時に伐採・抜根の整地費用が追加でかかります。"
+                };
+            }
+
+            // 既存建物エリア（不動産買取＋撤去または改築が必要）
+            let bldKey = "house";
+            if (ring >= 15) {
+                bldKey = ["office_bld", "apart", "warehouse", "shop", "office_bld"][h % 5];
+            } else if (isRoadside) {
+                bldKey = ["shop", "warehouse", "apart", "house"][h % 4];
+            } else {
+                bldKey = ["house", "warehouse", "apart", "shop"][h % 4];
+            }
+            const bld = P15_BLD_TYPES[bldKey] || P15_BLD_TYPES.house;
+            const ringAdd = Math.max(0, ring - 7) * 20000;
+            const buyCost = Math.round(((bld.buyBase + ringAdd) * roadMult) / 10000) * 10000;
+
+            return {
+                gx: fx, gy: fy, inBounds: inBounds, ring: ring, kind: "building",
+                isRoadside: isRoadside,
+                bldType: bld.id,
+                bld: bld,
+                label: bld.name + "（既存物件）",
+                shortLabel: bld.shortName,
+                icon: bld.icon,
+                landCost: buyCost,
+                clearCost: 0,
+                clearLabel: "不動産買取費",
+                totalBuyCost: buyCost,
+                demoCost: bld.demoCost,
+                renoCost: bld.renoCost,
+                beauty: bld.beauty,
+                rep: bld.rep,
+                desc: "既に「" + bld.name + "」が建っている不動産エリアです。不動産買取のうえ「解体・撤去（更地化）」または「改築（施設転用）」が必要です。"
+            };
+        }
+
+        /* 現在の isoToScreen から厳密な逆行列でワールド座標 → グリッド座標 (gx, gy) を算出 */
+        function p15ScreenToIso(wx, wy) {
+            if (typeof isoToScreen !== "function") return { gx: 0, gy: 0 };
+            const p0 = isoToScreen(0, 0);
+            const px = isoToScreen(1, 0);
+            const py = isoToScreen(0, 1);
+            const ax = px.x - p0.x, ay = px.y - p0.y;
+            const bx = py.x - p0.x, by = py.y - p0.y;
+            const det = ax * by - ay * bx;
+            if (Math.abs(det) < 1e-6) return { gx: 0, gy: 0 };
+            const dx = wx - p0.x, dy = wy - p0.y;
+            return {
+                gx: (dx * by - dy * bx) / det,
+                gy: (ax * dy - ay * dx) / det
+            };
+        }
+
+        /* ====================================================================
+           B. p15 状態初期化（6×6スタート＋既存セーブ自動保護＋旧p15からの自動移行）
+           ==================================================================== */
+        function p15EnsureTileForCell(gx, gy) {
+            if (!gameState || !Array.isArray(gameState.tiles)) return null;
+            const fx = Math.floor(gx);
+            const fy = Math.floor(gy);
+            let existing = gameState.tiles.find(function (t) {
+                return t && Math.floor(Number(t.gx) + 0.01) === fx && Math.floor(Number(t.gy) + 0.01) === fy;
+            });
+            if (existing) {
+                if (Array.isArray(gameState.ownedParcels) && existing.parcel && !gameState.ownedParcels.includes(existing.parcel)) {
+                    existing.parcel = "base";
+                }
+                return existing;
+            }
+            const maxId = gameState.tiles.reduce(function (m, t) {
+                return Math.max(m, (t && typeof t.id === "number") ? t.id : 0);
+            }, 200);
+            const tile = { id: maxId + 1, parcel: "base", gx: fx, gy: fy, type: "empty" };
+            gameState.tiles.push(tile);
+            return tile;
+        }
+
+        function p15EnsureState() {
+            if (!gameState) return null;
+            const sp = p15WorldSpec();
+
+            if (gameState.p15 && gameState.p15.owned && typeof gameState.p15.owned === "object") {
+                if (!gameState.p15.buildings || typeof gameState.p15.buildings !== "object") {
+                    gameState.p15.buildings = {};
+                }
+                return gameState.p15;
+            }
+
+            const owned = {};
+            const buildings = {};
+            // 初期 6×6 コアを必ず所有済みに
+            for (let x = sp.coreX0; x <= sp.coreX1; x++) {
+                for (let y = sp.coreY0; y <= sp.coreY1; y++) {
+                    owned[p15Key(x, y)] = 1;
+                }
+            }
+
+            // 旧p15ドラフト（zones配列）からのシームレス移行
+            if (gameState.p15 && Array.isArray(gameState.p15.zones)) {
+                const zList = gameState.p15.zones;
+                const fillRect = function (x0, y0, x1, y1) {
+                    for (let x = x0; x <= x1; x++) {
+                        for (let y = y0; y <= y1; y++) owned[p15Key(x, y)] = 1;
+                    }
+                };
+                if (zList.includes("west")) fillRect(0, sp.coreY0, sp.coreX0 - 1, sp.coreY1);
+                if (zList.includes("east")) fillRect(sp.coreX1 + 1, sp.coreY0, 11, sp.coreY1);
+                if (zList.includes("north")) fillRect(sp.coreX0, 0, sp.coreX1, sp.coreY0 - 1);
+                if (zList.includes("corners")) {
+                    fillRect(0, 0, sp.coreX0 - 1, sp.coreY0 - 1);
+                    fillRect(sp.coreX1 + 1, 0, 11, sp.coreY0 - 1);
+                }
+                gameState.p15 = {
+                    owned: owned,
+                    buildings: buildings,
+                    combinedShop: !!gameState.p15.combinedShop,
+                    starterApplied: !!gameState.p15.starterApplied
+                };
+                return gameState.p15;
+            }
+
+            // 新規ゲーム直後か既存セーブかを判定
+            const isFresh = (gameState.day || 1) <= 2
+                && (gameState.soldCount || 0) === 0
+                && (!Array.isArray(gameState.facilities) || gameState.facilities.length === 0)
+                && (gameState.stage || 1) === 1;
+
+            let combinedShop = true;
+
+            if (!isFresh) {
+                // 既存セーブ保護：既に車・施設・建物が置かれているマスを自動保護して所有済みにする
+                (gameState.tiles || []).forEach(function (t) {
+                    if (!t) return;
+                    const hasCar = (gameState.inventory || []).some(function (c) { return c.tileId === t.id; });
+                    if (hasCar || (t.type && t.type !== "empty")) {
+                        owned[p15Key(t.gx, t.gy)] = 1;
+                    }
+                });
+                if (typeof v16FindItem === "function") {
+                    ["showroom", "pit"].forEach(function (k) {
+                        const it = v16FindItem(k);
+                        if (it) {
+                            const w = Number(it.w) || 2;
+                            const h = Number(it.h) || 2;
+                            for (let dx = 0; dx < w; dx++) {
+                                for (let dy = 0; dy < h; dy++) {
+                                    owned[p15Key(it.gx + dx, it.gy + dy)] = 1;
+                                }
+                            }
+                        }
+                    });
+                }
+                if ((gameState.stage || 1) >= 2 || Object.keys(owned).length > 48) {
+                    combinedShop = false;
+                }
+            }
+
+            gameState.p15 = {
+                owned: owned,
+                buildings: buildings,
+                combinedShop: combinedShop,
+                starterApplied: false
+            };
+
+            if (isFresh) {
+                p15ApplyStarterLayout();
+            }
+            return gameState.p15;
+        }
+        window.p15EnsureState = p15EnsureState;
+
+        function p15IsCellOwned(gx, gy) {
+            const st = p15EnsureState();
+            if (!st) return true;
+            const sp = p15WorldSpec();
+            const fx = Math.floor(gx + 0.001);
+            const fy = Math.floor(gy + 0.001);
+            if (fy >= sp.roadGy) return true; // 道路・歩道は制限しない
+            if (fx < sp.minGx || fx > sp.maxGx || fy < sp.minGy || fy > sp.maxGy) return false;
+            return !!st.owned[p15Key(fx, fy)];
+        }
+        window.p15IsCellOwned = p15IsCellOwned;
+
+        /* 買収済みかつ更地（既存建物の撤去・改築が完了済み）か判定 */
+        function p15IsCellBuildable(gx, gy) {
+            const st = p15EnsureState();
+            if (!st) return true;
+            const k = p15Key(Math.floor(gx + 0.001), Math.floor(gy + 0.001));
+            return !!st.owned[k] && !st.buildings[k];
+        }
+        window.p15IsCellBuildable = p15IsCellBuildable;
+
+        function p15OwnedCellCount() {
+            const st = p15EnsureState();
+            return st ? Object.keys(st.owned).length : 36;
+        }
+
+        function p15PendingBuildingCount() {
+            const st = p15EnsureState();
+            return st ? Object.keys(st.buildings || {}).length : 0;
+        }
+
+        function p15OwnedBounds() {
+            const st = p15EnsureState();
+            const sp = p15WorldSpec();
+            let minX = sp.coreX0, maxX = sp.coreX1 + 1, minY = sp.coreY0, maxY = sp.coreY1 + 1;
+            if (st && st.owned) {
+                const keys = Object.keys(st.owned);
+                if (keys.length > 0) {
+                    minX = 999; maxX = -999; minY = 999; maxY = -999;
+                    keys.forEach(function (k) {
+                        const pt = p15ParseKey(k);
+                        minX = Math.min(minX, pt.gx);
+                        maxX = Math.max(maxX, pt.gx + 1);
+                        minY = Math.min(minY, pt.gy);
+                        maxY = Math.max(maxY, pt.gy + 1);
+                    });
+                }
+            }
+            return { minX: minX, maxX: maxX, minY: minY, maxY: maxY };
+        }
+
+        function p15IsAdjacent(gx, gy, ownedMap) {
+            const sp = p15WorldSpec();
+            if (gx < sp.minGx || gx > sp.maxGx || gy < sp.minGy || gy > sp.maxGy) return false;
+            if (ownedMap[p15Key(gx, gy)]) return false;
+            return !!(
+                ownedMap[p15Key(gx - 1, gy)] ||
+                ownedMap[p15Key(gx + 1, gy)] ||
+                ownedMap[p15Key(gx, gy - 1)] ||
+                ownedMap[p15Key(gx, gy + 1)]
+            );
+        }
+
+        /* 6×6 初期敷地＋道路側に「店舗兼作業ガレージ」を配置するスターターレイアウト適用 */
+        function p15ApplyStarterLayout() {
+            const st = p15EnsureState();
+            if (!st || st.starterApplied) return;
+            const sp = p15WorldSpec();
+            const x0 = sp.coreX0; // 3
+            const y0 = sp.coreY0; // 6
+            const y1 = sp.coreY1; // 11 (道路のすぐ手前)
+
+            if (typeof v16FindItem === "function") {
+                const sr = v16FindItem("showroom");
+                const pit = v16FindItem("pit");
+                if (sr) {
+                    const sw = Number(sr.w) || 2;
+                    const sh = Number(sr.h) || 2;
+                    sr.gx = x0;
+                    sr.gy = Math.max(y0, sp.roadGy - sh);
+                    if (pit) {
+                        pit.gx = sr.gx;
+                        pit.gy = sr.gy;
+                    }
+                    if (gameState.v16 && Array.isArray(gameState.v16.items)) {
+                        gameState.v16.items.forEach(function (it) {
+                            if (!it || it === sr || it === pit) return;
+                            if (!p15IsCellOwned(it.gx, it.gy)) {
+                                if (it.type === "display" || it.type === "parking") {
+                                    it.gx = Math.max(x0, Math.min(sp.coreX1, it.gx));
+                                    it.gy = Math.max(y0, Math.min(y1, it.gy));
+                                }
+                            }
+                        });
+                    }
+
+                    const displaySpots = [
+                        { gx: x0,     gy: y0 + 1 },
+                        { gx: x0 + 2, gy: y0 + 1 },
+                        { gx: x0 + 4, gy: y0 + 1 },
+                        { gx: x0 + 4, gy: y0 + 3 }
+                    ];
+                    const parkSpots = [
+                        { gx: x0 + 4, gy: y1 },
+                        { gx: x0 + 5, gy: y1 }
+                    ];
+                    let dIdx = 0, pIdx = 0;
+                    const occupied = function (gx, gy) {
+                        return gx >= sr.gx && gx < sr.gx + sw && gy >= sr.gy && gy < sr.gy + sh;
+                    };
+
+                    if (Array.isArray(gameState.tiles)) {
+                        gameState.tiles.forEach(function (t) {
+                            if (!t) return;
+                            const hasCar = (gameState.inventory || []).some(function (c) { return c.tileId === t.id; });
+                            const inCore = t.gx >= sp.coreX0 && t.gx <= sp.coreX1 && t.gy >= sp.coreY0 && t.gy <= sp.coreY1;
+                            if (t.type === "display") {
+                                if ((!inCore || occupied(t.gx, t.gy)) && dIdx < displaySpots.length) {
+                                    t.gx = displaySpots[dIdx].gx;
+                                    t.gy = displaySpots[dIdx].gy;
+                                    dIdx++;
+                                } else if (!inCore && !hasCar) {
+                                    t.type = "empty";
+                                }
+                            } else if (t.type === "parking") {
+                                if ((!inCore || occupied(t.gx, t.gy)) && pIdx < parkSpots.length) {
+                                    t.gx = parkSpots[pIdx].gx;
+                                    t.gy = parkSpots[pIdx].gy;
+                                    pIdx++;
+                                } else if (!inCore) {
+                                    t.type = "empty";
+                                }
+                            }
+                        });
+                    }
+                }
+            }
+
+            st.starterApplied = true;
+            if (typeof scheduleSave === "function") scheduleSave();
+        }
+
+        /* ====================================================================
+           C. 道路側「店舗兼作業ガレージ」一体型2.5D建築SVG＆ランチャーモーダル
+           ==================================================================== */
+        function p15BuildCombinedGarageSVG() {
+            const shopTitle = (typeof ucpShopName === "function" ? ucpShopName() : "まちかどガレージ").slice(0, 10);
+            const svcCount = (gameState && Array.isArray(gameState.serviceRequests)) ? gameState.serviceRequests.length : 0;
+            return [
+                '<svg viewBox="0 0 240 170" class="w-full overflow-visible">',
+                '  <defs>',
+                '    <filter id="p15GShadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>',
+                '    <linearGradient id="srRoofGrad" x1="0%" y1="0%" x2="100%" y2="100%">',
+                '      <stop offset="0%" stop-color="#526b8a"/><stop offset="100%" stop-color="#31445c"/>',
+                '    </linearGradient>',
+                '    <linearGradient id="p15WallL" x1="0%" y1="0%" x2="0%" y2="100%">',
+                '      <stop offset="0%" stop-color="#f5f0e6"/><stop offset="100%" stop-color="#dfd7c8"/>',
+                '    </linearGradient>',
+                '    <linearGradient id="p15WallR" x1="0%" y1="0%" x2="0%" y2="100%">',
+                '      <stop offset="0%" stop-color="#d7dfe8"/><stop offset="100%" stop-color="#b7c4d3"/>',
+                '    </linearGradient>',
+                '    <linearGradient id="p15Glass" x1="0%" y1="0%" x2="100%" y2="100%">',
+                '      <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.92"/>',
+                '      <stop offset="55%" stop-color="#60a5fa" stop-opacity="0.6"/>',
+                '      <stop offset="100%" stop-color="#1e3a5f" stop-opacity="0.88"/>',
+                '    </linearGradient>',
+                '  </defs>',
+                '  <!-- 接地ソフトシャドウ＆道路沿いコンクリートエプロン -->',
+                '  <ellipse cx="120" cy="122" rx="106" ry="43" fill="#141210" opacity="0.38" filter="url(#p15GShadow)"/>',
+                '  <polygon points="22,100 120,149 218,100 120,51" fill="#cbc5bc" stroke="#78716c" stroke-width="1.2"/>',
+                '  <!-- 道路側ガレージ入口の黄色ハザード警戒ライン -->',
+                '  <line x1="130" y1="138" x2="198" y2="104" stroke="#facc15" stroke-width="3.2" stroke-dasharray="6,4"/>',
+                '  <line x1="130" y1="138" x2="198" y2="104" stroke="#1c1917" stroke-width="3.2" stroke-dasharray="4,6" stroke-dashoffset="4"/>',
+                '  <!-- 建物本体（左：街角の小さな中古車店舗 ／ 右：一体型の整備作業ガレージ） -->',
+                '  <polygon points="32,64 120,108 120,143 32,99" fill="url(#p15WallL)" stroke="#8c8375" stroke-width="1.2"/>',
+                '  <polygon points="120,108 208,64 208,99 120,143" fill="url(#p15WallR)" stroke="#6d7f94" stroke-width="1.2"/>',
+                '  <!-- 左側（店舗オフィス）：大きなショーウィンドウ・商談卓・ドア・赤い庇 -->',
+                '  <polygon points="40,76 86,99 86,124 40,101" fill="url(#p15Glass)" stroke="#334155" stroke-width="1.2"/>',
+                '  <polygon points="48,96 66,105 66,112 48,103" fill="#92400e" opacity="0.85"/>',
+                '  <ellipse class="p15-night-warm" cx="64" cy="102" rx="20" ry="10" fill="#fde68a" opacity="0.55"/>',
+                '  <polygon points="92,102 112,112 112,139 92,129" fill="#292524" stroke="#e7e5e4" stroke-width="1.1"/>',
+                '  <polygon points="95,105 109,112 109,126 95,119" fill="url(#p15Glass)"/>',
+                '  <polygon points="36,72 116,112 111,119 31,79" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.1"/>',
+                '  <line x1="56" y1="82" x2="51" y2="89" stroke="#fef2f2" stroke-width="2" opacity="0.7"/>',
+                '  <line x1="76" y1="92" x2="71" y2="99" stroke="#fef2f2" stroke-width="2" opacity="0.7"/>',
+                '  <line x1="96" y1="102" x2="91" y2="109" stroke="#fef2f2" stroke-width="2" opacity="0.7"/>',
+                '  <!-- 右側（作業ガレージベイ）：巻き上げシャッター・黄色リフト・工具箱・蛍光灯 -->',
+                '  <polygon points="130,106 196,73 196,104 130,137" fill="#1f252d" stroke="#475569" stroke-width="1.3"/>',
+                '  <polygon points="130,106 196,73 196,81 130,114" fill="#64748b" stroke="#334155" stroke-width="0.9"/>',
+                '  <line x1="132" y1="109" x2="194" y2="78" stroke="#cbd5e1" stroke-width="0.8" opacity="0.7"/>',
+                '  <!-- 2柱整備リフト＆赤いツールワゴン -->',
+                '  <rect x="148" y="99" width="3.5" height="22" rx="1" fill="#f59e0b"/>',
+                '  <rect x="174" y="86" width="3.5" height="22" rx="1" fill="#f59e0b"/>',
+                '  <line x1="148" y1="108" x2="177" y2="94" stroke="#fbbf24" stroke-width="2.2"/>',
+                '  <polygon points="182,98 192,93 192,102 182,107" fill="#dc2626" stroke="#7f1d1d" stroke-width="0.8"/>',
+                '  <line x1="140" y1="106" x2="186" y2="83" stroke="#e0f2fe" stroke-width="2" opacity="0.9"/>',
+                '  <ellipse class="p15-night-cool" cx="163" cy="108" rx="22" ry="10" fill="#bae6fd" opacity="0.48"/>',
+                '  <!-- 折板スチールの屋根（p12屋根カスタムにも対応） -->',
+                '  <polygon points="24,60 120,108 216,60 216,67 120,115 24,67" fill="#273549" stroke="#1e293b" stroke-width="1.1"/>',
+                '  <polygon points="24,60 120,12 216,60 120,108" fill="url(#srRoofGrad)" stroke="#273549" stroke-width="1.3"/>',
+                '  <line x1="48" y1="48" x2="144" y2="96" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>',
+                '  <line x1="72" y1="36" x2="168" y2="84" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>',
+                '  <line x1="96" y1="24" x2="192" y2="72" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>',
+                '  <!-- 道路側から目立つ看板プレート（店舗兼作業ガレージ） -->',
+                '  <rect x="44" y="24" width="152" height="27" rx="7" fill="#1c1917" stroke="#f59e0b" stroke-width="1.6"/>',
+                '  <text x="120" y="36" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fde68a">' + p15Esc(shopTitle) + '</text>',
+                '  <text x="120" y="46.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#d6d3d1">中古車販売・作業ガレージ</text>',
+                svcCount > 0
+                    ? '<g transform="translate(178, 56)"><rect x="-26" y="-11" width="52" height="18" rx="9" fill="#ef4444" stroke="#fef08a" stroke-width="1.4"/><text x="0" y="1" text-anchor="middle" font-size="8.5" font-weight="900" fill="#fef9c3">🔧 依頼' + svcCount + '件</text></g>'
+                    : '',
+                '  <!-- 道路前のちいさなA型看板＆タイヤ2段積み -->',
+                '  <g transform="translate(46, 118)">',
+                '    <polygon points="-6,0 -1,-11 6,-8 1,3" fill="#fef08a" stroke="#a16207" stroke-width="1"/>',
+                '    <line x1="-2" y1="-6" x2="3" y2="-4" stroke="#b91c1c" stroke-width="1.4"/>',
+                '  </g>',
+                '  <g transform="translate(202, 100)">',
+                '    <ellipse cx="0" cy="2" rx="6.5" ry="3.2" fill="#27272a" stroke="#09090b" stroke-width="0.9"/>',
+                '    <ellipse cx="0" cy="-2" rx="6.5" ry="3.2" fill="#3f3f46" stroke="#09090b" stroke-width="0.9"/>',
+                '  </g>',
+                '</svg>'
+            ].join("");
+        }
+
+        function p15SyncCombinedGarageDOM() {
+            const st = p15EnsureState();
+            const layer = document.getElementById("buildings-layer");
+            if (!st || !layer) return;
+
+            const srEl = document.getElementById("showroom-bld") || layer.firstElementChild;
+            const pitEl = Array.from(layer.children).find(function (el) {
+                if (el === srEl) return false;
+                const oc = el.getAttribute("onclick") || "";
+                return oc.includes("openServicePitModal") || (el.textContent || "").includes("整備");
+            });
+
+            if (st.combinedShop) {
+                if (pitEl) pitEl.classList.add("p15-pit-hidden");
+                if (srEl) {
+                    const oldSvg = srEl.querySelector("svg");
+                    if (oldSvg) {
+                        const holder = document.createElement("div");
+                        holder.innerHTML = p15BuildCombinedGarageSVG();
+                        const newSvg = holder.firstElementChild;
+                        if (newSvg) oldSvg.replaceWith(newSvg);
+                    }
+                    // 店舗兼作業ガレージクリックで専用メニューを開く（建築モード中は元の移動を優先）
+                    if (!srEl.dataset.p15ClickBound) {
+                        srEl.dataset.p15ClickBound = "1";
+                        srEl.addEventListener("click", function (ev) {
+                            if (typeof v16BuildMode !== "undefined" && v16BuildMode && v16BuildMode.on) return;
+                            if (!p15EnsureState().combinedShop) return;
+                            ev.stopPropagation();
+                            ev.preventDefault();
+                            window.p15OpenCombinedGarageModal();
+                        }, true);
+                    }
+                }
+            } else {
+                if (pitEl) pitEl.classList.remove("p15-pit-hidden");
+            }
+        }
+
+        window.p15OpenCombinedGarageModal = function () {
+            const st = p15EnsureState();
+            if (!st) return;
+            if (typeof playSound === "function") playSound("pop");
+            const svcCount = (gameState.serviceRequests || []).length;
+            const ownedCells = p15OwnedCellCount();
+            const sp = p15WorldSpec();
+            const canSplit = ownedCells >= 42 || (gameState.stage || 1) >= 2;
+            const splitCost = 1200000;
+
+            const html =
+                '<div class="flex items-center justify-between mb-2.5">' +
+                    '<span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">🏪 店舗兼作業ガレージ</span>' +
+                    '<button type="button" onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">' + (typeof svgIcon === "function" ? svgIcon("x", 16) : "✕") + '</button>' +
+                '</div>' +
+                '<div class="p-3 rounded-2xl border mb-3 flex items-center gap-3" style="background:#141210; border-color:#44403c;">' +
+                    '<div class="w-24 h-18 shrink-0">' + p15BuildCombinedGarageSVG() + '</div>' +
+                    '<div class="min-w-0 flex-1 text-xs">' +
+                        '<div class="p15-garage-badge mb-1">街角スタート拠点</div>' +
+                        '<div class="font-black text-amber-200 num-tabular">現在敷地：' + ownedCells + ' / ' + sp.maxCells + ' マス（最大30×30）</div>' +
+                        '<div class="text-[11px] mt-0.5" style="color:var(--text-secondary);">店舗の受付と作業ガレージが1棟になったコンパクト拠点です。</div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="space-y-2 mb-3">' +
+                    '<button type="button" onclick="closeModal(); switchMainView(\'office\');" class="ui-btn ui-btn-primary w-full text-xs">🏢 店舗メニュー（社員・改装・銀行・実績）を開く</button>' +
+                    '<button type="button" onclick="closeModal(); openServicePitModal();" class="ui-btn ui-btn-secondary w-full text-xs">🔧 作業ガレージ（車検・故障整備ピット' + (svcCount > 0 ? '：依頼' + svcCount + '件' : '') + '）</button>' +
+                    '<button type="button" onclick="closeModal(); p15OpenLandModal();" class="ui-btn ui-btn-secondary w-full text-xs">🗺️ 周辺の土地・不動産を買収して敷地を広げる</button>' +
+                '</div>' +
+                '<div class="p-3 rounded-2xl border" style="background:rgba(245,158,11,0.08); border-color:#78350f;">' +
+                    '<div class="flex items-center justify-between gap-2 mb-1">' +
+                        '<span class="text-xs font-black text-amber-300">🏗️ 独立ショールーム＆大型認証ピットへ増改築</span>' +
+                        '<span class="text-xs font-black num-tabular text-amber-200">' + fmtYen(splitCost) + '</span>' +
+                    '</div>' +
+                    '<p class="text-[11px] mb-2" style="color:var(--text-secondary);">' +
+                        (canSplit
+                            ? '敷地が広がりました！ショールームと認証整備工場を独立2棟へ分離・増築できます（美観+10・名声+5）。'
+                            : '※敷地を合計42マス以上へ拡張する（または店舗ランク2以上）と、独立2棟への増改築が解放されます。') +
+                    '</p>' +
+                    '<button type="button" onclick="p15UpgradeToSeparateBuildings()" class="ui-btn ui-btn-primary w-full text-xs" ' + ((!canSplit || gameState.money < splitCost) ? "disabled" : "") + '>' +
+                        '増改築して独立2棟にする（' + fmtYen(splitCost) + '）' +
+                    '</button>' +
+                '</div>';
+
+            if (typeof openModal === "function") openModal(html, true);
+        };
+
+        window.p15UpgradeToSeparateBuildings = function () {
+            const st = p15EnsureState();
+            const cost = 1200000;
+            if (!st || !st.combinedShop) return;
+            if (gameState.money < cost) {
+                if (typeof playSound === "function") playSound("error");
+                if (typeof showToast === "function") showToast("資金が不足しています", "warn");
+                return;
+            }
+            gameState.money -= cost;
+            st.combinedShop = false;
+            gameState.beauty = (gameState.beauty || 0) + 10;
+            gameState.reputation = (gameState.reputation || 0) + 5;
+
+            if (typeof v16FindItem === "function") {
+                const sr = v16FindItem("showroom");
+                const pit = v16FindItem("pit");
+                if (sr && pit) {
+                    const b = p15OwnedBounds();
+                    if (b.minY <= 4) {
+                        pit.gx = Math.max(b.minX, Math.min(b.maxX - 2, sr.gx + 2));
+                        pit.gy = Math.max(b.minY, sr.gy - 4);
+                    } else if (b.maxX >= 10) {
+                        pit.gx = Math.min(b.maxX - 2, 9);
+                        pit.gy = sr.gy;
+                    } else if (b.minX <= 1) {
+                        pit.gx = Math.max(b.minX, sr.gx - 3);
+                        pit.gy = sr.gy;
+                    } else {
+                        pit.gx = sr.gx + 3;
+                        pit.gy = sr.gy;
+                    }
+                }
+            }
+
+            if (typeof closeModal === "function") closeModal();
+            if (typeof playSound === "function") playSound("fanfare");
+            if (typeof triggerScreenShake === "function") triggerScreenShake("medium");
+            if (typeof spawnConfettiBurst === "function") spawnConfettiBurst();
+            if (typeof renderBuildings === "function") renderBuildings();
+            if (typeof renderMapLabels === "function") renderMapLabels();
+            if (typeof updateHUD === "function") updateHUD();
+            if (typeof saveGame === "function") saveGame();
+            if (typeof showToast === "function") {
+                showToast("🏗️ 増改築完了！独立ショールーム＆大型認証工場になりました！（美観+10・名声+5）", "good");
+            }
+        };
+
+        /* ====================================================================
+           D. 2.5Dマップ描画（30×30道路延長・空き地・雑木林・既存建物・改築待ち物件）
+           ==================================================================== */
+        function p15IsoPolyStr(pts) {
+            return pts.map(function (pt) {
+                const p = isoToScreen(pt[0], pt[1]);
+                return p.x + "," + p.y;
+            }).join(" ");
+        }
+
+        /* 1マス分の既存建物を2.5DアイソメトリックSVGとして描画 */
+        function p15DrawIsoBuildingSVG(cx, cy, bld, isPurchased) {
+            const hMap = { house: 20, shop: 22, warehouse: 25, apart: 32, office_bld: 44 };
+            const h = hMap[bld.id] || 22;
+            const w = 28, d = 14;
+            const strokeA = isPurchased ? "#fbbf24" : "#292524";
+            const strokeW = isPurchased ? "1.6" : "0.9";
+
+            let extra = "";
+            if (bld.id === "shop") {
+                extra = '<polygon points="' + (cx - w + 4) + ',' + (cy - 5) + ' ' + (cx - 2) + ',' + (cy + d - 6) + ' ' + (cx - 2) + ',' + (cy + d - 1) + ' ' + (cx - w + 4) + ',' + (cy) + '" fill="#b91c1c" opacity="0.9"/>' +
+                    '<polygon points="' + (cx - w + 8) + ',' + (cy - 13) + ' ' + (cx - 6) + ',' + (cy + d - 14) + ' ' + (cx - 6) + ',' + (cy + d - 7) + ' ' + (cx - w + 8) + ',' + (cy - 6) + '" fill="#7dd3fc" opacity="0.85"/>';
+            } else if (bld.id === "warehouse") {
+                extra = '<polygon points="' + (cx + 4) + ',' + (cy + d - 15) + ' ' + (cx + w - 4) + ',' + (cy - 3) + ' ' + (cx + w - 4) + ',' + (cy + 2) + ' ' + (cx + 4) + ',' + (cy + d - 1) + '" fill="#334155" stroke="#1e293b" stroke-width="0.7"/>' +
+                    '<line x1="' + (cx + 5) + '" y1="' + (cy + d - 10) + '" x2="' + (cx + w - 5) + '" y2="' + (cy - 1) + '" stroke="#94a3b8" stroke-width="0.8"/>';
+            } else if (bld.id === "apart" || bld.id === "office_bld") {
+                const floors = bld.id === "office_bld" ? 3 : 2;
+                for (let f = 0; f < floors; f++) {
+                    const fy = cy - 7 - f * 10;
+                    extra += '<polygon points="' + (cx - w + 6) + ',' + (fy - 2) + ' ' + (cx - 5) + ',' + (fy + 9) + ' ' + (cx - 5) + ',' + (fy + 13) + ' ' + (cx - w + 6) + ',' + (fy + 2) + '" fill="#bae6fd" opacity="0.78"/>' +
+                        '<polygon points="' + (cx + 5) + ',' + (fy + 9) + ' ' + (cx + w - 6) + ',' + (fy - 2) + ' ' + (cx + w - 6) + ',' + (fy + 2) + ' ' + (cx + 5) + ',' + (fy + 13) + '" fill="#7dd3fc" opacity="0.7"/>';
+                }
+            } else {
+                // house：窓と切妻風アクセント
+                extra = '<polygon points="' + (cx - 18) + ',' + (cy - 10) + ' ' + (cx - 8) + ',' + (cy - 5) + ' ' + (cx - 8) + ',' + (cy + 1) + ' ' + (cx - 18) + ',' + (cy - 4) + '" fill="#fef08a" opacity="0.78"/>';
+            }
+
+            return '<g>' +
+                '<ellipse cx="' + cx + '" cy="' + (cy + 6) + '" rx="30" ry="13" fill="#0c0a09" opacity="0.34"/>' +
+                '<polygon points="' + (cx - w) + ',' + (cy - h) + ' ' + cx + ',' + (cy + d - h) + ' ' + cx + ',' + (cy + d) + ' ' + (cx - w) + ',' + cy + '" fill="' + bld.wallL + '" stroke="' + strokeA + '" stroke-width="' + strokeW + '"/>' +
+                '<polygon points="' + cx + ',' + (cy + d - h) + ' ' + (cx + w) + ',' + (cy - h) + ' ' + (cx + w) + ',' + cy + ' ' + cx + ',' + (cy + d) + '" fill="' + bld.wallR + '" stroke="' + strokeA + '" stroke-width="' + strokeW + '"/>' +
+                extra +
+                '<polygon points="' + (cx - w - 2) + ',' + (cy - h) + ' ' + cx + ',' + (cy - d - h) + ' ' + (cx + w + 2) + ',' + (cy - h) + ' ' + cx + ',' + (cy + d - h) + '" fill="' + bld.roofCol + '" stroke="' + bld.roofDark + '" stroke-width="1"/>' +
+                (isPurchased ? '<polygon points="' + (cx - w - 3) + ',' + (cy + 1) + ' ' + cx + ',' + (cy + d + 2) + ' ' + (cx + w + 3) + ',' + (cy + 1) + ' ' + cx + ',' + (cy - d - 1) + '" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,3"/>' : '') +
+            '</g>';
+        }
+
+        function p15RenderUnownedGround() {
+            const svg = document.getElementById("ground-svg");
+            if (!svg || typeof isoToScreen !== "function") return;
+            const st = p15EnsureState();
+            if (!st) return;
+
+            const sp = p15WorldSpec();
+            const b = p15OwnedBounds();
+            const isBuild = !!(typeof v16BuildMode !== "undefined" && v16BuildMode && v16BuildMode.on);
+
+            // 1. 30×30全域をカバーする巨大草地背景＆延長道路を #ground-svg の背面へ差し込む
+            const oldBg = svg.querySelector("#p15-extended-bg");
+            if (oldBg) oldBg.remove();
+            const bgG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            bgG.setAttribute("id", "p15-extended-bg");
+            bgG.setAttribute("pointer-events", "none");
+
+            const roadL = sp.minGx - 6;
+            const roadR = sp.maxGx + 7;
+            const rY = sp.roadGy;
+            const sidewalkPoly = p15IsoPolyStr([[roadL, rY], [roadR, rY], [roadR, rY + 0.6], [roadL, rY + 0.6]]);
+            const asphaltPoly  = p15IsoPolyStr([[roadL, rY + 0.6], [roadR, rY + 0.6], [roadR, rY + 2.1], [roadL, rY + 2.1]]);
+            const cA = isoToScreen(roadL, rY + 1.35);
+            const cB = isoToScreen(roadR, rY + 1.35);
+            const max30Poly = p15IsoPolyStr([[sp.minGx, sp.minGy], [sp.maxGx + 1, sp.minGy], [sp.maxGx + 1, sp.maxGy + 1], [sp.minGx, sp.maxGy + 1]]);
+
+            bgG.innerHTML =
+                '<rect x="-3600" y="-2800" width="8800" height="6800" fill="#5d7654"/>' +
+                '<polygon points="' + max30Poly + '" fill="rgba(255,255,255,0.03)" stroke="rgba(254,249,195,0.22)" stroke-width="2" stroke-dasharray="12,10"/>' +
+                '<polygon points="' + sidewalkPoly + '" fill="#cfc9c0" stroke="#857f77" stroke-width="1.2"/>' +
+                '<polygon points="' + asphaltPoly + '" fill="#363432" stroke="#22201f" stroke-width="1.4"/>' +
+                '<line x1="' + cA.x + '" y1="' + cA.y + '" x2="' + cB.x + '" y2="' + cB.y + '" stroke="#e0a33a" stroke-width="2.4" stroke-dasharray="18,14" opacity="0.86"/>';
+            svg.insertBefore(bgG, svg.firstChild);
+
+            // 2. 所有済みマス（12×12外へ拡張した場所のアスファルト舗装）＋周辺未買収地形（空き地・雑木林・既存建物）を描画
+            const oldFg = svg.querySelector("#p15-unowned-ground");
+            if (oldFg) oldFg.remove();
+
+            // 描画負荷を抑えつつ見渡しを良くするため、所有範囲の周囲 +5 マスを描画対象にする
+            const pad = 5;
+            const viewMinX = Math.max(sp.minGx, b.minX - pad);
+            const viewMaxX = Math.min(sp.maxGx, b.maxX - 1 + pad);
+            const viewMinY = Math.max(sp.minGy, b.minY - pad);
+            const viewMaxY = Math.min(sp.maxGy, b.maxY - 1 + pad);
+
+            // 奥から手前へ（gx + gy 昇順）でソートして重なりを美しくする
+            const cellsToDraw = [];
+            for (let gx = viewMinX; gx <= viewMaxX; gx++) {
+                for (let gy = viewMinY; gy <= viewMaxY; gy++) {
+                    cellsToDraw.push({ gx: gx, gy: gy, depth: gx + gy });
+                }
+            }
+            cellsToDraw.sort(function (a, c) { return a.depth - c.depth; });
+
+            let ownedPadSvg = "";
+            let unownedTerrainSvg = "";
+            let unownedPropsSvg = "";
+
+            cellsToDraw.forEach(function (cell) {
+                const gx = cell.gx, gy = cell.gy;
+                const k = p15Key(gx, gy);
+                const isOwned = !!st.owned[k];
+                const poly = p15IsoPolyStr([[gx, gy], [gx + 1, gy], [gx + 1, gy + 1], [gx, gy + 1]]);
+                const center = isoToScreen(gx + 0.5, gy + 0.5);
+
+                if (isOwned) {
+                    // 元の12×12範囲外へ拡張した所有マスには綺麗なディーラー舗装を敷く
+                    if (gx < 0 || gx >= 12 || gy < 0 || gy >= 12) {
+                        ownedPadSvg += '<polygon points="' + poly + '" fill="#7d7772" stroke="#68635e" stroke-width="0.9"/>';
+                    }
+                    // 所有済みだが既存建物の撤去・改築がまだのマスは建物をそのまま描画
+                    if (st.buildings && st.buildings[k]) {
+                        const bldObj = P15_BLD_TYPES[st.buildings[k]] || P15_BLD_TYPES.house;
+                        unownedPropsSvg += p15DrawIsoBuildingSVG(center.x, center.y, bldObj, true);
+                    }
+                    // 所有境界エッジ（隣接が未所有なら縁石ラインを描く）
+                    const edges = [
+                        { nx: gx, ny: gy - 1, pts: [[gx, gy], [gx + 1, gy]] },
+                        { nx: gx, ny: gy + 1, pts: [[gx, gy + 1], [gx + 1, gy + 1]] },
+                        { nx: gx - 1, ny: gy, pts: [[gx, gy], [gx, gy + 1]] },
+                        { nx: gx + 1, ny: gy, pts: [[gx + 1, gy], [gx + 1, gy + 1]] }
+                    ];
+                    edges.forEach(function (e) {
+                        if (e.ny >= sp.roadGy) return;
+                        if (!st.owned[p15Key(e.nx, e.ny)]) {
+                            const pa = isoToScreen(e.pts[0][0], e.pts[0][1]);
+                            const pb = isoToScreen(e.pts[1][0], e.pts[1][1]);
+                            ownedPadSvg += '<line x1="' + pa.x + '" y1="' + pa.y + '" x2="' + pb.x + '" y2="' + pb.y + '" stroke="' + (isBuild ? "#fbbf24" : "rgba(254,249,195,0.58)") + '" stroke-width="' + (isBuild ? "2.4" : "1.8") + '"/>';
+                        }
+                    });
+                    return;
+                }
+
+                // 未買収マス：空き地 / 雑木林 / 既存建物 を描き分け
+                const info = p15CellInfo(gx, gy);
+                const isAdj = p15IsAdjacent(gx, gy, st.owned);
+                const h = p15Hash2(gx, gy);
+
+                if (info.kind === "vacant") {
+                    unownedTerrainSvg += '<polygon points="' + poly + '" fill="#7c8f68" stroke="' + (isBuild ? "#ef4444" : (isAdj ? "rgba(251,191,36,0.55)" : "#617350")) + '" stroke-width="' + (isAdj ? "1.3" : "0.7") + '" stroke-dasharray="' + (isAdj ? "5,4" : "none") + '"/>';
+                    // 空き地らしい砂利・草むら・木杭
+                    unownedPropsSvg += '<g transform="translate(' + center.x + ',' + center.y + ')">' +
+                        '<ellipse cx="' + ((h % 9) - 4) + '" cy="' + (((h >> 3) % 5) - 2) + '" rx="12" ry="5" fill="#9a937d" opacity="0.48"/>' +
+                        '<circle cx="-7" cy="-1" r="3" fill="#5e7c4b" opacity="0.8"/>' +
+                        '<circle cx="8" cy="2" r="2.6" fill="#6d8f57" opacity="0.8"/>' +
+                        (isAdj ? '<rect x="-1.2" y="-11" width="2.4" height="11" fill="#92400e"/><rect x="-7" y="-13" width="14" height="6" rx="1" fill="#fef08a" stroke="#a16207" stroke-width="0.7"/>' : '') +
+                    '</g>';
+                } else if (info.kind === "woods") {
+                    unownedTerrainSvg += '<polygon points="' + poly + '" fill="#4d6644" stroke="' + (isBuild ? "#ef4444" : (isAdj ? "rgba(74,222,128,0.58)" : "#3c5235")) + '" stroke-width="' + (isAdj ? "1.3" : "0.7") + '"/>';
+                    // 雑木林らしい複数の木々＆低木
+                    const ox1 = ((h % 7) - 3) * 2;
+                    const oy1 = (((h >> 4) % 5) - 2);
+                    unownedPropsSvg += '<g transform="translate(' + center.x + ',' + center.y + ')">' +
+                        '<ellipse cx="' + (ox1 - 8) + '" cy="' + (oy1 + 3) + '" rx="10" ry="4.5" fill="#141210" opacity="0.28"/>' +
+                        '<rect x="' + (ox1 - 9.5) + '" y="' + (oy1 - 8) + '" width="3" height="10" fill="#5c4033"/>' +
+                        '<circle cx="' + (ox1 - 8) + '" cy="' + (oy1 - 14) + '" r="9.5" fill="#3a5f38" stroke="#253f24" stroke-width="0.9"/>' +
+                        '<ellipse cx="' + (ox1 + 9) + '" cy="' + (oy1 + 5) + '" rx="9" ry="4" fill="#141210" opacity="0.26"/>' +
+                        '<rect x="' + (ox1 + 7.5) + '" y="' + (oy1 - 5) + '" width="3" height="9" fill="#6b4c3b"/>' +
+                        '<circle cx="' + (ox1 + 9) + '" cy="' + (oy1 - 11) + '" r="8.5" fill="#4b7545" stroke="#2d4c2a" stroke-width="0.9"/>' +
+                        '<circle cx="' + (ox1 + 6) + '" cy="' + (oy1 - 14) + '" r="4" fill="#689861" opacity="0.55"/>' +
+                        '<circle cx="0" cy="4" r="5" fill="#335430" opacity="0.88"/>' +
+                    '</g>';
+                } else {
+                    // 既存建物（不動産エリア）
+                    unownedTerrainSvg += '<polygon points="' + poly + '" fill="#6b6763" stroke="' + (isBuild ? "#ef4444" : (isAdj ? "rgba(251,113,133,0.68)" : "#4a4643")) + '" stroke-width="' + (isAdj ? "1.4" : "0.8") + '"/>';
+                    unownedPropsSvg += p15DrawIsoBuildingSVG(center.x, center.y, info.bld, false);
+                }
+            });
+
+            const fgG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            fgG.setAttribute("id", "p15-unowned-ground");
+            fgG.setAttribute("pointer-events", "none");
+            fgG.innerHTML = ownedPadSvg + unownedTerrainSvg + unownedPropsSvg;
+            svg.appendChild(fgG);
+
+            p15RenderLandPins();
+        }
+
+        /* マップ上の「改築/撤去待ち物件ピン」＋「東西北の拡張ガイドピン」 */
+        function p15RenderLandPins() {
+            const world = document.getElementById("iso-world");
+            if (!world || typeof isoToScreen !== "function") return;
+            let layer = document.getElementById("p15-land-pins");
+            if (!layer) {
+                layer = document.createElement("div");
+                layer.id = "p15-land-pins";
+                world.appendChild(layer);
+            }
+            const st = p15EnsureState();
+            if (!st) return;
+
+            const sp = p15WorldSpec();
+            const b = p15OwnedBounds();
+            let pinsHtml = "";
+
+            // 1. 買収済みで「撤去または改築待ち」の既存建物ピン（最優先で表示）
+            Object.keys(st.buildings || {}).forEach(function (k) {
+                const pt = p15ParseKey(k);
+                const bld = P15_BLD_TYPES[st.buildings[k]] || P15_BLD_TYPES.house;
+                const sc = isoToScreen(pt.gx + 0.5, pt.gy + 0.5);
+                pinsHtml += '<button type="button" onpointerdown="event.stopPropagation()" onclick="p15OpenBuildingWorkModal(\'' + k + '\', event)" ' +
+                    'class="p15-forsale-pin is-reno" style="left:' + sc.x + 'px; top:' + (sc.y - 26) + 'px;">' +
+                    '<span class="p15-forsale-tag">買収済・工事待ち</span>' +
+                    '<span class="p15-forsale-name">' + bld.icon + ' 撤去 / 改築する</span>' +
+                '</button>';
+            });
+
+            // 2. 西・東・北の隣接フロンティアに代表ピンを配置（タップで30×30拡張マップを開く）
+            const midX = Math.floor((b.minX + b.maxX) * 0.5);
+            const midY = Math.floor((b.minY + b.maxY) * 0.5);
+            const dirCandidates = [
+                { dir: "west",  label: "西へ拡張", gx: b.minX - 1, gy: Math.min(sp.maxGy, midY) },
+                { dir: "east",  label: "東へ拡張", gx: b.maxX,     gy: Math.min(sp.maxGy, midY) },
+                { dir: "north", label: "北へ拡張", gx: midX,       gy: b.minY - 1 }
+            ];
+
+            dirCandidates.forEach(function (dc) {
+                if (dc.gx < sp.minGx || dc.gx > sp.maxGx || dc.gy < sp.minGy || dc.gy > sp.maxGy) return;
+                if (st.owned[p15Key(dc.gx, dc.gy)]) return;
+                const info = p15CellInfo(dc.gx, dc.gy);
+                const sc = isoToScreen(dc.gx + 0.5, dc.gy + 0.5);
+                const cls = info.kind === "woods" ? "is-woods" : (info.kind === "building" ? "is-bld" : "");
+                const tag = info.kind === "woods" ? "雑木林" : (info.kind === "building" ? "既存物件" : "空き地");
+                const priceMan = Math.round(info.totalBuyCost / 10000) + "万〜";
+                pinsHtml += '<button type="button" onpointerdown="event.stopPropagation()" onclick="p15OpenLandModal(\'' + p15Key(dc.gx, dc.gy) + '\', event)" ' +
+                    'class="p15-forsale-pin ' + cls + '" style="left:' + sc.x + 'px; top:' + (sc.y - 12) + 'px;">' +
+                    '<span class="p15-forsale-tag">' + info.icon + ' ' + tag + '</span>' +
+                    '<span class="p15-forsale-name">' + dc.label + '</span>' +
+                    '<span class="p15-forsale-price num-tabular">1マス ' + priceMan + '</span>' +
+                '</button>';
+            });
+
+            layer.innerHTML = pinsHtml;
+        }
+
+        /* 未所有エリアおよび撤去待ち建物エリアのタイルをDOM上で隠す */
+        function p15FilterUnownedTilesDOM() {
+            const layer = document.getElementById("tiles-layer");
+            if (!layer || !gameState || !Array.isArray(gameState.tiles)) return;
+
+            const tilesById = {};
+            gameState.tiles.forEach(function (t) { if (t) tilesById[String(t.id)] = t; });
+
+            Array.from(layer.children).forEach(function (el) {
+                const oc = el.getAttribute("onclick") || "";
+                const m = oc.match(/openTileConfigModal\((\d+)/);
+                if (m && tilesById[m[1]]) {
+                    const t = tilesById[m[1]];
+                    const usable = p15IsCellBuildable(t.gx, t.gy);
+                    el.classList.toggle("p15-tile-unowned", !usable);
+                }
+            });
+
+            const lLayer = document.getElementById("labels-layer");
+            if (lLayer) {
+                lLayer.querySelectorAll('[data-lblkey^="lbl-land-"]').forEach(function (el) {
+                    el.style.display = "none";
+                });
+            }
+        }
+
+        /* ====================================================================
+           E. 既存建物の「撤去（解体更地化）」＆「改築（施設転用）」モーダル
+           ==================================================================== */
+        window.p15OpenBuildingWorkModal = function (cellKey, ev) {
+            if (ev && ev.stopPropagation) ev.stopPropagation();
+            const st = p15EnsureState();
+            if (!st || !st.buildings || !st.buildings[cellKey]) return;
+            if (typeof playSound === "function") playSound("pop");
+
+            const pt = p15ParseKey(cellKey);
+            const bld = P15_BLD_TYPES[st.buildings[cellKey]] || P15_BLD_TYPES.house;
+
+            const html =
+                '<div class="flex items-center justify-between mb-2.5">' +
+                    '<span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">🏗️ 買収物件の撤去・改築</span>' +
+                    '<button type="button" onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">' + (typeof svgIcon === "function" ? svgIcon("x", 16) : "✕") + '</button>' +
+                '</div>' +
+                '<div class="p15-inspect-card is-pending">' +
+                    '<div class="flex items-center justify-between gap-2 mb-1">' +
+                        '<span class="text-sm font-black text-amber-200">' + bld.icon + ' ' + p15Esc(bld.name) + '</span>' +
+                        '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">買収済</span>' +
+                    '</div>' +
+                    '<p class="text-[11px] leading-relaxed" style="color:var(--text-secondary);">' +
+                        '既存建物が残っているため、現在は車や設備を置けません。<strong>解体・撤去して更地にする</strong>か、建物を活かして<strong>改築・転用</strong>してください。' +
+                    '</p>' +
+                '</div>' +
+                '<div class="p-3 rounded-2xl border mb-2.5" style="background:#141210; border-color:#44403c;">' +
+                    '<div class="flex items-center justify-between mb-1">' +
+                        '<span class="text-xs font-black text-stone-100">🔨 解体・撤去して更地にする</span>' +
+                        '<span class="price-tag-plate text-[11px] font-black px-2 py-0.5 rounded num-tabular">' + fmtYen(bld.demoCost) + '</span>' +
+                    '</div>' +
+                    '<p class="text-[11px] mb-2" style="color:var(--text-secondary);">建物を完全撤去して自由な空き区画にします（展示枠・駐車場・洗車場など自由に配置可能）。</p>' +
+                    '<button type="button" onclick="p15ProcessBuilding(\'' + cellKey + '\', \'demo\')" class="ui-btn ui-btn-secondary w-full text-xs num-tabular" ' + (gameState.money < bld.demoCost ? "disabled" : "") + '>' +
+                        '撤去して更地にする（' + fmtYen(bld.demoCost) + '）' +
+                    '</button>' +
+                '</div>' +
+                '<div class="p-3 rounded-2xl border" style="background:rgba(34,197,94,0.08); border-color:rgba(34,197,94,0.45);">' +
+                    '<div class="flex items-center justify-between mb-1">' +
+                        '<span class="text-xs font-black text-emerald-300">✨ ' + p15Esc(bld.renoName) + '</span>' +
+                        '<span class="price-tag-plate text-[11px] font-black px-2 py-0.5 rounded num-tabular">' + fmtYen(bld.renoCost) + '</span>' +
+                    '</div>' +
+                    '<p class="text-[11px] mb-2" style="color:var(--text-secondary);">' + p15Esc(bld.renoDesc) + '（美観+' + bld.beauty + '・名声+' + bld.rep + '）</p>' +
+                    '<button type="button" onclick="p15ProcessBuilding(\'' + cellKey + '\', \'reno\')" class="ui-btn ui-btn-primary w-full text-xs num-tabular" ' + (gameState.money < bld.renoCost ? "disabled" : "") + '>' +
+                        '改築して転用する（' + fmtYen(bld.renoCost) + '）' +
+                    '</button>' +
+                '</div>';
+
+            if (typeof openModal === "function") openModal(html, true);
+        };
+
+        window.p15ProcessBuilding = function (cellKey, action, reopenLand) {
+            const st = p15EnsureState();
+            if (!st || !st.buildings || !st.buildings[cellKey]) return;
+            const bld = P15_BLD_TYPES[st.buildings[cellKey]] || P15_BLD_TYPES.house;
+            const cost = action === "reno" ? bld.renoCost : bld.demoCost;
+            if (gameState.money < cost) {
+                if (typeof playSound === "function") playSound("error");
+                if (typeof showToast === "function") showToast("資金が不足しています", "warn");
+                return;
+            }
+            const pt = p15ParseKey(cellKey);
+            gameState.money -= cost;
+            delete st.buildings[cellKey];
+
+            const tile = p15EnsureTileForCell(pt.gx, pt.gy);
+            if (tile) {
+                tile.type = action === "reno" ? bld.renoTileType : "empty";
+            }
+
+            if (action === "reno") {
+                gameState.beauty = (gameState.beauty || 0) + bld.beauty;
+                gameState.reputation = (gameState.reputation || 0) + bld.rep;
+                if (typeof playSound === "function") playSound("fanfare");
+                if (typeof spawnConfettiBurst === "function") spawnConfettiBurst();
+                if (typeof showToast === "function") showToast("✨ 改築完了！「" + bld.renoName + "」になりました（美観+" + bld.beauty + "）", "good");
+            } else {
+                gameState.beauty = (gameState.beauty || 0) + 2;
+                if (typeof playSound === "function") playSound("build");
+                if (typeof showToast === "function") showToast("🔨 既存建物を撤去し、更地（利用可能マス）にしました！", "good");
+            }
+
+            if (typeof triggerScreenShake === "function") triggerScreenShake("light");
+            if (typeof spawnSFX === "function") spawnSFX("-" + fmtYen(cost), "dec");
+            if (typeof renderGroundAndRoads === "function") renderGroundAndRoads();
+            if (typeof renderTilesAndCars === "function") renderTilesAndCars();
+            if (typeof updateHUD === "function") updateHUD();
+            if (typeof saveGame === "function") saveGame();
+
+            if (reopenLand) {
+                p15RenderLandModal(false);
+            } else if (typeof closeModal === "function") {
+                closeModal();
+            }
+        };
+
+        /* ====================================================================
+           F. 最大 30×30 縦横自由・マスごと敷地拡張＆不動産買収モーダル
+           ==================================================================== */
+        let _p15MapZoom = "focus"; // "focus"（周辺拡大・押しやすい） | "full"（30×30全体図）
+        let _p15MultiMode = false;
+        let _p15SelectedKeys = []; // 選択中のセルキー配列
+
+        window.p15OpenLandModal = function (focusKey, ev) {
+            if (ev && ev.stopPropagation) ev.stopPropagation();
+            if (typeof playSound === "function") playSound("pop");
+            const st = p15EnsureState();
+            _p15SelectedKeys = [];
+
+            if (focusKey && typeof focusKey === "string" && focusKey.includes(",")) {
+                const pt = p15ParseKey(focusKey);
+                if (p15IsAdjacent(pt.gx, pt.gy, st.owned) || (st.buildings && st.buildings[focusKey])) {
+                    _p15SelectedKeys = [focusKey];
+                }
+            }
+            if (_p15SelectedKeys.length === 0) {
+                // 初期選択：まずは未工事の買収済み建物があればそれ、なければ西隣の空き地をフォーカス
+                const pendingKeys = Object.keys(st.buildings || {});
+                if (pendingKeys.length > 0) {
+                    _p15SelectedKeys = [pendingKeys[0]];
+                } else {
+                    const b = p15OwnedBounds();
+                    const sp = p15WorldSpec();
+                    const tries = [
+                        { gx: b.minX - 1, gy: sp.coreY1 - 2 },
+                        { gx: b.maxX,     gy: sp.coreY1 - 2 },
+                        { gx: Math.floor((b.minX + b.maxX) * 0.5), gy: b.minY - 1 }
+                    ];
+                    for (let i = 0; i < tries.length; i++) {
+                        if (p15IsAdjacent(tries[i].gx, tries[i].gy, st.owned)) {
+                            _p15SelectedKeys = [p15Key(tries[i].gx, tries[i].gy)];
+                            break;
+                        }
+                    }
+                }
+            }
+            p15RenderLandModal(true);
+        };
+
+        window.p15ToggleMapZoom = function () {
+            _p15MapZoom = _p15MapZoom === "focus" ? "full" : "focus";
+            if (typeof playSound === "function") playSound("tap");
+            p15RenderLandModal(false);
+        };
+
+        window.p15ToggleMultiMode = function () {
+            _p15MultiMode = !_p15MultiMode;
+            if (!_p15MultiMode && _p15SelectedKeys.length > 1) {
+                _p15SelectedKeys = _p15SelectedKeys.slice(0, 1);
+            }
+            if (typeof playSound === "function") playSound("tap");
+            p15RenderLandModal(false);
+        };
+
+        window.p15SelectMapCell = function (key) {
+            const st = p15EnsureState();
+            const pt = p15ParseKey(key);
+
+            // 買収済みかつ撤去/改築待ちの建物セルをタップした場合
+            if (st.buildings && st.buildings[key]) {
+                _p15SelectedKeys = [key];
+                if (typeof playSound === "function") playSound("tap");
+                p15RenderLandModal(false);
+                return;
+            }
+            if (st.owned[key]) return; // 通常の所有済みマス
+
+            // 連結チェック（単一選択は既存所有地に隣接、複数選択は既存所有地＋選択済みマスに隣接）
+            const combined = Object.assign({}, st.owned);
+            if (_p15MultiMode) {
+                _p15SelectedKeys.forEach(function (k) { combined[k] = 1; });
+            }
+
+            if (_p15SelectedKeys.includes(key)) {
+                _p15SelectedKeys = _p15SelectedKeys.filter(function (k) { return k !== key; });
+                if (typeof playSound === "function") playSound("tap");
+                p15RenderLandModal(false);
+                return;
+            }
+
+            if (!p15IsAdjacent(pt.gx, pt.gy, combined)) {
+                if (typeof playSound === "function") playSound("error");
+                if (typeof showToast === "function") showToast("自社敷地に隣接する（上下左右の）マスから順に拡張できます", "warn");
+                return;
+            }
+
+            if (_p15MultiMode) {
+                _p15SelectedKeys.push(key);
+            } else {
+                _p15SelectedKeys = [key];
+            }
+            if (typeof playSound === "function") playSound("tap");
+            p15RenderLandModal(false);
+        };
+
+        /* 縦・横の1列をまとめて選択するクイックボタン */
+        window.p15QuickSelectStrip = function (dir) {
+            const st = p15EnsureState();
+            const sp = p15WorldSpec();
+            const b = p15OwnedBounds();
+            const picked = [];
+
+            if (dir === "north" && b.minY > sp.minGy) {
+                const ty = b.minY - 1;
+                for (let x = b.minX; x < b.maxX; x++) {
+                    if (p15IsAdjacent(x, ty, st.owned)) picked.push(p15Key(x, ty));
+                }
+            } else if (dir === "south" && b.maxY <= sp.maxGy) {
+                const ty = b.maxY;
+                for (let x = b.minX; x < b.maxX; x++) {
+                    if (p15IsAdjacent(x, ty, st.owned)) picked.push(p15Key(x, ty));
+                }
+            } else if (dir === "west" && b.minX > sp.minGx) {
+                const tx = b.minX - 1;
+                for (let y = b.minY; y < b.maxY; y++) {
+                    if (p15IsAdjacent(tx, y, st.owned)) picked.push(p15Key(tx, y));
+                }
+            } else if (dir === "east" && b.maxX <= sp.maxGx) {
+                const tx = b.maxX;
+                for (let y = b.minY; y < b.maxY; y++) {
+                    if (p15IsAdjacent(tx, y, st.owned)) picked.push(p15Key(tx, y));
+                }
+            }
+
+            if (picked.length === 0) {
+                if (typeof playSound === "function") playSound("error");
+                if (typeof showToast === "function") showToast("この方向はすでに30×30の上限に達しています", "info");
+                return;
+            }
+            _p15MultiMode = true;
+            _p15SelectedKeys = picked;
+            if (typeof playSound === "function") playSound("pop");
+            p15RenderLandModal(false);
+        };
+
+        function p15BuildInteractiveMapSVG() {
+            const st = p15EnsureState();
+            const sp = p15WorldSpec();
+            const b = p15OwnedBounds();
+
+            let x0 = sp.minGx, x1 = sp.maxGx, y0 = sp.minGy, y1 = sp.maxGy;
+            if (_p15MapZoom === "focus") {
+                const pad = 4;
+                x0 = Math.max(sp.minGx, b.minX - pad);
+                x1 = Math.min(sp.maxGx, b.maxX - 1 + pad);
+                y0 = Math.max(sp.minGy, b.minY - pad);
+                y1 = Math.min(sp.maxGy, b.maxY - 1 + pad);
+                // 正方形に近い見やすい窓を保つ
+                while ((x1 - x0) < 11 && (x0 > sp.minGx || x1 < sp.maxGx)) {
+                    if (x0 > sp.minGx) x0--;
+                    if (x1 < sp.maxGx) x1++;
+                }
+                while ((y1 - y0) < 11 && (y0 > sp.minGy || y1 < sp.maxGy)) {
+                    if (y0 > sp.minGy) y0--;
+                    if (y1 < sp.maxGy) y1++;
+                }
+            }
+
+            const cols = x1 - x0 + 1;
+            const rows = y1 - y0 + 1;
+            const cellPx = Math.max(10, Math.floor(336 / Math.max(cols, rows)));
+            const W = cols * cellPx;
+            const hasRoad = (y1 >= sp.maxGy);
+            const roadH = hasRoad ? 18 : 0;
+            const H = rows * cellPx + roadH;
+
+            const combined = Object.assign({}, st.owned);
+            if (_p15MultiMode) {
+                _p15SelectedKeys.forEach(function (k) { combined[k] = 1; });
+            }
+
+            let cellsSvg = "";
+            for (let gx = x0; gx <= x1; gx++) {
+                for (let gy = y0; gy <= y1; gy++) {
+                    const k = p15Key(gx, gy);
+                    const rx = (gx - x0) * cellPx + 0.6;
+                    const ry = (gy - y0) * cellPx + 0.6;
+                    const sz = Math.max(2, cellPx - 1.2);
+                    const isOwned = !!st.owned[k];
+                    const isPendingBld = !!(st.buildings && st.buildings[k]);
+                    const isSel = _p15SelectedKeys.includes(k);
+                    const isAdj = !isOwned && p15IsAdjacent(gx, gy, combined);
+                    const info = p15CellInfo(gx, gy);
+
+                    let fill = "#262320";
+                    let stroke = "#33302c";
+                    let sw = 0.6;
+
+                    if (isPendingBld) {
+                        fill = "#d97706";
+                        stroke = isSel ? "#ffffff" : "#fef08a";
+                        sw = isSel ? 2.2 : 1.2;
+                    } else if (isOwned) {
+                        fill = info.kind === "core" ? "#b45309" : "#15803d";
+                        stroke = "#86efac";
+                        sw = 0.6;
+                    } else {
+                        if (info.kind === "vacant") fill = isAdj ? "#657d4d" : "#445238";
+                        else if (info.kind === "woods") fill = isAdj ? "#2f6b3e" : "#214229";
+                        else fill = isAdj ? "#9f3348" : "#5e2b36";
+
+                        if (isSel) {
+                            stroke = "#fef08a";
+                            sw = 2.2;
+                        } else if (isAdj) {
+                            stroke = "rgba(254, 240, 138, 0.72)";
+                            sw = 1.0;
+                        }
+                    }
+
+                    cellsSvg += '<rect class="p15-map-cell" onclick="p15SelectMapCell(\'' + k + '\')" x="' + rx.toFixed(1) + '" y="' + ry.toFixed(1) + '" width="' + sz.toFixed(1) + '" height="' + sz.toFixed(1) + '" rx="' + (cellPx >= 16 ? "2.5" : "1.2") + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
+
+                    // 拡大表示時は見やすいミニ記号（木・建物・工事・選択チェック）を描画
+                    if (cellPx >= 16) {
+                        const cx = rx + sz * 0.5;
+                        const cy = ry + sz * 0.66;
+                        if (isPendingBld) {
+                            cellsSvg += '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" font-size="' + Math.round(cellPx * 0.52) + '" pointer-events="none">🏗️</text>';
+                        } else if (isSel) {
+                            cellsSvg += '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" font-size="' + Math.round(cellPx * 0.52) + '" font-weight="900" fill="#fef08a" pointer-events="none">✓</text>';
+                        } else if (!isOwned && info.kind === "woods") {
+                            cellsSvg += '<circle cx="' + cx + '" cy="' + (ry + sz * 0.5) + '" r="' + (cellPx * 0.22).toFixed(1) + '" fill="#166534" pointer-events="none"/>';
+                        } else if (!isOwned && info.kind === "building") {
+                            cellsSvg += '<rect x="' + (rx + sz * 0.24).toFixed(1) + '" y="' + (ry + sz * 0.24).toFixed(1) + '" width="' + (sz * 0.52).toFixed(1) + '" height="' + (sz * 0.52).toFixed(1) + '" rx="1" fill="#fda4af" opacity="0.72" pointer-events="none"/>';
+                        }
+                    }
+                }
+            }
+
+            // 店舗位置の白枠マーク
+            if (typeof v16FindItem === "function") {
+                const sr = v16FindItem("showroom");
+                if (sr && sr.gx >= x0 && sr.gx <= x1 && sr.gy >= y0 && sr.gy <= y1) {
+                    const sx = (sr.gx - x0) * cellPx + 1.5;
+                    const sy = (sr.gy - y0) * cellPx + 1.5;
+                    cellsSvg += '<rect x="' + sx + '" y="' + sy + '" width="' + (2 * cellPx - 3) + '" height="' + (2 * cellPx - 3) + '" rx="2" fill="none" stroke="#ffffff" stroke-width="2" pointer-events="none"/>';
+                }
+            }
+
+            // 表通り道路帯
+            if (hasRoad) {
+                const ry = rows * cellPx + 2;
+                cellsSvg += '<rect x="0" y="' + ry + '" width="' + W + '" height="15" rx="3" fill="#363432" stroke="#57534e" stroke-width="1"/>' +
+                    '<line x1="6" y1="' + (ry + 7.5) + '" x2="' + (W - 6) + '" y2="' + (ry + 7.5) + '" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="6,5"/>' +
+                    '<text x="' + (W * 0.5) + '" y="' + (ry + 10.5) + '" text-anchor="middle" font-size="8" font-weight="900" fill="#fef9c3">🛣️ 表通り（道路側）</text>';
+            }
+
+            return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="w-full h-auto block max-h-[250px] mx-auto">' + cellsSvg + '</svg>';
+        }
+
+        function p15BuildInspectorHTML() {
+            const st = p15EnsureState();
+            if (_p15SelectedKeys.length === 0) {
+                return '<div class="p15-inspect-card text-center text-xs" style="color:var(--text-secondary);">上のマップで自社敷地に隣接するマスをタップして、土地の詳細と費用を確認してください。</div>';
+            }
+
+            // 買収済み＆工事待ちの既存建物が1件選ばれている場合
+            if (_p15SelectedKeys.length === 1 && st.buildings && st.buildings[_p15SelectedKeys[0]]) {
+                const k = _p15SelectedKeys[0];
+                const bld = P15_BLD_TYPES[st.buildings[k]] || P15_BLD_TYPES.house;
+                return '<div class="p15-inspect-card is-pending">' +
+                    '<div class="flex items-center justify-between gap-2 mb-1">' +
+                        '<span class="text-xs font-black text-amber-200">' + bld.icon + ' ' + p15Esc(bld.name) + '（買収済・工事待ち）</span>' +
+                        '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">撤去or改築</span>' +
+                    '</div>' +
+                    '<p class="text-[11px] mb-2" style="color:var(--text-secondary);">この既存建物を解体して更地にするか、施設へ改築転用できます。</p>' +
+                    '<div class="grid grid-cols-2 gap-1.5">' +
+                        '<button type="button" onclick="p15ProcessBuilding(\'' + k + '\', \'demo\', true)" class="ui-btn ui-btn-secondary !min-h-[40px] text-[11px] num-tabular" ' + (gameState.money < bld.demoCost ? "disabled" : "") + '>🔨 撤去（' + fmtYen(bld.demoCost) + '）</button>' +
+                        '<button type="button" onclick="p15ProcessBuilding(\'' + k + '\', \'reno\', true)" class="ui-btn ui-btn-primary !min-h-[40px] text-[11px] num-tabular" ' + (gameState.money < bld.renoCost ? "disabled" : "") + '>✨ 改築（' + fmtYen(bld.renoCost) + '）</button>' +
+                    '</div>' +
+                    '<div class="text-[10px] mt-1.5 text-emerald-300">※改築すると「' + p15Esc(bld.renoName) + '」（美観+' + bld.beauty + '）になります</div>' +
+                '</div>';
+            }
+
+            // 選択中の未買収マスを集計
+            const infos = _p15SelectedKeys
+                .filter(function (k) { return !st.owned[k]; })
+                .map(function (k) { const pt = p15ParseKey(k); return p15CellInfo(pt.gx, pt.gy); });
+            if (infos.length === 0) return "";
+
+            // 1マス詳細表示
+            if (infos.length === 1) {
+                const inf = infos[0];
+                const isBld = inf.kind === "building";
+                const totalWithDemo = inf.totalBuyCost + (isBld ? inf.demoCost : 0);
+                return '<div class="p15-inspect-card is-' + inf.kind + '">' +
+                    '<div class="flex items-center justify-between gap-2 mb-1">' +
+                        '<span class="text-xs font-black">' + inf.icon + ' ' + p15Esc(inf.label) + '</span>' +
+                        '<span class="price-tag-plate text-[11px] font-black px-2 py-0.5 rounded num-tabular">' + fmtYen(inf.totalBuyCost) + '</span>' +
+                    '</div>' +
+                    '<p class="text-[11px] leading-relaxed" style="color:var(--text-secondary);">' + p15Esc(inf.desc) + '</p>' +
+                    '<div class="p15-cost-table num-tabular">' +
+                        '<div class="p15-cost-row"><span>' + (isBld ? "不動産買取費（土地＋既存建物）" : "土地買取費") + '</span><span>' + fmtYen(inf.landCost) + '</span></div>' +
+                        (!isBld ? '<div class="p15-cost-row"><span>' + p15Esc(inf.clearLabel) + '</span><span>' + fmtYen(inf.clearCost) + '</span></div>' : '') +
+                        (isBld ? '<div class="p15-cost-row" style="color:#fca5a5;"><span>買収後の解体・撤去費（更地化時）</span><span>' + fmtYen(inf.demoCost) + '</span></div>' : '') +
+                        (isBld ? '<div class="p15-cost-row" style="color:#86efac;"><span>または改築費（' + p15Esc(inf.bld.renoName) + '）</span><span>' + fmtYen(inf.renoCost) + '</span></div>' : '') +
+                        '<div class="p15-cost-row is-total"><span>今回の買収合計</span><span>' + fmtYen(inf.totalBuyCost) + '</span></div>' +
+                    '</div>' +
+                    (isBld
+                        ? '<div class="grid grid-cols-2 gap-1.5">' +
+                              '<button type="button" onclick="p15ExecutePurchase(false)" class="ui-btn ui-btn-secondary !min-h-[42px] text-[11px] num-tabular" ' + (gameState.money < inf.totalBuyCost ? "disabled" : "") + '>🏢 不動産を買収<br>(' + fmtYen(inf.totalBuyCost) + ')</button>' +
+                              '<button type="button" onclick="p15ExecutePurchase(true)" class="ui-btn ui-btn-primary !min-h-[42px] text-[11px] num-tabular" ' + (gameState.money < totalWithDemo ? "disabled" : "") + '>🔨 買収＋即撤去<br>(' + fmtYen(totalWithDemo) + ')</button>' +
+                          '</div>'
+                        : '<button type="button" onclick="p15ExecutePurchase(false)" class="ui-btn ui-btn-primary w-full !min-h-[42px] text-xs num-tabular" ' + (gameState.money < inf.totalBuyCost ? "disabled" : "") + '>この1マスを買収・整地する（' + fmtYen(inf.totalBuyCost) + '）</button>'
+                    ) +
+                '</div>';
+            }
+
+            // 複数マスまとめて買収の集計表示
+            let sumLand = 0, sumClear = 0, sumDemo = 0, cntVacant = 0, cntWoods = 0, cntBld = 0;
+            infos.forEach(function (inf) {
+                sumLand += inf.landCost;
+                sumClear += inf.clearCost;
+                sumDemo += inf.demoCost;
+                if (inf.kind === "vacant") cntVacant++;
+                else if (inf.kind === "woods") cntWoods++;
+                else cntBld++;
+            });
+            const sumBuy = sumLand + sumClear;
+            const sumBuyAndDemo = sumBuy + sumDemo;
+
+            return '<div class="p15-inspect-card is-vacant">' +
+                '<div class="flex items-center justify-between gap-2 mb-1">' +
+                    '<span class="text-xs font-black text-amber-200">📦 選択中：計 ' + infos.length + ' マスをまとめて買収</span>' +
+                    '<button type="button" onclick="_p15SelectedKeys=[]; p15RenderLandModal(false);" class="text-[10px] underline text-stone-400">選択解除</button>' +
+                '</div>' +
+                '<div class="text-[10.5px] mb-1.5" style="color:var(--text-secondary);">' +
+                    '内訳：🌿空き地 ' + cntVacant + ' ／ 🌲雑木林 ' + cntWoods + ' ／ 🏢既存建物 ' + cntBld +
+                '</div>' +
+                '<div class="p15-cost-table num-tabular">' +
+                    '<div class="p15-cost-row"><span>土地・不動産買取費</span><span>' + fmtYen(sumLand) + '</span></div>' +
+                    (sumClear > 0 ? '<div class="p15-cost-row"><span>整地・雑木林伐採費</span><span>' + fmtYen(sumClear) + '</span></div>' : '') +
+                    (cntBld > 0 ? '<div class="p15-cost-row" style="color:#fca5a5;"><span>既存建物 ' + cntBld + '件の撤去費（即更地化時）</span><span>' + fmtYen(sumDemo) + '</span></div>' : '') +
+                    '<div class="p15-cost-row is-total"><span>買収合計</span><span>' + fmtYen(sumBuy) + '</span></div>' +
+                '</div>' +
+                (cntBld > 0
+                    ? '<div class="grid grid-cols-2 gap-1.5">' +
+                          '<button type="button" onclick="p15ExecutePurchase(false)" class="ui-btn ui-btn-secondary !min-h-[42px] text-[11px] num-tabular" ' + (gameState.money < sumBuy ? "disabled" : "") + '>まとめて買収<br>(' + fmtYen(sumBuy) + ')</button>' +
+                          '<button type="button" onclick="p15ExecutePurchase(true)" class="ui-btn ui-btn-primary !min-h-[42px] text-[11px] num-tabular" ' + (gameState.money < sumBuyAndDemo ? "disabled" : "") + '>買収＋一括撤去<br>(' + fmtYen(sumBuyAndDemo) + ')</button>' +
+                      '</div>'
+                    : '<button type="button" onclick="p15ExecutePurchase(false)" class="ui-btn ui-btn-primary w-full !min-h-[42px] text-xs num-tabular" ' + (gameState.money < sumBuy ? "disabled" : "") + '>' + infos.length + ' マスをまとめて買収・整地（' + fmtYen(sumBuy) + '）</button>'
+                ) +
+            '</div>';
+        }
+
+        function p15RenderLandModal(animate) {
+            const sp = p15WorldSpec();
+            const b = p15OwnedBounds();
+            const ownedCells = p15OwnedCellCount();
+            const pendingCount = p15PendingBuildingCount();
+            const curW = b.maxX - b.minX;
+            const curH = b.maxY - b.minY;
+
+            const html =
+                '<div class="flex items-center justify-between mb-2">' +
+                    '<span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">🗺️ 敷地拡張・不動産買収（最大30×30）</span>' +
+                    '<button type="button" onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">' + (typeof svgIcon === "function" ? svgIcon("x", 16) : "✕") + '</button>' +
+                '</div>' +
+                '<div class="p15-minimap-wrap">' +
+                    '<div class="flex flex-wrap items-center justify-between gap-1 text-[11px] mb-2">' +
+                        '<span class="font-black text-amber-300 num-tabular">所有：' + ownedCells + ' / ' + sp.maxCells + ' マス（約 ' + curW + '×' + curH + '）</span>' +
+                        '<div class="flex items-center gap-1">' +
+                            '<button type="button" onclick="p15ToggleMapZoom()" class="ui-btn ui-btn-ghost !min-h-[28px] !min-w-0 px-2 text-[10px]">' + (_p15MapZoom === "focus" ? "🔍 全体30×30" : "🔎 周辺拡大") + '</button>' +
+                            '<button type="button" onclick="p15ToggleMultiMode()" class="ui-btn ' + (_p15MultiMode ? "ui-btn-primary" : "ui-btn-ghost") + ' !min-h-[28px] !min-w-0 px-2 text-[10px]">' + (_p15MultiMode ? "複数選択ON" : "1マス選択") + '</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="p15-map-canvas-box">' + p15BuildInteractiveMapSVG() + '</div>' +
+                    '<div class="p15-legend">' +
+                        '<span class="p15-legend-item"><i class="p15-legend-dot" style="background:#15803d;"></i>自社敷地</span>' +
+                        '<span class="p15-legend-item"><i class="p15-legend-dot" style="background:#657d4d;"></i>空き地</span>' +
+                        '<span class="p15-legend-item"><i class="p15-legend-dot" style="background:#2f6b3e;"></i>雑木林</span>' +
+                        '<span class="p15-legend-item"><i class="p15-legend-dot" style="background:#9f3348;"></i>既存建物</span>' +
+                        (pendingCount > 0 ? '<span class="p15-legend-item"><i class="p15-legend-dot" style="background:#d97706;"></i>撤去/改築待ち(' + pendingCount + ')</span>' : '') +
+                    '</div>' +
+                '</div>' +
+                '<div class="p15-dir-bar">' +
+                    '<button type="button" onclick="p15QuickSelectStrip(\'north\')" class="p15-dir-btn" ' + (b.minY <= sp.minGy ? "disabled" : "") + '>⬆️ 北へ1列</button>' +
+                    '<button type="button" onclick="p15QuickSelectStrip(\'west\')" class="p15-dir-btn" ' + (b.minX <= sp.minGx ? "disabled" : "") + '>⬅️ 西へ1列</button>' +
+                    '<button type="button" onclick="p15QuickSelectStrip(\'east\')" class="p15-dir-btn" ' + (b.maxX > sp.maxGx ? "disabled" : "") + '>➡️ 東へ1列</button>' +
+                    '<button type="button" onclick="p15QuickSelectStrip(\'south\')" class="p15-dir-btn" ' + (b.maxY > sp.maxGy ? "disabled" : "") + '>⬇️ 南へ1列</button>' +
+                '</div>' +
+                p15BuildInspectorHTML();
+
+            if (typeof openModal === "function") openModal(html, !!animate);
+        }
+        window.p15RenderLandModal = p15RenderLandModal;
+
+        /* 選択マスの買収実行（autoDemo=true なら既存建物も一括解体して更地化） */
+        window.p15ExecutePurchase = function (autoDemo) {
+            const st = p15EnsureState();
+            const targets = _p15SelectedKeys
+                .filter(function (k) { return !st.owned[k]; })
+                .map(function (k) { const pt = p15ParseKey(k); return p15CellInfo(pt.gx, pt.gy); });
+            if (targets.length === 0) return;
+
+            let totalCost = 0, addBeauty = 0, addRep = 0, pendingBlds = 0;
+            targets.forEach(function (inf) {
+                totalCost += inf.totalBuyCost + (autoDemo && inf.kind === "building" ? inf.demoCost : 0);
+                addBeauty += inf.beauty;
+                addRep += (inf.rep || 0);
+            });
+
+            if (gameState.money < totalCost) {
+                if (typeof playSound === "function") playSound("error");
+                if (typeof showToast === "function") showToast("資金が不足しています", "warn");
+                return;
+            }
+
+            gameState.money -= totalCost;
+            gameState.beauty = (gameState.beauty || 0) + Math.min(25, addBeauty);
+            gameState.reputation = (gameState.reputation || 0) + Math.min(12, addRep);
+
+            targets.forEach(function (inf) {
+                const k = p15Key(inf.gx, inf.gy);
+                st.owned[k] = 1;
+                if (inf.kind === "building" && !autoDemo) {
+                    st.buildings[k] = inf.bldType;
+                    pendingBlds++;
+                } else {
+                    p15EnsureTileForCell(inf.gx, inf.gy);
+                }
+            });
+
+            // 既存の実績（land_1等）とも連動
+            if (Array.isArray(gameState.ownedParcels)) {
+                if (!gameState.ownedParcels.includes("east1")) gameState.ownedParcels.push("east1");
+                if (p15OwnedCellCount() >= 100 && !gameState.ownedParcels.includes("east2")) gameState.ownedParcels.push("east2");
+            }
+
+            _p15SelectedKeys = [];
+            if (typeof playSound === "function") playSound(targets.length >= 4 ? "fanfare" : "build");
+            if (typeof triggerScreenShake === "function") triggerScreenShake(targets.length >= 4 ? "medium" : "light");
+            if (targets.length >= 4 && typeof spawnConfettiBurst === "function") spawnConfettiBurst();
+            if (typeof spawnSFX === "function") spawnSFX("-" + fmtYen(totalCost), "dec");
+
+            if (typeof renderGroundAndRoads === "function") renderGroundAndRoads();
+            if (typeof renderTilesAndCars === "function") renderTilesAndCars();
+            if (typeof renderParcels === "function") renderParcels();
+            if (typeof renderMapLabels === "function") renderMapLabels();
+            if (typeof updateHUD === "function") updateHUD();
+            if (typeof saveGame === "function") saveGame();
+
+            if (typeof showToast === "function") {
+                const msg = pendingBlds > 0
+                    ? ("🏢 " + targets.length + "マスを買収しました！（既存建物 " + pendingBlds + "件は撤去または改築できます）")
+                    : ("🎉 " + targets.length + "マスを拡張・整地しました！（現在 " + p15OwnedCellCount() + " / 900 マス）");
+                showToast(msg, "good");
+            }
+            p15RenderLandModal(false);
+        };
+
+        /* ====================================================================
+           G. 既存関数フック（描画・30×30対応カメラ・土地拡張・配置ガード・巡回範囲）
+           ==================================================================== */
+        if (typeof openLandSheet === "function") {
+            openLandSheet = function (focusId, ev) {
+                return window.p15OpenLandModal(focusId, ev);
+            };
+        }
+
+        if (typeof renderGroundAndRoads === "function") {
+            const baseGround = renderGroundAndRoads;
+            renderGroundAndRoads = function () {
+                const r = baseGround.apply(this, arguments);
+                try { p15RenderUnownedGround(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof renderBuildings === "function") {
+            const baseBld = renderBuildings;
+            renderBuildings = function () {
+                const r = baseBld.apply(this, arguments);
+                try { p15SyncCombinedGarageDOM(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof renderTilesAndCars === "function") {
+            const baseTiles = renderTilesAndCars;
+            renderTilesAndCars = function () {
+                const r = baseTiles.apply(this, arguments);
+                try { p15FilterUnownedTilesDOM(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof renderMapLabels === "function") {
+            const baseLbl = renderMapLabels;
+            renderMapLabels = function () {
+                const r = baseLbl.apply(this, arguments);
+                try { p15FilterUnownedTilesDOM(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof v16ToggleBuildMode === "function") {
+            const baseBm = v16ToggleBuildMode;
+            v16ToggleBuildMode = function () {
+                const r = baseBm.apply(this, arguments);
+                try { p15RenderUnownedGround(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof getFreeDisplayTile === "function") {
+            const baseFree = getFreeDisplayTile;
+            getFreeDisplayTile = function () {
+                const t = baseFree.apply(this, arguments);
+                if (t && p15IsCellBuildable(t.gx, t.gy)) return t;
+                return (gameState.tiles || []).find(function (x) {
+                    return x && x.type === "display"
+                        && p15IsCellBuildable(x.gx, x.gy)
+                        && !(typeof isTileLockedForDelivery === "function" && isTileLockedForDelivery(x.id))
+                        && !(gameState.inventory || []).some(function (c) { return c.tileId === x.id; });
+                }) || null;
+            };
+        }
+
+        if (typeof getAvailableDisplayTiles === "function") {
+            const baseAvailTiles = getAvailableDisplayTiles;
+            getAvailableDisplayTiles = function () {
+                const arr = baseAvailTiles.apply(this, arguments) || [];
+                return arr.filter(function (t) { return t && p15IsCellBuildable(t.gx, t.gy); });
+            };
+        }
+
+        /* 30×30拡張に対応した動的カメラ可動範囲クランプ */
+        if (typeof clampCamera === "function") {
+            clampCamera = function () {
+                const vp = document.getElementById("iso-viewport");
+                if (!vp || typeof camState !== "object" || typeof isoToScreen !== "function") return;
+                const vw = vp.clientWidth || 440;
+                const vh = vp.clientHeight || 560;
+                const s = camState.scale || 1;
+                const b = p15OwnedBounds();
+                const pad = 5;
+                const corners = [
+                    isoToScreen(b.minX - pad, b.minY - pad),
+                    isoToScreen(b.maxX + pad, b.minY - pad),
+                    isoToScreen(b.maxX + pad, b.maxY + pad),
+                    isoToScreen(b.minX - pad, b.maxY + pad)
+                ];
+                let minWx = Infinity, maxWx = -Infinity, minWy = Infinity, maxWy = -Infinity;
+                corners.forEach(function (c) {
+                    minWx = Math.min(minWx, c.x);
+                    maxWx = Math.max(maxWx, c.x);
+                    minWy = Math.min(minWy, c.y);
+                    maxWy = Math.max(maxWy, c.y);
+                });
+                const minX = vw - maxWx * s - 40;
+                const maxX = -minWx * s + 40;
+                const minY = vh - maxWy * s - 60;
+                const maxY = -minWy * s + 40;
+                if (minX <= maxX) camState.x = Math.round(Math.max(minX, Math.min(maxX, camState.x)));
+                else camState.x = Math.round((minX + maxX) * 0.5);
+                if (minY <= maxY) camState.y = Math.round(Math.max(minY, Math.min(maxY, camState.y)));
+                else camState.y = Math.round((minY + maxY) * 0.5);
+            };
+        }
+
+        /* カメラ中央合わせ＆全体俯瞰（6×6〜30×30まで所有規模に自動追従） */
+        if (typeof centerCamera === "function") {
+            const baseCenter = centerCamera;
+            centerCamera = function () {
+                const r = baseCenter.apply(this, arguments);
+                try {
+                    const vp = document.getElementById("iso-viewport");
+                    if (!vp || typeof camState !== "object" || typeof isoToScreen !== "function") return r;
+                    const b = p15OwnedBounds();
+                    const focus = isoToScreen((b.minX + b.maxX) * 0.5, (b.minY + b.maxY) * 0.5);
+                    const span = Math.max(b.maxX - b.minX, b.maxY - b.minY);
+                    const vw = vp.clientWidth || 440;
+                    const vh = vp.clientHeight || 560;
+                    const baseSc = vw < 430 ? 0.92 : 1.04;
+                    camState.scale = span <= 7 ? baseSc : Math.max(0.45, Math.min(baseSc, (baseSc * 7.5) / span));
+                    camState.x = Math.round(vw * 0.5 - focus.x * camState.scale);
+                    camState.y = Math.round(vh * 0.48 - focus.y * camState.scale);
+                    camState.isOverview = false;
+                    if (typeof applyCameraTransform === "function") applyCameraTransform();
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof toggleCameraZoom === "function") {
+            toggleCameraZoom = function () {
+                if (typeof playSound === "function") playSound("tap");
+                const vp = document.getElementById("iso-viewport");
+                if (!vp || typeof camState !== "object" || typeof isoToScreen !== "function") return;
+                if (!camState.isOverview) {
+                    const b = p15OwnedBounds();
+                    const span = Math.max(b.maxX - b.minX, b.maxY - b.minY);
+                    const vw = vp.clientWidth || 440;
+                    const vh = vp.clientHeight || 560;
+                    const focus = isoToScreen((b.minX + b.maxX) * 0.5, (b.minY + b.maxY) * 0.5);
+                    camState.scale = Math.max(0.24, Math.min(0.68, (vw * 0.88) / ((span + 6) * 100)));
+                    camState.x = Math.round(vw * 0.5 - focus.x * camState.scale);
+                    camState.y = Math.round(vh * 0.48 - focus.y * camState.scale);
+                    camState.isOverview = true;
+                    const lbl = document.getElementById("btn-zoom-label");
+                    const ico = document.getElementById("ico-cam-zoom");
+                    if (lbl) lbl.textContent = "拡大";
+                    if (ico && typeof svgIcon === "function") ico.innerHTML = svgIcon("zoomIn", 15);
+                    if (typeof applyCameraTransform === "function") applyCameraTransform();
+                } else if (typeof centerCamera === "function") {
+                    centerCamera();
+                }
+            };
+        }
+
+        /* 未所有エリアや撤去待ち建物のタイルタップガード */
+        if (typeof openTileConfigModal === "function") {
+            const baseTileMod = openTileConfigModal;
+            openTileConfigModal = function (tileId, ev) {
+                const t = (gameState.tiles || []).find(function (x) { return x && x.id === tileId; });
+                if (t) {
+                    const st = p15EnsureState();
+                    const k = p15Key(t.gx, t.gy);
+                    if (st && st.buildings && st.buildings[k]) {
+                        window.p15OpenBuildingWorkModal(k, ev);
+                        return;
+                    }
+                    if (!p15IsCellOwned(t.gx, t.gy)) {
+                        window.p15OpenLandModal(k, ev);
+                        return;
+                    }
+                }
+                return baseTileMod.apply(this, arguments);
+            };
+        }
+
+        /* 建築モード中の誤配置ガード（未買収＆撤去待ちマスをブロック） */
+        const vpEl = document.getElementById("iso-viewport");
+        if (vpEl && !vpEl.dataset.p15BuildGuard) {
+            vpEl.dataset.p15BuildGuard = "1";
+            vpEl.addEventListener("click", function (ev) {
+                if (typeof v16BuildMode === "undefined" || !v16BuildMode || !v16BuildMode.on) return;
+                if (ev.target && ev.target.closest && ev.target.closest("button")) return;
+                const world = document.getElementById("iso-world");
+                if (!world) return;
+                const rect = world.getBoundingClientRect();
+                const scale = (typeof camState === "object" && camState && camState.scale)
+                    ? camState.scale
+                    : (rect.width / (world.offsetWidth || 1280));
+                const wx = (ev.clientX - rect.left) / scale;
+                const wy = (ev.clientY - rect.top) / scale;
+                const iso = p15ScreenToIso(wx, wy);
+                const sp = p15WorldSpec();
+                if (iso.gx >= sp.minGx && iso.gx <= sp.maxGx + 1 && iso.gy >= sp.minGy && iso.gy < sp.roadGy) {
+                    if (!p15IsCellBuildable(iso.gx, iso.gy)) {
+                        ev.stopPropagation();
+                        ev.preventDefault();
+                        const st = p15EnsureState();
+                        const k = p15Key(Math.floor(iso.gx), Math.floor(iso.gy));
+                        if (typeof playSound === "function") playSound("error");
+                        if (typeof showToast === "function") {
+                            showToast(st.buildings && st.buildings[k]
+                                ? "🏗️ 既存建物が残っています！先に撤去または改築を行ってください"
+                                : "🔒 未買収の土地です！「土地拡張」から1マス単位で買収できます", "warn");
+                        }
+                    }
+                }
+            }, true);
+        }
+
+        /* スタッフの巡回範囲を所有敷地内に収める */
+        setInterval(function () {
+            if (!Array.isArray(showroomStaffWalkers) || showroomStaffWalkers.length === 0) return;
+            const b = p15OwnedBounds();
+            showroomStaffWalkers.forEach(function (sw) {
+                if (!sw) return;
+                if (sw.targetGx < b.minX + 0.5 || sw.targetGx > b.maxX - 0.5 || sw.targetGy < b.minY + 0.5 || sw.targetGy > b.maxY - 0.5) {
+                    sw.targetGx = b.minX + 0.8 + Math.random() * Math.max(1, (b.maxX - b.minX) - 1.6);
+                    sw.targetGy = b.minY + 0.8 + Math.random() * Math.max(1, (b.maxY - b.minY) - 1.6);
+                }
+            });
+        }, 2500);
+
+        /* セッション開始・ロード時の同期 */
+        if (typeof startGameSession === "function") {
+            const baseStart = startGameSession;
+            startGameSession = function () {
+                const r = baseStart.apply(this, arguments);
+                try {
+                    p15EnsureState();
+                    if (typeof renderGroundAndRoads === "function") renderGroundAndRoads();
+                    if (typeof renderBuildings === "function") renderBuildings();
+                    if (typeof renderTilesAndCars === "function") renderTilesAndCars();
+                    if (typeof centerCamera === "function") centerCamera();
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        const initNow = function () {
+            try {
+                p15EnsureState();
+                p15RenderUnownedGround();
+                p15SyncCombinedGarageDOM();
+                p15FilterUnownedTilesDOM();
+                if (typeof centerCamera === "function") centerCamera();
+            } catch (e) {}
+        };
+        if (document.readyState === "complete") setTimeout(initNow, 180);
+        else window.addEventListener("load", function () { setTimeout(initNow, 180); });
     })();
 </script>
 </body>
