@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p21">
+    <meta name="app-version" content="p22">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -35457,7 +35457,7 @@ function p9PlayNegoReaction(dRate, dSat) {
                 if (Array.isArray(activeVisitors)) {
                     activeVisitors.forEach(function (v) {
                         if (!v) return;
-                        if (v.phase === "driving_in" && v.carGy > p17RoadGy() - 0.5 && Math.abs(v.carGx - gateX) < 0.35) {
+                        if (false) { /* p22: 出入口詰まり原因のスナップを廃止 */
                             v.carGx = gateX;
                         }
                     });
@@ -36236,14 +36236,19 @@ body.p18-build-open .p18-shop-node { pointer-events: none !important; }
         }
 
         /* HUDの生成・更新を監視して「🏪 売店・自販」タブを常時統合 */
-        const bodyObs = new MutationObserver(function () {
+        let _p18SubObs = null;
+        const _p18SyncHud = function () {
             const hud = document.getElementById("p17-build-hud");
             p18SyncBodyBuildClass();
-            if (hud && !hud.querySelector('[data-p18-tab="1"]')) {
-                p18EnhanceBuildHud();
-            }
+            if (!hud) { if (_p18SubObs) { _p18SubObs.disconnect(); _p18SubObs = null; } return; }
+            if (!hud.querySelector('[data-p18-tab="1"]')) p18EnhanceBuildHud();
+        };
+        const bodyObs = new MutationObserver(function () {
+            const hud = document.getElementById("p17-build-hud");
+            if (hud && !_p18SubObs) { _p18SubObs = new MutationObserver(_p18SyncHud); _p18SubObs.observe(hud, { childList: true }); }
+            _p18SyncHud();
         });
-        bodyObs.observe(document.body, { childList: true, subtree: true });
+        bodyObs.observe(document.body, { childList: true, subtree: false });
 
         /* マップタップ処理：p18タブ選択時は p17 より優先して売店・自販機を配置/撤去 */
         function p18ApplyAtCell(gx, gy) {
@@ -38358,19 +38363,30 @@ body.p18-build-open .p18-shop-node { pointer-events: none !important; }
             }
         }
 
-        const hudObs = new MutationObserver(function () {
+        let _p20InObs = false;
+        let _p20HudSubObs = null;
+        const _p20SafeSync = function () {
+            if (_p20InObs) return;
             const hud = document.getElementById("p17-build-hud");
             if (!hud) {
-                if (_p20GateTabActive) {
-                    _p20GateTabActive = false;
-                    p20RenderGridSvg();
-                }
+                if (_p20HudSubObs) { _p20HudSubObs.disconnect(); _p20HudSubObs = null; }
+                if (_p20GateTabActive) { _p20GateTabActive = false; p20RenderGridSvg(); }
                 return;
             }
-            p20EnhanceGateTabHud();
-            p20RenderGridSvg();
+            const gb = hud.querySelector('button[onclick*="\'gate\'"]');
+            if (gb && gb.dataset.p20Hooked === "1") return;
+            _p20InObs = true;
+            try { p20EnhanceGateTabHud(); p20RenderGridSvg(); } finally { _p20InObs = false; }
+        };
+        const hudObs = new MutationObserver(function () {
+            const hud = document.getElementById("p17-build-hud");
+            if (hud && !_p20HudSubObs) {
+                _p20HudSubObs = new MutationObserver(_p20SafeSync);
+                _p20HudSubObs.observe(hud, { childList: true });
+            }
+            _p20SafeSync();
         });
-        hudObs.observe(document.body, { childList: true, subtree: true });
+        hudObs.observe(document.body, { childList: true, subtree: false });
 
         /* マップタップで車線なし自由道路を作成・張替・撤去（経費計上＋初回5マス上限判定） */
         function p20ApplyGateOrRoadAt(gx, gy) {
@@ -39889,6 +39905,1395 @@ body.p18-build-open .p18-shop-node { pointer-events: none !important; }
         };
         if (document.readyState === "complete") setTimeout(boot21, 450);
         else window.addEventListener("load", function () { setTimeout(boot21, 450); });
+    })();
+</script>
+
+<style id="p22-style">
+/* ===== p22：4方向回転UI・玄関方向インジケーター・安定化スタイル ===== */
+.p22-rot-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 6px 9px; border-radius: 12px; margin-bottom: 7px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), #141210);
+  border: 1.5px solid #b45309; font-size: 11px;
+}
+.p22-rot-btn {
+  min-height: 36px; padding: 0 11px; border-radius: 9px; font-size: 11px; font-weight: 900;
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%); color: #1c1917;
+  border: 1.5px solid #fef08a; cursor: pointer; flex-shrink: 0;
+  box-shadow: 0 2px 0 #78350f;
+}
+.p22-rot-btn:active { transform: translateY(1.5px) scale(0.96); }
+.p22-hud-rot {
+  min-height: 30px !important; min-width: 0 !important; padding: 0 8px !important;
+  font-size: 10.5px !important; font-weight: 900 !important; white-space: nowrap;
+}
+.p22-dir-arrow {
+  position: absolute; font-size: 9px; font-weight: 900; line-height: 1;
+  padding: 1px 3px; border-radius: 4px; background: #1c1917; color: #fde047;
+  border: 1px solid #f59e0b; pointer-events: none; z-index: 3;
+}
+.p22-dir-arrow.is-S { bottom: -4px; left: 50%; transform: translateX(-50%); }
+.p22-dir-arrow.is-N { top: -4px; left: 50%; transform: translateX(-50%); }
+.p22-dir-arrow.is-E { right: -4px; top: 50%; transform: translateY(-50%); }
+.p22-dir-arrow.is-W { left: -4px; top: 50%; transform: translateY(-50%); }
+.p22-setup-mini-pv {
+  display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 12px;
+  background: #141210; border: 1px solid #44403c; margin-bottom: 7px;
+}
+.p22-setup-mini-svg { width: 78px; height: 56px; flex-shrink: 0; }
+.p22-door-pin {
+  pointer-events: none; transition: opacity 0.2s ease;
+}
+#p17-build-hud .p22-hud-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px;
+}
+</style>
+<script id="p22-script">
+(function p22Bootstrap() {
+        if (window._p22Installed) return;
+        window._p22Installed = true;
+
+        /* ====================================================================
+           A. 共通定数・向きヘルパー・セーブ状態（gameState.p22）
+           ==================================================================== */
+        const P22_DIRS = ["S", "E", "N", "W"];
+        const P22_DIR_META = {
+            S: { id: "S", label: "南向き(道路側)", short: "南↓", arrow: "↓", carDir: "SW", dx: 0,  dy: 1  },
+            E: { id: "E", label: "東向き(右手前)", short: "東→", arrow: "→", carDir: "SE", dx: 1,  dy: 0  },
+            N: { id: "N", label: "北向き(奥側)",   short: "北↑", arrow: "↑", carDir: "NE", dx: 0,  dy: -1 },
+            W: { id: "W", label: "西向き(左奥)",   short: "西←", arrow: "←", carDir: "NW", dx: -1, dy: 0  }
+        };
+
+        function p22Esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
+        }
+        function p22NormDir(d) {
+            return P22_DIR_META[d] ? d : "S";
+        }
+        function p22NextDir(d) {
+            const idx = P22_DIRS.indexOf(p22NormDir(d));
+            return P22_DIRS[(idx + 1) % 4];
+        }
+        function p22RoadGy() {
+            return (typeof V16_SIDEWALK_GY === "number" && V16_SIDEWALK_GY >= 6) ? Math.round(V16_SIDEWALK_GY) : 12;
+        }
+        function p22Spec() {
+            const roadGy = p22RoadGy();
+            const coreX0 = roadGy >= 10 ? 3 : 0;
+            return {
+                roadGy: roadGy,
+                coreX0: coreX0, coreX1: coreX0 + 5,
+                coreY0: roadGy - 6, coreY1: roadGy - 1,
+                minGx: coreX0 - 12, maxGx: coreX0 + 17,
+                minGy: roadGy - 30, maxGy: roadGy - 1
+            };
+        }
+        function p22Key(gx, gy) { return Math.floor(gx) + "," + Math.floor(gy); }
+        function p22Parse(k) { const p = String(k).split(","); return { gx: parseInt(p[0], 10), gy: parseInt(p[1], 10) }; }
+        function p22InRect(gx, gy, rx, ry, w, h) {
+            return gx >= rx && gx < rx + w && gy >= ry && gy < ry + h;
+        }
+        function p22IsOwned(gx, gy) {
+            const ow = gameState && gameState.p15 && gameState.p15.owned;
+            return !!(ow && ow[p22Key(gx, gy)]);
+        }
+        function p22IsBuildable(gx, gy) {
+            const p15 = gameState && gameState.p15;
+            if (!p15 || !p15.owned) return false;
+            const k = p22Key(gx, gy);
+            return !!p15.owned[k] && !(p15.buildings && p15.buildings[k]);
+        }
+        function p22ScreenToIso(wx, wy) {
+            if (typeof isoToScreen !== "function") return { gx: 0, gy: 0 };
+            const p0 = isoToScreen(0, 0), px = isoToScreen(1, 0), py = isoToScreen(0, 1);
+            const ax = px.x - p0.x, ay = px.y - p0.y, bx = py.x - p0.x, by = py.y - p0.y;
+            const det = ax * by - ay * bx;
+            if (Math.abs(det) < 1e-6) return { gx: 0, gy: 0 };
+            const dx = wx - p0.x, dy = wy - p0.y;
+            return { gx: (dx * by - dy * bx) / det, gy: (ax * dy - ay * dx) / det };
+        }
+
+        function p22EnsureState() {
+            if (!gameState) return null;
+            if (typeof window.p20EnsureState === "function") {
+                try { window.p20EnsureState(); } catch (e) {}
+            }
+            if (!gameState.p22 || typeof gameState.p22 !== "object") {
+                gameState.p22 = {
+                    shopDir: "S",
+                    workshopDir: "S",
+                    tileDirs: {},
+                    shopStandDirs: {}
+                };
+            }
+            const s = gameState.p22;
+            s.shopDir = p22NormDir(s.shopDir);
+            s.workshopDir = p22NormDir(s.workshopDir);
+            if (!s.tileDirs || typeof s.tileDirs !== "object") s.tileDirs = {};
+            if (!s.shopStandDirs || typeof s.shopStandDirs !== "object") s.shopStandDirs = {};
+            return s;
+        }
+        window.p22EnsureState = p22EnsureState;
+
+        function p22GetTileDir(tileId) {
+            const s = p22EnsureState();
+            return p22NormDir(s && s.tileDirs ? s.tileDirs[String(tileId)] : "S");
+        }
+        function p22SetTileDir(tileId, dir) {
+            const s = p22EnsureState();
+            if (s) s.tileDirs[String(tileId)] = p22NormDir(dir);
+        }
+
+        /* ====================================================================
+           B. 建物・設備の「実際の出入り口座標」算出＆4方向対応の経路探索
+           ==================================================================== */
+        function p22RectEntranceInfo(rx, ry, w, h, dir) {
+            const d = p22NormDir(dir);
+            const sp = p22Spec();
+            let cands = [];
+            let doorPt = { gx: rx + w * 0.5, gy: ry + h + 0.12 };
+
+            if (d === "S") {
+                cands = [[rx + 1, ry + h], [rx, ry + h]];
+                doorPt = { gx: rx + w * 0.5, gy: ry + h + 0.14 };
+            } else if (d === "E") {
+                cands = [[rx + w, ry + 1], [rx + w, ry]];
+                doorPt = { gx: rx + w + 0.14, gy: ry + h * 0.5 };
+            } else if (d === "N") {
+                cands = [[rx + 1, ry - 1], [rx, ry - 1]];
+                doorPt = { gx: rx + w * 0.5, gy: ry - 0.14 };
+            } else {
+                cands = [[rx - 1, ry + 1], [rx - 1, ry]];
+                doorPt = { gx: rx - 0.14, gy: ry + h * 0.5 };
+            }
+
+            // 玄関の直前マスが「所有更地」または「歩道（道路側）」ならそこを優先採用
+            const isWalkableOutside = function (cx, cy) {
+                if (cy === sp.roadGy) return cx >= sp.minGx && cx <= sp.maxGx;
+                if (!p22IsBuildable(cx, cy)) return false;
+                const p17 = gameState && gameState.p17;
+                if (p17 && p17.shopPos && p22InRect(cx, cy, p17.shopPos.gx, p17.shopPos.gy, 2, 2)) return false;
+                if (p17 && p17.workshop && p22InRect(cx, cy, p17.workshop.gx, p17.workshop.gy, 2, 2)) return false;
+                return true;
+            };
+
+            let picked = cands.find(function (c) { return isWalkableOutside(c[0], c[1]); });
+            let blockedFront = !picked;
+
+            // 万一玄関前が塞がれている場合は、建物の外周で空いている最も近いマスへフォールバック（詰まり防止）
+            if (!picked) {
+                const ring = [];
+                for (let x = rx; x < rx + w; x++) { ring.push([x, ry + h], [x, ry - 1]); }
+                for (let y = ry; y < ry + h; y++) { ring.push([rx + w, y], [rx - 1, y]); }
+                picked = ring.find(function (c) { return isWalkableOutside(c[0], c[1]); }) || cands[0];
+                doorPt = { gx: picked[0] + 0.5, gy: picked[1] + 0.5 };
+            } else {
+                // 玄関直前マスの中心寄りのドア前ポイント
+                if (d === "S") doorPt = { gx: picked[0] + 0.5, gy: ry + h + 0.22 };
+                else if (d === "E") doorPt = { gx: rx + w + 0.22, gy: picked[1] + 0.5 };
+                else if (d === "N") doorPt = { gx: picked[0] + 0.5, gy: ry - 0.22 };
+                else doorPt = { gx: rx - 0.22, gy: picked[1] + 0.5 };
+            }
+
+            return {
+                dir: d,
+                cell: picked,
+                doorPt: doorPt,
+                blockedFront: blockedFront
+            };
+        }
+
+        function p22GetBuildingEntrance(kind) {
+            const p17 = gameState && gameState.p17;
+            const p22 = p22EnsureState();
+            if (!p17 || !p22) return null;
+            if (kind === "workshop" && p17.workshop) {
+                return p22RectEntranceInfo(p17.workshop.gx, p17.workshop.gy, 2, 2, p22.workshopDir);
+            }
+            if (p17.shopPos) {
+                return p22RectEntranceInfo(p17.shopPos.gx, p17.shopPos.gy, 2, 2, p22.shopDir);
+            }
+            return null;
+        }
+        window.p22GetBuildingEntrance = p22GetBuildingEntrance;
+
+        /* 展示ブース・駐車場の前方アプローチポイント（向きに合わせて車の正面に立つ） */
+        function p22GetTileFrontPoint(tile) {
+            if (!tile) return null;
+            const d = p22GetTileDir(tile.id);
+            const m = P22_DIR_META[d];
+            const fx = Math.floor(tile.gx) + m.dx;
+            const fy = Math.floor(tile.gy) + m.dy;
+            const sp = p22Spec();
+            const ok = (fy === sp.roadGy) || (p22IsBuildable(fx, fy) && !p22IsInAnyBuilding(fx, fy));
+            if (ok) {
+                return {
+                    cell: [fx, fy],
+                    pt: { gx: tile.gx + 0.5 + m.dx * 0.62, gy: tile.gy + 0.5 + m.dy * 0.62 }
+                };
+            }
+            return {
+                cell: [Math.floor(tile.gx), Math.floor(tile.gy)],
+                pt: { gx: tile.gx + 0.5, gy: tile.gy + 0.86 }
+            };
+        }
+
+        function p22IsInAnyBuilding(gx, gy) {
+            const p17 = gameState && gameState.p17;
+            if (!p17) return false;
+            if (p17.shopPos && p22InRect(gx, gy, p17.shopPos.gx, p17.shopPos.gy, 2, 2)) return true;
+            if (p17.workshop && p22InRect(gx, gy, p17.workshop.gx, p17.workshop.gy, 2, 2)) return true;
+            return false;
+        }
+
+        /* 歩行用の重み付き最短経路（敷地内道・ゲート・歩道＝低コスト、所有ヤード＝通常コスト） */
+        function p22FindWalkPath(startCell, goalCell) {
+            const sp = p22Spec();
+            const roads = (gameState && gameState.p20 && gameState.p20.roads) || {};
+            const gates = (gameState && gameState.p17 && gameState.p17.gates) || [];
+            const shopEnt = p22GetBuildingEntrance("shop");
+            const wsEnt = (gameState && gameState.p17 && gameState.p17.workshop) ? p22GetBuildingEntrance("workshop") : null;
+
+            const sx = Math.floor(startCell[0]), sy = Math.floor(startCell[1]);
+            const gx = Math.floor(goalCell[0]), gy = Math.floor(goalCell[1]);
+            if (sx === gx && sy === gy) return [{ gx: gx + 0.5, gy: gy + 0.5 }];
+
+            const canCrossSidewalk = function (x) {
+                if (gates.includes(x)) return true;
+                if (shopEnt && shopEnt.cell[1] === sp.roadGy && shopEnt.cell[0] === x) return true;
+                if (wsEnt && wsEnt.cell[1] === sp.roadGy && wsEnt.cell[0] === x) return true;
+                return false;
+            };
+
+            const walkable = function (x, y) {
+                if (x === gx && y === gy) return true;
+                if (x === sx && y === sy) return true;
+                if (y === sp.roadGy) return x >= sp.minGx && x <= sp.maxGx;
+                if (!p22IsBuildable(x, y)) return false;
+                if (p22IsInAnyBuilding(x, y)) return false;
+                return true;
+            };
+
+            const dist = new Map();
+            const prev = new Map();
+            const sk = p22Key(sx, sy);
+            const gk = p22Key(gx, gy);
+            dist.set(sk, 0);
+            prev.set(sk, null);
+            const pq = [{ x: sx, y: sy, d: 0 }];
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            let steps = 0;
+
+            while (pq.length > 0 && steps++ < 1800) {
+                pq.sort(function (a, b) { return a.d - b.d; });
+                const cur = pq.shift();
+                const ck = p22Key(cur.x, cur.y);
+                if (cur.d > dist.get(ck)) continue;
+                if (ck === gk) {
+                    const out = [];
+                    let k = ck;
+                    while (k) {
+                        const pt = p22Parse(k);
+                        out.unshift({ gx: pt.gx + 0.5, gy: pt.gy + 0.5 });
+                        k = prev.get(k);
+                    }
+                    return out;
+                }
+                for (let i = 0; i < 4; i++) {
+                    const nx = cur.x + dirs[i][0], ny = cur.y + dirs[i][1];
+                    if (!walkable(nx, ny)) continue;
+                    // 敷地内(gy=11)と歩道(gy=12)の行き来は、ゲートまたは道路沿い玄関のみ許可！
+                    if ((cur.y === sp.coreY1 && ny === sp.roadGy) || (cur.y === sp.roadGy && ny === sp.coreY1)) {
+                        if (!canCrossSidewalk(cur.x)) continue;
+                    }
+                    const nk = p22Key(nx, ny);
+                    const isPaved = !!roads[nk] || ny === sp.roadGy || (ny === sp.coreY1 && gates.includes(nx));
+                    const nd = cur.d + (isPaved ? 1 : 3);
+                    if (!dist.has(nk) || nd < dist.get(nk)) {
+                        dist.set(nk, nd);
+                        prev.set(nk, ck);
+                        pq.push({ x: nx, y: ny, d: nd });
+                    }
+                }
+            }
+            return [{ gx: sx + 0.5, gy: sy + 0.5 }, { gx: gx + 0.5, gy: gy + 0.5 }];
+        }
+
+        /* 車両用の経路探索（出入り口ゲートを通って駐車場・展示枠へ出入り） */
+        function p22FindVehiclePath(startCells, isGoal, targetRect) {
+            const sp = p22Spec();
+            const roads = (gameState && gameState.p20 && gameState.p20.roads) || {};
+            const gates = (gameState && gameState.p17 && gameState.p17.gates) || [];
+            const dist = new Map();
+            const prev = new Map();
+            const pq = [];
+
+            startCells.forEach(function (sc) {
+                const k = p22Key(sc[0], sc[1]);
+                if (!dist.has(k)) {
+                    dist.set(k, 0);
+                    prev.set(k, null);
+                    pq.push({ x: sc[0], y: sc[1], d: 0 });
+                }
+            });
+
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            let guard = 0;
+            while (pq.length > 0 && guard++ < 1800) {
+                pq.sort(function (a, b) { return a.d - b.d; });
+                const cur = pq.shift();
+                const ck = p22Key(cur.x, cur.y);
+                if (cur.d > dist.get(ck)) continue;
+                if (isGoal(cur.x, cur.y)) {
+                    const out = [];
+                    let k = ck;
+                    while (k) {
+                        const pt = p22Parse(k);
+                        out.unshift([pt.gx, pt.gy]);
+                        k = prev.get(k);
+                    }
+                    return out;
+                }
+                for (let i = 0; i < 4; i++) {
+                    const nx = cur.x + dirs[i][0], ny = cur.y + dirs[i][1];
+                    if (!p22IsBuildable(nx, ny)) continue;
+                    const inTarget = targetRect && p22InRect(nx, ny, targetRect.x, targetRect.y, targetRect.w, targetRect.h);
+                    if (!inTarget && p22IsInAnyBuilding(nx, ny)) continue;
+                    const nk = p22Key(nx, ny);
+                    const isPaved = !!roads[nk] || (ny === sp.coreY1 && gates.includes(nx));
+                    const nd = cur.d + (isPaved ? 1 : 4);
+                    if (!dist.has(nk) || nd < dist.get(nk)) {
+                        dist.set(nk, nd);
+                        prev.set(nk, ck);
+                        pq.push({ x: nx, y: ny, d: nd });
+                    }
+                }
+            }
+            return null;
+        }
+
+        /* ====================================================================
+           C. 3D建築SVGの4方向立体回転（看板文字正立＋玄関マット＆入口矢印）
+           ==================================================================== */
+        function p22MirrorSvgKeepText(svgHtml, viewW) {
+            const m = svgHtml.match(/^<svg([^>]*)>([\s\S]*)<\/svg>$/i);
+            if (!m) return svgHtml;
+            const attrs = m[1];
+            let inner = m[2];
+            // <defs> は外側に残し、描画本体だけ水平反転して看板テキストグループを逆反転で正立に戻す
+            let defs = "";
+            inner = inner.replace(/<defs>[\s\S]*?<\/defs>/i, function (d) { defs = d; return ""; });
+            // <g transform="translate(X,Y)">...<text ...</g> を検出して scale(-1,1) を付与し文字を正立させる
+            inner = inner.replace(/<g transform="translate\(([^)]+)\)">([\s\S]*?<text[\s\S]*?<\/g>)/g, function (_all, xy, rest) {
+                return '<g transform="translate(' + xy + ') scale(-1,1)">' + rest;
+            });
+            return '<svg' + attrs + '>' + defs + '<g transform="translate(' + viewW + ',0) scale(-1,1)">' + inner + '</g></svg>';
+        }
+
+        /* 建物の玄関位置を示す地面マット＆ドア誘導マーク（4方向対応・viewBox 260×205 基準） */
+        function p22EntranceApronSVG(dir, isWorkshop) {
+            const d = p22NormDir(dir);
+            const matCol = isWorkshop ? "#facc15" : "#dc2626";
+            const matStroke = isWorkshop ? "#1c1917" : "#fef08a";
+            if (d === "S") {
+                // 南（画面左下）：玄関前のウェルカムマット
+                return '<g pointer-events="none">' +
+                    '<polygon points="78,162 110,178 96,185 64,169" fill="' + matCol + '" stroke="' + matStroke + '" stroke-width="1.3" opacity="0.92"/>' +
+                '</g>';
+            }
+            if (d === "E") {
+                // 東（画面右下）：玄関前のウェルカムマット
+                return '<g pointer-events="none">' +
+                    '<polygon points="182,162 150,178 164,185 196,169" fill="' + matCol + '" stroke="' + matStroke + '" stroke-width="1.3" opacity="0.92"/>' +
+                '</g>';
+            }
+            if (d === "N") {
+                // 北（画面右上奥）：北側の玄関アプローチ＋軒先サイン
+                return '<g pointer-events="none">' +
+                    '<polygon points="174,104 202,118 216,111 188,97" fill="' + matCol + '" stroke="' + matStroke + '" stroke-width="1.3" opacity="0.95"/>' +
+                    '<rect x="172" y="84" width="38" height="14" rx="5" fill="#1c1917" stroke="#fbbf24" stroke-width="1.2"/>' +
+                    '<text x="191" y="93.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fef08a">🚪 入口↑</text>' +
+                '</g>';
+            }
+            // 西（画面左上奥）：西側の玄関アプローチ＋軒先サイン
+            return '<g pointer-events="none">' +
+                '<polygon points="86,104 58,118 44,111 72,97" fill="' + matCol + '" stroke="' + matStroke + '" stroke-width="1.3" opacity="0.95"/>' +
+                '<rect x="50" y="84" width="38" height="14" rx="5" fill="#1c1917" stroke="#fbbf24" stroke-width="1.2"/>' +
+                '<text x="69" y="93.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fef08a">🚪 入口←</text>' +
+            '</g>';
+        }
+
+        function p22BuildOrientedShopSVG(archId, uidTag, dir) {
+            const d = p22NormDir(dir);
+            const raw = (typeof window.p21BuildShopArchSVG === "function")
+                ? window.p21BuildShopArchSVG(archId, uidTag)
+                : "";
+            if (!raw) return raw;
+            let oriented = raw;
+            if (d === "E" || d === "N") {
+                oriented = p22MirrorSvgKeepText(raw, 260);
+            }
+            const apron = p22EntranceApronSVG(d, false);
+            return oriented.replace(/<\/svg>\s*$/i, apron + "</svg>");
+        }
+        window.p22BuildOrientedShopSVG = p22BuildOrientedShopSVG;
+
+        function p22BuildOrientedWorkshopSVG(level, dir) {
+            const d = p22NormDir(dir);
+            const raw = (typeof window.p21BuildWorkshopSVG === "function")
+                ? window.p21BuildWorkshopSVG(level)
+                : "";
+            if (!raw) return raw;
+            let oriented = raw;
+            if (d === "E" || d === "N") {
+                oriented = p22MirrorSvgKeepText(raw, 260);
+            }
+            const apron = p22EntranceApronSVG(d, true);
+            return oriented.replace(/<\/svg>\s*$/i, apron + "</svg>");
+        }
+        window.p22BuildOrientedWorkshopSVG = p22BuildOrientedWorkshopSVG;
+
+        /* マップ上の店舗・作業場・展示車・売店の向きをすべて反映 */
+        function p22SyncOrientedBuildings() {
+            const st = gameState && gameState.p17;
+            const p22 = p22EnsureState();
+            if (!st || !p22) return;
+
+            const bLayer = document.getElementById("buildings-layer");
+            if (bLayer) {
+                const srEl = document.getElementById("showroom-bld") || bLayer.firstElementChild;
+                if (srEl) {
+                    srEl.style.width = "262px";
+                    const oldSvg = srEl.querySelector("svg");
+                    if (oldSvg) {
+                        const holder = document.createElement("div");
+                        holder.innerHTML = p22BuildOrientedShopSVG(st.archStyle, null, p22.shopDir);
+                        if (holder.firstElementChild) oldSvg.replaceWith(holder.firstElementChild);
+                    }
+                    // p12の屋根カスタムも維持
+                    if (gameState.p12 && gameState.p12.extEq && gameState.p12.extEq.roof && gameState.p12.extEq.roof !== "roof_default") {
+                        const rc = {
+                            roof_crimson: ["#dc2626", "#7f1d1d"],
+                            roof_emerald: ["#22c55e", "#14532d"],
+                            roof_carbon:  ["#334155", "#0f172a"],
+                            roof_gold:    ["#f59e0b", "#92400e"]
+                        }[gameState.p12.extEq.roof];
+                        const grad = srEl.querySelector("#srRoofGrad");
+                        if (rc && grad) {
+                            const stops = grad.querySelectorAll("stop");
+                            if (stops[0]) stops[0].setAttribute("stop-color", rc[0]);
+                            if (stops[1]) stops[1].setAttribute("stop-color", rc[1]);
+                        }
+                    }
+                }
+            }
+
+            const wLayer = document.getElementById("p17-workshop-layer");
+            if (wLayer && st.workshop) {
+                const wrap = wLayer.firstElementChild;
+                if (wrap) {
+                    wrap.style.width = "254px";
+                    const oldWSvg = wrap.querySelector("svg");
+                    if (oldWSvg) {
+                        const holder = document.createElement("div");
+                        holder.innerHTML = p22BuildOrientedWorkshopSVG(st.workshop.level || 1, p22.workshopDir);
+                        if (holder.firstElementChild) oldWSvg.replaceWith(holder.firstElementChild);
+                    }
+                }
+            }
+        }
+
+        /* 展示ブースの車両＆施設タイル・売店の向きを反映 */
+        function p22SyncOrientedTilesAndShops() {
+            const p22 = p22EnsureState();
+            if (!p22) return;
+
+            // 1. 展示ブースの車の向きを tileDirs に合わせて差し替え
+            const tLayer = document.getElementById("tiles-layer");
+            if (tLayer && gameState && Array.isArray(gameState.tiles)) {
+                (gameState.inventory || []).forEach(function (car) {
+                    if (!car || car.tileId === null || car.tileId === undefined) return;
+                    const tDir = p22GetTileDir(car.tileId);
+                    if (tDir === "S") return; // デフォルト SW のまま
+                    const carDiv = tLayer.querySelector('div[onclick*="handleMapCarClick(' + car.id + '"] .w-\\[100px\\]');
+                    if (carDiv) {
+                        carDiv.innerHTML = renderIsoCarSVG(car, P22_DIR_META[tDir].carDir, false);
+                    }
+                });
+                // 洗車ゲート・ガレージの向き反転（E/Nのとき水平反転＆文字正立）
+                (gameState.tiles || []).forEach(function (t) {
+                    if (!t || (t.type !== "wash_bay" && t.type !== "garage")) return;
+                    const tDir = p22GetTileDir(t.id);
+                    if (tDir !== "E" && tDir !== "N") return;
+                    const tileDiv = tLayer.querySelector('div[onclick*="openTileConfigModal(' + t.id + '"]');
+                    const svg = tileDiv && tileDiv.querySelector("svg");
+                    if (svg && !svg.dataset.p22Mirrored) {
+                        svg.dataset.p22Mirrored = "1";
+                        const holder = document.createElement("div");
+                        holder.innerHTML = p22MirrorSvgKeepText(svg.outerHTML, 160);
+                        if (holder.firstElementChild) {
+                            holder.firstElementChild.dataset.p22Mirrored = "1";
+                            svg.replaceWith(holder.firstElementChild);
+                        }
+                    }
+                });
+            }
+
+            // 2. p18 売店・自販機の向き反映
+            const sLayer = document.getElementById("p18-shop-layer");
+            if (sLayer && p22.shopStandDirs) {
+                sLayer.querySelectorAll(".p18-shop-node[data-p18-key]").forEach(function (node) {
+                    const k = node.dataset.p18Key;
+                    const d = p22NormDir(p22.shopStandDirs[k]);
+                    const svg = node.querySelector("svg");
+                    if ((d === "E" || d === "N") && svg && !svg.dataset.p22Mirrored) {
+                        const holder = document.createElement("div");
+                        holder.innerHTML = p22MirrorSvgKeepText(svg.outerHTML, 84);
+                        if (holder.firstElementChild) {
+                            holder.firstElementChild.dataset.p22Mirrored = "1";
+                            svg.replaceWith(holder.firstElementChild);
+                        }
+                    }
+                });
+            }
+        }
+
+        /* 建築モード中：店舗＆作業場の「出入り口マス」に分かりやすい地面ガイドを描く */
+        function p22DrawEntranceGuidesOnGrid() {
+            const svg = document.getElementById("grid-svg");
+            if (!svg || typeof isoToScreen !== "function") return;
+            const isBuildOpen = !!document.getElementById("p17-build-hud");
+            const old = svg.querySelector("#p22-ent-guides");
+            if (old) old.remove();
+            if (!isBuildOpen) return;
+
+            let html = "";
+            const addGuide = function (ent, label) {
+                if (!ent || !ent.cell) return;
+                const cx = ent.cell[0], cy = ent.cell[1];
+                const pts = [[cx + 0.08, cy + 0.08], [cx + 0.92, cy + 0.08], [cx + 0.92, cy + 0.92], [cx + 0.08, cy + 0.92]]
+                    .map(function (q) { const p = isoToScreen(q[0], q[1]); return p.x + "," + p.y; }).join(" ");
+                const c = isoToScreen(cx + 0.5, cy + 0.5);
+                const col = ent.blockedFront ? "#ef4444" : "#22c55e";
+                html += '<polygon points="' + pts + '" fill="' + col + '" fill-opacity="0.28" stroke="' + col + '" stroke-width="2" stroke-dasharray="4,3"/>' +
+                    '<g transform="translate(' + c.x + ',' + (c.y - 4) + ')">' +
+                        '<rect x="-24" y="-8" width="48" height="14" rx="5" fill="#1c1917" stroke="' + col + '" stroke-width="1.2"/>' +
+                        '<text x="0" y="1.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fef9c3">' + label + P22_DIR_META[ent.dir].arrow + '</text>' +
+                    '</g>';
+            };
+            addGuide(p22GetBuildingEntrance("shop"), "🚪店入口");
+            if (gameState && gameState.p17 && gameState.p17.workshop) {
+                addGuide(p22GetBuildingEntrance("workshop"), "🔧ピット");
+            }
+            if (html) {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("id", "p22-ent-guides");
+                g.setAttribute("pointer-events", "none");
+                g.innerHTML = html;
+                svg.appendChild(g);
+            }
+        }
+
+        /* ====================================================================
+           D. お客様の出入り口動線＆車両スタック完全防止エンジン
+           ==================================================================== */
+        /* 来店客の歩行経路を「駐車場／ゲート → 建物玄関 →（購入客は）展示車の正面」へ差し替え */
+        function p22ApplyEntranceWalkRoute(v) {
+            if (!v || !gameState) return;
+            const shopEnt = p22GetBuildingEntrance("shop");
+            const wsEnt = (gameState.p17 && gameState.p17.workshop) ? p22GetBuildingEntrance("workshop") : null;
+            if (!shopEnt) return;
+
+            const startCell = [Math.floor(v.walkGx), Math.floor(v.walkGy)];
+
+            if (v.type === "appraise") {
+                const path = p22FindWalkPath(startCell, shopEnt.cell);
+                path.push(shopEnt.doorPt);
+                v.walkPath = path;
+                v.walkPi = 0;
+                v.destGx = shopEnt.doorPt.gx;
+                v.destGy = shopEnt.doorPt.gy;
+                v.p22UsedDoor = true;
+                return;
+            }
+
+            if (v.type === "trouble") {
+                const ent = wsEnt || shopEnt;
+                const path = p22FindWalkPath(startCell, ent.cell);
+                path.push(ent.doorPt);
+                v.walkPath = path;
+                v.walkPi = 0;
+                v.destGx = ent.doorPt.gx;
+                v.destGy = ent.doorPt.gy;
+                v.p22UsedDoor = true;
+                return;
+            }
+
+            // 購入客（buy）：まず店舗の玄関前を通ってから、お目当て展示車の正面へ向かう！
+            const car = v.targetCarId ? (gameState.inventory || []).find(function (c) { return c.id === v.targetCarId; }) : null;
+            const tile = car ? (gameState.tiles || []).find(function (t) { return t.id === car.tileId; }) : null;
+            const toDoor = p22FindWalkPath(startCell, shopEnt.cell);
+            toDoor.push(shopEnt.doorPt);
+
+            if (tile && p22IsBuildable(tile.gx, tile.gy)) {
+                const front = p22GetTileFrontPoint(tile);
+                const doorToCar = p22FindWalkPath(shopEnt.cell, front.cell);
+                const full = toDoor.concat(doorToCar.slice(1));
+                full.push(front.pt);
+                v.walkPath = full;
+                v.walkPi = 0;
+                v.destGx = front.pt.gx;
+                v.destGy = front.pt.gy;
+            } else {
+                v.walkPath = toDoor;
+                v.walkPi = 0;
+                v.destGx = shopEnt.doorPt.gx;
+                v.destGy = shopEnt.doorPt.gy;
+            }
+            v.p22UsedDoor = true;
+        }
+
+        /* 徒歩・バス来店客（ucp6）も必ずゲートから入り、建物の出入り口へ向かうよう更新 */
+        if (typeof ucp6GateRoute === "function") {
+            ucp6GateRoute = function (target, nearGx) {
+                const sp = p22Spec();
+                const gates = (gameState && gameState.p17 && gameState.p17.gates) || [];
+                const validGates = gates.filter(function (gx) { return p22IsBuildable(gx, sp.coreY1); });
+                if (!validGates.length) return null;
+                validGates.sort(function (a, b) { return Math.abs(a + 0.5 - nearGx) - Math.abs(b + 0.5 - nearGx); });
+                const gateGx = validGates[0];
+                const shopEnt = p22GetBuildingEntrance("shop");
+                if (!shopEnt) return null;
+
+                let pts = p22FindWalkPath([gateGx, sp.coreY1], shopEnt.cell);
+                pts.push(shopEnt.doorPt);
+
+                if (target && target.tileId != null) {
+                    const tile = (gameState.tiles || []).find(function (t) { return t.id === target.tileId; });
+                    if (tile && p22IsBuildable(tile.gx, tile.gy)) {
+                        const front = p22GetTileFrontPoint(tile);
+                        const leg2 = p22FindWalkPath(shopEnt.cell, front.cell);
+                        pts = pts.concat(leg2.slice(1));
+                        pts.push(front.pt);
+                    }
+                }
+                return { side: { gx: gateGx + 0.5, gy: sp.roadGy + 0.45 }, pts: pts };
+            };
+        }
+
+        /* 車両の入場・退場ルートを「最も近い出入り口ゲート優先＆クリーン経路」へブラッシュアップ */
+        if (typeof v16EntryRoute === "function") {
+            v16EntryRoute = function (target) {
+                if (!target) return null;
+                const sp = p22Spec();
+                const gates = (gameState && gameState.p17 && gameState.p17.gates) || [];
+                const starts = gates.filter(function (gx) { return p22IsBuildable(gx, sp.coreY1); }).map(function (gx) { return [gx, sp.coreY1]; });
+                if (!starts.length) return null;
+                const tr = { x: Math.floor(target.gx), y: Math.floor(target.gy), w: target.w || 1, h: target.h || 1 };
+                const cells = p22FindVehiclePath(starts, function (x, y) { return p22InRect(x, y, tr.x, tr.y, tr.w, tr.h); }, tr);
+                if (!cells || !cells.length) return null;
+                const gx0 = cells[0][0] + 0.5;
+                const pts = [{ gx: gx0, gy: V16_LANE_E }, { gx: gx0, gy: V16_SIDEWALK_GY + 0.45 }];
+                cells.forEach(function (c) { pts.push({ gx: c[0] + 0.5, gy: c[1] + 0.5 }); });
+                return pts;
+            };
+        }
+
+        if (typeof v16ExitRoute === "function") {
+            v16ExitRoute = function (source) {
+                if (!source) return null;
+                const sp = p22Spec();
+                const gates = (gameState && gameState.p17 && gameState.p17.gates) || [];
+                const sr = { x: Math.floor(source.gx), y: Math.floor(source.gy), w: source.w || 1, h: source.h || 1 };
+                const cells = p22FindVehiclePath([[sr.x, sr.y]], function (x, y) { return y === sp.coreY1 && gates.includes(x); }, sr);
+                if (!cells || !cells.length) return null;
+                const pts = cells.map(function (c) { return { gx: c[0] + 0.5, gy: c[1] + 0.5 }; });
+                const gxEnd = cells[cells.length - 1][0] + 0.5;
+                pts.push({ gx: gxEnd, gy: V16_SIDEWALK_GY + 0.45 }, { gx: gxEnd, gy: V16_LANE_E }, { gx: V15_ROAD_END + 1.0, gy: V16_LANE_E });
+                return pts;
+            };
+        }
+
+        /* 車両のスタック＆出入口渋滞の徹底監視（watchdog） */
+        function p22RunTrafficAntiStuck() {
+            const sp = p22Spec();
+            const isRed = (typeof v16SignalState === "function" && v16SignalState() !== "green");
+
+            // 1. 来店客の車＆歩行者のスタック解除
+            if (Array.isArray(activeVisitors)) {
+                for (let i = activeVisitors.length - 1; i >= 0; i--) {
+                    const v = activeVisitors[i];
+                    if (!v) continue;
+
+                    // 座標が NaN になってしまった破損エンティティを安全に掃除
+                    if (!Number.isFinite(v.carGx) || !Number.isFinite(v.carGy) || !Number.isFinite(v.walkGx) || !Number.isFinite(v.walkGy)) {
+                        activeVisitors.splice(i, 1);
+                        continue;
+                    }
+
+                    // 駐車完了直後に歩行経路を「建物玄関経由」へ設定＆駐車方向を駐車場の向きに合わせる
+                    if (v.phase === "browsing" && !v.p22UsedDoor && v.arrivalMode !== "walk" && v.arrivalMode !== "bus") {
+                        if (v.parkingTileId != null) {
+                            v.carDir = P22_DIR_META[p22GetTileDir(v.parkingTileId)].carDir;
+                        }
+                        p22ApplyEntranceWalkRoute(v);
+                    }
+
+                    // 入庫・出庫中の車が長時間進まない場合（出入口詰まりの完全解消）
+                    if (v.phase === "driving_in" || v.phase === "driving_out") {
+                        const moved = Math.hypot(v.carGx - (v._p22Lx || 0), v.carGy - (v._p22Ly || 0));
+                        v._p22Lx = v.carGx; v._p22Ly = v.carGy;
+                        if (moved < 0.002) {
+                            v._p22Stuck = (v._p22Stuck || 0) + 1;
+                            // 赤信号停止線以外で5秒以上停止（または赤信号含め14秒以上停止）で強制前進
+                            const nearRedStop = isRed && v.carGy > 12.9 && Math.abs(v.carGx - 12.0) < 0.9;
+                            const limit = nearRedStop ? 420 : 150;
+                            if (v._p22Stuck > limit) {
+                                v._p22Stuck = 0;
+                                if (v.phase === "driving_in") {
+                                    // 無理に道で止まらず、駐車場へスムーズに到着させて道路を開放
+                                    v.carGx = v.targetParkGx;
+                                    v.carGy = v.targetParkGy;
+                                    v.carDir = v.parkingTileId != null ? P22_DIR_META[p22GetTileDir(v.parkingTileId)].carDir : "SW";
+                                    v.curSpeed = 0;
+                                    v.walkGx = v.carGx + 0.15;
+                                    v.walkGy = v.carGy - 0.15;
+                                    v.phase = "browsing";
+                                    p22ApplyEntranceWalkRoute(v);
+                                } else {
+                                    // 出庫詰まり：道路外へ退場完了させる
+                                    activeVisitors.splice(i, 1);
+                                    if (typeof updateHUD === "function") updateHUD();
+                                }
+                            }
+                        } else {
+                            v._p22Stuck = 0;
+                        }
+                    }
+
+                    // バス降車客の横断が長時間止まっていたら信号詰まりを防ぐため完了させる
+                    if (v.ucpCrossing) {
+                        v._p22CrossTicks = (v._p22CrossTicks || 0) + 1;
+                        if (v._p22CrossTicks > 240) {
+                            v.ucpCrossing = false;
+                            v.walkGy = sp.roadGy + 0.5;
+                            v._p22CrossTicks = 0;
+                        }
+                    }
+                }
+            }
+
+            // 2. 幹線道路の一般車両の渋滞・永久停止チェック
+            if (Array.isArray(roadTraffic)) {
+                for (let i = roadTraffic.length - 1; i >= 0; i--) {
+                    const t = roadTraffic[i];
+                    if (!t || !Number.isFinite(t.gx) || !Number.isFinite(t.gy)) {
+                        roadTraffic.splice(i, 1);
+                        continue;
+                    }
+                    const moved = Math.abs(t.gx - (t._p22Lx || 0));
+                    t._p22Lx = t.gx;
+                    const isBusServing = t.veh && t.veh.type === "bus" && !t.served && t.stopTicks > 0 && t.stopTicks <= 155;
+                    if (moved < 0.001 && !isBusServing) {
+                        t._p22Stuck = (t._p22Stuck || 0) + 1;
+                        // 赤信号サイクル（~11秒）を超えて16秒（480tick）以上微動だにしない車は解除
+                        if (t._p22Stuck > 480) {
+                            t.gx += t.dir * 0.45;
+                            t.curSpeed = t.baseSpeed;
+                            t._p22Stuck = 0;
+                        }
+                    } else {
+                        t._p22Stuck = 0;
+                    }
+                }
+            }
+
+            // 3. 納車中車両（activeDeliveries）のスタック防止
+            if (Array.isArray(activeDeliveries)) {
+                for (let i = activeDeliveries.length - 1; i >= 0; i--) {
+                    const d = activeDeliveries[i];
+                    if (!d) continue;
+                    d._p22Life = (d._p22Life || 0) + 1;
+                    if (d._p22Life > 900) {
+                        if (d.reserveSlot) {
+                            d.reserveSlot = false;
+                            if (typeof renderTilesAndCars === "function") renderTilesAndCars();
+                        }
+                        activeDeliveries.splice(i, 1);
+                    }
+                }
+            }
+
+            // 4. 積載車（carrierDeliveries）の長時間スタック防止（道路封鎖を完全防止）
+            if (Array.isArray(carrierDeliveries)) {
+                for (let i = carrierDeliveries.length - 1; i >= 0; i--) {
+                    const cd = carrierDeliveries[i];
+                    if (!cd || cd.phase === "queued") continue;
+                    cd._p22Life = (cd._p22Life || 0) + 1;
+                    if (cd._p22Life > 850) {
+                        cd.done = true;
+                        cd.parked = true;
+                        cd.carLoaded = true;
+                        carrierDeliveries.splice(i, 1);
+                        if (typeof renderTilesAndCars === "function") renderTilesAndCars();
+                    }
+                }
+            }
+
+            // 5. 横断歩道上の通行人（sidewalkWalkers）が無限滞在しないよう保護
+            if (Array.isArray(sidewalkWalkers)) {
+                for (let i = sidewalkWalkers.length - 1; i >= 0; i--) {
+                    const w = sidewalkWalkers[i];
+                    if (!w || !Number.isFinite(w.gx) || !Number.isFinite(w.gy)) {
+                        sidewalkWalkers.splice(i, 1);
+                    }
+                }
+            }
+        }
+
+        /* ====================================================================
+           E. 自動一時停止スタック解除 ＆ ゲームループ例外ガード
+           ==================================================================== */
+        window._p22ManualPause = false;
+
+        if (typeof v9TogglePause === "function") {
+            const basePause22 = v9TogglePause;
+            v9TogglePause = function () {
+                const r = basePause22.apply(this, arguments);
+                window._p22ManualPause = (gameState && gameState.speed === 0);
+                return r;
+            };
+        }
+        if (typeof toggleGameSpeed === "function") {
+            const baseSpd22 = toggleGameSpeed;
+            toggleGameSpeed = function () {
+                const r = baseSpd22.apply(this, arguments);
+                window._p22ManualPause = false;
+                return r;
+            };
+        }
+
+        function p22CheckStuckPause() {
+            try {
+                if (!gameStarted || !gameState || window._ucp8Visit) return;
+                if (typeof _v8RwBusy !== "undefined" && _v8RwBusy) return;
+                if (typeof _p9TimingOpen !== "undefined" && _p9TimingOpen) return;
+                if (document.getElementById("gameover-overlay")) return;
+                if (window._p22ManualPause) return;
+
+                const blockedIds = ["view-inventory", "view-negotiation", "view-auction", "view-office", "modal-overlay", "v9-status-drawer", "land-bottom-sheet", "first-time-hint"];
+                const anyOpen = blockedIds.some(function (id) {
+                    const el = document.getElementById(id);
+                    return !!el && !el.classList.contains("hidden");
+                });
+
+                if (!anyOpen && gameState.speed === 0) {
+                    gameState.speed = (typeof v9ResumeSpeed === "number" && v9ResumeSpeed > 0) ? v9ResumeSpeed : 1;
+                    if (typeof v81SyncSpeedUI === "function") v81SyncSpeedUI();
+                }
+            } catch (e) {}
+        }
+
+        /* 30fps移動・描画ループの例外保護ラッパー */
+        if (typeof updateTrafficAndVisitors === "function") {
+            const baseUpdate22 = updateTrafficAndVisitors;
+            updateTrafficAndVisitors = function () {
+                try {
+                    const r = baseUpdate22.apply(this, arguments);
+                    p22RunTrafficAntiStuck();
+                    return r;
+                } catch (e) {
+                    console.warn("p22 traffic guard:", e);
+                }
+            };
+        }
+
+        if (typeof renderTrafficAndVisitors === "function") {
+            const baseRenderT22 = renderTrafficAndVisitors;
+            renderTrafficAndVisitors = function () {
+                try {
+                    return baseRenderT22.apply(this, arguments);
+                } catch (e) {
+                    console.warn("p22 render traffic guard:", e);
+                }
+            };
+        }
+
+        if (typeof advanceDay === "function") {
+            const baseDay22 = advanceDay;
+            advanceDay = function () {
+                try {
+                    return baseDay22.apply(this, arguments);
+                } catch (e) {
+                    console.warn("p22 advanceDay guard:", e);
+                }
+            };
+        }
+
+        if (typeof spawnVisitor === "function") {
+            const baseSpawn22 = spawnVisitor;
+            spawnVisitor = function () {
+                try {
+                    const v = baseSpawn22.apply(this, arguments);
+                    if (v && v.parkingTileId != null) {
+                        // 駐車場の向きに合わせて入庫後の車の向きと玄関経由歩行ルートを準備
+                        const tile = (gameState.tiles || []).find(function (t) { return t.id === v.parkingTileId; });
+                        if (tile) {
+                            const shopEnt = p22GetBuildingEntrance("shop");
+                            if (shopEnt) {
+                                v.p22UsedDoor = false; // 駐車完了時に玄関経由ルートを確実に適用
+                            }
+                        }
+                    }
+                    return v;
+                } catch (e) {
+                    console.warn("p22 spawnVisitor guard:", e);
+                    return null;
+                }
+            };
+        }
+
+        /* ====================================================================
+           F. 初回配置モーダル（STEP 2/2）へ「4方向回転＆玄関表示」を統合
+           ==================================================================== */
+        let _p22DraftShopDir = "S";
+        let _p22DraftTileDirs = {};   // { "gx,gy": "S"|"E"|"N"|"W" }
+        let _p22DraftActiveDir = "S";
+
+        window.p22RotateSetupDir = function () {
+            _p22DraftActiveDir = p22NextDir(_p22DraftActiveDir);
+            const card = document.getElementById("modal-card");
+            const activeShop = card && card.querySelector('button[onclick*="p20PickSetupTool(\'shop\')"].is-on');
+            if (activeShop) {
+                _p22DraftShopDir = _p22DraftActiveDir;
+            }
+            if (typeof playSound === "function") playSound("tap");
+            p22DecorateSetupModal();
+        };
+
+        window.p22RotateSetupShopDirect = function () {
+            _p22DraftShopDir = p22NextDir(_p22DraftShopDir);
+            _p22DraftActiveDir = _p22DraftShopDir;
+            if (typeof playSound === "function") playSound("tap");
+            p22DecorateSetupModal();
+        };
+
+        function p22DecorateSetupModal() {
+            const card = document.getElementById("modal-card");
+            if (!card) return;
+            const board = card.querySelector(".p17-setup-board");
+            if (!board) return;
+
+            const sp = p22Spec();
+            const isShopTool = !!card.querySelector('button[onclick*="p20PickSetupTool(\'shop\')"].is-on');
+            const isDispTool = !!card.querySelector('button[onclick*="p20PickSetupTool(\'display\')"].is-on');
+            const isParkTool = !!card.querySelector('button[onclick*="p20PickSetupTool(\'parking\')"].is-on');
+
+            // 1. 回転コントロールバー＋3D向きプレビューを盤面の上へ差し込み／更新
+            const curDir = isShopTool ? _p22DraftShopDir : _p22DraftActiveDir;
+            const dm = P22_DIR_META[curDir];
+            const shopDm = P22_DIR_META[_p22DraftShopDir];
+            const archId = (gameState && gameState.p17 && gameState.p17.archStyle) || "galva_wood";
+
+            let rotWrap = card.querySelector(".p22-setup-rot-zone");
+            if (!rotWrap) {
+                rotWrap = document.createElement("div");
+                rotWrap.className = "p22-setup-rot-zone";
+                const gridWrap = card.querySelector(".p17-grid-wrap");
+                if (gridWrap) gridWrap.insertAdjacentElement("beforebegin", rotWrap);
+            }
+
+            const roleLabel = isShopTool ? "🏢 店舗の出入り口" : isDispTool ? "🚗 展示車の正面" : isParkTool ? "🅿️ 駐車場の向き" : "🏢 店舗の出入り口";
+            const shownDir = (isDispTool || isParkTool) ? dm : shopDm;
+            const btnFn = (isDispTool || isParkTool) ? "p22RotateSetupDir()" : "p22RotateSetupShopDirect()";
+
+            rotWrap.innerHTML =
+                '<div class="p22-rot-bar">' +
+                    '<div class="min-w-0">' +
+                        '<div class="font-black text-amber-200">' + roleLabel + '：' + shownDir.label + ' ' + shownDir.arrow + '</div>' +
+                        '<div class="text-[10px]" style="color:var(--text-secondary);">お客様は設定した出入り口（🚪）から出入りします</div>' +
+                    '</div>' +
+                    '<button type="button" onclick="' + btnFn + '" class="p22-rot-btn">🔄 向き回転</button>' +
+                '</div>' +
+                '<div class="p22-setup-mini-pv">' +
+                    '<div class="p22-setup-mini-svg">' + p22BuildOrientedShopSVG(archId, "stp_" + _p22DraftShopDir, _p22DraftShopDir) + '</div>' +
+                    '<div class="text-[10.5px] leading-snug" style="color:var(--text-secondary);">' +
+                        '<b class="text-amber-300">店舗の玄関向き：' + shopDm.label + '</b><br>' +
+                        '展示枠や駐車場も「向き回転」を押してからマスをタップすると好きな向きに配置できます。' +
+                    '</div>' +
+                '</div>';
+
+            // 2. 盤面セルに店舗の出入り口矢印（🚪↓/→/↑/←）と展示・駐車の向き矢印を表示
+            const shopCells = [];
+            board.querySelectorAll("button.p17-setup-cell").forEach(function (btn) {
+                btn.querySelectorAll(".p22-dir-arrow").forEach(function (n) { n.remove(); });
+                const oc = btn.getAttribute("onclick") || "";
+                const m = oc.match(/p20TapSetupCell\((-?\d+),(-?\d+)\)/);
+                if (!m) return;
+                const cx = parseInt(m[1], 10), cy = parseInt(m[2], 10);
+                const k = p22Key(cx, cy);
+
+                if (btn.classList.contains("is-shop")) {
+                    shopCells.push({ btn: btn, x: cx, y: cy });
+                } else if (btn.classList.contains("is-display") || btn.classList.contains("is-parking")) {
+                    const td = p22NormDir(_p22DraftTileDirs[k] || "S");
+                    btn.insertAdjacentHTML("beforeend", '<span class="p22-dir-arrow is-' + td + '">' + P22_DIR_META[td].arrow + '</span>');
+                }
+            });
+
+            if (shopCells.length > 0) {
+                const minX = Math.min.apply(null, shopCells.map(function (c) { return c.x; }));
+                const minY = Math.min.apply(null, shopCells.map(function (c) { return c.y; }));
+                const targetCell = shopCells.find(function (c) {
+                    if (_p22DraftShopDir === "S") return c.x === minX + 1 && c.y === minY + 1;
+                    if (_p22DraftShopDir === "E") return c.x === minX + 1 && c.y === minY + 1;
+                    if (_p22DraftShopDir === "N") return c.x === minX + 1 && c.y === minY;
+                    return c.x === minX && c.y === minY + 1;
+                }) || shopCells[0];
+                if (targetCell) {
+                    targetCell.btn.insertAdjacentHTML("beforeend",
+                        '<span class="p22-dir-arrow is-' + _p22DraftShopDir + '">🚪' + shopDm.arrow + '</span>'
+                    );
+                }
+            }
+        }
+
+        // p20 のセットアップ操作をフックして回転状態を記録・確定時に gameState.p22 へ保存
+        if (typeof window.p20OpenStartupSetup === "function") {
+            const baseOpenSt22 = window.p20OpenStartupSetup;
+            window.p20OpenStartupSetup = function () {
+                const s = p22EnsureState();
+                _p22DraftShopDir = (s && s.shopDir) || "S";
+                _p22DraftActiveDir = _p22DraftShopDir;
+                _p22DraftTileDirs = {};
+                return baseOpenSt22.apply(this, arguments);
+            };
+            window.p17OpenArchPicker = window.p20OpenStartupSetup;
+            window.p16OpenShopStylePicker = window.p20OpenStartupSetup;
+        }
+
+        if (typeof window.p20TapSetupCell === "function") {
+            const baseTapSt22 = window.p20TapSetupCell;
+            window.p20TapSetupCell = function (gx, gy) {
+                const card = document.getElementById("modal-card");
+                const isDisp = card && card.querySelector('button[onclick*="p20PickSetupTool(\'display\')"].is-on');
+                const isPark = card && card.querySelector('button[onclick*="p20PickSetupTool(\'parking\')"].is-on');
+                if (isDisp || isPark) {
+                    _p22DraftTileDirs[p22Key(gx, gy)] = _p22DraftActiveDir;
+                }
+                return baseTapSt22.apply(this, arguments);
+            };
+        }
+
+        if (typeof window.p20CommitSetup === "function") {
+            const baseCommit22 = window.p20CommitSetup;
+            window.p20CommitSetup = function () {
+                const r = baseCommit22.apply(this, arguments);
+                try {
+                    const s = p22EnsureState();
+                    if (s) {
+                        s.shopDir = p22NormDir(_p22DraftShopDir);
+                        s.tileDirs = {};
+                        (gameState.tiles || []).forEach(function (t) {
+                            if (!t) return;
+                            const k = p22Key(t.gx, t.gy);
+                            if (_p22DraftTileDirs[k]) s.tileDirs[String(t.id)] = p22NormDir(_p22DraftTileDirs[k]);
+                        });
+                    }
+                    p22SyncOrientedBuildings();
+                    p22SyncOrientedTilesAndShops();
+                    if (typeof saveGame === "function") saveGame();
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* ====================================================================
+           G. 自由建築モード（#p17-build-hud）へ「🔄 向き回転」＆「向き変更ツール」追加
+           ==================================================================== */
+        let _p22BuildDir = "S";
+        let _p22RotateToolActive = false;
+
+        window.p22CycleBuildDir = function () {
+            _p22BuildDir = p22NextDir(_p22BuildDir);
+            if (typeof playSound === "function") playSound("tap");
+            p22EnhanceBuildHud();
+            if (typeof showToast === "function") {
+                showToast("🔄 配置向きを「" + P22_DIR_META[_p22BuildDir].label + "」に変更しました", "info");
+            }
+        };
+
+        window.p22SelectRotateTool = function () {
+            _p22RotateToolActive = !_p22RotateToolActive;
+            if (typeof playSound === "function") playSound("tap");
+            p22EnhanceBuildHud();
+            if (_p22RotateToolActive && typeof showToast === "function") {
+                showToast("🔄 向き変更モード：回転したい店舗・作業場・展示枠・駐車場・売店をタップ！", "info");
+            }
+        };
+
+        window.p22RotateShopNow = function () {
+            const s = p22EnsureState();
+            if (!s) return;
+            s.shopDir = p22NextDir(s.shopDir);
+            if (typeof playSound === "function") playSound("pop");
+            p22SyncOrientedBuildings();
+            p22DrawEntranceGuidesOnGrid();
+            if (typeof saveGame === "function") saveGame();
+            const ent = p22GetBuildingEntrance("shop");
+            if (typeof showToast === "function") {
+                showToast("🚪 店舗の出入り口を「" + P22_DIR_META[s.shopDir].label + "」に変更しました" + (ent && ent.blockedFront ? "（※玄関前のスペースを空けると入りやすくなります）" : ""), "good");
+            }
+        };
+
+        window.p22RotateWorkshopNow = function () {
+            const s = p22EnsureState();
+            if (!s || !gameState.p17 || !gameState.p17.workshop) return;
+            s.workshopDir = p22NextDir(s.workshopDir);
+            if (typeof playSound === "function") playSound("pop");
+            p22SyncOrientedBuildings();
+            p22DrawEntranceGuidesOnGrid();
+            if (typeof saveGame === "function") saveGame();
+            if (typeof showToast === "function") {
+                showToast("🔧 作業場の出入り口を「" + P22_DIR_META[s.workshopDir].label + "」に変更しました", "good");
+            }
+        };
+
+        function p22EnhanceBuildHud() {
+            const hud = document.getElementById("p17-build-hud");
+            if (!hud) {
+                _p22RotateToolActive = false;
+                p22DrawEntranceGuidesOnGrid();
+                return;
+            }
+            const head = hud.querySelector(".p17-hud-card > div:first-child");
+            if (head) {
+                let rotBtn = head.querySelector('[data-p22-rot-btn="1"]');
+                if (!rotBtn) {
+                    rotBtn = document.createElement("button");
+                    rotBtn.type = "button";
+                    rotBtn.dataset.p22RotBtn = "1";
+                    rotBtn.className = "ui-btn ui-btn-secondary p22-hud-rot";
+                    rotBtn.onclick = function () { window.p22CycleBuildDir(); };
+                    const doneBtn = head.querySelector("button");
+                    if (doneBtn) head.insertBefore(rotBtn, doneBtn);
+                    else head.appendChild(rotBtn);
+                }
+                rotBtn.textContent = "🔄 " + P22_DIR_META[_p22BuildDir].short;
+
+                let modeBtn = head.querySelector('[data-p22-rot-mode="1"]');
+                if (!modeBtn) {
+                    modeBtn = document.createElement("button");
+                    modeBtn.type = "button";
+                    modeBtn.dataset.p22RotMode = "1";
+                    modeBtn.onclick = function () { window.p22SelectRotateTool(); };
+                    head.insertBefore(modeBtn, rotBtn);
+                }
+                modeBtn.className = "ui-btn " + (_p22RotateToolActive ? "ui-btn-primary" : "ui-btn-ghost") + " p22-hud-rot";
+                modeBtn.textContent = _p22RotateToolActive ? "回転中" : "既存回転";
+            }
+
+            // ツール選択を押したら既存回転モードは自動でオフに
+            hud.querySelectorAll(".p17-tool-item, .p17-cat-btn").forEach(function (b) {
+                if (b.dataset.p22OffHook) return;
+                b.dataset.p22OffHook = "1";
+                b.addEventListener("click", function () {
+                    _p22RotateToolActive = false;
+                    setTimeout(p22EnhanceBuildHud, 30);
+                }, false);
+            });
+
+            p22DrawEntranceGuidesOnGrid();
+        }
+
+        /* 既存回転モード中のマップタップ ／ 通常配置時の向き自動保存 */
+        const vp = document.getElementById("iso-viewport");
+        if (vp && !vp.dataset.p22BuildBound) {
+            vp.dataset.p22BuildBound = "1";
+            let bx0 = 0, by0 = 0;
+            vp.addEventListener("pointerdown", function (ev) { bx0 = ev.clientX; by0 = ev.clientY; }, true);
+            vp.addEventListener("pointerup", function (ev) {
+                const hud = document.getElementById("p17-build-hud");
+                if (!hud) return;
+                if (ev.target && ev.target.closest && ev.target.closest("#p17-build-hud, button")) return;
+                if (Math.hypot(ev.clientX - bx0, ev.clientY - by0) > 8) return;
+
+                const world = document.getElementById("iso-world");
+                if (!world) return;
+                const rect = world.getBoundingClientRect();
+                const scale = (typeof camState === "object" && camState && camState.scale)
+                    ? camState.scale : (rect.width / (world.offsetWidth || 1280));
+                const iso = p22ScreenToIso((ev.clientX - rect.left) / scale, (ev.clientY - rect.top) / scale);
+                const gx = Math.floor(iso.gx), gy = Math.floor(iso.gy);
+                const k = p22Key(gx, gy);
+
+                // A. 「既存回転」モードON時：タップした建物／設備をその場で90°回転（無料！）
+                if (_p22RotateToolActive) {
+                    ev.stopImmediatePropagation();
+                    ev.stopPropagation();
+                    const p17 = gameState && gameState.p17;
+                    const s = p22EnsureState();
+                    if (p17 && p17.shopPos && p22InRect(gx, gy, p17.shopPos.gx, p17.shopPos.gy, 2, 2)) {
+                        window.p22RotateShopNow();
+                        return;
+                    }
+                    if (p17 && p17.workshop && p22InRect(gx, gy, p17.workshop.gx, p17.workshop.gy, 2, 2)) {
+                        window.p22RotateWorkshopNow();
+                        return;
+                    }
+                    const tile = (gameState.tiles || []).find(function (t) { return t && Math.floor(Number(t.gx) + 0.01) === gx && Math.floor(Number(t.gy) + 0.01) === gy && t.type !== "empty"; });
+                    if (tile) {
+                        const nd = p22NextDir(p22GetTileDir(tile.id));
+                        p22SetTileDir(tile.id, nd);
+                        if (typeof playSound === "function") playSound("pop");
+                        if (typeof renderTilesAndCars === "function") renderTilesAndCars();
+                        p22SyncOrientedTilesAndShops();
+                        if (typeof saveGame === "function") saveGame();
+                        if (typeof showToast === "function") showToast("🔄 設備の向きを「" + P22_DIR_META[nd].label + "」に変更しました", "good");
+                        return;
+                    }
+                    if (gameState.p18 && gameState.p18.shops && gameState.p18.shops[k]) {
+                        const nd = p22NextDir(s.shopStandDirs[k] || "S");
+                        s.shopStandDirs[k] = nd;
+                        if (typeof playSound === "function") playSound("pop");
+                        if (typeof renderTilesAndCars === "function") renderTilesAndCars();
+                        p22SyncOrientedTilesAndShops();
+                        if (typeof saveGame === "function") saveGame();
+                        if (typeof showToast === "function") showToast("🔄 売店・自販機の向きを「" + P22_DIR_META[nd].label + "」に変更しました", "good");
+                        return;
+                    }
+                    if (typeof showToast === "function") showToast("回転したい店舗・作業場・展示枠・駐車場・売店をタップしてください", "info");
+                    return;
+                }
+
+                // B. 通常建築配置時：配置完了直後に選択中の _p22BuildDir を反映！
+                const activeToolBtn = hud.querySelector(".p17-tool-item.is-picked");
+                const activeOc = activeToolBtn ? (activeToolBtn.getAttribute("onclick") || "") : "";
+                setTimeout(function () {
+                    try {
+                        const s = p22EnsureState();
+                        const p17 = gameState && gameState.p17;
+                        if (!s || !p17) return;
+                        if (activeOc.includes("move_shop") && p17.shopPos && p17.shopPos.gx === gx && p17.shopPos.gy === gy) {
+                            s.shopDir = _p22BuildDir;
+                            p22SyncOrientedBuildings();
+                            p22DrawEntranceGuidesOnGrid();
+                        } else if ((activeOc.includes("build_ws1") || activeOc.includes("build_ws2")) && p17.workshop && p17.workshop.gx === gx && p17.workshop.gy === gy) {
+                            s.workshopDir = _p22BuildDir;
+                            p22SyncOrientedBuildings();
+                            p22DrawEntranceGuidesOnGrid();
+                        } else if (activeOc.includes("lot_display") || activeOc.includes("lot_parking") || activeOc.includes("lot_wash")) {
+                            const t = (gameState.tiles || []).find(function (x) { return x && Math.floor(Number(x.gx) + 0.01) === gx && Math.floor(Number(x.gy) + 0.01) === gy; });
+                            if (t) {
+                                p22SetTileDir(t.id, _p22BuildDir);
+                                p22SyncOrientedTilesAndShops();
+                            }
+                        } else if (gameState.p18 && gameState.p18.shops && gameState.p18.shops[k]) {
+                            s.shopStandDirs[k] = _p22BuildDir;
+                            p22SyncOrientedTilesAndShops();
+                        }
+                    } catch (e) {}
+                }, 40);
+            }, true);
+        }
+
+        /* ====================================================================
+           H. 既存関数フック（描画・モーダル・店舗メニュー・建築HUD）
+           ==================================================================== */
+        if (typeof renderBuildings === "function") {
+            const baseBld22 = renderBuildings;
+            renderBuildings = function () {
+                const r = baseBld22.apply(this, arguments);
+                try { p22SyncOrientedBuildings(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof renderTilesAndCars === "function") {
+            const baseTiles22 = renderTilesAndCars;
+            renderTilesAndCars = function () {
+                const r = baseTiles22.apply(this, arguments);
+                try { p22SyncOrientedTilesAndShops(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof openModal === "function") {
+            const baseModal22 = openModal;
+            openModal = function () {
+                const r = baseModal22.apply(this, arguments);
+                try {
+                    p22DecorateSetupModal();
+                    // 店舗メニューに「出入り口の向き回転」ボタンを追加
+                    const card = document.getElementById("modal-card");
+                    if (card && card.querySelector('button[onclick*="p17ToggleBuildStudio"]') && !card.querySelector('[data-p22-shop-rot="1"]')) {
+                        const s = p22EnsureState();
+                        const archBtn = card.querySelector('button[onclick*="p17OpenArchPicker"]');
+                        if (archBtn) {
+                            const btn = document.createElement("button");
+                            btn.type = "button";
+                            btn.dataset.p22ShopRot = "1";
+                            btn.className = "ui-btn ui-btn-secondary w-full text-xs";
+                            btn.textContent = "🔄 店舗の出入り口の向きを変更（現在：" + P22_DIR_META[s.shopDir].label + "）";
+                            btn.onclick = function () {
+                                window.p22RotateShopNow();
+                                if (typeof window.p17OpenShopMenuModal === "function") window.p17OpenShopMenuModal();
+                            };
+                            archBtn.insertAdjacentElement("afterend", btn);
+                        }
+                        // プレビューSVGも現在の向きで表示
+                        const thumbBox = card.querySelector(".w-24.h-20");
+                        if (thumbBox) {
+                            const curId = (gameState && gameState.p17 && gameState.p17.archStyle) || "galva_wood";
+                            thumbBox.innerHTML = p22BuildOrientedShopSVG(curId, "menu_rot_" + s.shopDir, s.shopDir);
+                        }
+                    }
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof closeModal === "function") {
+            const baseClose22 = closeModal;
+            closeModal = function () {
+                const r = baseClose22.apply(this, arguments);
+                setTimeout(p22CheckStuckPause, 260);
+                return r;
+            };
+        }
+
+        if (typeof window.p17ToggleBuildStudio === "function") {
+            const baseToggle22 = window.p17ToggleBuildStudio;
+            window.p17ToggleBuildStudio = function () {
+                const r = baseToggle22.apply(this, arguments);
+                setTimeout(p22EnhanceBuildHud, 20);
+                return r;
+            };
+        }
+
+        if (typeof window.p17SelectBuildCat === "function") {
+            const baseCat22 = window.p17SelectBuildCat;
+            window.p17SelectBuildCat = function () {
+                const r = baseCat22.apply(this, arguments);
+                setTimeout(p22EnhanceBuildHud, 20);
+                return r;
+            };
+        }
+
+        // 起動同期＆軽量ウォッチドッグ（自動停止解除漏れ防止のみ、1.5秒間隔）
+        const boot22 = function () {
+            try {
+                p22EnsureState();
+                p22SyncOrientedBuildings();
+                p22SyncOrientedTilesAndShops();
+                p22DrawEntranceGuidesOnGrid();
+            } catch (e) {}
+        };
+        if (document.readyState === "complete") setTimeout(boot22, 520);
+        else window.addEventListener("load", function () { setTimeout(boot22, 520); });
+        setInterval(p22CheckStuckPause, 1500);
     })();
 </script>
 </body>
