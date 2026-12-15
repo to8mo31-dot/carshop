@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p20">
+    <meta name="app-version" content="p21">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -38633,6 +38633,1262 @@ body.p18-build-open .p18-shop-node { pointer-events: none !important; }
         };
         if (document.readyState === "complete") setTimeout(boot20, 380);
         else window.addEventListener("load", function () { setTimeout(boot20, 380); });
+    })();
+</script>
+
+<style id="p21-style">
+/* ===== p21：高品質ゲームアイコン＆リアル3D建築パーススタイル ===== */
+#showroom-bld > svg, #p17-workshop-layer > div > svg {
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.34));
+}
+#iso-world.is-night .p21-night-warm { opacity: 0.94 !important; }
+#iso-world.is-night .p21-night-cool { opacity: 0.90 !important; }
+#iso-world.is-night .p21-night-neon { opacity: 1 !important; }
+.p21-night-warm, .p21-night-cool, .p21-night-neon {
+  opacity: 0; transition: opacity 1.4s ease; pointer-events: none;
+}
+.p21-hero-arch {
+  border-radius: 18px; padding: 10px 10px 9px; margin-bottom: 9px; text-align: center;
+  background: radial-gradient(circle at 50% 24%, rgba(251, 191, 36, 0.22), #141920 74%);
+  border: 1.5px solid #57534e;
+}
+.p21-arch-thumb-wrap {
+  width: 100%; height: 76px; display: flex; align-items: center; justify-content: center; overflow: visible;
+}
+.p21-arch-thumb-wrap svg { width: 100%; height: 100%; overflow: visible; }
+.p21-icon-showcase {
+  width: 64px; height: 64px; border-radius: 16px; overflow: hidden; flex-shrink: 0;
+  border: 1.5px solid rgba(254, 240, 138, 0.65);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+}
+.p21-icon-showcase img { width: 100%; height: 100%; display: block; }
+.p21-title-emblem {
+  width: 68px; height: 68px; margin: 0 auto 8px; border-radius: 18px; overflow: hidden;
+  border: 2px solid #fbbf24; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+}
+</style>
+<script id="p21-script">
+(function p21Bootstrap() {
+        if (window._p21Installed) return;
+        window._p21Installed = true;
+
+        function p21Esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
+        }
+
+        /* ====================================================================
+           A. 高品質ゲームアプリアイコン（512×512 ジオラマ経営ゲーム風）
+           ==================================================================== */
+        function p21BuildGameIconSVG() {
+            return [
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">',
+                '  <defs>',
+                '    <!-- 鮮やかな晴天〜ゴールデンアワーのゲーム空背景 -->',
+                '    <linearGradient id="g21sky" x1="0%" y1="0%" x2="100%" y2="100%">',
+                '      <stop offset="0%" stop-color="#0ea5e9"/>',
+                '      <stop offset="48%" stop-color="#2563eb"/>',
+                '      <stop offset="100%" stop-color="#1e1b4b"/>',
+                '    </linearGradient>',
+                '    <radialGradient id="g21sun" cx="50%" cy="32%" r="62%">',
+                '      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.72"/>',
+                '      <stop offset="42%" stop-color="#f59e0b" stop-opacity="0.26"/>',
+                '      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>',
+                '    </radialGradient>',
+                '    <linearGradient id="g21gold" x1="0%" y1="0%" x2="100%" y2="100%">',
+                '      <stop offset="0%" stop-color="#fef9c3"/>',
+                '      <stop offset="35%" stop-color="#facc15"/>',
+                '      <stop offset="72%" stop-color="#d97706"/>',
+                '      <stop offset="100%" stop-color="#fde047"/>',
+                '    </linearGradient>',
+                '    <linearGradient id="g21roof" x1="0%" y1="0%" x2="100%" y2="100%">',
+                '      <stop offset="0%" stop-color="#ef4444"/>',
+                '      <stop offset="100%" stop-color="#991b1b"/>',
+                '    </linearGradient>',
+                '    <linearGradient id="g21glass" x1="0%" y1="0%" x2="100%" y2="100%">',
+                '      <stop offset="0%" stop-color="#e0f2fe"/>',
+                '      <stop offset="45%" stop-color="#38bdf8"/>',
+                '      <stop offset="100%" stop-color="#1d4ed8"/>',
+                '    </linearGradient>',
+                '    <linearGradient id="g21car" x1="0%" y1="0%" x2="100%" y2="100%">',
+                '      <stop offset="0%" stop-color="#ff6b6b"/>',
+                '      <stop offset="40%" stop-color="#dc2626"/>',
+                '      <stop offset="100%" stop-color="#7f1d1d"/>',
+                '    </linearGradient>',
+                '    <linearGradient id="g21suv" x1="0%" y1="0%" x2="100%" y2="100%">',
+                '      <stop offset="0%" stop-color="#fde047"/>',
+                '      <stop offset="50%" stop-color="#f59e0b"/>',
+                '      <stop offset="100%" stop-color="#b45309"/>',
+                '    </linearGradient>',
+                '    <linearGradient id="g21gloss" x1="0%" y1="0%" x2="0%" y2="100%">',
+                '      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>',
+                '      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>',
+                '    </linearGradient>',
+                '    <filter id="g21drop" x="-20%" y="-20%" width="140%" height="140%">',
+                '      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#090d16" flood-opacity="0.52"/>',
+                '    </filter>',
+                '  </defs>',
+
+                '  <!-- フルブリード背景（どんなOS角丸マスクでも白フチが出ない） -->',
+                '  <rect width="512" height="512" fill="url(#g21sky)"/>',
+                '  <rect width="512" height="512" fill="url(#g21sun)"/>',
+
+                '  <!-- 放射状のゲーム風サンバースト光線 -->',
+                '  <g opacity="0.14" fill="#fef08a">',
+                '    <polygon points="256,210 70,-20 155,-20"/>',
+                '    <polygon points="256,210 218,-20 294,-20"/>',
+                '    <polygon points="256,210 357,-20 442,-20"/>',
+                '    <polygon points="256,210 532,65 532,145"/>',
+                '    <polygon points="256,210 -20,65 -20,145"/>',
+                '  </g>',
+
+                '  <!-- ふんわり白い雲 -->',
+                '  <g fill="#ffffff" opacity="0.28">',
+                '    <ellipse cx="102" cy="108" rx="54" ry="20"/>',
+                '    <ellipse cx="132" cy="96" rx="34" ry="18"/>',
+                '    <ellipse cx="412" cy="98" rx="58" ry="20"/>',
+                '    <ellipse cx="384" cy="86" rx="34" ry="18"/>',
+                '  </g>',
+
+                '  <!-- 立体ジオラマ台座（アイソメトリック展示場プレート） -->',
+                '  <g filter="url(#g21drop)">',
+                '    <!-- 台座側面（芝と土の立体断面） -->',
+                '    <polygon points="44,306 256,412 256,438 44,332" fill="#15803d"/>',
+                '    <polygon points="256,412 468,306 468,332 256,438" fill="#14532d"/>',
+                '    <polygon points="44,320 256,426 256,438 44,332" fill="#78350f"/>',
+                '    <polygon points="256,426 468,320 468,332 256,438" fill="#451a03"/>',
+                '    <!-- 芝生トップ面 -->',
+                '    <polygon points="44,306 256,200 468,306 256,412" fill="#4ade80" stroke="#166534" stroke-width="4" stroke-linejoin="round"/>',
+                '    <!-- 展示場アスファルト舗装＆表通り -->',
+                '    <polygon points="74,304 256,213 438,304 256,395" fill="#9ca3af" stroke="#475569" stroke-width="3"/>',
+                '    <polygon points="104,336 256,412 430,325 390,305 256,372 144,316" fill="#334155"/>',
+                '    <line x1="252" y1="392" x2="394" y2="321" stroke="#fde047" stroke-width="5" stroke-dasharray="16,12" stroke-linecap="round"/>',
+                '  </g>',
+
+                '  <!-- ジオラマ上の立体切妻カーショップ建築 -->',
+                '  <g filter="url(#g21drop)">',
+                '    <!-- 左壁（アイボリー＆大型ショーウィンドウ） -->',
+                '    <polygon points="118,176 232,233 232,306 118,249" fill="#faf6ee" stroke="#44403c" stroke-width="3.5" stroke-linejoin="round"/>',
+                '    <!-- 右壁（少し陰） -->',
+                '    <polygon points="232,233 346,176 346,249 232,306" fill="#e2ddd3" stroke="#44403c" stroke-width="3.5" stroke-linejoin="round"/>',
+                '    <!-- ガラス窓（キラキラ斜め反射） -->',
+                '    <polygon points="134,198 214,238 214,288 134,248" fill="url(#g21glass)" stroke="#1e3a8a" stroke-width="3"/>',
+                '    <polygon points="146,204 168,215 154,258 138,250" fill="#ffffff" opacity="0.45"/>',
+                '    <polygon points="248,238 330,197 330,247 248,288" fill="url(#g21glass)" stroke="#1e3a8a" stroke-width="3"/>',
+                '    <polygon points="264,230 286,219 296,264 274,275" fill="#ffffff" opacity="0.32"/>',
+                '    <!-- 入口赤白ストライプ庇 -->',
+                '    <polygon points="124,186 226,237 214,250 112,199" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>',
+                '    <line x1="146" y1="197" x2="134" y2="210" stroke="#ffffff" stroke-width="8"/>',
+                '    <line x1="176" y1="212" x2="164" y2="225" stroke="#ffffff" stroke-width="8"/>',
+                '    <line x1="206" y1="227" x2="194" y2="240" stroke="#ffffff" stroke-width="8"/>',
+                '    <!-- 立体三角切妻屋根（箱ではない本格屋根！） -->',
+                '    <polygon points="118,176 175,112 232,233" fill="#f5efe2" stroke="#44403c" stroke-width="3"/>',
+                '    <polygon points="104,178 175,98 294,158 232,240" fill="url(#g21roof)" stroke="#7f1d1d" stroke-width="4" stroke-linejoin="round"/>',
+                '    <polygon points="175,98 294,158 358,176 232,113" fill="#b91c1c" stroke="#7f1d1d" stroke-width="4" stroke-linejoin="round"/>',
+                '    <!-- 屋根上の光るサインボード -->',
+                '    <rect x="176" y="106" width="150" height="44" rx="12" fill="#18181b" stroke="url(#g21gold)" stroke-width="5"/>',
+                '    <text x="251" y="137" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-size="25" font-weight="900" fill="#fef08a" letter-spacing="1.5">OPEN</text>',
+                '  </g>',
+
+                '  <!-- はためくカラフルのぼり旗 -->',
+                '  <g stroke-linejoin="round">',
+                '    <line x1="88" y1="296" x2="88" y2="214" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/>',
+                '    <polygon points="90,218 122,226 118,268 90,260" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>',
+                '    <line x1="398" y1="286" x2="398" y2="206" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/>',
+                '    <polygon points="400,210 432,218 428,260 400,252" fill="#f59e0b" stroke="#78350f" stroke-width="2.5"/>',
+                '  </g>',
+
+                '  <!-- 展示車2：右側の黄色いSUV -->',
+                '  <g transform="translate(306, 258)" filter="url(#g21drop)">',
+                '    <ellipse cx="48" cy="52" rx="46" ry="20" fill="#0f172a" opacity="0.45"/>',
+                '    <polygon points="12,34 54,55 94,35 52,14" fill="url(#g21suv)" stroke="#78350f" stroke-width="3" stroke-linejoin="round"/>',
+                '    <polygon points="12,34 54,55 54,68 12,47" fill="#d97706" stroke="#78350f" stroke-width="3"/>',
+                '    <polygon points="54,55 94,35 94,48 54,68" fill="#b45309" stroke="#78350f" stroke-width="3"/>',
+                '    <polygon points="24,22 52,36 78,23 50,9" fill="#fef08a" stroke="#78350f" stroke-width="2.5"/>',
+                '    <polygon points="24,22 52,36 46,44 18,30" fill="url(#g21glass)" stroke="#1e3a8a" stroke-width="2"/>',
+                '    <circle cx="28" cy="52" r="10" fill="#18181b" stroke="#e2e8f0" stroke-width="3"/>',
+                '    <circle cx="74" cy="50" r="10" fill="#18181b" stroke="#e2e8f0" stroke-width="3"/>',
+                '  </g>',
+
+                '  <!-- 展示車1（主役）：手前で輝く赤いスポーツカー -->',
+                '  <g transform="translate(132, 272)" filter="url(#g21drop)">',
+                '    <ellipse cx="86" cy="74" rx="76" ry="30" fill="#090d16" opacity="0.52"/>',
+                '    <!-- 車体ロア＆サイド -->',
+                '    <polygon points="14,50 86,86 158,50 86,14" fill="url(#g21car)" stroke="#450a0a" stroke-width="3.5" stroke-linejoin="round"/>',
+                '    <polygon points="14,50 86,86 86,102 14,66" fill="#b91c1c" stroke="#450a0a" stroke-width="3.5" stroke-linejoin="round"/>',
+                '    <polygon points="86,86 158,50 158,66 86,102" fill="#991b1b" stroke="#450a0a" stroke-width="3.5" stroke-linejoin="round"/>',
+                '    <!-- 流線キャビン＆フロントガラス -->',
+                '    <polygon points="36,34 84,58 130,35 82,11" fill="#ef4444" stroke="#450a0a" stroke-width="3" stroke-linejoin="round"/>',
+                '    <polygon points="38,38 82,60 72,70 26,47" fill="url(#g21glass)" stroke="#0f172a" stroke-width="2.5"/>',
+                '    <polygon points="84,58 128,36 136,46 92,68" fill="#1e3a5f" stroke="#0f172a" stroke-width="2.5"/>',
+                '    <line x1="44" y1="45" x2="66" y2="56" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.72"/>',
+                '    <!-- ヘッドライト＆フロントグリル -->',
+                '    <ellipse cx="104" cy="84" rx="9" ry="5" fill="#fef9c3" stroke="#ca8a04" stroke-width="2"/>',
+                '    <ellipse cx="144" cy="64" rx="9" ry="5" fill="#fef9c3" stroke="#ca8a04" stroke-width="2"/>',
+                '    <polygon points="114,76 138,64 138,76 114,88" fill="#18181b" stroke="#94a3b8" stroke-width="2"/>',
+                '    <!-- アルミホイール -->',
+                '    <ellipse cx="38" cy="72" rx="13" ry="16" fill="#18181b" stroke="#facc15" stroke-width="3.5"/>',
+                '    <circle cx="38" cy="72" r="5" fill="#e2e8f0"/>',
+                '    <ellipse cx="72" cy="89" rx="13" ry="16" fill="#18181b" stroke="#facc15" stroke-width="3.5"/>',
+                '    <circle cx="72" cy="89" r="5" fill="#e2e8f0"/>',
+                '  </g>',
+
+                '  <!-- 経営ゲームを象徴する飛び出すゴールドコイン＆星キラキラ -->',
+                '  <g filter="url(#g21drop)">',
+                '    <g transform="translate(88, 134)">',
+                '      <circle cx="0" cy="0" r="34" fill="url(#g21gold)" stroke="#92400e" stroke-width="5"/>',
+                '      <circle cx="0" cy="0" r="24" fill="none" stroke="#fef9c3" stroke-width="3"/>',
+                '      <text x="0" y="12" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="34" font-weight="900" fill="#78350f">¥</text>',
+                '    </g>',
+                '    <g transform="translate(422, 144)">',
+                '      <circle cx="0" cy="0" r="28" fill="url(#g21gold)" stroke="#92400e" stroke-width="4.5"/>',
+                '      <circle cx="0" cy="0" r="19" fill="none" stroke="#fef9c3" stroke-width="2.5"/>',
+                '      <text x="0" y="10" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="28" font-weight="900" fill="#78350f">★</text>',
+                '    </g>',
+                '  </g>',
+                '  <g fill="#ffffff">',
+                '    <path d="M168 62 L173 78 L189 83 L173 88 L168 104 L163 88 L147 83 L163 78 Z"/>',
+                '    <path d="M356 76 L360 88 L372 92 L360 96 L356 108 L352 96 L340 92 L352 88 Z" fill="#fef08a"/>',
+                '    <path d="M210 278 L214 290 L226 294 L214 298 L210 310 L206 298 L194 294 L206 290 Z"/>',
+                '  </g>',
+
+                '  <!-- 下部ゲームロゴ・リボンプレート -->',
+                '  <g filter="url(#g21drop)">',
+                '    <rect x="48" y="400" width="416" height="78" rx="22" fill="#18181b" stroke="url(#g21gold)" stroke-width="6"/>',
+                '    <rect x="56" y="408" width="400" height="30" rx="14" fill="#ffffff" opacity="0.08"/>',
+                '    <text x="256" y="446" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-size="40" font-weight="900" letter-spacing="3" fill="url(#g21gold)">CAR SHOP</text>',
+                '    <text x="256" y="469" text-anchor="middle" font-family="Hiragino Kaku Gothic ProN, Noto Sans JP, sans-serif" font-size="18" font-weight="900" letter-spacing="5" fill="#f8fafc">まちかど物語</text>',
+                '  </g>',
+
+                '  <!-- 上部ガラス光沢＆プレミアムゴールド外枠 -->',
+                '  <path d="M0 0 H512 V170 Q256 230 0 170 Z" fill="url(#g21gloss)"/>',
+                '  <rect x="14" y="14" width="484" height="484" rx="96" fill="none" stroke="url(#g21gold)" stroke-width="10"/>',
+                '</svg>'
+            ].join("");
+        }
+
+        const P21_ICON_SVG = p21BuildGameIconSVG();
+        const P21_ICON_SVG_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(P21_ICON_SVG);
+        const P21_PNG_CACHE = {};
+
+        function p21RenderIconPng(size) {
+            if (P21_PNG_CACHE[size]) return Promise.resolve(P21_PNG_CACHE[size]);
+            return new Promise(function (resolve) {
+                try {
+                    const img = new Image();
+                    img.onload = function () {
+                        try {
+                            const cv = document.createElement("canvas");
+                            cv.width = size;
+                            cv.height = size;
+                            const ctx = cv.getContext("2d");
+                            ctx.drawImage(img, 0, 0, size, size);
+                            const url = cv.toDataURL("image/png");
+                            P21_PNG_CACHE[size] = url;
+                            resolve(url);
+                        } catch (e) { resolve(null); }
+                    };
+                    img.onerror = function () { resolve(null); };
+                    img.src = P21_ICON_SVG_URI;
+                } catch (e) { resolve(null); }
+            });
+        }
+
+        function p21SetHeadLink(rel, attrs) {
+            const head = document.head || document.getElementsByTagName("head")[0];
+            if (!head) return;
+            let link = head.querySelector('link[rel="' + rel + '"]');
+            if (!link) {
+                link = document.createElement("link");
+                link.setAttribute("rel", rel);
+                head.appendChild(link);
+            }
+            link.setAttribute("data-p21-icon", "1");
+            Object.keys(attrs).forEach(function (k) {
+                if (attrs[k] == null) link.removeAttribute(k);
+                else link.setAttribute(k, attrs[k]);
+            });
+        }
+
+        function p21ApplyGameAppIcons() {
+            // ブラウザタブ（PCデスクトップ・スマホ）用SVGファビコン即時差し替え
+            p21SetHeadLink("icon", { type: "image/svg+xml", sizes: "any", href: P21_ICON_SVG_URI });
+            const metaTheme = document.querySelector('meta[name="theme-color"]');
+            if (metaTheme) metaTheme.setAttribute("content", "#1d4ed8");
+
+            // iOS・Android・PCデスクトップPWA用PNGを全サイズ生成して適用
+            Promise.all([p21RenderIconPng(64), p21RenderIconPng(180), p21RenderIconPng(192), p21RenderIconPng(512)]).then(function (arr) {
+                const png64 = arr[0], png180 = arr[1], png192 = arr[2], png512 = arr[3];
+                if (png64) p21SetHeadLink("shortcut icon", { type: "image/png", sizes: "64x64", href: png64 });
+                if (png180) {
+                    p21SetHeadLink("apple-touch-icon", { sizes: "180x180", href: png180 });
+                    p21SetHeadLink("apple-touch-icon-precomposed", { sizes: "180x180", href: png180 });
+                }
+                if ((png192 || png512) && /^https?:$/.test(location.protocol)) {
+                    try {
+                        const baseUrl = new URL("./", location.href).href;
+                        const manifestObj = {
+                            name: "まちかどカーショップ物語",
+                            short_name: "カーショップ",
+                            description: "街角の小さな中古車屋さんを育てるシミュレーションゲーム",
+                            start_url: baseUrl,
+                            scope: baseUrl,
+                            display: "standalone",
+                            orientation: "portrait",
+                            background_color: "#1e1b4b",
+                            theme_color: "#1d4ed8",
+                            icons: [
+                                png192 ? { src: png192, sizes: "192x192", type: "image/png", purpose: "any maskable" } : null,
+                                png512 ? { src: png512, sizes: "512x512", type: "image/png", purpose: "any maskable" } : null
+                            ].filter(Boolean)
+                        };
+                        const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+                        p21SetHeadLink("manifest", { href: URL.createObjectURL(blob) });
+                    } catch (e) {}
+                }
+            });
+        }
+
+        /* p14のPNG保存関数も新ゲームアイコンへ差し替え */
+        window.p14DownloadIconPng = function (size) {
+            const sz = Number(size) || 512;
+            p21RenderIconPng(sz).then(function (dataUrl) {
+                if (!dataUrl) {
+                    if (typeof showToast === "function") showToast("アイコンの生成に失敗しました", "warn");
+                    return;
+                }
+                const a = document.createElement("a");
+                a.href = dataUrl;
+                a.download = "icon-" + sz + ".png";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                if (typeof playSound === "function") playSound("pop");
+                if (typeof showToast === "function") showToast("新ゲームアイコン icon-" + sz + ".png を保存しました！", "good");
+            });
+        };
+        window.p21DownloadIconPng = window.p14DownloadIconPng;
+
+        /* ====================================================================
+           B. 2:1 厳密アイソメトリック3D建築描画エンジン（脱・四角い箱！）
+           ・x ∈ [-1, 1]（南東方向）, y ∈ [-1, 1]（南西方向）, z >= 0（上方向）
+           ==================================================================== */
+        function p21CreateIso(ox, oy, sxUnit, syUnit, szUnit) {
+            const OX = ox == null ? 130 : ox;
+            const OY = oy == null ? 152 : oy;
+            const SX = sxUnit == null ? 49 : sxUnit;
+            const SY = syUnit == null ? 24.5 : syUnit;
+            const SZ = szUnit == null ? 46 : szUnit;
+
+            function P(x, y, z) {
+                return [
+                    +(OX + (x - y) * SX).toFixed(1),
+                    +(OY + (x + y) * SY - (z || 0) * SZ).toFixed(1)
+                ];
+            }
+            function pts(arr) {
+                return arr.map(function (q) {
+                    const p = P(q[0], q[1], q[2]);
+                    return p[0] + "," + p[1];
+                }).join(" ");
+            }
+            function poly(arr, fill, stroke, sw, extra) {
+                return '<polygon points="' + pts(arr) + '" fill="' + fill + '"' +
+                    (stroke ? (' stroke="' + stroke + '" stroke-width="' + (sw || 0.9) + '" stroke-linejoin="round"') : "") +
+                    (extra ? (" " + extra) : "") + '/>';
+            }
+            function line(a, b, stroke, sw, extra) {
+                const pa = P(a[0], a[1], a[2]), pb = P(b[0], b[1], b[2]);
+                return '<line x1="' + pa[0] + '" y1="' + pa[1] + '" x2="' + pb[0] + '" y2="' + pb[1] + '" stroke="' + stroke + '" stroke-width="' + (sw || 1) + '" stroke-linecap="round"' + (extra ? (" " + extra) : "") + '/>';
+            }
+            /* 直方体ボリューム（左前面 y=y1、右前面 x=x1、上面 z=z1） */
+            function box(x0, y0, z0, x1, y1, z1, c) {
+                let s = "";
+                const st = c.stroke || "#334155";
+                const sw = c.sw || 0.9;
+                if (c.left !== false)  s += poly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], c.left, st, sw);
+                if (c.right !== false) s += poly([[x1, y1, z0], [x1, y0, z0], [x1, y0, z1], [x1, y1, z1]], c.right, st, sw);
+                if (c.top !== false)   s += poly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], c.top, st, sw);
+                return s;
+            }
+            /* 本物の三角切妻屋根（ridgeAxis: "x" または "y"、軒の出 ov、厚み th） */
+            function gableRoof(x0, y0, z0, x1, y1, zPeak, ridgeAxis, c) {
+                const ov = c.ov == null ? 0.1 : c.ov;
+                const th = c.th == null ? 0.06 : c.th;
+                const st = c.stroke || "#1e293b";
+                let s = "";
+                if (ridgeAxis === "x") {
+                    // 棟がX軸平行（ym中心）。手前左は南西斜面（y1側）、手前右は三角形の妻壁（x1側）
+                    const ym = (y0 + y1) * 0.5;
+                    // 三角形の妻壁（x=x1）
+                    s += poly([[x1, y0, z0], [x1, y1, z0], [x1, ym, zPeak]], c.gable || c.right || "#d6d3d1", st, 0.9);
+                    // 奥斜面（y0側：角度で見える分）
+                    s += poly([[x0 - ov, y0 - ov, z0 - 0.03], [x1 + ov, y0 - ov, z0 - 0.03], [x1 + ov, ym, zPeak + th], [x0 - ov, ym, zPeak + th]], c.roofBack || c.roofDark, st, 0.9);
+                    // 手前斜面（y1側・メイン屋根面）
+                    s += poly([[x0 - ov, ym, zPeak + th], [x1 + ov, ym, zPeak + th], [x1 + ov, y1 + ov, z0 - 0.03], [x0 - ov, y1 + ov, z0 - 0.03]], c.roofMain, st, 1.0);
+                    // 破風板の厚み（x1+ov 側のV字フチ）
+                    s += poly([[x1 + ov, y0 - ov, z0 - 0.03], [x1 + ov, ym, zPeak + th], [x1 + ov, ym, zPeak], [x1 + ov, y0 - ov, z0 - 0.03 - th]], c.trim || st, st, 0.7);
+                    s += poly([[x1 + ov, ym, zPeak + th], [x1 + ov, y1 + ov, z0 - 0.03], [x1 + ov, y1 + ov, z0 - 0.03 - th], [x1 + ov, ym, zPeak]], c.trim || st, st, 0.7);
+                    // 軒先の厚み（y1+ov）
+                    s += poly([[x0 - ov, y1 + ov, z0 - 0.03], [x1 + ov, y1 + ov, z0 - 0.03], [x1 + ov, y1 + ov, z0 - 0.03 - th], [x0 - ov, y1 + ov, z0 - 0.03 - th]], c.trim || st, st, 0.7);
+                    // 棟瓦ハイライト
+                    s += line([x0 - ov, ym, zPeak + th], [x1 + ov, ym, zPeak + th], c.ridge || "rgba(255,255,255,0.45)", 1.6);
+                } else {
+                    // 棟がY軸平行（xm中心）。手前左は三角形の妻壁（y1側）、手前右は南東斜面（x1側）
+                    const xm = (x0 + x1) * 0.5;
+                    s += poly([[x0, y1, z0], [x1, y1, z0], [xm, y1, zPeak]], c.gable || c.left || "#f5f0e6", st, 0.9);
+                    // 奥斜面（x0側）
+                    s += poly([[x0 - ov, y0 - ov, z0 - 0.03], [xm, y0 - ov, zPeak + th], [xm, y1 + ov, zPeak + th], [x0 - ov, y1 + ov, z0 - 0.03]], c.roofBack || c.roofMain, st, 0.9);
+                    // 手前斜面（x1側）
+                    s += poly([[xm, y0 - ov, zPeak + th], [x1 + ov, y0 - ov, z0 - 0.03], [x1 + ov, y1 + ov, z0 - 0.03], [xm, y1 + ov, zPeak + th]], c.roofDark || c.roofMain, st, 1.0);
+                    // 破風板の厚み（y1+ov 側のV字フチ）
+                    s += poly([[x0 - ov, y1 + ov, z0 - 0.03], [xm, y1 + ov, zPeak + th], [xm, y1 + ov, zPeak], [x0 - ov, y1 + ov, z0 - 0.03 - th]], c.trim || st, st, 0.7);
+                    s += poly([[xm, y1 + ov, zPeak + th], [x1 + ov, y1 + ov, z0 - 0.03], [x1 + ov, y1 + ov, z0 - 0.03 - th], [xm, y1 + ov, zPeak]], c.trim || st, st, 0.7);
+                    // 軒先の厚み（x1+ov）
+                    s += poly([[x1 + ov, y0 - ov, z0 - 0.03], [x1 + ov, y1 + ov, z0 - 0.03], [x1 + ov, y1 + ov, z0 - 0.03 - th], [x1 + ov, y0 - ov, z0 - 0.03 - th]], c.trim || st, st, 0.7);
+                    s += line([xm, y0 - ov, zPeak + th], [xm, y1 + ov, zPeak + th], c.ridge || "rgba(255,255,255,0.45)", 1.6);
+                }
+                return s;
+            }
+            /* 片流れ（傾斜）屋根＋壁の台形立ち上がり（高い側を hiEdge: "x0" | "y0" | "x1" | "y1" で指定） */
+            function shedVolume(x0, y0, zBase, x1, y1, zLow, zHigh, hiEdge, c) {
+                const ov = c.ov == null ? 0.12 : c.ov;
+                const th = c.th == null ? 0.065 : c.th;
+                const st = c.stroke || "#1e293b";
+                // 4隅の屋根高さ (x0y0, x1y0, x1y1, x0y1)
+                const z00 = (hiEdge === "x0" || hiEdge === "y0") ? zHigh : zLow;
+                const z10 = (hiEdge === "x1" || hiEdge === "y0") ? zHigh : zLow;
+                const z11 = (hiEdge === "x1" || hiEdge === "y1") ? zHigh : zLow;
+                const z01 = (hiEdge === "x0" || hiEdge === "y1") ? zHigh : zLow;
+                let s = "";
+                // 左壁 (y=y1) & 右壁 (x=x1)
+                s += poly([[x0, y1, zBase], [x1, y1, zBase], [x1, y1, z11], [x0, y1, z01]], c.left, st, 0.95);
+                s += poly([[x1, y1, zBase], [x1, y0, zBase], [x1, y0, z10], [x1, y1, z11]], c.right, st, 0.95);
+                // 軒天（ソフィット：張り出した屋根の裏側）
+                if (c.soffit) {
+                    s += poly([[x0 - ov, y1 + ov, z01 - th], [x1 + ov, y1 + ov, z11 - th], [x1, y1, z11 - th], [x0, y1, z01 - th]], c.soffit, st, 0.5);
+                    s += poly([[x1 + ov, y0 - ov, z10 - th], [x1 + ov, y1 + ov, z11 - th], [x1, y1, z11 - th], [x1, y0, z10 - th]], c.soffit, st, 0.5);
+                }
+                // 屋根側面（鼻隠し厚み）
+                s += poly([[x0 - ov, y1 + ov, z01], [x1 + ov, y1 + ov, z11], [x1 + ov, y1 + ov, z11 - th], [x0 - ov, y1 + ov, z01 - th]], c.trim || st, st, 0.8);
+                s += poly([[x1 + ov, y1 + ov, z11], [x1 + ov, y0 - ov, z10], [x1 + ov, y0 - ov, z10 - th], [x1 + ov, y1 + ov, z11 - th]], c.trimDark || c.trim || st, st, 0.8);
+                // 屋根トップ面
+                s += poly([[x0 - ov, y0 - ov, z00], [x1 + ov, y0 - ov, z10], [x1 + ov, y1 + ov, z11], [x0 - ov, y1 + ov, z01]], c.roof, st, 1.0);
+                // 屋根ハゼライン
+                if (c.ribs) {
+                    for (let i = 1; i < 6; i++) {
+                        const t = i / 6;
+                        const mx = x0 - ov + (x1 - x0 + 2 * ov) * t;
+                        const mzA = z00 + (z10 - z00) * t;
+                        const mzB = z01 + (z11 - z01) * t;
+                        s += line([mx, y0 - ov, mzA], [mx, y1 + ov, mzB], "rgba(255,255,255,0.16)", 0.9);
+                    }
+                }
+                return s;
+            }
+            /* 寄棟・入母屋・マンサード屋根（上面が内側に絞られた台形屋根） */
+            function hipRoof(x0, y0, z0, x1, y1, z1, insetX, insetY, c) {
+                const st = c.stroke || "#1e293b";
+                const th = c.th == null ? 0.05 : c.th;
+                const ix0 = x0 + insetX, ix1 = x1 - insetX, iy0 = y0 + insetY, iy1 = y1 - insetY;
+                let s = "";
+                // 軒の厚み
+                s += poly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z0 - th], [x0, y1, z0 - th]], c.trim || st, st, 0.7);
+                s += poly([[x1, y1, z0], [x1, y0, z0], [x1, y0, z0 - th], [x1, y1, z0 - th]], c.trimDark || c.trim || st, st, 0.7);
+                // 奥2斜面（視角上見える部分を先に）
+                s += poly([[x0, y0, z0], [x1, y0, z0], [ix1, iy0, z1], [ix0, iy0, z1]], c.back || c.dark, st, 0.8);
+                s += poly([[x0, y0, z0], [x0, y1, z0], [ix0, iy1, z1], [ix0, iy0, z1]], c.leftSlope || c.main, st, 0.8);
+                // 手前2斜面
+                s += poly([[x0, y1, z0], [x1, y1, z0], [ix1, iy1, z1], [ix0, iy1, z1]], c.main, st, 0.95);
+                s += poly([[x1, y1, z0], [x1, y0, z0], [ix1, iy0, z1], [ix1, iy1, z1]], c.dark, st, 0.95);
+                // 頂部フラット面（棟）
+                if (ix1 > ix0 + 0.02 && iy1 > iy0 + 0.02) {
+                    s += poly([[ix0, iy0, z1], [ix1, iy0, z1], [ix1, iy1, z1], [ix0, iy1, z1]], c.top || c.main, st, 0.8);
+                }
+                return s;
+            }
+            /* 左面(y=const)のガラス窓（フレーム・マリオン・斜め光沢・夜間灯） */
+            function winY(x0, x1, y, z0, z1, uid, mullions, glow) {
+                let s = poly([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], "url(#" + uid + "_gl)", "#1e293b", 0.95);
+                if (glow !== false) {
+                    s += poly([[x0 + 0.03, y, z0 + 0.03], [x1 - 0.03, y, z0 + 0.03], [x1 - 0.03, y, z1 - 0.03], [x0 + 0.03, y, z1 - 0.03]], "#fde68a", null, 0, 'class="p21-night-warm"');
+                }
+                // 斜め光沢反射
+                const mx0 = x0 + (x1 - x0) * 0.14, mx1 = x0 + (x1 - x0) * 0.36;
+                s += poly([[mx0, y, z1 - 0.04], [mx1, y, z1 - 0.04], [mx0 + (x1 - x0) * 0.14, y, z0 + 0.04], [x0 + (x1 - x0) * 0.04, y, z0 + 0.04]], "#ffffff", null, 0, 'opacity="0.26"');
+                const cnt = mullions || 0;
+                for (let i = 1; i <= cnt; i++) {
+                    const mx = x0 + (x1 - x0) * (i / (cnt + 1));
+                    s += line([mx, y, z0], [mx, y, z1], "#334155", 1.0);
+                }
+                return s;
+            }
+            /* 右面(x=const)のガラス窓 */
+            function winX(x, y0, y1, z0, z1, uid, mullions, glow) {
+                let s = poly([[x, y1, z0], [x, y0, z0], [x, y0, z1], [x, y1, z1]], "url(#" + uid + "_gl)", "#1e293b", 0.95);
+                if (glow !== false) {
+                    s += poly([[x, y1 - 0.03, z0 + 0.03], [x, y0 + 0.03, z0 + 0.03], [x, y0 + 0.03, z1 - 0.03], [x, y1 - 0.03, z1 - 0.03]], "#fde68a", null, 0, 'class="p21-night-warm"');
+                }
+                const my0 = y0 + (y1 - y0) * 0.2, my1 = y0 + (y1 - y0) * 0.44;
+                s += poly([[x, my1, z1 - 0.04], [x, my0, z1 - 0.04], [x, my0 + (y1 - y0) * 0.12, z0 + 0.04], [x, my1 + (y1 - y0) * 0.12, z0 + 0.04]], "#ffffff", null, 0, 'opacity="0.2"');
+                const cnt = mullions || 0;
+                for (let i = 1; i <= cnt; i++) {
+                    const my = y0 + (y1 - y0) * (i / (cnt + 1));
+                    s += line([x, my, z0], [x, my, z1], "#334155", 1.0);
+                }
+                return s;
+            }
+            /* 立体丸木（植栽・シンボルツリー） */
+            function treeAt(x, y, z, scale) {
+                const sc = scale || 1;
+                const p = P(x, y, z);
+                return '<g transform="translate(' + p[0] + ',' + p[1] + ') scale(' + sc + ')">' +
+                    '<ellipse cx="0" cy="2" rx="10" ry="4.5" fill="#000" opacity="0.28"/>' +
+                    '<rect x="-2.2" y="-15" width="4.4" height="16" rx="1.5" fill="#6b4423"/>' +
+                    '<circle cx="0" cy="-21" r="11" fill="#2e6b36" stroke="#14532d" stroke-width="1"/>' +
+                    '<circle cx="-4" cy="-24" r="6" fill="#4ade80" opacity="0.5"/>' +
+                    '<circle cx="5" cy="-18" r="5.5" fill="#166534" opacity="0.55"/>' +
+                '</g>';
+            }
+            /* 立体ヤシの木 */
+            function palmAt(x, y, z, scale) {
+                const sc = scale || 1;
+                const p = P(x, y, z);
+                return '<g transform="translate(' + p[0] + ',' + p[1] + ') scale(' + sc + ')">' +
+                    '<ellipse cx="0" cy="2" rx="9" ry="4" fill="#000" opacity="0.26"/>' +
+                    '<path d="M0,1 Q-4,-15 2,-31" fill="none" stroke="#8b5a2b" stroke-width="4" stroke-linecap="round"/>' +
+                    '<path d="M2,-30 Q-14,-38 -20,-24 M2,-30 Q-12,-44 0,-44 M2,-30 Q16,-42 22,-26 M2,-30 Q18,-30 16,-16 M2,-30 Q-10,-24 -12,-14" fill="none" stroke="#16a34a" stroke-width="3.2" stroke-linecap="round"/>' +
+                '</g>';
+            }
+            return { P: P, pts: pts, poly: poly, line: line, box: box, gableRoof: gableRoof, shedVolume: shedVolume, hipRoof: hipRoof, winY: winY, winX: winX, treeAt: treeAt, palmAt: palmAt };
+        }
+
+        /* ====================================================================
+           C. 8種類の「本物の建築シルエット」店舗デザイン（完全別造形！）
+           ==================================================================== */
+        const P21_ARCH_META = [
+            { id: "galva_wood",     name: "ガルバ＆天然木モダン店",       tag: "L字×片流れ大屋根",   desc: "2層吹き抜けの黒ガルバ棟と天然木カフェ棟をL字に組み合わせ、大きく張り出した片流れ屋根と木製軒天を備えた現代建築。" },
+            { id: "glass_salon",    name: "全面ガラス・ディーラー館",     tag: "2層アトリウム＆大庇", desc: "円柱ピロティの車寄せと2階まで貫くアルミカーテンウォール、張り出した大庇＆独立サイン塔を備えた正規ディーラー館。" },
+            { id: "brooklyn_brick", name: "ブルックリン赤レンガ工房",     tag: "ノコギリ屋根＆煙突", desc: "ファクトリー風の連続ノコギリ屋根とレンガ煙突、鉄骨トラス庇に黒アイアン窓が映えるヴィンテージ専門店。" },
+            { id: "cali_cafe",      name: "カリフォルニア・カーカフェ",   tag: "切妻×ウッドポーチ",  desc: "爽やかな西海岸切妻屋根に白い柱のカバードポーチ、ウッドデッキとヤシの木・サーフボードが並ぶ海辺風カーカフェ。" },
+            { id: "nordic_gable",   name: "北欧切妻・ギャラリーハウス",   tag: "交差切妻＆ドーマー", desc: "大屋根の三角切妻に玄関棟が交差するクロス切妻建築。天窓ドーマーと石積み暖炉煙突が温かな北欧ギャラリー。" },
+            { id: "wa_kura",        name: "和モダン・蔵スタイル車館",     tag: "入母屋瓦屋根＆下屋", desc: "重厚な入母屋瓦屋根に1階の下屋（げや）庇、白漆喰×黒なまこ壁、木格子戸と紺暖簾・赤提灯が粋な本格和建築。" },
+            { id: "rc_tuner",       name: "RC打ちっぱなしチューナー館",   tag: "片持ち2階＆ピロティ",desc: "1階ピロティ車寄せの上へ2階RCボックスが大胆にせり出すキャンチレバー建築。斜め鉄骨ブレースとシアンLED照明が光る。" },
+            { id: "euro_salon",     name: "欧州クラシック・石積みサロン", tag: "腰折れ屋根＆3連アーチ",desc: "フランス風マンサード屋根と中央ペディメント破風、3連アーチ窓と深緑オーニングが気品を漂わせる名門サロン。" }
+        ];
+
+        function p21BuildShopArchSVG(archId, uidTag) {
+            const id = archId || ((gameState && gameState.p17 && gameState.p17.archStyle) || "galva_wood");
+            const uid = "p21a_" + (uidTag || id);
+            const I = p21CreateIso(130, 146, 48, 24, 46);
+            const shopName = (typeof ucpShopName === "function" ? ucpShopName() : "CAR SHOP").slice(0, 10);
+            const roofGradId = uidTag ? (uid + "_rf") : "srRoofGrad";
+
+            // 共通の接地影＆基礎スラブ
+            const baseDefs = function (rf1, rf2) {
+                return '<defs>' +
+                    '<filter id="' + uid + '_sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5.5"/></filter>' +
+                    '<linearGradient id="' + roofGradId + '" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="' + rf1 + '"/><stop offset="100%" stop-color="' + rf2 + '"/></linearGradient>' +
+                    '<linearGradient id="' + uid + '_gl" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.95"/><stop offset="48%" stop-color="#38bdf8" stop-opacity="0.62"/><stop offset="100%" stop-color="#0f172a" stop-opacity="0.88"/></linearGradient>' +
+                '</defs>';
+            };
+            const groundShadow = '<ellipse cx="130" cy="148" rx="106" ry="48" fill="#090a0c" opacity="0.40" filter="url(#' + uid + '_sh)"/>';
+            const slab = I.box(-0.98, -0.98, -0.05, 0.98, 0.98, 0.04, { left: "#9c968d", right: "#7d776f", top: "#cfc9bf", stroke: "#57534e", sw: 0.8 });
+
+            let defs = "", body = "";
+
+            if (id === "galva_wood") {
+                /* 1. ガルバ＆天然木モダン店：L字型2ボリューム＋片流れ大屋根＋張り出し木製カーポート庇 */
+                defs = baseDefs("#475569", "#1e293b");
+                body += groundShadow + slab;
+                // 奥のメイン2層ガルバ棟（片流れ大屋根・木製軒天付き）
+                body += I.shedVolume(-0.88, -0.88, 0.04, 0.82, 0.16, 1.05, 1.52, "y0", {
+                    left: "#262c34", right: "#1b2027", roof: "url(#" + roofGradId + ")",
+                    trim: "#0f172a", trimDark: "#090d14", soffit: "#b4743c", ov: 0.14, th: 0.075, ribs: true, stroke: "#111827"
+                });
+                // ガルバ縦ハゼライン
+                for (let k = 0; k < 8; k++) {
+                    const gx = -0.80 + k * 0.21;
+                    body += I.line([gx, 0.16, 0.06], [gx, 0.16, 1.02], "rgba(255,255,255,0.08)", 0.9);
+                }
+                // 2階高窓（クリアストーリー）
+                body += I.winY(-0.72, 0.64, 0.165, 0.68, 0.96, uid, 3);
+                // 手前左：大きく突き出た天然木レッドシダー・ラウンジ棟（L字手前翼）
+                body += I.box(-0.86, 0.14, 0.04, 0.08, 0.88, 0.78, {
+                    left: "#c4844a", right: "#9c6230", top: "#272f3a", stroke: "#451a03", sw: 0.95
+                });
+                // 天然木の横板張りライン
+                for (let r = 0; r < 5; r++) {
+                    const gz = 0.14 + r * 0.13;
+                    body += I.line([-0.85, 0.88, gz], [0.07, 0.88, gz], "#6e3f18", 0.75, 'opacity="0.55"');
+                }
+                // 大開口コーナージオラマ窓＆木製ドア
+                body += I.winY(-0.76, -0.02, 0.885, 0.12, 0.68, uid, 2);
+                body += I.winX(0.085, 0.24, 0.76, 0.12, 0.68, uid, 1);
+                // 手前右：片持ちスチール庇＋ウッドデッキ＋店舗エントランス
+                body += I.box(0.08, 0.16, 0.04, 0.86, 0.84, 0.10, { left: "#7c4a21", right: "#5c3415", top: "#a86b38", stroke: "#451a03", sw: 0.7 });
+                body += I.box(0.08, 0.16, 0.68, 0.88, 0.86, 0.74, { left: "#1e293b", right: "#0f172a", top: "#475569", stroke: "#090d14", sw: 0.8 });
+                body += I.line([0.82, 0.82, 0.10], [0.82, 0.82, 0.68], "#1e293b", 2.4);
+                body += I.line([0.82, 0.22, 0.10], [0.82, 0.22, 0.68], "#1e293b", 2.4);
+                // 入口ガラスドア（ガルバ棟側）
+                body += I.winY(0.18, 0.66, 0.165, 0.08, 0.62, uid, 1);
+                // 玄関シンボルツリー＆看板プレート
+                body += I.treeAt(0.76, 0.86, 0.06, 0.72);
+                const sp = I.P(-0.38, 0.90, 0.86);
+                body += '<g transform="translate(' + sp[0] + ',' + sp[1] + ')">' +
+                    '<rect x="-46" y="-11" width="92" height="20" rx="5" fill="#18181b" stroke="#f59e0b" stroke-width="1.5"/>' +
+                    '<text x="0" y="2" text-anchor="middle" font-size="8.2" font-weight="900" fill="#fef08a">' + p21Esc(shopName) + '</text>' +
+                '</g>';
+            } else if (id === "glass_salon") {
+                /* 2. 全面ガラス・ディーラー館：2層吹き抜けガラスアトリウム＋湾曲ウィング大庇＋円柱ピロティ＋独立サイン塔 */
+                defs = baseDefs("#f1f5f9", "#94a3b8");
+                body += groundShadow + slab;
+                // 2階建て全面ガラスアトリウム本体
+                body += I.box(-0.84, -0.82, 0.04, 0.74, 0.44, 1.38, {
+                    left: "#f1f5f9", right: "#cbd5e1", top: "url(#" + roofGradId + ")", stroke: "#475569", sw: 1.0
+                });
+                // 2層貫通の大型ガラスカーテンウォール
+                body += I.winY(-0.78, 0.68, 0.445, 0.10, 1.28, uid, 4);
+                body += I.winX(0.745, -0.74, 0.38, 0.10, 1.28, uid, 3);
+                // 2階床スラブ水平ライン（ガラス越しに見える2階構造）
+                body += I.line([-0.78, 0.45, 0.70], [0.68, 0.45, 0.70], "#e2e8f0", 2.4);
+                body += I.line([0.75, -0.74, 0.70], [0.75, 0.38, 0.70], "#cbd5e1", 2.2);
+                // 屋上のアルミフィン＋大型キャノピー屋根（手前へ大きくせり出す！）
+                body += I.box(-0.94, -0.90, 1.36, 0.86, 0.56, 1.47, {
+                    left: "#64748b", right: "#334155", top: "url(#" + roofGradId + ")", stroke: "#1e293b", sw: 1.0
+                });
+                // 1階エントランスの大型ピロティ庇（車寄せ）＆2本の丸柱
+                body += I.box(-0.56, 0.42, 0.66, 0.56, 0.94, 0.75, {
+                    left: "#0f172a", right: "#020617", top: "#e2e8f0", stroke: "#38bdf8", sw: 1.0
+                });
+                body += I.line([-0.46, 0.88, 0.04], [-0.46, 0.88, 0.66], "#e2e8f0", 3.6);
+                body += I.line([0.46, 0.88, 0.04], [0.46, 0.88, 0.66], "#cbd5e1", 3.6);
+                // 庇下のレッドカーペット車寄せ
+                body += I.poly([[-0.34, 0.45, 0.045], [0.34, 0.45, 0.045], [0.34, 0.94, 0.045], [-0.34, 0.94, 0.045]], "#1e3a8a", "#38bdf8", 0.8);
+                // 右手前に立つ独立トーテムサインポール（正規ディーラーの象徴！）
+                body += I.box(0.76, 0.64, 0.04, 0.94, 0.88, 1.32, {
+                    left: "#0f172a", right: "#020617", top: "#38bdf8", stroke: "#38bdf8", sw: 1.0
+                });
+                body += I.line([0.85, 0.88, 0.14], [0.85, 0.88, 1.24], "#38bdf8", 1.8);
+                // 屋上の浮き出しサイン
+                const sp = I.P(-0.04, 0.56, 1.56);
+                body += '<g transform="translate(' + sp[0] + ',' + sp[1] + ')">' +
+                    '<rect x="-52" y="-12" width="104" height="22" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/>' +
+                    '<text x="0" y="2" text-anchor="middle" font-size="8.4" font-weight="900" fill="#e0f2fe">' + p21Esc(shopName) + '</text>' +
+                '</g>';
+            } else if (id === "brooklyn_brick") {
+                /* 3. ブルックリン赤レンガ工房：連続ノコギリ屋根＋レンガ煙突＋黒鉄骨トラス庇＋格子窓 */
+                defs = baseDefs("#57534e", "#292524");
+                body += groundShadow + slab;
+                // ベース赤レンガ倉庫本体
+                body += I.box(-0.88, -0.84, 0.04, 0.84, 0.68, 0.94, {
+                    left: "#9f4632", right: "#7c3222", top: "#3f3a36", stroke: "#451a03", sw: 1.0
+                });
+                // レンガ目地と腰壁の石積み帯
+                body += I.box(-0.89, 0.68, 0.04, 0.85, 0.69, 0.24, { left: "#44403c", right: false, top: false, stroke: "#1c1917", sw: 0.7 });
+                for (let r = 0; r < 4; r++) {
+                    const gz = 0.34 + r * 0.16;
+                    body += I.line([-0.86, 0.685, gz], [0.82, 0.685, gz], "#5c2014", 0.7, 'opacity="0.5"');
+                    body += I.line([0.845, -0.82, gz], [0.845, 0.66, gz], "#4a190f", 0.7, 'opacity="0.5"');
+                }
+                // 連続ノコギリ屋根（3連の鋸歯状屋根！垂直面が採光ガラス！）
+                [-0.88, -0.31, 0.26].forEach(function (rx) {
+                    const rx1 = rx + 0.57;
+                    body += I.poly([[rx, 0.68, 0.94], [rx1, 0.68, 0.94], [rx, 0.68, 1.30]], "#8c3b29", "#451a03", 0.85);
+                    body += I.poly([[rx, -0.84, 1.30], [rx, 0.68, 1.30], [rx1, 0.68, 0.94], [rx1, -0.84, 0.94]], "url(#" + roofGradId + ")", "#1c1917", 0.95);
+                    // ノコギリ垂直ガラス採光面
+                    body += I.poly([[rx, -0.84, 0.94], [rx, 0.68, 0.94], [rx, 0.68, 1.30], [rx, -0.84, 1.30]], "#7dd3fc", "#1e293b", 0.6, 'opacity="0.55"');
+                });
+                // 背面の赤レンガ煙突（工場工房の象徴シルエット！）
+                body += I.box(-0.78, -0.80, 0.94, -0.46, -0.48, 1.78, {
+                    left: "#8c3826", right: "#632418", top: "#292524", stroke: "#1c1917", sw: 0.9
+                });
+                body += I.box(-0.82, -0.84, 1.72, -0.42, -0.44, 1.82, {
+                    left: "#44403c", right: "#292524", top: "#1c1917", stroke: "#0c0a09", sw: 0.8
+                });
+                // 黒アイアン格子窓＆大型インダストリアル扉
+                body += I.winY(-0.76, -0.10, 0.685, 0.26, 0.80, uid, 2);
+                body += I.line([-0.76, 0.69, 0.53], [-0.10, 0.69, 0.53], "#1c1917", 1.1);
+                body += I.winY(0.14, 0.72, 0.685, 0.08, 0.78, uid, 2);
+                body += I.winX(0.845, -0.58, 0.44, 0.28, 0.78, uid, 3);
+                // 黒アイアン吊り庇（ワイヤーで壁から吊る）
+                body += I.box(0.06, 0.68, 0.74, 0.80, 0.96, 0.80, { left: "#1c1917", right: "#0c0a09", top: "#44403c", stroke: "#0c0a09", sw: 0.8 });
+                body += I.line([0.16, 0.94, 0.80], [0.16, 0.68, 0.94], "#1c1917", 1.1);
+                body += I.line([0.70, 0.94, 0.80], [0.70, 0.68, 0.94], "#1c1917", 1.1);
+                // ビンテージ電球付きサイン看板
+                const sp = I.P(0.02, 0.70, 1.18);
+                body += '<g transform="translate(' + sp[0] + ',' + sp[1] + ')">' +
+                    '<rect x="-48" y="-12" width="96" height="22" rx="4" fill="#1c1917" stroke="#f59e0b" stroke-width="1.6"/>' +
+                    '<text x="0" y="2" text-anchor="middle" font-size="8.2" font-weight="900" fill="#fef08a">' + p21Esc(shopName) + '</text>' +
+                '</g>';
+            } else if (id === "cali_cafe") {
+                /* 4. カリフォルニア・カーカフェ：西海岸切妻屋根＋白柱カバードポーチ＋ウッドデッキ＋ヤシ＆サーフボード */
+                defs = baseDefs("#0e7490", "#155e75");
+                body += groundShadow + slab;
+                // 全面ウッドデッキ基壇
+                body += I.box(-0.92, -0.82, 0.04, 0.90, 0.92, 0.14, { left: "#a16207", right: "#713f12", top: "#d99b52", stroke: "#5c3415", sw: 0.85 });
+                // メイン白いラップサイディング棟
+                body += I.box(-0.82, -0.78, 0.14, 0.76, 0.34, 0.96, {
+                    left: "#fafaf9", right: "#e7e5e4", top: "#0e7490", stroke: "#57534e", sw: 0.95
+                });
+                for (let r = 0; r < 5; r++) {
+                    const gz = 0.26 + r * 0.14;
+                    body += I.line([-0.80, 0.345, gz], [0.74, 0.345, gz], "#d6d3d1", 0.7);
+                    body += I.line([0.765, -0.76, gz], [0.765, 0.32, gz], "#cbd5e1", 0.7);
+                }
+                // 急勾配のターコイズ切妻屋根
+                body += I.gableRoof(-0.84, -0.80, 0.96, 0.78, 0.36, 1.56, "x", {
+                    gable: "#f5f5f4", roofMain: "url(#" + roofGradId + ")", roofBack: "#083344", trim: "#ffffff", ridge: "#67e8f9", ov: 0.14, th: 0.06, stroke: "#155e75"
+                });
+                // 前面カバードポーチ（低い傾斜庇＋白い木柱4本＋手すり）
+                body += I.shedVolume(-0.84, 0.34, 0.62, 0.78, 0.88, 0.62, 0.84, "y0", {
+                    left: false, right: false, roof: "#0891b2", trim: "#ffffff", trimDark: "#e2e8f0", ov: 0.08, th: 0.05, stroke: "#155e75"
+                });
+                [-0.76, -0.24, 0.28, 0.72].forEach(function (px) {
+                    body += I.line([px, 0.84, 0.14], [px, 0.84, 0.62], "#ffffff", 2.8);
+                });
+                // 白いポーチ手すり
+                body += I.line([-0.76, 0.84, 0.34], [-0.24, 0.84, 0.34], "#ffffff", 1.8);
+                body += I.line([0.28, 0.84, 0.34], [0.72, 0.84, 0.34], "#ffffff", 1.8);
+                // ターコイズ鎧戸付き窓＆カフェ入口
+                body += I.winY(-0.68, -0.18, 0.345, 0.24, 0.74, uid, 1);
+                body += I.winY(0.16, 0.62, 0.345, 0.20, 0.74, uid, 1);
+                body += I.winX(0.765, -0.56, 0.16, 0.26, 0.76, uid, 2);
+                // 立てかけたサーフボード＆ヤシの木！
+                const sb = I.P(0.84, 0.30, 0.14);
+                body += '<g transform="translate(' + sb[0] + ',' + sb[1] + ') rotate(-14)"><ellipse cx="0" cy="-16" rx="5.5" ry="17" fill="#f97316" stroke="#7c2d12" stroke-width="1"/><line x1="0" y1="-32" x2="0" y2="0" stroke="#fef08a" stroke-width="1.6"/></g>';
+                body += I.palmAt(-0.88, 0.82, 0.12, 0.88);
+                const sp = I.P(0.0, 0.86, 0.86);
+                body += '<g transform="translate(' + sp[0] + ',' + sp[1] + ')">' +
+                    '<rect x="-46" y="-11" width="92" height="20" rx="10" fill="#083344" stroke="#67e8f9" stroke-width="1.6"/>' +
+                    '<text x="0" y="2" text-anchor="middle" font-size="8.2" font-weight="900" fill="#ecfeff">' + p21Esc(shopName) + '</text>' +
+                '</g>';
+            } else if (id === "nordic_gable") {
+                /* 5. 北欧切妻・ギャラリーハウス：交差する2つの三角切妻（クロス切妻）＋天窓ドーマー＋石積み煙突 */
+                defs = baseDefs("#475569", "#1e293b");
+                body += groundShadow + slab;
+                // 奥の主棟（X軸棟の大きな切妻）
+                body += I.box(-0.86, -0.82, 0.04, 0.84, 0.30, 0.90, {
+                    left: "#efeae0", right: "#d8d1c4", top: "#334155", stroke: "#57534e", sw: 0.95
+                });
+                // 石積み暖炉煙突（北欧ハウスらしさ）
+                body += I.box(-0.76, -0.76, 0.88, -0.48, -0.48, 1.72, {
+                    left: "#94a3b8", right: "#64748b", top: "#334155", stroke: "#334155", sw: 0.9
+                });
+                body += I.gableRoof(-0.88, -0.84, 0.90, 0.86, 0.32, 1.62, "x", {
+                    gable: "#e2dcd0", roofMain: "url(#" + roofGradId + ")", roofBack: "#1e293b", trim: "#b4743c", ridge: "#e2e8f0", ov: 0.13, th: 0.06, stroke: "#1e293b"
+                });
+                // 手前へ交差して突き出すフロント切妻棟（Y軸棟！これで立体的なクロス切妻シルエット！）
+                body += I.box(-0.46, 0.16, 0.04, 0.44, 0.88, 0.84, {
+                    left: "#f6f2ea", right: "#dfd9cc", top: "#334155", stroke: "#57534e", sw: 0.95
+                });
+                body += I.gableRoof(-0.48, 0.14, 0.84, 0.46, 0.90, 1.40, "y", {
+                    gable: "#f6f2ea", roofMain: "#334155", roofDark: "#1e293b", trim: "#c4844a", ridge: "#f1f5f9", ov: 0.12, th: 0.055, stroke: "#1e293b"
+                });
+                // 三角妻壁の丸窓＆木製フレーム大開口
+                const rw = I.P(-0.01, 0.89, 1.08);
+                body += '<circle cx="' + rw[0] + '" cy="' + rw[1] + '" r="6.5" fill="url(#' + uid + '_gl)" stroke="#854d0e" stroke-width="1.5"/>';
+                body += I.winY(-0.36, 0.34, 0.885, 0.10, 0.72, uid, 2);
+                body += I.winX(0.845, -0.64, 0.14, 0.18, 0.74, uid, 2);
+                // 屋根ドーマー窓（右奥）
+                body += I.box(0.28, -0.10, 1.02, 0.62, 0.24, 1.28, { left: "#f6f2ea", right: "#d8d1c4", top: "#334155", stroke: "#334155", sw: 0.8 });
+                body += I.winY(0.33, 0.57, 0.245, 1.06, 1.24, uid, 0);
+                // 北欧植栽
+                body += I.treeAt(-0.78, 0.74, 0.05, 0.78);
+                body += I.treeAt(0.76, 0.70, 0.05, 0.70);
+                const sp = I.P(-0.02, 0.94, 0.82);
+                body += '<g transform="translate(' + sp[0] + ',' + sp[1] + ')">' +
+                    '<rect x="-44" y="-10" width="88" height="19" rx="5" fill="#292524" stroke="#eab308" stroke-width="1.4"/>' +
+                    '<text x="0" y="2" text-anchor="middle" font-size="8" font-weight="900" fill="#fef9c3">' + p21Esc(shopName) + '</text>' +
+                '</g>';
+            } else if (id === "wa_kura") {
+                /* 6. 和モダン・蔵スタイル車館：本格的な2層入母屋瓦屋根＋1階下屋（げや）庇＋なまこ壁＋木格子戸＆紺暖簾＆提灯 */
+                defs = baseDefs("#434952", "#1c2026");
+                body += groundShadow + slab;
+                // 1階本体（白漆喰＋黒なまこ腰壁）
+                body += I.box(-0.86, -0.82, 0.04, 0.84, 0.76, 0.76, {
+                    left: "#faf6ee", right: "#e6dfd0", top: "#292524", stroke: "#44403c", sw: 1.0
+                });
+                // 黒焼き杉＆なまこ壁の腰帯
+                body += I.box(-0.87, 0.76, 0.04, 0.85, 0.77, 0.30, { left: "#262320", right: false, top: false, stroke: "#141210", sw: 0.7 });
+                body += I.box(0.84, -0.83, 0.04, 0.85, 0.77, 0.30, { left: false, right: "#1c1917", top: false, stroke: "#0c0a09", sw: 0.7 });
+                // 1階ぐるり下屋（げや）瓦庇（和建築ならではの2段屋根！）
+                body += I.hipRoof(-0.98, -0.92, 0.74, 0.96, 0.90, 0.92, 0.24, 0.24, {
+                    main: "#3a4048", dark: "#22262c", back: "#1a1e24", trim: "#14171c", stroke: "#0f1217", th: 0.045
+                });
+                // 2階・蔵の上層部（一段セットバック！）
+                body += I.box(-0.62, -0.60, 0.88, 0.60, 0.56, 1.32, {
+                    left: "#faf6ee", right: "#e6dfd0", top: "#22262c", stroke: "#44403c", sw: 0.95
+                });
+                // 2階の蔵小窓（黒格子）
+                body += I.winY(-0.38, -0.08, 0.565, 1.00, 1.22, uid, 1);
+                body += I.winY(0.12, 0.42, 0.565, 1.00, 1.22, uid, 1);
+                // 2階大屋根：入母屋風の大瓦屋根＋大棟＋鬼瓦！
+                body += I.hipRoof(-0.82, -0.78, 1.30, 0.80, 0.74, 1.72, 0.26, 0.46, {
+                    main: "url(#" + roofGradId + ")", dark: "#1f2329", back: "#14171c", trim: "#0f1217", stroke: "#0c0e12", th: 0.055
+                });
+                // 大棟＆左右の鬼瓦シルエット
+                body += I.box(-0.56, -0.10, 1.71, 0.54, 0.08, 1.80, { left: "#cbd5e1", right: "#94a3b8", top: "#e2e8f0", stroke: "#1e293b", sw: 0.7 });
+                // 1階の木格子引き戸・紺暖簾・赤提灯
+                body += I.winY(-0.68, -0.18, 0.765, 0.08, 0.64, uid, 3);
+                body += I.poly([[0.06, 0.77, 0.34], [0.54, 0.77, 0.34], [0.54, 0.77, 0.64], [0.06, 0.77, 0.64]], "#1e3a8a", "#e2e8f0", 0.8);
+                body += I.line([0.22, 0.77, 0.34], [0.22, 0.77, 0.62], "#0f172a", 1.0);
+                body += I.line([0.38, 0.77, 0.34], [0.38, 0.77, 0.62], "#0f172a", 1.0);
+                const lt = I.P(-0.04, 0.84, 0.58);
+                body += '<ellipse cx="' + lt[0] + '" cy="' + lt[1] + '" rx="4.2" ry="6.2" fill="#dc2626" stroke="#7f1d1d" stroke-width="0.9"/>' +
+                    '<circle class="p21-night-warm" cx="' + lt[0] + '" cy="' + lt[1] + '" r="10" fill="#fca5a5" opacity="0.6"/>';
+                // 和風の松の木
+                body += I.treeAt(0.84, 0.84, 0.06, 0.74);
+                const sp = I.P(-0.02, 0.78, 0.90);
+                body += '<g transform="translate(' + sp[0] + ',' + sp[1] + ')">' +
+                    '<rect x="-46" y="-11" width="92" height="20" rx="3" fill="#1c1917" stroke="#d97706" stroke-width="1.6"/>' +
+                    '<text x="0" y="2" text-anchor="middle" font-size="8.2" font-weight="900" fill="#fef3c7">' + p21Esc(shopName) + '</text>' +
+                '</g>';
+            } else if (id === "rc_tuner") {
+                /* 7. RC打ちっぱなしチューナー館：1階ピロティ車寄せ＋2階大胆片持ちキャンチレバー＋斜め鉄骨＋シアンLED */
+                defs = baseDefs("#64748b", "#334155");
+                body += groundShadow + slab;
+                // 1階コア（奥側＋左側のRC打ちっぱなし）
+                body += I.box(-0.84, -0.82, 0.04, 0.24, 0.42, 0.82, {
+                    left: "#94a3b8", right: "#64748b", top: "#475569", stroke: "#334155", sw: 0.95
+                });
+                body += I.winY(-0.74, 0.14, 0.425, 0.10, 0.72, uid, 2);
+                // 右側のピロティ空間を支える斜めV字鉄骨ブレース！
+                body += I.line([0.74, 0.44, 0.04], [0.52, 0.44, 0.82], "#0f172a", 3.4);
+                body += I.line([0.74, 0.44, 0.04], [0.84, 0.10, 0.82], "#0f172a", 3.0);
+                body += I.line([0.76, -0.64, 0.04], [0.76, -0.64, 0.82], "#1e293b", 3.2);
+                // 2階：大胆に右手前へせり出した片持ちRCギャラリーボックス（キャンチレバー！）
+                body += I.box(-0.56, -0.68, 0.80, 0.92, 0.84, 1.48, {
+                    left: "#a1aab5", right: "#748191", top: "url(#" + roofGradId + ")", stroke: "#1e293b", sw: 1.05
+                });
+                // RC打ちっぱなしPコン穴＆シアンLEDライン
+                body += I.line([-0.56, 0.845, 0.82], [0.92, 0.845, 0.82], "#38bdf8", 2.4);
+                body += I.line([0.925, -0.68, 0.82], [0.925, 0.84, 0.82], "#38bdf8", 2.2);
+                body += I.line([-0.56, 0.845, 1.47], [0.92, 0.845, 1.47], "#38bdf8", 1.6);
+                // 2階横長パノラマガラス窓
+                body += I.winY(-0.44, 0.82, 0.845, 0.94, 1.38, uid, 3);
+                body += I.winX(0.925, -0.54, 0.72, 0.94, 1.38, uid, 3);
+                // 屋上ルーフバルコニー手すり（ガラス柵）
+                body += I.poly([[-0.48, 0.78, 1.48], [0.86, 0.78, 1.48], [0.86, 0.78, 1.64], [-0.48, 0.78, 1.64]], "#38bdf8", "#e0f2fe", 0.8, 'opacity="0.32"');
+                const sp = I.P(0.18, 0.88, 1.60);
+                body += '<g transform="translate(' + sp[0] + ',' + sp[1] + ')">' +
+                    '<rect x="-48" y="-11" width="96" height="20" rx="4" fill="#090d14" stroke="#38bdf8" stroke-width="1.6"/>' +
+                    '<text x="0" y="2" text-anchor="middle" font-size="8.2" font-weight="900" fill="#e0f2fe">' + p21Esc(shopName) + '</text>' +
+                '</g>';
+            } else {
+                /* 8. 欧州クラシック・石積みサロン：マンサード腰折れ屋根＋中央ペディメント破風＋3連アーチ窓＋深緑オーニング */
+                defs = baseDefs("#166534", "#0a2e19");
+                body += groundShadow + slab;
+                // 石積み調サロン本体
+                body += I.box(-0.86, -0.80, 0.04, 0.84, 0.70, 1.02, {
+                    left: "#f6efe0", right: "#e3d6bd", top: "#14532d", stroke: "#786954", sw: 1.0
+                });
+                // コーナーの石積み柱（キオン）
+                body += I.box(-0.88, 0.62, 0.04, -0.74, 0.73, 1.04, { left: "#e8dcc4", right: "#cfc0a3", top: "#f6efe0", stroke: "#8f7f64", sw: 0.7 });
+                body += I.box(0.72, 0.62, 0.04, 0.86, 0.73, 1.04, { left: "#e8dcc4", right: "#cfc0a3", top: "#f6efe0", stroke: "#8f7f64", sw: 0.7 });
+                // 3連アーチ窓風（左面）＋深緑ストライプオーニング
+                [-0.64, -0.14, 0.34].forEach(function (wx) {
+                    body += I.winY(wx, wx + 0.34, 0.705, 0.16, 0.74, uid, 0);
+                    // アーチ上部装飾
+                    body += I.poly([[wx - 0.02, 0.705, 0.74], [wx + 0.36, 0.705, 0.74], [wx + 0.28, 0.705, 0.86], [wx + 0.06, 0.705, 0.86]], "#1e3a5f", "#d4a537", 0.9);
+                    // 深緑の小さなオーニング庇
+                    body += I.poly([[wx - 0.03, 0.71, 0.72], [wx + 0.37, 0.71, 0.72], [wx + 0.37, 0.86, 0.62], [wx - 0.03, 0.86, 0.62]], "#166534", "#052e16", 0.8);
+                });
+                body += I.winX(0.845, -0.58, 0.46, 0.18, 0.78, uid, 2);
+                // フランス風マンサード屋根（腰折れ屋根！）
+                body += I.hipRoof(-0.92, -0.86, 1.02, 0.90, 0.76, 1.54, 0.24, 0.24, {
+                    main: "url(#" + roofGradId + ")", dark: "#0a2e19", back: "#052e16", top: "#1e3a28", trim: "#d4a537", stroke: "#052e16", th: 0.06
+                });
+                // 中央のクラシック・ペディメント（三角破風＆ゴールド紋章）
+                body += I.poly([[-0.34, 0.74, 1.02], [0.34, 0.74, 1.02], [0.0, 0.74, 1.48]], "#f6efe0", "#8f7f64", 1.0);
+                body += I.line([-0.38, 0.75, 1.02], [0.0, 0.75, 1.52], "#d4a537", 2.2);
+                body += I.line([0.38, 0.75, 1.02], [0.0, 0.75, 1.52], "#d4a537", 2.2);
+                const em = I.P(0.0, 0.76, 1.22);
+                body += '<circle cx="' + em[0] + '" cy="' + em[1] + '" r="6" fill="#14261c" stroke="#eab308" stroke-width="1.4"/>';
+                // 玄関左右の丸刈りトピアリー植栽
+                body += I.treeAt(-0.56, 0.88, 0.06, 0.56);
+                body += I.treeAt(0.56, 0.88, 0.06, 0.56);
+                const sp = I.P(0.0, 0.78, 0.96);
+                body += '<g transform="translate(' + sp[0] + ',' + sp[1] + ')">' +
+                    '<rect x="-48" y="-11" width="96" height="20" rx="5" fill="#14261c" stroke="#eab308" stroke-width="1.6"/>' +
+                    '<text x="0" y="2" text-anchor="middle" font-size="8.2" font-weight="900" fill="#fef08a">' + p21Esc(shopName) + '</text>' +
+                '</g>';
+            }
+
+            return '<svg viewBox="0 0 260 205" class="w-full h-full overflow-visible">' + defs + body + '</svg>';
+        }
+        window.p21BuildShopArchSVG = p21BuildShopArchSVG;
+
+        /* ====================================================================
+           D. 作業場（ガレージ／大型認証ピット）のリアル建築SVG
+           ==================================================================== */
+        function p21BuildWorkshopSVG(level) {
+            const isPro = Number(level) >= 2;
+            const uid = "p21w_" + (isPro ? "pro" : "std");
+            const I = p21CreateIso(130, 148, 46, 23, 44);
+            const svcCount = (gameState && Array.isArray(gameState.serviceRequests)) ? gameState.serviceRequests.length : 0;
+
+            let s = '<defs>' +
+                '<filter id="' + uid + '_sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>' +
+                '<linearGradient id="' + uid + '_rf" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="' + (isPro ? "#64748b" : "#5b6778") + '"/><stop offset="100%" stop-color="' + (isPro ? "#1e293b" : "#27303c") + '"/></linearGradient>' +
+            '</defs>';
+            s += '<ellipse cx="130" cy="148" rx="104" ry="46" fill="#090a0c" opacity="0.38" filter="url(#' + uid + '_sh)"/>';
+            s += I.box(-0.96, -0.94, -0.05, 0.96, 0.94, 0.04, { left: "#94a3b8", right: "#64748b", top: "#cbd5e1", stroke: "#475569", sw: 0.8 });
+
+            if (!isPro) {
+                /* Lv1：片流れトタン屋根の本格作業ガレージ＋側面部品小屋＋大型シャッター庇 */
+                s += I.shedVolume(-0.84, -0.82, 0.04, 0.56, 0.68, 0.88, 1.24, "y0", {
+                    left: "#e2e8f0", right: "#cbd5e1", roof: "url(#" + uid + "_rf)",
+                    trim: "#1e293b", trimDark: "#0f172a", ov: 0.14, th: 0.06, ribs: true, stroke: "#334155"
+                });
+                // 右側にくっつく低めのコンプレッサー＆タイヤ物置小屋
+                s += I.shedVolume(0.56, -0.56, 0.04, 0.92, 0.36, 0.50, 0.68, "x0", {
+                    left: "#94a3b8", right: "#64748b", roof: "#475569", trim: "#1e293b", ov: 0.06, th: 0.04, stroke: "#334155"
+                });
+                // 大開口ガレージベイ＋2柱リフト＋赤ツールキャビネット＋蛍光灯
+                s += I.poly([[-0.70, 0.685, 0.04], [0.40, 0.685, 0.04], [0.40, 0.685, 0.78], [-0.70, 0.685, 0.78]], "#181d24", "#334155", 1.0);
+                s += I.poly([[-0.70, 0.685, 0.68], [0.40, 0.685, 0.68], [0.40, 0.685, 0.78], [-0.70, 0.685, 0.78]], "#64748b", "#334155", 0.7);
+                s += I.line([-0.38, 0.68, 0.06], [-0.38, 0.68, 0.66], "#f59e0b", 3.2);
+                s += I.line([0.12, 0.68, 0.06], [0.12, 0.68, 0.66], "#f59e0b", 3.2);
+                s += I.line([-0.40, 0.68, 0.34], [0.14, 0.68, 0.34], "#fbbf24", 2.2);
+                s += I.line([-0.52, 0.68, 0.64], [0.24, 0.68, 0.64], "#e0f2fe", 2.0);
+                // 入り口ハザード警戒ライン
+                s += I.line([-0.72, 0.80, 0.05], [0.42, 0.80, 0.05], "#facc15", 3.0, 'stroke-dasharray="5,4"');
+                // 看板
+                const sp = I.P(-0.14, 0.72, 1.04);
+                s += '<g transform="translate(' + sp[0] + ',' + sp[1] + ')">' +
+                    '<rect x="-42" y="-10" width="84" height="19" rx="5" fill="#1c1917" stroke="#f59e0b" stroke-width="1.5"/>' +
+                    '<text x="0" y="2" text-anchor="middle" font-size="8" font-weight="900" fill="#fde68a">作業ガレージ</text>' +
+                '</g>';
+            } else {
+                /* Lv2：大スパン切妻＆モニター屋根（採光越屋根）付き認証大型整備工場！ */
+                s += I.box(-0.88, -0.84, 0.04, 0.88, 0.68, 0.94, {
+                    left: "#f1f5f9", right: "#cbd5e1", top: "#334155", stroke: "#334155", sw: 1.0
+                });
+                // 切妻大屋根
+                s += I.gableRoof(-0.90, -0.86, 0.94, 0.90, 0.70, 1.48, "x", {
+                    gable: "#e2e8f0", roofMain: "url(#" + uid + "_rf)", roofBack: "#1e293b", trim: "#0f172a", ridge: "#94a3b8", ov: 0.13, th: 0.055, stroke: "#1e293b"
+                });
+                // 屋根中央のモニター屋根（採光越屋根：大型認証工場のリアル造形！）
+                s += I.box(-0.52, -0.26, 1.32, 0.52, 0.10, 1.56, {
+                    left: "#bae6fd", right: "#7dd3fc", top: "#1e293b", stroke: "#0f172a", sw: 0.8
+                });
+                // 2連の整備ベイ開口（左：全開＋2柱リフト ／ 右：半開シャッター）
+                s += I.poly([[-0.76, 0.685, 0.04], [-0.06, 0.685, 0.04], [-0.06, 0.685, 0.80], [-0.76, 0.685, 0.80]], "#181d24", "#334155", 0.9);
+                s += I.line([-0.56, 0.68, 0.06], [-0.56, 0.68, 0.68], "#38bdf8", 3.0);
+                s += I.line([-0.24, 0.68, 0.06], [-0.24, 0.68, 0.68], "#38bdf8", 3.0);
+                s += I.poly([[0.08, 0.685, 0.04], [0.78, 0.685, 0.04], [0.78, 0.685, 0.80], [0.08, 0.685, 0.80]], "#181d24", "#334155", 0.9);
+                s += I.poly([[0.08, 0.685, 0.42], [0.78, 0.685, 0.42], [0.78, 0.685, 0.80], [0.08, 0.685, 0.80]], "#64748b", "#334155", 0.8);
+                // ハザード検査ライン
+                s += I.line([-0.78, 0.80, 0.05], [0.78, 0.80, 0.05], "#facc15", 3.0, 'stroke-dasharray="6,4"');
+                const sp = I.P(0.0, 0.74, 1.12);
+                s += '<g transform="translate(' + sp[0] + ',' + sp[1] + ')">' +
+                    '<rect x="-52" y="-11" width="104" height="20" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/>' +
+                    '<text x="0" y="2" text-anchor="middle" font-size="8.2" font-weight="900" fill="#bae6fd">認証大型整備ピット</text>' +
+                '</g>';
+            }
+
+            if (svcCount > 0) {
+                const bp = I.P(0.66, 0.70, 1.38);
+                s += '<g transform="translate(' + bp[0] + ',' + bp[1] + ')">' +
+                    '<rect x="-26" y="-10" width="52" height="18" rx="9" fill="#ef4444" stroke="#fef08a" stroke-width="1.4"/>' +
+                    '<text x="0" y="2" text-anchor="middle" font-size="8.5" font-weight="900" fill="#fef9c3">🔧 依頼' + svcCount + '件</text>' +
+                '</g>';
+            }
+            return '<svg viewBox="0 0 260 205" class="w-full h-full overflow-visible">' + s + '</svg>';
+        }
+        window.p21BuildWorkshopSVG = p21BuildWorkshopSVG;
+
+        /* ====================================================================
+           E. 周辺既存建物（古民家・古店舗・倉庫・アパート・商業ビル）のリアル造形化
+           ==================================================================== */
+        function p21DrawRealisticUnownedBld(cx, cy, bldType, isPurchased) {
+            const I = p21CreateIso(cx, cy, 24, 12, 22);
+            const hl = isPurchased ? "#fbbf24" : "#292524";
+            let s = '<ellipse cx="' + cx + '" cy="' + (cy + 5) + '" rx="30" ry="13" fill="#0c0a09" opacity="0.34"/>';
+
+            if (bldType === "house") {
+                // 切妻瓦屋根の古民家＋縁側庇
+                s += I.box(-0.78, -0.74, 0, 0.78, 0.68, 0.85, { left: "#f4efe6", right: "#d7cfc2", top: "#7c3f2c", stroke: hl, sw: 0.85 });
+                s += I.gableRoof(-0.82, -0.78, 0.85, 0.82, 0.72, 1.45, "x", { gable: "#e6dfd2", roofMain: "#8c4330", roofBack: "#5e2b1d", trim: "#451a03", ov: 0.14, th: 0.08, stroke: "#3b180e" });
+                s += I.poly([[-0.56, 0.69, 0.18], [0.06, 0.69, 0.18], [0.06, 0.69, 0.62], [-0.56, 0.69, 0.62]], "#fef08a", "#78350f", 0.6);
+                s += I.poly([[0.22, 0.69, 0.04], [0.60, 0.69, 0.04], [0.60, 0.69, 0.62], [0.22, 0.69, 0.62]], "#78350f", "#451a03", 0.6);
+            } else if (bldType === "shop") {
+                // 看板建築（高い前面パラペット＋赤白テント庇）
+                s += I.box(-0.82, -0.74, 0, 0.82, 0.72, 0.96, { left: "#f5f0e6", right: "#d8cfc0", top: "#475569", stroke: hl, sw: 0.85 });
+                s += I.box(-0.84, 0.56, 0.94, 0.84, 0.76, 1.30, { left: "#365688", right: "#243b61", top: "#1e3a5f", stroke: "#172554", sw: 0.8 });
+                s += I.poly([[-0.76, 0.73, 0.12], [0.74, 0.73, 0.12], [0.74, 0.73, 0.62], [-0.76, 0.73, 0.62]], "#7dd3fc", "#1e3a5f", 0.6);
+                s += I.poly([[-0.82, 0.73, 0.66], [0.82, 0.73, 0.66], [0.82, 0.96, 0.52], [-0.82, 0.96, 0.52]], "#dc2626", "#7f1d1d", 0.7);
+            } else if (bldType === "warehouse") {
+                // かまぼこ（アーチ風段差）屋根の町工場倉庫＋大型シャッター＋換気ダクト
+                s += I.box(-0.84, -0.78, 0, 0.84, 0.76, 1.02, { left: "#cbd5e1", right: "#94a3b8", top: "#475569", stroke: hl, sw: 0.85 });
+                s += I.hipRoof(-0.88, -0.82, 1.02, 0.88, 0.80, 1.38, 0.08, 0.36, { main: "#525e6d", dark: "#334155", back: "#1e293b", top: "#64748b", trim: "#1e293b", stroke: "#1e293b", th: 0.06 });
+                s += I.poly([[-0.54, 0.765, 0.04], [0.54, 0.765, 0.04], [0.54, 0.765, 0.76], [-0.54, 0.765, 0.76]], "#334155", "#1e293b", 0.7);
+                s += I.box(0.42, -0.62, 1.24, 0.66, -0.38, 1.62, { left: "#94a3b8", right: "#64748b", top: "#cbd5e1", stroke: "#334155", sw: 0.6 });
+            } else if (bldType === "apart") {
+                // 2階建てアパート（勾配屋根＋2階外廊下＆手すり）
+                s += I.box(-0.84, -0.72, 0, 0.84, 0.68, 1.48, { left: "#efe6d5", right: "#d1c4ad", top: "#6b4730", stroke: hl, sw: 0.85 });
+                s += I.gableRoof(-0.88, -0.76, 1.48, 0.88, 0.72, 1.88, "x", { gable: "#e5dac5", roofMain: "#7c5136", roofBack: "#4d311f", trim: "#3b2416", ov: 0.1, th: 0.06, stroke: "#3b2416" });
+                // 2階ベランダ＆窓
+                s += I.box(-0.84, 0.68, 0.72, 0.84, 0.86, 0.96, { left: "#94a3b8", right: "#64748b", top: "#475569", stroke: "#334155", sw: 0.6 });
+                [-0.58, 0.12].forEach(function (wx) {
+                    s += I.poly([[wx, 0.69, 0.96], [wx + 0.42, 0.69, 0.96], [wx + 0.42, 0.69, 1.32], [wx, 0.69, 1.32]], "#bae6fd", "#334155", 0.5);
+                    s += I.poly([[wx, 0.69, 0.18], [wx + 0.42, 0.69, 0.18], [wx + 0.42, 0.69, 0.56], [wx, 0.69, 0.56]], "#bae6fd", "#334155", 0.5);
+                });
+            } else {
+                // 商業ビル（セットバックペントハウス＋3層ガラス窓＋屋上看板塔）
+                s += I.box(-0.84, -0.78, 0, 0.84, 0.76, 2.02, { left: "#e2e8f0", right: "#94a3b8", top: "#475569", stroke: hl, sw: 0.9 });
+                for (let f = 0; f < 3; f++) {
+                    const gz = 0.24 + f * 0.56;
+                    s += I.poly([[-0.70, 0.765, gz], [0.70, 0.765, gz], [0.70, 0.765, gz + 0.34], [-0.70, 0.765, gz + 0.34]], "#38bdf8", "#1e293b", 0.5, 'opacity="0.82"');
+                    s += I.poly([[0.845, -0.64, gz], [0.845, 0.64, gz], [0.845, 0.64, gz + 0.34], [0.845, -0.64, gz + 0.34]], "#0284c7", "#1e293b", 0.5, 'opacity="0.78"');
+                }
+                // 屋上ペントハウス
+                s += I.box(-0.46, -0.46, 2.02, 0.46, 0.38, 2.42, { left: "#cbd5e1", right: "#64748b", top: "#334155", stroke: "#1e293b", sw: 0.7 });
+            }
+
+            if (isPurchased) {
+                s += I.poly([[-0.96, -0.96, 0.02], [0.96, -0.96, 0.02], [0.96, 0.96, 0.02], [-0.96, 0.96, 0.02]], "none", "#f59e0b", 2.2, 'stroke-dasharray="4,3"');
+            }
+            return "<g>" + s + "</g>";
+        }
+
+        function p21UpgradeUnownedBuildings() {
+            const svg = document.getElementById("ground-svg");
+            const p16Layer = svg && svg.querySelector("#p16-unowned-ground");
+            if (!p16Layer || typeof isoToScreen !== "function" || typeof window.p16CellInfo !== "function") return;
+            if (!gameState || !gameState.p15 || !gameState.p15.owned) return;
+
+            const old = svg.querySelector("#p21-unowned-blds");
+            if (old) old.remove();
+
+            // p16の箱建物を覆ってリアル建築を描き直すため、所有範囲+7マスの既存建物だけ再生成
+            const owned = gameState.p15.owned;
+            const buildings = gameState.p15.buildings || {};
+            const keys = Object.keys(owned);
+            let minX = 3, maxX = 9, minY = 6, maxY = 12;
+            if (keys.length) {
+                minX = 999; maxX = -999; minY = 999; maxY = -999;
+                keys.forEach(function (k) {
+                    const p = k.split(",");
+                    const x = parseInt(p[0], 10), y = parseInt(p[1], 10);
+                    minX = Math.min(minX, x); maxX = Math.max(maxX, x + 1);
+                    minY = Math.min(minY, y); maxY = Math.max(maxY, y + 1);
+                });
+            }
+            const vMinX = Math.max(-9, minX - 7), vMaxX = Math.min(20, maxX - 1 + 7);
+            const vMinY = Math.max(-18, minY - 7), vMaxY = Math.min(11, maxY - 1 + 7);
+
+            const list = [];
+            for (let gx = vMinX; gx <= vMaxX; gx++) {
+                for (let gy = vMinY; gy <= vMaxY; gy++) {
+                    const k = gx + "," + gy;
+                    if (owned[k]) {
+                        if (buildings[k]) list.push({ gx: gx, gy: gy, depth: gx + gy, bldType: buildings[k], purchased: true });
+                    } else {
+                        const inf = window.p16CellInfo(gx, gy);
+                        if (inf && inf.kind === "building") list.push({ gx: gx, gy: gy, depth: gx + gy, bldType: inf.bldType, purchased: false });
+                    }
+                }
+            }
+            if (!list.length) return;
+            list.sort(function (a, b) { return a.depth - b.depth; });
+
+            // p16の既存建物<g>だけを先に隠す（ellipse rx="32" が目印）
+            Array.from(p16Layer.querySelectorAll("g")).forEach(function (g) {
+                if (g.querySelector('ellipse[rx="32"]')) g.style.display = "none";
+            });
+
+            let html = "";
+            list.forEach(function (item) {
+                const c = isoToScreen(item.gx + 0.5, item.gy + 0.5);
+                html += p21DrawRealisticUnownedBld(c.x, c.y, item.bldType, item.purchased);
+            });
+            const grp = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            grp.setAttribute("id", "p21-unowned-blds");
+            grp.setAttribute("pointer-events", "none");
+            grp.innerHTML = html;
+            p16Layer.insertAdjacentElement("afterend", grp);
+        }
+
+        /* ====================================================================
+           F. 既存描画＆モーダルのフック（建物・開業選択画面・店舗メニュー・設定画面）
+           ==================================================================== */
+        function p21SyncMapBuildings() {
+            const st = gameState && gameState.p17;
+            if (!st) return;
+
+            // 1. ショップ本棟を高品質リアル建築SVGへ差し替え
+            const bLayer = document.getElementById("buildings-layer");
+            if (bLayer) {
+                const srEl = document.getElementById("showroom-bld") || bLayer.firstElementChild;
+                if (srEl) {
+                    srEl.style.width = "262px";
+                    const oldSvg = srEl.querySelector("svg");
+                    if (oldSvg) {
+                        const holder = document.createElement("div");
+                        holder.innerHTML = p21BuildShopArchSVG(st.archStyle, null);
+                        if (holder.firstElementChild) oldSvg.replaceWith(holder.firstElementChild);
+                    }
+                    // p12の外観屋根カラー等も適用されていれば連動
+                    if (gameState.p12 && gameState.p12.extEq && gameState.p12.extEq.roof && gameState.p12.extEq.roof !== "roof_default") {
+                        const roofCols = {
+                            roof_crimson: ["#dc2626", "#7f1d1d"],
+                            roof_emerald: ["#22c55e", "#14532d"],
+                            roof_carbon:  ["#334155", "#0f172a"],
+                            roof_gold:    ["#f59e0b", "#92400e"]
+                        }[gameState.p12.extEq.roof];
+                        const grad = srEl.querySelector("#srRoofGrad");
+                        if (roofCols && grad) {
+                            const stops = grad.querySelectorAll("stop");
+                            if (stops[0]) stops[0].setAttribute("stop-color", roofCols[0]);
+                            if (stops[1]) stops[1].setAttribute("stop-color", roofCols[1]);
+                        }
+                    }
+                }
+            }
+
+            // 2. 作業場（建設済みの場合）もリアル建築SVGへ差し替え
+            const wLayer = document.getElementById("p17-workshop-layer");
+            if (wLayer && st.workshop) {
+                const wrap = wLayer.firstElementChild;
+                if (wrap) {
+                    wrap.style.width = "254px";
+                    const oldWSvg = wrap.querySelector("svg");
+                    if (oldWSvg) {
+                        const holder = document.createElement("div");
+                        holder.innerHTML = p21BuildWorkshopSVG(st.workshop.level || 1);
+                        if (holder.firstElementChild) oldWSvg.replaceWith(holder.firstElementChild);
+                    }
+                }
+            }
+        }
+
+        /* 開業レイアウト画面（STEP 1/2）＆店舗メニュー＆設定画面のSVGをリアルタイム差し替え */
+        function p21UpgradeModalVisuals() {
+            const card = document.getElementById("modal-card");
+            if (!card) return;
+
+            // A. STEP 1/2 建築デザイン選択画面の8カード＆大型プレビューを本物のリアル建築へ
+            const archGrid = card.querySelector(".p17-arch-grid");
+            if (archGrid) {
+                let pickedId = "galva_wood";
+                archGrid.querySelectorAll("button.p17-arch-opt").forEach(function (btn) {
+                    const oc = btn.getAttribute("onclick") || "";
+                    const m = oc.match(/PickDraftArch\('([^']+)'\)/);
+                    if (!m) return;
+                    const aid = m[1];
+                    if (btn.classList.contains("is-picked")) pickedId = aid;
+                    const meta = P21_ARCH_META.find(function (x) { return x.id === aid; });
+                    const thumb = btn.querySelector(".p17-arch-thumb");
+                    if (thumb) {
+                        thumb.className = "p17-arch-thumb p21-arch-thumb-wrap";
+                        thumb.innerHTML = p21BuildShopArchSVG(aid, "th_" + aid);
+                    }
+                    if (meta) {
+                        const tagEl = btn.querySelector(".text-amber-300");
+                        if (tagEl) tagEl.textContent = meta.tag;
+                    }
+                });
+
+                // 大きな建築パースプレビュー枠を上部に追加（未生成なら生成・既にあれば更新）
+                const pickedMeta = P21_ARCH_META.find(function (x) { return x.id === pickedId; }) || P21_ARCH_META[0];
+                let hero = card.querySelector(".p21-hero-arch");
+                if (!hero) {
+                    hero = document.createElement("div");
+                    hero.className = "p21-hero-arch";
+                    archGrid.insertAdjacentElement("beforebegin", hero);
+                }
+                hero.innerHTML =
+                    '<div class="w-52 h-36 mx-auto">' + p21BuildShopArchSVG(pickedId, "hero_" + pickedId) + '</div>' +
+                    '<div class="text-sm font-black text-amber-200 mt-0.5">' + p21Esc(pickedMeta.name) + '</div>' +
+                    '<div class="text-[10px] font-black text-amber-400 mb-0.5">🏛️ ' + p21Esc(pickedMeta.tag) + '</div>' +
+                    '<p class="text-[11px] leading-snug" style="color:var(--text-secondary);">' + p21Esc(pickedMeta.desc) + '</p>';
+            }
+
+            // B. 店舗メニュー内の建築プレビューを差し替え
+            if (card.querySelector('button[onclick*="p17ToggleBuildStudio"]')) {
+                const thumbBox = card.querySelector(".w-24.h-20");
+                if (thumbBox && !thumbBox.dataset.p21Done) {
+                    thumbBox.dataset.p21Done = "1";
+                    const curId = (gameState && gameState.p17 && gameState.p17.archStyle) || "galva_wood";
+                    thumbBox.innerHTML = p21BuildShopArchSVG(curId, "shopmenu");
+                }
+            }
+
+            // C. 設定モーダル＆アップデート案内モーダルのアイコン画像を新ゲームアイコンへ差し替え
+            card.querySelectorAll(".p14-app-icon-frame img").forEach(function (img) {
+                if (img.src !== P21_ICON_SVG_URI) img.src = P21_ICON_SVG_URI;
+            });
+            const p14Sec = card.querySelector('[data-p14-settings="1"]');
+            if (p14Sec && !p14Sec.dataset.p21Note) {
+                p14Sec.dataset.p21Note = "1";
+                const sub = p14Sec.querySelector('[style*="--text-muted"]');
+                if (sub) sub.textContent = "新ゲームアイコン適用中（ホーム画面＆デスクトップ対応）";
+            }
+        }
+
+        /* タイトル画面にも新ゲームアイコンのエンブレムを表示 */
+        function p21DecorateTitleIcon() {
+            const ts = document.getElementById("title-screen");
+            if (!ts || ts.querySelector(".p21-title-emblem")) return;
+            const head = ts.querySelector(".text-center");
+            if (!head) return;
+            const div = document.createElement("div");
+            div.className = "p21-title-emblem";
+            div.innerHTML = '<img src="' + P21_ICON_SVG_URI + '" alt="まちかどカーショップ物語" class="w-full h-full block">';
+            head.insertBefore(div, head.firstChild);
+        }
+
+        if (typeof renderBuildings === "function") {
+            const baseBld21 = renderBuildings;
+            renderBuildings = function () {
+                const r = baseBld21.apply(this, arguments);
+                try { p21SyncMapBuildings(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof renderGroundAndRoads === "function") {
+            const baseGnd21 = renderGroundAndRoads;
+            renderGroundAndRoads = function () {
+                const r = baseGnd21.apply(this, arguments);
+                try { p21UpgradeUnownedBuildings(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof openModal === "function") {
+            const baseModal21 = openModal;
+            openModal = function () {
+                const r = baseModal21.apply(this, arguments);
+                try { p21UpgradeModalVisuals(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof showTitleScreen === "function") {
+            const baseTitle21 = showTitleScreen;
+            showTitleScreen = function () {
+                const r = baseTitle21.apply(this, arguments);
+                try { p21DecorateTitleIcon(); } catch (e) {}
+                return r;
+            };
+        }
+
+        /* 起動時の即時適用（アイコン＋マップ建物＋タイトルエンブレム） */
+        p21ApplyGameAppIcons();
+        const boot21 = function () {
+            try {
+                p21ApplyGameAppIcons();
+                p21SyncMapBuildings();
+                p21UpgradeUnownedBuildings();
+                p21DecorateTitleIcon();
+            } catch (e) {}
+        };
+        if (document.readyState === "complete") setTimeout(boot21, 450);
+        else window.addEventListener("load", function () { setTimeout(boot21, 450); });
     })();
 </script>
 </body>
