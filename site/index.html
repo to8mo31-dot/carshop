@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p22">
+    <meta name="app-version" content="p23">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -35416,6 +35416,7 @@ function p9PlayNegoReaction(dRate, dSat) {
                 dx0 = ev.clientX; dy0 = ev.clientY;
             }, true);
             vp.addEventListener("pointerup", function (ev) {
+                if (window._p23SkipBuildUp && window._p23SkipBuildUp()) return;
                 if (!_p17BuildOpen) return;
                 if (ev.target && ev.target.closest && ev.target.closest("#p17-build-hud, button")) return;
                 if (Math.hypot(ev.clientX - dx0, ev.clientY - dy0) > 8) return;
@@ -36331,6 +36332,7 @@ body.p18-build-open .p18-shop-node { pointer-events: none !important; }
                 dx0 = ev.clientX; dy0 = ev.clientY;
             }, true);
             vp.addEventListener("pointerup", function (ev) {
+                if (window._p23SkipBuildUp && window._p23SkipBuildUp()) return;
                 if (!_p18TabActive || !_p18BuildModeOpen()) return;
                 if (ev.target && ev.target.closest && ev.target.closest("#p17-build-hud, button")) return;
                 if (Math.hypot(ev.clientX - dx0, ev.clientY - dy0) > 8) return;
@@ -38520,6 +38522,7 @@ body.p18-build-open .p18-shop-node { pointer-events: none !important; }
             let x0 = 0, y0 = 0;
             vp.addEventListener("pointerdown", function (ev) { x0 = ev.clientX; y0 = ev.clientY; }, true);
             vp.addEventListener("pointerup", function (ev) {
+                if (window._p23SkipBuildUp && window._p23SkipBuildUp()) return;
                 if (!_p20GateTabActive || !_p20BuildHudOpen()) return;
                 if (ev.target && ev.target.closest && ev.target.closest("#p17-build-hud, button")) return;
                 if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) return;
@@ -40777,7 +40780,7 @@ body.p18-build-open .p18-shop-node { pointer-events: none !important; }
 
         function p22CheckStuckPause() {
             try {
-                if (!gameStarted || !gameState || window._ucp8Visit) return;
+                if (!gameStarted || !gameState || window._ucp8Visit || window._p23SetupOpen) return;
                 if (typeof _v8RwBusy !== "undefined" && _v8RwBusy) return;
                 if (typeof _p9TimingOpen !== "undefined" && _p9TimingOpen) return;
                 if (document.getElementById("gameover-overlay")) return;
@@ -41115,6 +41118,7 @@ body.p18-build-open .p18-shop-node { pointer-events: none !important; }
             let bx0 = 0, by0 = 0;
             vp.addEventListener("pointerdown", function (ev) { bx0 = ev.clientX; by0 = ev.clientY; }, true);
             vp.addEventListener("pointerup", function (ev) {
+                if (window._p23SkipBuildUp && window._p23SkipBuildUp()) return;
                 const hud = document.getElementById("p17-build-hud");
                 if (!hud) return;
                 if (ev.target && ev.target.closest && ev.target.closest("#p17-build-hud, button")) return;
@@ -41294,6 +41298,1069 @@ body.p18-build-open .p18-shop-node { pointer-events: none !important; }
         if (document.readyState === "complete") setTimeout(boot22, 520);
         else window.addEventListener("load", function () { setTimeout(boot22, 520); });
         setInterval(p22CheckStuckPause, 1500);
+    })();
+</script>
+
+<style id="p23-style">
+/* ===== p23：街並みライブ初回配置UI・直接タップ回転フィードバック ===== */
+#p23-setup-top {
+  position: fixed; left: 50%; top: max(8px, env(safe-area-inset-top, 8px));
+  transform: translateX(-50%); z-index: 9945; width: min(96vw, 460px);
+  pointer-events: auto;
+}
+.p23-top-card {
+  background: linear-gradient(180deg, rgba(41, 37, 36, 0.96) 0%, rgba(24, 21, 19, 0.96) 100%);
+  border: 2px solid #f59e0b; border-radius: 16px; padding: 8px 10px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(254, 240, 138, 0.25);
+  color: #fafaf9;
+}
+.p23-top-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.p23-top-hint {
+  font-size: 10.5px; font-weight: 800; color: #fde68a; margin-top: 4px; line-height: 1.35;
+}
+.p23-stat-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.p23-chip {
+  font-size: 9.5px; font-weight: 900; padding: 1px 6px; border-radius: 9999px;
+  background: #141210; border: 1px solid #44403c; color: #d6d3d1;
+}
+.p23-chip.is-ok { border-color: #22c55e; color: #86efac; background: rgba(34, 197, 94, 0.14); }
+.p23-chip.is-warn { border-color: #ef4444; color: #fca5a5; background: rgba(239, 68, 68, 0.16); }
+#p23-setup-hud {
+  position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom, 12px));
+  transform: translateX(-50%); z-index: 9945; width: min(96vw, 460px);
+  pointer-events: auto;
+}
+.p23-hud-card {
+  background: linear-gradient(180deg, #2b2723 0%, #191614 100%);
+  border: 2px solid #f59e0b; border-radius: 20px; padding: 9px 10px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: #fafaf9;
+}
+.p23-setup-tools { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-bottom: 7px; }
+.p23-tool-btn {
+  min-height: 44px; border-radius: 10px; border: 1.5px solid #44403c; background: #141210;
+  color: #e7e5e4; font-size: 9px; font-weight: 900; cursor: pointer; padding: 2px 1px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  transition: transform 0.08s ease, border-color 0.12s ease;
+}
+.p23-tool-btn:active { transform: scale(0.95); }
+.p23-tool-btn.is-on {
+  border-color: #fbbf24; background: rgba(245, 158, 11, 0.24); color: #fef08a;
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.45);
+}
+.p23-road-bar { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 5px; margin-bottom: 6px; -webkit-overflow-scrolling: touch; }
+.p23-road-pill {
+  flex: 0 0 auto; min-height: 30px; padding: 2px 8px; border-radius: 9999px;
+  border: 1.5px solid #44403c; background: #141210; color: #d6d3d1;
+  font-size: 9.5px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  white-space: nowrap;
+}
+.p23-road-pill.is-on { border-color: #fbbf24; background: rgba(245, 158, 11, 0.22); color: #fef08a; }
+.p23-rsw { width: 10px; height: 10px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.4); display: inline-block; }
+.p23-foot-row { display: grid; grid-template-columns: 92px 1fr; gap: 6px; align-items: center; }
+/* 初回ライブ配置中：下の通常ナビや目標バーを一時退避して街並みを広く見せる */
+body.p23-live-setup #v9-nav, body.p23-live-setup #next-goal-bar, body.p23-live-setup .v9-map-ctl { visibility: hidden !important; pointer-events: none !important; }
+body.p23-live-setup #v9-hud { opacity: 0.25; pointer-events: none !important; }
+/* 建築HUDの旧「既存回転」ボタンを隠し、常時タップ回転バッジへ置き換え */
+#p17-build-hud [data-p22-rot-mode='1'], #p17-build-hud [data-p22-rot-btn='1'] { display: none !important; }
+.p23-taprot-pill {
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 9999px;
+  background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; color: #fef08a;
+  font-size: 9.5px; font-weight: 900; white-space: nowrap;
+}
+/* パーツ回転時のミニポップ演出 */
+@keyframes p23RotPop {
+  0%   { opacity: 0; transform: translate(-50%, 6px) scale(0.75); }
+  22%  { opacity: 1; transform: translate(-50%, -10px) scale(1.06); }
+  78%  { opacity: 1; transform: translate(-50%, -22px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -34px) scale(0.92); }
+}
+#p23-fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2620; }
+.p23-rot-pop {
+  position: absolute; pointer-events: none; white-space: nowrap;
+  padding: 3px 9px; border-radius: 9999px; font-size: 11px; font-weight: 900;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%); color: #1c1917;
+  border: 1.5px solid #fefce8; box-shadow: 0 5px 14px rgba(0, 0, 0, 0.58);
+  animation: p23RotPop 0.95s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+}
+</style>
+<script id="p23-script">
+(function p23Bootstrap() {
+        if (window._p23Installed) return;
+        window._p23Installed = true;
+
+        /* ====================================================================
+           A. 共通定数・座標＆状態ヘルパー
+           ==================================================================== */
+        const P23_DIRS = ["S", "E", "N", "W"];
+        const P23_DIR_META = {
+            S: { id: "S", label: "南向き(道路側)", short: "南↓", arrow: "↓", carDir: "SW", dx: 0,  dy: 1  },
+            E: { id: "E", label: "東向き(右手前)", short: "東→", arrow: "→", carDir: "SE", dx: 1,  dy: 0  },
+            N: { id: "N", label: "北向き(奥側)",   short: "北↑", arrow: "↑", carDir: "NE", dx: 0,  dy: -1 },
+            W: { id: "W", label: "西向き(左奥)",   short: "西←", arrow: "←", carDir: "NW", dx: -1, dy: 0  }
+        };
+
+        const P23_ROADS = [
+            { id: "asphalt",  name: "アスファルト道", short: "アスファルト", icon: "🛣️", cost: 18000, beauty: 1, swatch: "#464442" },
+            { id: "gravel",   name: "砂利道",         short: "砂利道",       icon: "🪨", cost: 8000,  beauty: 1, swatch: "#b5ab99" },
+            { id: "cobble",   name: "石畳の道",       short: "石畳",         icon: "🧱", cost: 28000, beauty: 2, swatch: "#8a857c" },
+            { id: "sleeper",  name: "枕木の道",       short: "枕木",         icon: "🪵", cost: 24000, beauty: 2, swatch: "#7a5436" },
+            { id: "brick",    name: "レンガ敷き道",   short: "レンガ",       icon: "🟥", cost: 26000, beauty: 2, swatch: "#a64b35" },
+            { id: "concrete", name: "コンクリート平板", short: "コンクリ",   icon: "⬜", cost: 20000, beauty: 1, swatch: "#bebbb4" }
+        ];
+
+        function p23Esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
+        }
+        function p23NormDir(d) { return P23_DIR_META[d] ? d : "S"; }
+        function p23NextDir(d) { return P23_DIRS[(P23_DIRS.indexOf(p23NormDir(d)) + 1) % 4]; }
+        function p23RoadGy() {
+            return (typeof V16_SIDEWALK_GY === "number" && V16_SIDEWALK_GY >= 6) ? Math.round(V16_SIDEWALK_GY) : 12;
+        }
+        function p23Spec() {
+            const roadGy = p23RoadGy();
+            const coreX0 = roadGy >= 10 ? 3 : 0;
+            return {
+                roadGy: roadGy,
+                coreX0: coreX0, coreX1: coreX0 + 5,
+                coreY0: roadGy - 6, coreY1: roadGy - 1,
+                minGx: coreX0 - 12, maxGx: coreX0 + 17,
+                minGy: roadGy - 30, maxGy: roadGy - 1
+            };
+        }
+        function p23Key(gx, gy) { return Math.floor(gx) + "," + Math.floor(gy); }
+        function p23Parse(k) { const p = String(k).split(","); return { gx: parseInt(p[0], 10), gy: parseInt(p[1], 10) }; }
+        function p23InRect(gx, gy, rx, ry, w, h) { return gx >= rx && gx < rx + w && gy >= ry && gy < ry + h; }
+        function p23IsBuildable(gx, gy) {
+            const p15 = gameState && gameState.p15;
+            if (!p15 || !p15.owned) return false;
+            const k = p23Key(gx, gy);
+            return !!p15.owned[k] && !(p15.buildings && p15.buildings[k]);
+        }
+        function p23ScreenToIso(wx, wy) {
+            if (typeof isoToScreen !== "function") return { gx: 0, gy: 0 };
+            const p0 = isoToScreen(0, 0), px = isoToScreen(1, 0), py = isoToScreen(0, 1);
+            const ax = px.x - p0.x, ay = px.y - p0.y, bx = py.x - p0.x, by = py.y - p0.y;
+            const det = ax * by - ay * bx;
+            if (Math.abs(det) < 1e-6) return { gx: 0, gy: 0 };
+            const dx = wx - p0.x, dy = wy - p0.y;
+            return { gx: (dx * by - dy * bx) / det, gy: (ax * dy - ay * dx) / det };
+        }
+        function p23Poly(pts) {
+            return pts.map(function (q) { const p = isoToScreen(q[0], q[1]); return p.x + "," + p.y; }).join(" ");
+        }
+        function p23EnsureState() {
+            if (typeof window.p22EnsureState === "function") return window.p22EnsureState();
+            if (!gameState) return null;
+            if (!gameState.p22) gameState.p22 = { shopDir: "S", workshopDir: "S", tileDirs: {}, shopStandDirs: {} };
+            return gameState.p22;
+        }
+        function p23EnsureTile(gx, gy) {
+            if (!gameState || !Array.isArray(gameState.tiles)) return null;
+            const fx = Math.floor(gx), fy = Math.floor(gy);
+            let t = gameState.tiles.find(function (x) {
+                return x && Math.floor(Number(x.gx) + 0.01) === fx && Math.floor(Number(x.gy) + 0.01) === fy;
+            });
+            if (t) { t.gx = fx; t.gy = fy; t.parcel = "base"; return t; }
+            const maxId = gameState.tiles.reduce(function (m, x) { return Math.max(m, (x && typeof x.id === "number") ? x.id : 0); }, 360);
+            t = { id: maxId + 1, parcel: "base", gx: fx, gy: fy, type: "empty" };
+            gameState.tiles.push(t);
+            return t;
+        }
+
+        /* 回転ポップ演出（マップ上のパーツ位置へ「🔄 東向き→」を浮かせる） */
+        function p23SpawnRotPop(gx, gy, label) {
+            const world = document.getElementById("iso-world");
+            if (!world || typeof isoToScreen !== "function") return;
+            let fx = document.getElementById("p23-fx-layer");
+            if (!fx) {
+                fx = document.createElement("div");
+                fx.id = "p23-fx-layer";
+                world.appendChild(fx);
+            }
+            const sc = isoToScreen(gx, gy);
+            const el = document.createElement("div");
+            el.className = "p23-rot-pop";
+            el.style.left = sc.x + "px";
+            el.style.top = (sc.y - 44) + "px";
+            el.textContent = "🔄 " + label;
+            fx.appendChild(el);
+            setTimeout(function () { el.remove(); }, 980);
+        }
+
+        /* ====================================================================
+           B. 売店・洗車機・展示車・建物の4方向往復回転を完全同期
+           ==================================================================== */
+        function p23MirrorSvgKeepText(svgHtml, viewW) {
+            const m = svgHtml.match(/^<svg([^>]*)>([\s\S]*)<\/svg>$/i);
+            if (!m) return svgHtml;
+            const attrs = m[1];
+            let inner = m[2];
+            let defs = "";
+            inner = inner.replace(/<defs>[\s\S]*?<\/defs>/i, function (d) { defs = d; return ""; });
+            inner = inner.replace(/<g transform="translate\(([^)]+)\)">([\s\S]*?<text[\s\S]*?<\/g>)/g, function (_all, xy, rest) {
+                return '<g transform="translate(' + xy + ') scale(-1,1)">' + rest;
+            });
+            return '<svg' + attrs + '>' + defs + '<g transform="translate(' + viewW + ',0) scale(-1,1)">' + inner + '</g></svg>';
+        }
+
+        function p23SyncShopStandOrientations() {
+            const p22 = p23EnsureState();
+            const sLayer = document.getElementById("p18-shop-layer");
+            if (!p22 || !sLayer) return;
+            sLayer.querySelectorAll(".p18-shop-node[data-p18-key]").forEach(function (node) {
+                const k = node.dataset.p18Key;
+                const d = p23NormDir(p22.shopStandDirs && p22.shopStandDirs[k]);
+                const svg = node.querySelector("svg");
+                if (!svg) return;
+                // 最初の未反転SVGを記憶しておき、S/Wに戻したときも綺麗に元へ戻せるようにする
+                if (!node.dataset.p23OrigSvg) {
+                    if (svg.dataset.p22Mirrored === "1") return;
+                    node.dataset.p23OrigSvg = svg.outerHTML;
+                }
+                const orig = node.dataset.p23OrigSvg;
+                const wantMirror = (d === "E" || d === "N");
+                if (wantMirror && svg.dataset.p23Dir !== d) {
+                    const holder = document.createElement("div");
+                    holder.innerHTML = p23MirrorSvgKeepText(orig, 84);
+                    if (holder.firstElementChild) {
+                        holder.firstElementChild.dataset.p23Dir = d;
+                        holder.firstElementChild.dataset.p22Mirrored = "1";
+                        svg.replaceWith(holder.firstElementChild);
+                    }
+                } else if (!wantMirror && svg.dataset.p23Dir !== d) {
+                    const holder = document.createElement("div");
+                    holder.innerHTML = orig;
+                    if (holder.firstElementChild) {
+                        holder.firstElementChild.dataset.p23Dir = d;
+                        svg.replaceWith(holder.firstElementChild);
+                    }
+                }
+            });
+        }
+
+        /* ====================================================================
+           C. 街並み上の「全パーツ4方向ガイド＆グリッド」描画（初回配置＋建築モード共通）
+           ==================================================================== */
+        function p23DrawAllDirectionGuides() {
+            const svg = document.getElementById("grid-svg");
+            if (!svg || typeof isoToScreen !== "function") return;
+            const isSetup = !!window._p23SetupOpen;
+            const isBuild = !!document.getElementById("p17-build-hud");
+
+            const old = svg.querySelector("#p23-dir-guides");
+            if (old) old.remove();
+            if (!isSetup && !isBuild) return;
+
+            const sp = p23Spec();
+            const p22 = p23EnsureState();
+            const owned = (gameState && gameState.p15 && gameState.p15.owned) || {};
+            let html = "";
+
+            // 1. 初回ライブ配置モード中：6×6敷地マス目と道路際ガイドを街並みに重ねて表示
+            if (isSetup) {
+                Object.keys(owned).forEach(function (k) {
+                    const pt = p23Parse(k);
+                    if (!p23IsBuildable(pt.gx, pt.gy)) return;
+                    const isRoadRow = (pt.gy === sp.coreY1);
+                    html += '<polygon points="' + p23Poly([[pt.gx + 0.03, pt.gy + 0.03], [pt.gx + 0.97, pt.gy + 0.03], [pt.gx + 0.97, pt.gy + 0.97], [pt.gx + 0.03, pt.gy + 0.97]]) + '" ' +
+                        'fill="' + (isRoadRow ? "rgba(245,158,11,0.14)" : "rgba(255,255,255,0.05)") + '" ' +
+                        'stroke="' + (isRoadRow ? "rgba(251,191,36,0.82)" : "rgba(255,255,255,0.44)") + '" stroke-width="1.15"/>';
+                });
+            }
+
+            // 2. 店舗＆作業場の玄関前ハイライト枠（緑＝通行OK／赤＝玄関前が塞がれている）
+            const drawEnt = function (kind, label) {
+                if (typeof window.p22GetBuildingEntrance !== "function") return;
+                const ent = window.p22GetBuildingEntrance(kind);
+                if (!ent || !ent.cell) return;
+                const cx = ent.cell[0], cy = ent.cell[1];
+                const col = ent.blockedFront ? "#ef4444" : "#22c55e";
+                const c = isoToScreen(cx + 0.5, cy + 0.5);
+                html += '<polygon points="' + p23Poly([[cx + 0.08, cy + 0.08], [cx + 0.92, cy + 0.08], [cx + 0.92, cy + 0.92], [cx + 0.08, cy + 0.92]]) + '" ' +
+                    'fill="' + col + '" fill-opacity="0.3" stroke="' + col + '" stroke-width="2.2" stroke-dasharray="4,3"/>' +
+                    '<g transform="translate(' + c.x + ',' + (c.y - 4) + ')">' +
+                        '<rect x="-28" y="-8.5" width="56" height="15" rx="6" fill="#1c1917" stroke="' + col + '" stroke-width="1.3"/>' +
+                        '<text x="0" y="1.8" text-anchor="middle" font-size="7.8" font-weight="900" fill="#fef9c3">' + label + P23_DIR_META[ent.dir].arrow + '</text>' +
+                    '</g>';
+            };
+            drawEnt("shop", "🚪店入口");
+            if (gameState && gameState.p17 && gameState.p17.workshop) {
+                drawEnt("workshop", "🔧ピット");
+            }
+
+            // 3. 各1×1パーツ（展示枠・駐車場・洗車ゲート・売店）の正面／入口方向インジケーター矢印
+            const drawCellDirArrow = function (gx, gy, dir, tagCol) {
+                const m = P23_DIR_META[p23NormDir(dir)];
+                // マス中心から向き方向へ突き出す小さな三角矢印＋丸バッジ
+                const tip = isoToScreen(gx + 0.5 + m.dx * 0.54, gy + 0.5 + m.dy * 0.54);
+                const baseL = isoToScreen(gx + 0.5 + m.dx * 0.24 - m.dy * 0.16, gy + 0.5 + m.dy * 0.24 + m.dx * 0.16);
+                const baseR = isoToScreen(gx + 0.5 + m.dx * 0.24 + m.dy * 0.16, gy + 0.5 + m.dy * 0.24 - m.dx * 0.16);
+                html += '<polygon points="' + tip.x + ',' + tip.y + ' ' + baseL.x + ',' + baseL.y + ' ' + baseR.x + ',' + baseR.y + '" ' +
+                    'fill="' + tagCol + '" stroke="#1c1917" stroke-width="1.2" stroke-linejoin="round"/>';
+            };
+
+            (gameState.tiles || []).forEach(function (t) {
+                if (!t || !t.type || t.type === "empty") return;
+                if (!p23IsBuildable(t.gx, t.gy)) return;
+                const d = p23NormDir(p22 && p22.tileDirs ? p22.tileDirs[String(t.id)] : "S");
+                const col = t.type === "display" ? "#fde047" : (t.type === "parking" ? "#86efac" : "#38bdf8");
+                drawCellDirArrow(t.gx, t.gy, d, col);
+            });
+
+            if (gameState.p18 && gameState.p18.shops) {
+                Object.keys(gameState.p18.shops).forEach(function (k) {
+                    const pt = p23Parse(k);
+                    if (!p23IsBuildable(pt.gx, pt.gy)) return;
+                    const d = p23NormDir(p22 && p22.shopStandDirs ? p22.shopStandDirs[k] : "S");
+                    drawCellDirArrow(pt.gx, pt.gy, d, "#f472b6");
+                });
+            }
+
+            if (html) {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("id", "p23-dir-guides");
+                g.setAttribute("pointer-events", "none");
+                g.innerHTML = html;
+                svg.appendChild(g);
+            }
+        }
+
+        /* ====================================================================
+           D. 「表示されたパーツをタップすると回転する」共通回転エンジン
+           ==================================================================== */
+        function p23RefreshLiveMap() {
+            try {
+                if (typeof window.p20EnsureState === "function") window.p20EnsureState();
+                if (typeof renderGroundAndRoads === "function") renderGroundAndRoads();
+                if (typeof renderBuildings === "function") renderBuildings();
+                if (typeof renderTilesAndCars === "function") renderTilesAndCars();
+                if (typeof v16RenderGridSvg === "function") v16RenderGridSvg();
+                p23SyncShopStandOrientations();
+                p23DrawAllDirectionGuides();
+                if (typeof updateHUD === "function") updateHUD();
+            } catch (e) { console.warn("p23RefreshLiveMap:", e); }
+        }
+
+        /* 指定マスに表示中の回転可能パーツがあれば、その場で90°回転して true を返す */
+        function p23TryRotatePartAt(gx, gy, isSetupMode) {
+            const p17 = gameState && gameState.p17;
+            const p22 = p23EnsureState();
+            if (!p17 || !p22) return false;
+            const k = p23Key(gx, gy);
+
+            // 1. 店舗（2×2）
+            if (p17.shopPos && p23InRect(gx, gy, p17.shopPos.gx, p17.shopPos.gy, 2, 2)) {
+                p22.shopDir = p23NextDir(p22.shopDir);
+                const dm = P23_DIR_META[p22.shopDir];
+                if (typeof playSound === "function") playSound("pop");
+                p23RefreshLiveMap();
+                p23SpawnRotPop(p17.shopPos.gx + 1, p17.shopPos.gy + 1, "店舗：" + dm.short);
+                if (!isSetupMode && typeof saveGame === "function") saveGame();
+                if (typeof showToast === "function") {
+                    const ent = typeof window.p22GetBuildingEntrance === "function" ? window.p22GetBuildingEntrance("shop") : null;
+                    showToast("🔄 店舗の出入り口を「" + dm.label + "」に回転しました" + (ent && ent.blockedFront ? "（玄関前のマスを空けると通りやすくなります）" : ""), "good");
+                }
+                return true;
+            }
+
+            // 2. 作業場（2×2）
+            if (p17.workshop && p23InRect(gx, gy, p17.workshop.gx, p17.workshop.gy, 2, 2)) {
+                p22.workshopDir = p23NextDir(p22.workshopDir);
+                const dm = P23_DIR_META[p22.workshopDir];
+                if (typeof playSound === "function") playSound("pop");
+                p23RefreshLiveMap();
+                p23SpawnRotPop(p17.workshop.gx + 1, p17.workshop.gy + 1, "作業場：" + dm.short);
+                if (!isSetupMode && typeof saveGame === "function") saveGame();
+                if (typeof showToast === "function") {
+                    showToast("🔄 作業場の出入り口を「" + dm.label + "」に回転しました", "good");
+                }
+                return true;
+            }
+
+            // 3. 展示ブース・来客駐車場・洗車ゲート・ガレージ
+            const tile = (gameState.tiles || []).find(function (t) {
+                return t && t.type && t.type !== "empty" && Math.floor(Number(t.gx) + 0.01) === gx && Math.floor(Number(t.gy) + 0.01) === gy;
+            });
+            if (tile) {
+                const cur = p23NormDir(p22.tileDirs[String(tile.id)]);
+                const nd = p23NextDir(cur);
+                p22.tileDirs[String(tile.id)] = nd;
+                const dm = P23_DIR_META[nd];
+                const tLabel = { display: "展示枠", parking: "駐車場", wash_bay: "洗車機", garage: "ガレージ" }[tile.type] || "設備";
+                if (typeof playSound === "function") playSound("pop");
+                p23RefreshLiveMap();
+                p23SpawnRotPop(gx + 0.5, gy + 0.5, tLabel + "：" + dm.short);
+                if (!isSetupMode && typeof saveGame === "function") saveGame();
+                if (typeof showToast === "function") {
+                    showToast("🔄 " + tLabel + "の向きを「" + dm.label + "」に回転しました", "good");
+                }
+                return true;
+            }
+
+            // 4. 売店・自販機（p18）
+            if (gameState.p18 && gameState.p18.shops && gameState.p18.shops[k]) {
+                const nd = p23NextDir(p22.shopStandDirs[k] || "S");
+                p22.shopStandDirs[k] = nd;
+                const dm = P23_DIR_META[nd];
+                if (typeof playSound === "function") playSound("pop");
+                p23RefreshLiveMap();
+                p23SpawnRotPop(gx + 0.5, gy + 0.5, "売店：" + dm.short);
+                if (!isSetupMode && typeof saveGame === "function") saveGame();
+                if (typeof showToast === "function") {
+                    showToast("🔄 売店・自販機の向きを「" + dm.label + "」に回転しました", "good");
+                }
+                return true;
+            }
+
+            return false;
+        }
+
+        /* ====================================================================
+           E. 初回配置「街並みライブ配置モード」（STEP 2/2 を実際の2.5Dマップ上で！）
+           ==================================================================== */
+        window._p23SetupOpen = false;
+        let _p23SetupTool = "shop";     // "shop" | "gate" | "display" | "parking" | "road" | "clear"
+        let _p23SetupRoadStyle = "asphalt";
+        let _p23DisplayQueue = [];      // 最大2枠の展示枠タイルIDの順序（3枠目タップで古い枠を移動）
+        let _p23PrevSpeed = 1;
+
+        function p23SetupRoadCost() {
+            const roads = (gameState && gameState.p20 && gameState.p20.roads) || {};
+            let sum = 0;
+            Object.keys(roads).forEach(function (k) {
+                const r = P23_ROADS.find(function (x) { return x.id === roads[k]; });
+                if (r) sum += r.cost;
+            });
+            return sum;
+        }
+
+        function p23EnsureMinimumDraftOnMap() {
+            const sp = p23Spec();
+            const p17 = gameState.p17;
+            const p20 = gameState.p20;
+            const p22 = p23EnsureState();
+
+            if (!p17.shopPos || !p23IsBuildable(p17.shopPos.gx, p17.shopPos.gy)) {
+                p17.shopPos = { gx: sp.coreX0, gy: sp.coreY1 - 1 };
+            }
+            if (!Array.isArray(p17.gates) || !p17.gates.length) {
+                p17.gates = [sp.coreX0 + 3];
+            }
+            p17.workshop = null;
+            p17.paths = {};
+
+            // 現在の展示枠・駐車場を把握（なければおすすめ初期配置をセット）
+            const disps = (gameState.tiles || []).filter(function (t) { return t && t.type === "display" && p23IsBuildable(t.gx, t.gy); });
+            const parks = (gameState.tiles || []).filter(function (t) { return t && t.type === "parking" && p23IsBuildable(t.gx, t.gy); });
+            if (disps.length === 0 || parks.length === 0) {
+                p23ApplyRecommendedLiveLayout(false);
+            } else {
+                _p23DisplayQueue = disps.slice(0, 2).map(function (t) { return t.id; });
+                // 初期車両を展示枠へ紐づけ
+                (gameState.inventory || []).forEach(function (car, idx) {
+                    car.tileId = disps[idx] ? disps[idx].id : null;
+                });
+            }
+            if (!p22.shopDir) p22.shopDir = "S";
+            if (!p20.roads) p20.roads = {};
+        }
+
+        function p23ApplyRecommendedLiveLayout(withRoad) {
+            const sp = p23Spec();
+            const p17 = gameState.p17;
+            const p20 = gameState.p20;
+            const p22 = p23EnsureState();
+
+            p17.shopPos = { gx: sp.coreX0, gy: sp.coreY1 - 1 }; // 左下道路沿い
+            p17.gates = [sp.coreX0 + 3];
+            p17.workshop = null;
+            p17.paths = {};
+            p22.shopDir = "S";
+            p22.tileDirs = {};
+
+            gameState.tiles = [];
+            const d1 = p23EnsureTile(sp.coreX0 + 2, sp.coreY0 + 1); d1.type = "display";
+            const d2 = p23EnsureTile(sp.coreX0 + 4, sp.coreY0 + 1); d2.type = "display";
+            const pk = p23EnsureTile(sp.coreX0 + 5, sp.coreY1);     pk.type = "parking";
+            _p23DisplayQueue = [d1.id, d2.id];
+
+            (gameState.inventory || []).forEach(function (car, idx) {
+                car.tileId = idx === 0 ? d1.id : (idx === 1 ? d2.id : null);
+            });
+
+            p20.roads = {};
+            if (withRoad) {
+                p20.roads[p23Key(sp.coreX0 + 3, sp.coreY1)] = _p23SetupRoadStyle;
+                p20.roads[p23Key(sp.coreX0 + 3, sp.coreY1 - 1)] = _p23SetupRoadStyle;
+                p20.roads[p23Key(sp.coreX0 + 3, sp.coreY1 - 2)] = _p23SetupRoadStyle;
+                p20.roads[p23Key(sp.coreX0 + 4, sp.coreY1 - 1)] = _p23SetupRoadStyle;
+            }
+        }
+
+        window.p23EnterLiveSetup = function () {
+            if (!gameState) return;
+            if (typeof window.p20EnsureState === "function") window.p20EnsureState();
+            p23EnsureState();
+
+            // STEP 1 モーダルが開いていれば閉じて、展示場ビューへ
+            if (typeof closeModal === "function") closeModal();
+            if (typeof currentMainView !== "undefined" && currentMainView !== "showroom" && typeof switchMainView === "function") {
+                switchMainView("showroom");
+            }
+            if (typeof window.p16CloseCellDrawer === "function") window.p16CloseCellDrawer();
+
+            _p23PrevSpeed = (gameState.speed && gameState.speed > 0) ? gameState.speed : 1;
+            gameState.speed = 0;
+            window._p23SetupOpen = true;
+            document.body.classList.add("p23-live-setup");
+
+            p23EnsureMinimumDraftOnMap();
+            p23RefreshLiveMap();
+            if (typeof centerCamera === "function") centerCamera();
+            p23RenderSetupHUD();
+            if (typeof playSound === "function") playSound("pop");
+            if (typeof showToast === "function") {
+                showToast("🏗️ 街並みを見ながら配置！空きマス＝配置・移動 ／ 表示パーツ＝タップで🔄回転", "info");
+            }
+        };
+
+        window.p23ExitLiveSetup = function (goBackToArch) {
+            window._p23SetupOpen = false;
+            document.body.classList.remove("p23-live-setup");
+            const topEl = document.getElementById("p23-setup-top");
+            const hudEl = document.getElementById("p23-setup-hud");
+            if (topEl) topEl.remove();
+            if (hudEl) hudEl.remove();
+            p23DrawAllDirectionGuides();
+
+            if (goBackToArch) {
+                if (typeof window.p20OpenStartupSetup === "function") window.p20OpenStartupSetup(true);
+            } else {
+                gameState.speed = _p23PrevSpeed || 1;
+                if (typeof v81SyncSpeedUI === "function") v81SyncSpeedUI();
+            }
+        };
+
+        window.p23PickSetupTool = function (tool) {
+            _p23SetupTool = tool;
+            if (typeof playSound === "function") playSound("tap");
+            p23RenderSetupHUD();
+        };
+
+        window.p23PickSetupRoad = function (styleId) {
+            _p23SetupRoadStyle = styleId;
+            _p23SetupTool = "road";
+            if (typeof playSound === "function") playSound("tap");
+            p23RenderSetupHUD();
+        };
+
+        window.p23AutoLiveSetup = function () {
+            p23ApplyRecommendedLiveLayout(true);
+            if (typeof playSound === "function") playSound("pop");
+            p23RefreshLiveMap();
+            p23RenderSetupHUD();
+            if (typeof showToast === "function") showToast("✨ おすすめ配置をセットしました！パーツをタップすると向きも回せます", "good");
+        };
+
+        window.p23CommitLiveSetup = function () {
+            const disps = (gameState.tiles || []).filter(function (t) { return t && t.type === "display" && p23IsBuildable(t.gx, t.gy); });
+            const parks = (gameState.tiles || []).filter(function (t) { return t && t.type === "parking" && p23IsBuildable(t.gx, t.gy); });
+            if (disps.length < 1 || parks.length < 1) {
+                if (typeof playSound === "function") playSound("error");
+                if (typeof showToast === "function") showToast("展示枠を1つ以上、来客駐車場を1つ配置してください", "warn");
+                return;
+            }
+
+            const roadCost = p23SetupRoadCost();
+            if (roadCost > 0 && gameState.money < roadCost) {
+                if (typeof playSound === "function") playSound("error");
+                if (typeof showToast === "function") showToast("道路の作成経費（" + fmtYen(roadCost) + "）が不足しています", "warn");
+                return;
+            }
+
+            if (roadCost > 0) {
+                gameState.money -= roadCost;
+                gameState.monthlyProfit = (gameState.monthlyProfit || 0) - roadCost;
+                const roads = (gameState.p20 && gameState.p20.roads) || {};
+                let addB = 0;
+                Object.keys(roads).forEach(function (rk) {
+                    const r = P23_ROADS.find(function (x) { return x.id === roads[rk]; });
+                    if (r) addB += r.beauty;
+                });
+                gameState.beauty = (gameState.beauty || 0) + addB;
+            }
+
+            gameState.p17.setupDone = true;
+            if (gameState.p20) gameState.p20.migrated = true;
+
+            window.p23ExitLiveSetup(false);
+            p23RefreshLiveMap();
+            if (typeof playSound === "function") playSound("fanfare");
+            if (typeof spawnConfettiBurst === "function") spawnConfettiBurst();
+            if (roadCost > 0 && typeof spawnSFX === "function") spawnSFX("道路経費 -" + fmtYen(roadCost), "dec");
+            if (typeof saveGame === "function") saveGame();
+            if (typeof showToast === "function") {
+                const dm = P23_DIR_META[p23EnsureState().shopDir];
+                showToast("🎉 お店が開店しました！（店舗玄関：" + dm.label + (roadCost > 0 ? "・道経費 " + fmtYen(roadCost) : "") + "）", "good");
+            }
+        };
+
+        function p23RenderSetupHUD() {
+            if (!window._p23SetupOpen) return;
+            const disps = (gameState.tiles || []).filter(function (t) { return t && t.type === "display" && p23IsBuildable(t.gx, t.gy); });
+            const parks = (gameState.tiles || []).filter(function (t) { return t && t.type === "parking" && p23IsBuildable(t.gx, t.gy); });
+            const roadCnt = (gameState.p20 && gameState.p20.roads) ? Object.keys(gameState.p20.roads).length : 0;
+            const roadCost = p23SetupRoadCost();
+            const shopDm = P23_DIR_META[p23EnsureState().shopDir];
+
+            // 1. 上部案内バー
+            let topEl = document.getElementById("p23-setup-top");
+            if (!topEl) {
+                topEl = document.createElement("div");
+                topEl.id = "p23-setup-top";
+                document.body.appendChild(topEl);
+            }
+            topEl.innerHTML =
+                '<div class="p23-top-card">' +
+                    '<div class="p23-top-row">' +
+                        '<span class="text-xs font-black text-amber-300">🏗️ 街並みを見ながら初回レイアウト配置</span>' +
+                        '<button type="button" onclick="p23ExitLiveSetup(true)" class="ui-btn ui-btn-ghost !min-h-[28px] !min-w-0 px-2 text-[10px]">⬅️ 建物8種</button>' +
+                    '</div>' +
+                    '<div class="p23-top-hint">① 下で選択 → 空きマスタップで配置・移動 ／ ② 表示パーツをタップで🔄4方向回転！</div>' +
+                    '<div class="p23-stat-chips num-tabular">' +
+                        '<span class="p23-chip is-ok">🏢店舗(' + shopDm.short + ')</span>' +
+                        '<span class="p23-chip is-ok">🚪出入口✓</span>' +
+                        '<span class="p23-chip ' + (disps.length >= 1 ? "is-ok" : "is-warn") + '">🚗展示 ' + disps.length + '/2</span>' +
+                        '<span class="p23-chip ' + (parks.length >= 1 ? "is-ok" : "is-warn") + '">🅿️駐車 ' + parks.length + '/1</span>' +
+                        '<span class="p23-chip">🛤️道 ' + roadCnt + '/5</span>' +
+                    '</div>' +
+                '</div>';
+
+            // 2. 下部操作バー
+            let hudEl = document.getElementById("p23-setup-hud");
+            if (!hudEl) {
+                hudEl = document.createElement("div");
+                hudEl.id = "p23-setup-hud";
+                document.body.appendChild(hudEl);
+            }
+
+            const roadBar = _p23SetupTool === "road"
+                ? '<div class="p23-road-bar">' + P23_ROADS.map(function (r) {
+                    return '<button type="button" onclick="p23PickSetupRoad(\'' + r.id + '\')" class="p23-road-pill ' + (_p23SetupRoadStyle === r.id ? "is-on" : "") + '">' +
+                        '<i class="p23-rsw" style="background:' + r.swatch + ';"></i>' +
+                        '<span>' + r.short + '</span>' +
+                        '<span class="num-tabular" style="opacity:0.85;">' + (r.cost / 10000).toFixed(1).replace(/\.0$/, "") + '万</span>' +
+                    '</button>';
+                }).join("") + '</div>'
+                : "";
+
+            const toolNote = {
+                shop:    "🏢 店舗(2×2)：空きマスタップで移動 ／ 店舗をタップすると玄関が🔄4方向回転！",
+                gate:    "🚪 出入口：手前の道路際（オレンジ枠）の空きマスをタップで移動",
+                display: "🚗 展示枠(2枠)：空きマスタップで配置・移動 ／ 展示車をタップすると🔄4方向回転！",
+                parking: "🅿️ 駐車場(1枠)：空きマスタップで移動 ／ 駐車場をタップすると🔄4方向回転！",
+                road:    "🛤️ 敷地内の道（最大5マス・車線なし）：空きマスに敷設・再タップで撤去",
+                clear:   "🧹 撤去：消したい展示枠・駐車場・道をタップで撤去"
+            }[_p23SetupTool] || "";
+
+            hudEl.innerHTML =
+                '<div class="p23-hud-card">' +
+                    '<div class="p23-setup-tools">' +
+                        '<button type="button" onclick="p23PickSetupTool(\'shop\')" class="p23-tool-btn ' + (_p23SetupTool === "shop" ? "is-on" : "") + '"><span>🏢</span><span>店舗</span></button>' +
+                        '<button type="button" onclick="p23PickSetupTool(\'gate\')" class="p23-tool-btn ' + (_p23SetupTool === "gate" ? "is-on" : "") + '"><span>🚪</span><span>出入口</span></button>' +
+                        '<button type="button" onclick="p23PickSetupTool(\'display\')" class="p23-tool-btn ' + (_p23SetupTool === "display" ? "is-on" : "") + '"><span>🚗</span><span>展示' + disps.length + '/2</span></button>' +
+                        '<button type="button" onclick="p23PickSetupTool(\'parking\')" class="p23-tool-btn ' + (_p23SetupTool === "parking" ? "is-on" : "") + '"><span>🅿️</span><span>駐車' + parks.length + '/1</span></button>' +
+                        '<button type="button" onclick="p23PickSetupTool(\'road\')" class="p23-tool-btn ' + (_p23SetupTool === "road" ? "is-on" : "") + '"><span>🛤️</span><span>道' + roadCnt + '/5</span></button>' +
+                        '<button type="button" onclick="p23PickSetupTool(\'clear\')" class="p23-tool-btn ' + (_p23SetupTool === "clear" ? "is-on" : "") + '"><span>🧹</span><span>撤去</span></button>' +
+                    '</div>' +
+                    roadBar +
+                    '<div class="text-[10px] text-stone-300 mb-2 truncate">💡 ' + p23Esc(toolNote) + '</div>' +
+                    '<div class="p23-foot-row">' +
+                        '<button type="button" onclick="p23AutoLiveSetup()" class="ui-btn ui-btn-secondary !min-h-[42px] text-[11px] px-2">✨ おすすめ</button>' +
+                        '<button type="button" onclick="p23CommitLiveSetup()" class="ui-btn ui-btn-primary !min-h-[42px] text-xs num-tabular">🚀 この配置で開店！' + (roadCost > 0 ? ' (道 ' + fmtYen(roadCost) + ')' : '') + '</button>' +
+                    '</div>' +
+                '</div>';
+        }
+
+        /* 街並みライブ初回配置中のマップタップ処理 */
+        function p23HandleLiveSetupTap(gx, gy) {
+            const sp = p23Spec();
+            const p17 = gameState.p17;
+            const p20 = gameState.p20;
+            const p22 = p23EnsureState();
+            const k = p23Key(gx, gy);
+
+            if (gx < sp.coreX0 || gx > sp.coreX1 || gy < sp.coreY0 || gy > sp.coreY1) {
+                if (typeof playSound === "function") playSound("error");
+                if (typeof showToast === "function") showToast("初期の6×6敷地内（白い枠の内側）をタップしてください", "warn");
+                return;
+            }
+
+            // 1. 撤去ツール
+            if (_p23SetupTool === "clear") {
+                if (p17.shopPos && p23InRect(gx, gy, p17.shopPos.gx, p17.shopPos.gy, 2, 2)) {
+                    if (typeof showToast === "function") showToast("店舗は撤去できません（移動またはタップで回転できます）", "info");
+                    return;
+                }
+                let done = false;
+                if (p20.roads && p20.roads[k]) { delete p20.roads[k]; done = true; }
+                const tile = (gameState.tiles || []).find(function (t) { return t && Math.floor(Number(t.gx) + 0.01) === gx && Math.floor(Number(t.gy) + 0.01) === gy && t.type !== "empty"; });
+                if (tile) {
+                    (gameState.inventory || []).forEach(function (c) { if (c.tileId === tile.id) c.tileId = null; });
+                    tile.type = "empty";
+                    _p23DisplayQueue = _p23DisplayQueue.filter(function (id) { return id !== tile.id; });
+                    done = true;
+                }
+                if (done) {
+                    if (typeof playSound === "function") playSound("tap");
+                    p23RefreshLiveMap();
+                    p23RenderSetupHUD();
+                }
+                return;
+            }
+
+            // 2. 表示されているパーツをタップしたら、ツールに関係なく即座に🔄4方向回転！
+            if (p23TryRotatePartAt(gx, gy, true)) {
+                p23RenderSetupHUD();
+                return;
+            }
+
+            // 3. 空きマス（または道・ゲートマス）への配置／移動
+            if (_p23SetupTool === "shop") {
+                const sx = Math.min(sp.coreX1 - 1, Math.max(sp.coreX0, gx));
+                const sy = Math.min(sp.coreY1 - 1, Math.max(sp.coreY0, gy));
+                p17.shopPos = { gx: sx, gy: sy };
+
+                // 出入口が店舗の下に重なったら、空いている道路際へ自動退避
+                if (sy + 1 === sp.coreY1 && (p17.gates[0] === sx || p17.gates[0] === sx + 1)) {
+                    for (let cx = sp.coreX0; cx <= sp.coreX1; cx++) {
+                        if (cx !== sx && cx !== sx + 1) { p17.gates = [cx]; break; }
+                    }
+                }
+                // 店舗と重なった展示枠・駐車場・道は安全に掃除し、車両は残りの展示枠へ再紐づけ
+                (gameState.tiles || []).forEach(function (t) {
+                    if (t && t.type !== "empty" && p23InRect(t.gx, t.gy, sx, sy, 2, 2)) {
+                        (gameState.inventory || []).forEach(function (c) { if (c.tileId === t.id) c.tileId = null; });
+                        t.type = "empty";
+                        _p23DisplayQueue = _p23DisplayQueue.filter(function (id) { return id !== t.id; });
+                    }
+                });
+                Object.keys(p20.roads || {}).forEach(function (rk) {
+                    const rp = p23Parse(rk);
+                    if (p23InRect(rp.gx, rp.gy, sx, sy, 2, 2)) delete p20.roads[rk];
+                });
+                if (typeof playSound === "function") playSound("build");
+                p23RefreshLiveMap();
+                p23RenderSetupHUD();
+                return;
+            }
+
+            if (_p23SetupTool === "gate") {
+                if (gy !== sp.coreY1) {
+                    if (typeof playSound === "function") playSound("error");
+                    if (typeof showToast === "function") showToast("出入口は表通りに面した最前列（オレンジ枠）に配置してください", "warn");
+                    return;
+                }
+                p17.gates = [gx];
+                if (typeof playSound === "function") playSound("build");
+                p23RefreshLiveMap();
+                p23RenderSetupHUD();
+                return;
+            }
+
+            if (_p23SetupTool === "display") {
+                if (gy === sp.coreY1 && p17.gates.includes(gx)) {
+                    if (typeof playSound === "function") playSound("error");
+                    if (typeof showToast === "function") showToast("出入口の上には展示枠を置けません", "warn");
+                    return;
+                }
+                delete p20.roads[k];
+                const curDisps = (gameState.tiles || []).filter(function (t) { return t && t.type === "display"; });
+                let movedDir = "S";
+                if (curDisps.length >= 2) {
+                    // すでに2枠ある場合は、古い1枠を新しい場所へ移動（向きも引き継ぐ！）
+                    const oldId = _p23DisplayQueue.shift() || curDisps[0].id;
+                    const oldTile = curDisps.find(function (t) { return t.id === oldId; }) || curDisps[0];
+                    if (oldTile) {
+                        movedDir = p23NormDir(p22.tileDirs[String(oldTile.id)]);
+                        (gameState.inventory || []).forEach(function (c) { if (c.tileId === oldTile.id) c.tileId = null; });
+                        oldTile.type = "empty";
+                    }
+                }
+                const nt = p23EnsureTile(gx, gy);
+                nt.type = "display";
+                p22.tileDirs[String(nt.id)] = movedDir;
+                _p23DisplayQueue.push(nt.id);
+                // 未配置の初期車両をこの展示枠へ載せる
+                const freeCar = (gameState.inventory || []).find(function (c) { return c.tileId === null || c.tileId === undefined; });
+                if (freeCar) freeCar.tileId = nt.id;
+
+                if (typeof playSound === "function") playSound("build");
+                p23RefreshLiveMap();
+                p23RenderSetupHUD();
+                return;
+            }
+
+            if (_p23SetupTool === "parking") {
+                if (gy === sp.coreY1 && p17.gates.includes(gx)) {
+                    if (typeof playSound === "function") playSound("error");
+                    if (typeof showToast === "function") showToast("出入口の上には駐車場を置けません", "warn");
+                    return;
+                }
+                delete p20.roads[k];
+                let oldDir = "S";
+                (gameState.tiles || []).forEach(function (t) {
+                    if (t && t.type === "parking") {
+                        oldDir = p23NormDir(p22.tileDirs[String(t.id)]);
+                        t.type = "empty";
+                    }
+                });
+                const nt = p23EnsureTile(gx, gy);
+                nt.type = "parking";
+                p22.tileDirs[String(nt.id)] = oldDir;
+                if (typeof playSound === "function") playSound("build");
+                p23RefreshLiveMap();
+                p23RenderSetupHUD();
+                return;
+            }
+
+            if (_p23SetupTool === "road") {
+                const roads = p20.roads || (p20.roads = {});
+                if (roads[k] === _p23SetupRoadStyle) {
+                    delete roads[k];
+                    if (typeof playSound === "function") playSound("tap");
+                } else if (roads[k]) {
+                    roads[k] = _p23SetupRoadStyle;
+                    if (typeof playSound === "function") playSound("tap");
+                } else {
+                    if (Object.keys(roads).length >= 5) {
+                        if (typeof playSound === "function") playSound("error");
+                        if (typeof showToast === "function") showToast("開始時の道路は最大 5 マスまで作成できます", "warn");
+                        return;
+                    }
+                    roads[k] = _p23SetupRoadStyle;
+                    if (typeof playSound === "function") playSound("build");
+                }
+                p23RefreshLiveMap();
+                p23RenderSetupHUD();
+            }
+        }
+
+        /* ====================================================================
+           F. 自由建築モード（#p17-build-hud）でも「パーツ直接タップ＝即4方向回転」
+           ==================================================================== */
+        let _p23SkipUntil = 0;
+        window._p23SkipBuildUp = function () {
+            return !!window._p23SetupOpen || Date.now() < _p23SkipUntil;
+        };
+
+        function p23IsClearToolSelected() {
+            const hud = document.getElementById("p17-build-hud");
+            if (!hud) return false;
+            const picked = hud.querySelector(".p17-tool-item.is-picked");
+            if (!picked) return false;
+            const oc = picked.getAttribute("onclick") || "";
+            return oc.includes("lot_clear") || oc.includes("road_clear") || oc.includes("p18_clear") || oc.includes("gate_toggle");
+        }
+
+        function p23DecorateBuildHud() {
+            const hud = document.getElementById("p17-build-hud");
+            if (!hud) {
+                p23DrawAllDirectionGuides();
+                return;
+            }
+            const head = hud.querySelector(".p17-hud-card > div:first-child");
+            if (head && !head.querySelector('[data-p23-pill="1"]')) {
+                const pill = document.createElement("span");
+                pill.dataset.p23Pill = "1";
+                pill.className = "p23-taprot-pill";
+                pill.textContent = "🔄 パーツをタップで回転";
+                const doneBtn = head.querySelector('button[onclick*="p17ToggleBuildStudio"]');
+                if (doneBtn) head.insertBefore(pill, doneBtn);
+                else head.appendChild(pill);
+            }
+            p23DrawAllDirectionGuides();
+        }
+
+        /* #view-showroom のキャプチャ段階でタップを最優先ハンドリング（カメラのドラッグ＆ピンチは完全維持！） */
+        const viewEl = document.getElementById("view-showroom");
+        if (viewEl && !viewEl.dataset.p23UnifiedTap) {
+            viewEl.dataset.p23UnifiedTap = "1";
+            let downX = 0, downY = 0, multiTouch = false, activePointers = 0, swallowNextClick = 0;
+
+            viewEl.addEventListener("pointerdown", function (ev) {
+                activePointers++;
+                if (activePointers > 1) { multiTouch = true; return; }
+                multiTouch = false;
+                downX = ev.clientX;
+                downY = ev.clientY;
+            }, true);
+
+            viewEl.addEventListener("pointercancel", function () {
+                activePointers = Math.max(0, activePointers - 1);
+            }, true);
+
+            viewEl.addEventListener("pointerup", function (ev) {
+                activePointers = Math.max(0, activePointers - 1);
+                if (multiTouch) {
+                    if (activePointers === 0) multiTouch = false;
+                    return;
+                }
+                const isSetup = !!window._p23SetupOpen;
+                const isBuild = !isSetup && !!document.getElementById("p17-build-hud");
+                if (!isSetup && !isBuild) return;
+
+                // HUDやカメラボタン上のタップは無視
+                if (ev.target && ev.target.closest && ev.target.closest("#p23-setup-hud, #p23-setup-top, #p17-build-hud, .v9-map-ctl, #v9-hud, #v9-nav, #modal-overlay")) return;
+                // ドラッグによるマップ移動なら無視
+                if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 9) return;
+
+                const world = document.getElementById("iso-world");
+                if (!world) return;
+                const rect = world.getBoundingClientRect();
+                const scale = (typeof camState === "object" && camState && camState.scale)
+                    ? camState.scale : (rect.width / (world.offsetWidth || 1280));
+                const iso = p23ScreenToIso((ev.clientX - rect.left) / scale, (ev.clientY - rect.top) / scale);
+                const gx = Math.floor(iso.gx), gy = Math.floor(iso.gy);
+
+                // A. 街並みライブ初回配置モード
+                if (isSetup) {
+                    _p23SkipUntil = Date.now() + 250;
+                    swallowNextClick = Date.now() + 350;
+                    p23HandleLiveSetupTap(gx, gy);
+                    return;
+                }
+
+                // B. 自由建築モード：撤去ツール以外で「表示パーツ」をタップしたら、その場で即4方向回転！
+                if (isBuild && !p23IsClearToolSelected()) {
+                    if (p23TryRotatePartAt(gx, gy, false)) {
+                        _p23SkipUntil = Date.now() + 250;
+                        swallowNextClick = Date.now() + 350;
+                        return;
+                    }
+                    // 空きマスタップ（配置・移動）は p17/p18/p20 へ通し、直後にガイドを再描画！
+                    setTimeout(function () {
+                        p23SyncShopStandOrientations();
+                        p23DrawAllDirectionGuides();
+                    }, 55);
+                } else if (isBuild) {
+                    setTimeout(function () {
+                        p23SyncShopStandOrientations();
+                        p23DrawAllDirectionGuides();
+                    }, 55);
+                }
+            }, true);
+
+            // 回転・初回配置タップ直後の click が建物メニューや車両詳細を開いてしまうのを防止
+            viewEl.addEventListener("click", function (ev) {
+                if (Date.now() < swallowNextClick) {
+                    swallowNextClick = 0;
+                    ev.stopImmediatePropagation();
+                    ev.stopPropagation();
+                    ev.preventDefault();
+                } else if (window._p23SetupOpen) {
+                    if (!ev.target || !ev.target.closest || !ev.target.closest("#p23-setup-hud, #p23-setup-top")) {
+                        ev.stopImmediatePropagation();
+                        ev.stopPropagation();
+                        ev.preventDefault();
+                    }
+                }
+            }, true);
+        }
+
+        /* ====================================================================
+           G. STEP 1/2 の「次へ」ボタンをライブ街並み配置モードへ差し替え ＆ フック統合
+           ==================================================================== */
+        if (typeof window.p20GotoSetupStep === "function") {
+            const baseGoto23 = window.p20GotoSetupStep;
+            window.p20GotoSetupStep = function (step) {
+                if (step === 2) {
+                    // STEP 1 で選んだ建築スタイルを即時反映してから、実際の街並み配置へ移行！
+                    try {
+                        const card = document.getElementById("modal-card");
+                        const pickedBtn = card && card.querySelector("button.p17-arch-opt.is-picked");
+                        const oc = pickedBtn ? (pickedBtn.getAttribute("onclick") || "") : "";
+                        const m = oc.match(/p20PickDraftArch\('([^']+)'\)/);
+                        if (m && gameState && gameState.p17) {
+                            gameState.p17.archStyle = m[1];
+                        }
+                    } catch (e) {}
+                    window.p23EnterLiveSetup();
+                    return;
+                }
+                return baseGoto23.apply(this, arguments);
+            };
+        }
+
+        if (typeof openModal === "function") {
+            const baseModal23 = openModal;
+            openModal = function () {
+                const r = baseModal23.apply(this, arguments);
+                try {
+                    const card = document.getElementById("modal-card");
+                    if (!card) return r;
+                    // STEP 1/2 の次へボタン文言を分かりやすく更新
+                    const nextBtn = card.querySelector('button[onclick*="p20GotoSetupStep(2)"]');
+                    if (nextBtn) {
+                        nextBtn.textContent = "次へ：実際の街並みの中で自由に配置・回転 ➡️";
+                    }
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof renderTilesAndCars === "function") {
+            const baseTiles23 = renderTilesAndCars;
+            renderTilesAndCars = function () {
+                const r = baseTiles23.apply(this, arguments);
+                try {
+                    p23SyncShopStandOrientations();
+                    p23DrawAllDirectionGuides();
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof v16RenderGridSvg === "function") {
+            const baseGrid23 = v16RenderGridSvg;
+            v16RenderGridSvg = function () {
+                const r = baseGrid23.apply(this, arguments);
+                try { p23DrawAllDirectionGuides(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof window.p17ToggleBuildStudio === "function") {
+            const baseBuild23 = window.p17ToggleBuildStudio;
+            window.p17ToggleBuildStudio = function () {
+                const r = baseBuild23.apply(this, arguments);
+                setTimeout(p23DecorateBuildHud, 30);
+                return r;
+            };
+        }
+
+        if (typeof window.p17SelectBuildCat === "function") {
+            const baseCat23 = window.p17SelectBuildCat;
+            window.p17SelectBuildCat = function () {
+                const r = baseCat23.apply(this, arguments);
+                setTimeout(p23DecorateBuildHud, 30);
+                return r;
+            };
+        }
+
+        // 起動同期
+        const boot23 = function () {
+            try {
+                p23EnsureState();
+                p23SyncShopStandOrientations();
+                p23DrawAllDirectionGuides();
+            } catch (e) {}
+        };
+        if (document.readyState === "complete") setTimeout(boot23, 560);
+        else window.addEventListener("load", function () { setTimeout(boot23, 560); });
     })();
 </script>
 </body>
