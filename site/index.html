@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p19">
+    <meta name="app-version" content="p20">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -37030,6 +37030,1609 @@ body.p18-build-open .p18-shop-node { pointer-events: none !important; }
         };
         if (document.readyState === "complete") setTimeout(onReady, 180);
         else window.addEventListener("load", function () { setTimeout(onReady, 180); });
+    })();
+</script>
+
+<style id="p20-style">
+/* ===== p20：6×6完全クリーン・車線なし自由道路6種＆初回5マスUI ===== */
+.p20-setup-tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-bottom: 7px; }
+.p20-st-btn {
+  min-height: 44px; border-radius: 10px; border: 1.5px solid #44403c; background: #141210;
+  color: #e7e5e4; font-size: 9.5px; font-weight: 900; cursor: pointer; padding: 2px 1px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+}
+.p20-st-btn.is-on { border-color: #fbbf24; background: rgba(245, 158, 11, 0.22); color: #fef08a; }
+.p20-road-pills {
+  display: flex; gap: 4px; overflow-x: auto; padding: 3px 0 6px; margin-bottom: 6px;
+  -webkit-overflow-scrolling: touch;
+}
+.p20-rpill {
+  flex: 0 0 auto; min-height: 32px; padding: 3px 8px; border-radius: 9999px;
+  border: 1.5px solid #44403c; background: #141210; color: #d6d3d1;
+  font-size: 10px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  white-space: nowrap;
+}
+.p20-rpill.is-on { border-color: #fbbf24; background: rgba(245, 158, 11, 0.2); color: #fef08a; }
+.p20-rswatch { width: 11px; height: 11px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.4); display: inline-block; }
+.p20-setup-cell-road { border-color: #d6d3d1 !important; color: #fafaf9 !important; }
+.p20-cap-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  font-size: 10.5px; font-weight: 800; padding: 5px 9px; border-radius: 10px;
+  background: #141210; border: 1px solid #44403c; margin-bottom: 7px; color: #e7e5e4;
+}
+.p20-tool-swatch {
+  width: 24px; height: 14px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.35);
+  margin: 1px auto; display: block;
+}
+.p20-hud-cap {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 9999px;
+  background: rgba(245, 158, 11, 0.18); border: 1px solid #d97706; color: #fde68a;
+  font-size: 9.5px; font-weight: 900;
+}
+.p20-hud-cap.is-full { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #fecaca; }
+</style>
+<script id="p20-script">
+(function p20Bootstrap() {
+        if (window._p20Installed) return;
+        window._p20Installed = true;
+
+        function p20Esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
+        }
+
+        /* ====================================================================
+           A. 座標仕様＆6種類の車線なし道路デザインマスター
+           ==================================================================== */
+        function p20RoadGy() {
+            if (typeof V16_SIDEWALK_GY === "number" && V16_SIDEWALK_GY >= 6) return Math.round(V16_SIDEWALK_GY);
+            return 12;
+        }
+
+        function p20Spec() {
+            const roadGy = p20RoadGy(); // 12
+            const coreX0 = roadGy >= 10 ? 3 : 0;
+            const coreX1 = coreX0 + 5; // 8
+            const coreY0 = roadGy - 6; // 6
+            const coreY1 = roadGy - 1; // 11
+            const minGx = coreX0 - 12; // -9
+            const maxGx = minGx + 29;  // 20
+            const maxGy = coreY1;      // 11
+            const minGy = maxGy - 29;  // -18
+            return { roadGy: roadGy, coreX0: coreX0, coreX1: coreX1, coreY0: coreY0, coreY1: coreY1, minGx: minGx, maxGx: maxGx, minGy: minGy, maxGy: maxGy };
+        }
+
+        function p20Key(gx, gy) { return Math.floor(gx) + "," + Math.floor(gy); }
+        function p20Parse(k) { const p = String(k).split(","); return { gx: parseInt(p[0], 10), gy: parseInt(p[1], 10) }; }
+        function p20Hash(gx, gy) {
+            let h = (gx * 374761393 + gy * 668265263) ^ 0x5bf03635;
+            h = Math.imul(h ^ (h >>> 13), 1274126177);
+            return (h ^ (h >>> 16)) >>> 0;
+        }
+
+        function p20ScreenToIso(wx, wy) {
+            if (typeof isoToScreen !== "function") return { gx: 0, gy: 0 };
+            const p0 = isoToScreen(0, 0), px = isoToScreen(1, 0), py = isoToScreen(0, 1);
+            const ax = px.x - p0.x, ay = px.y - p0.y, bx = py.x - p0.x, by = py.y - p0.y;
+            const det = ax * by - ay * bx;
+            if (Math.abs(det) < 1e-6) return { gx: 0, gy: 0 };
+            const dx = wx - p0.x, dy = wy - p0.y;
+            return { gx: (dx * by - dy * bx) / det, gy: (ax * dy - ay * dx) / det };
+        }
+
+        function p20Poly(pts) {
+            return pts.map(function (pt) {
+                const p = isoToScreen(pt[0], pt[1]);
+                return p.x + "," + p.y;
+            }).join(" ");
+        }
+
+        const P20_ROAD_STYLES = {
+            asphalt: {
+                id: "asphalt", name: "アスファルト道", short: "アスファルト", icon: "🛣️",
+                cost: 18000, beauty: 1, swatch: "#464442", boardBg: "#3d3b39",
+                desc: "車線なしのすっきり黒灰アスファルト舗装（どんな店舗にも合う定番）"
+            },
+            gravel: {
+                id: "gravel", name: "砂利道", short: "砂利道", icon: "🪨",
+                cost: 8000, beauty: 1, swatch: "#b5ab99", boardBg: "#7d7567",
+                desc: "経費を抑えて手軽に敷ける敷き砂利の小道（開業初期におすすめ）"
+            },
+            cobble: {
+                id: "cobble", name: "石畳の道", short: "石畳", icon: "🧱",
+                cost: 28000, beauty: 2, swatch: "#8a857c", boardBg: "#635f59",
+                desc: "欧州ディーラー風の美しい敷石アプローチ（美観+2）"
+            },
+            sleeper: {
+                id: "sleeper", name: "枕木の道", short: "枕木", icon: "🪵",
+                cost: 24000, beauty: 2, swatch: "#7a5436", boardBg: "#634329",
+                desc: "古材枕木と芝目地が映えるカフェ＆ガレージ風アプローチ（美観+2）"
+            },
+            brick: {
+                id: "brick", name: "レンガ敷き道", short: "レンガ", icon: "🟥",
+                cost: 26000, beauty: 2, swatch: "#a64b35", boardBg: "#803928",
+                desc: "焼きレンガを交互に敷き詰めた温もりある名車ギャラリー道（美観+2）"
+            },
+            concrete: {
+                id: "concrete", name: "コンクリート平板", short: "コンクリ", icon: "⬜",
+                cost: 20000, beauty: 1, swatch: "#bebbb4", boardBg: "#787670",
+                desc: "目地入りのクリーンな打放し平板（モダン・ガラス館に最適）"
+            }
+        };
+        const P20_ROAD_ORDER = ["asphalt", "gravel", "cobble", "sleeper", "brick", "concrete"];
+
+        /* ====================================================================
+           B. 状態管理・初回5マス制限＆旧12×12残存データの完全クリーンアップ
+           ==================================================================== */
+        function p20EnsureTile(gx, gy) {
+            if (!gameState || !Array.isArray(gameState.tiles)) return null;
+            const fx = Math.floor(gx), fy = Math.floor(gy);
+            let t = gameState.tiles.find(function (x) {
+                return x && Math.floor(Number(x.gx) + 0.01) === fx && Math.floor(Number(x.gy) + 0.01) === fy;
+            });
+            if (t) {
+                t.gx = fx; t.gy = fy; t.parcel = "base";
+                return t;
+            }
+            const maxId = gameState.tiles.reduce(function (m, x) { return Math.max(m, (x && typeof x.id === "number") ? x.id : 0); }, 320);
+            t = { id: maxId + 1, parcel: "base", gx: fx, gy: fy, type: "empty" };
+            gameState.tiles.push(t);
+            return t;
+        }
+
+        function p20IsOwned(gx, gy) {
+            const owned = gameState && gameState.p15 && gameState.p15.owned;
+            return !!(owned && owned[p20Key(gx, gy)]);
+        }
+
+        function p20IsBuildable(gx, gy) {
+            const p15 = gameState && gameState.p15;
+            if (!p15 || !p15.owned) return false;
+            const k = p20Key(gx, gy);
+            return !!p15.owned[k] && !(p15.buildings && p15.buildings[k]);
+        }
+
+        function p20InRect(gx, gy, rx, ry, w, h) {
+            return gx >= rx && gx < rx + w && gy >= ry && gy < ry + h;
+        }
+
+        function p20OwnedCount() {
+            return (gameState && gameState.p15 && gameState.p15.owned) ? Object.keys(gameState.p15.owned).length : 36;
+        }
+
+        /* 道路の作成可能上限：ゲーム開始時（6×6＆Rank D）は厳密に初回5マスまで！
+           土地拡張または店舗ランク昇格で上限が自動で広がる */
+        function p20GetRoadCap() {
+            const ownedN = p20OwnedCount();
+            const stage = (gameState && gameState.stage) || 1;
+            if (ownedN <= 36 && stage <= 1) return 5;
+            return 5 + Math.max(0, Math.floor((ownedN - 36) * 0.5)) + Math.max(0, (stage - 1) * 15);
+        }
+        window.p20GetRoadCap = p20GetRoadCap;
+
+        function p20RoadCount() {
+            const roads = gameState && gameState.p20 && gameState.p20.roads;
+            return roads ? Object.keys(roads).length : 0;
+        }
+
+        /* 6×6 への完全クリーンアップ＆状態初期化 */
+        function p20EnsureState() {
+            if (!gameState) return null;
+            if (typeof window.p17EnsureState === "function") window.p17EnsureState();
+            const sp = p20Spec();
+
+            if (!gameState.p15 || !gameState.p15.owned) {
+                const ow = {};
+                for (let x = sp.coreX0; x <= sp.coreX1; x++) {
+                    for (let y = sp.coreY0; y <= sp.coreY1; y++) ow[p20Key(x, y)] = 1;
+                }
+                gameState.p15 = { owned: ow, buildings: {}, combinedShop: false, starterApplied: true, userExpanded: false };
+            }
+            if (!gameState.p17) {
+                gameState.p17 = {
+                    setupDone: false, archStyle: "galva_wood",
+                    shopPos: { gx: sp.coreX0, gy: sp.coreY1 - 1 },
+                    gates: [sp.coreX0 + 3], workshop: null, paths: {}, decos: {}, sanitized: true
+                };
+            }
+
+            if (!gameState.p20 || typeof gameState.p20 !== "object") {
+                gameState.p20 = { roads: {}, selectedStyle: "asphalt", migrated: false };
+            }
+            if (!gameState.p20.roads || typeof gameState.p20.roads !== "object") gameState.p20.roads = {};
+            if (!P20_ROAD_STYLES[gameState.p20.selectedStyle]) gameState.p20.selectedStyle = "asphalt";
+
+            // 旧 p17.paths が残っていれば p20.roads へ移行して p17.paths を空にする（p17の破線道路を二度と出さない）
+            if (gameState.p17.paths && Object.keys(gameState.p17.paths).length > 0) {
+                const cap = p20GetRoadCap();
+                Object.keys(gameState.p17.paths).forEach(function (k) {
+                    const pt = p20Parse(k);
+                    if (p20IsBuildable(pt.gx, pt.gy) && Object.keys(gameState.p20.roads).length < cap && !gameState.p20.roads[k]) {
+                        gameState.p20.roads[k] = "asphalt";
+                    }
+                });
+                gameState.p17.paths = {};
+            }
+
+            // 初回マイグレーション：旧12×12の残骸（飛び地の所有マス・旧道路・旧ゲート・範囲外展示車）を一掃
+            if (!gameState.p20.migrated) {
+                p20CleanLegacy12x12();
+                gameState.p20.migrated = true;
+            }
+
+            p20SyncGridItems();
+            return gameState.p20;
+        }
+        window.p20EnsureState = p20EnsureState;
+
+        /* 旧12×12の飛び地や残存タイルを徹底除去し、純粋な6×6（または正当な拡張地）へ整える */
+        function p20CleanLegacy12x12() {
+            const sp = p20Spec();
+            const p15 = gameState.p15;
+            const p17 = gameState.p17;
+
+            // 1. p15が旧セーブから自動吸い上げした「6×6外の飛び地（(1,1)や(9,1)や(5..7,2)など）」を検知してクリーンな6×6へ戻す
+            if (!p15.userExpanded) {
+                const hasLegacyScattered = Object.keys(p15.owned || {}).some(function (k) {
+                    const pt = p20Parse(k);
+                    return pt.gx < sp.coreX0 || pt.gx > sp.coreX1 || pt.gy < sp.coreY0 || pt.gy > sp.coreY1;
+                });
+                const ownedCount = Object.keys(p15.owned || {}).length;
+                // 実際にp16で拡張買収した履歴がなく、旧12×12の残骸が混じっていたら6×6へ正規化
+                if (hasLegacyScattered && ownedCount < 70) {
+                    const pure6x6 = {};
+                    for (let x = sp.coreX0; x <= sp.coreX1; x++) {
+                        for (let y = sp.coreY0; y <= sp.coreY1; y++) pure6x6[p20Key(x, y)] = 1;
+                    }
+                    p15.owned = pure6x6;
+                    p15.buildings = {};
+                }
+            }
+
+            // 2. 店舗・作業場・ゲートが所有地外に飛び出していたら 6×6 内へ収める
+            const shopOk = p17.shopPos && p20IsBuildable(p17.shopPos.gx, p17.shopPos.gy) && p20IsBuildable(p17.shopPos.gx + 1, p17.shopPos.gy + 1);
+            if (!shopOk) {
+                p17.shopPos = { gx: sp.coreX0, gy: sp.coreY1 - 1 }; // (3, 10)〜(4, 11)
+            }
+            if (p17.workshop) {
+                const wsOk = p20IsBuildable(p17.workshop.gx, p17.workshop.gy) && p20IsBuildable(p17.workshop.gx + 1, p17.workshop.gy + 1)
+                    && !(Math.abs(p17.workshop.gx - p17.shopPos.gx) < 2 && Math.abs(p17.workshop.gy - p17.shopPos.gy) < 2);
+                if (!wsOk) {
+                    // 進行セーブで作業場があった場合は6×6の右上へ退避、初期セーブなら未建設に
+                    if ((gameState.day || 1) <= 2 && (gameState.soldCount || 0) === 0) {
+                        p17.workshop = null;
+                    } else {
+                        p17.workshop = { level: p17.workshop.level || 1, gx: sp.coreX1 - 1, gy: sp.coreY0 };
+                    }
+                }
+            }
+            p17.gates = (p17.gates || []).filter(function (gx) {
+                return p20IsBuildable(gx, sp.coreY1) && !p20InRect(gx, sp.coreY1, p17.shopPos.gx, p17.shopPos.gy, 2, 2);
+            });
+            if (p17.gates.length === 0) {
+                for (let gx = sp.coreX0; gx <= sp.coreX1; gx++) {
+                    if (p20IsBuildable(gx, sp.coreY1) && !p20InRect(gx, sp.coreY1, p17.shopPos.gx, p17.shopPos.gy, 2, 2)) {
+                        p17.gates = [gx];
+                        break;
+                    }
+                }
+            }
+
+            // 3. 所有地外や建物下の古い展示枠・駐車場・施設を撤去し、所有車両を6×6内へ安全に移す
+            const orphanedCars = [];
+            const keptTiles = [];
+            (gameState.tiles || []).forEach(function (t) {
+                if (!t) return;
+                const fx = Math.floor(Number(t.gx) + 0.01), fy = Math.floor(Number(t.gy) + 0.01);
+                const inOwned = p20IsBuildable(fx, fy);
+                const onShop = p20InRect(fx, fy, p17.shopPos.gx, p17.shopPos.gy, 2, 2);
+                const onWs = p17.workshop && p20InRect(fx, fy, p17.workshop.gx, p17.workshop.gy, 2, 2);
+                const onGate = (fy === sp.coreY1 && p17.gates.includes(fx));
+                if (!inOwned || onShop || onWs || onGate || t.type === "empty") {
+                    const car = (gameState.inventory || []).find(function (c) { return c.tileId === t.id; });
+                    if (car) orphanedCars.push(car);
+                } else {
+                    t.gx = fx; t.gy = fy; t.parcel = "base";
+                    keptTiles.push(t);
+                }
+            });
+            gameState.tiles = keptTiles;
+
+            // 展示枠が足りなければ6×6内の空きマスへ確保（最低2枠、または在庫台数分）
+            const needDisp = Math.max(2, (gameState.inventory || []).length);
+            let curDisplays = gameState.tiles.filter(function (t) { return t.type === "display"; });
+            const isFree6 = function (gx, gy) {
+                if (!p20IsBuildable(gx, gy)) return false;
+                if (p20InRect(gx, gy, p17.shopPos.gx, p17.shopPos.gy, 2, 2)) return false;
+                if (p17.workshop && p20InRect(gx, gy, p17.workshop.gx, p17.workshop.gy, 2, 2)) return false;
+                if (gy === sp.coreY1 && p17.gates.includes(gx)) return false;
+                return !gameState.tiles.some(function (t) { return t.gx === gx && t.gy === gy; });
+            };
+            const prefDisp = [[sp.coreX0 + 2, sp.coreY0 + 1], [sp.coreX0 + 4, sp.coreY0 + 1], [sp.coreX0, sp.coreY0 + 1], [sp.coreX0 + 2, sp.coreY0 + 3], [sp.coreX0 + 4, sp.coreY0 + 3]];
+            prefDisp.forEach(function (pt) {
+                if (curDisplays.length >= needDisp) return;
+                if (isFree6(pt[0], pt[1])) {
+                    const t = p20EnsureTile(pt[0], pt[1]);
+                    if (t) { t.type = "display"; curDisplays.push(t); }
+                }
+            });
+            for (let y = sp.coreY0; y <= sp.coreY1 && curDisplays.length < needDisp; y++) {
+                for (let x = sp.coreX0; x <= sp.coreX1 && curDisplays.length < needDisp; x++) {
+                    if (isFree6(x, y)) {
+                        const t = p20EnsureTile(x, y);
+                        if (t) { t.type = "display"; curDisplays.push(t); }
+                    }
+                }
+            }
+
+            // 行き場を失った車両を6×6内の展示枠へ収容
+            orphanedCars.forEach(function (car) {
+                const free = curDisplays.find(function (t) {
+                    return !(gameState.inventory || []).some(function (c) { return c.id !== car.id && c.tileId === t.id; });
+                });
+                car.tileId = free ? free.id : null;
+            });
+
+            // 駐車場も最低1枠は6×6内に確保
+            if (!gameState.tiles.some(function (t) { return t.type === "parking"; })) {
+                const prefPark = [[sp.coreX1, sp.coreY1], [sp.coreX1 - 1, sp.coreY1], [sp.coreX1, sp.coreY1 - 1]];
+                for (let i = 0; i < prefPark.length; i++) {
+                    if (isFree6(prefPark[i][0], prefPark[i][1])) {
+                        const t = p20EnsureTile(prefPark[i][0], prefPark[i][1]);
+                        if (t) { t.type = "parking"; break; }
+                    }
+                }
+            }
+
+            // 未所有エリアのp20道路・p17装飾を掃除
+            Object.keys(gameState.p20.roads || {}).forEach(function (k) {
+                const pt = p20Parse(k);
+                if (!p20IsBuildable(pt.gx, pt.gy)) delete gameState.p20.roads[k];
+            });
+            Object.keys(p17.decos || {}).forEach(function (k) {
+                const pt = p20Parse(k);
+                if (!p20IsBuildable(pt.gx, pt.gy)) delete p17.decos[k];
+            });
+        }
+
+        /* gameState.gridItems を p17/p20 の最新状態と100%同期（旧v16道路・旧ゲートを一掃！） */
+        function p20SyncGridItems() {
+            if (!gameState || !gameState.p17 || !gameState.p20) return;
+            const sp = p20Spec();
+            const p17 = gameState.p17;
+            const roads = gameState.p20.roads || {};
+            const items = [];
+            let uid = 1;
+
+            // 1. 店舗（2×2）
+            items.push({ uid: uid++, type: "showroom", gx: p17.shopPos.gx, gy: p17.shopPos.gy, w: 2, h: 2, lv: 1 });
+
+            // 2. 作業場（建設済みなら2×2、未建設時はv16互換のため店舗位置へ不可視配置）
+            if (p17.workshop) {
+                items.push({ uid: uid++, type: "pit", gx: p17.workshop.gx, gy: p17.workshop.gy, w: 2, h: 2, lv: p17.workshop.level || 1 });
+            } else {
+                items.push({ uid: uid++, type: "pit", gx: p17.shopPos.gx, gy: p17.shopPos.gy, w: 2, h: 2, lv: 1, p20GhostPit: true });
+            }
+
+            // 3. ユーザー配置の出入り口ゲート（道路沿い gy = 11）
+            (p17.gates || []).forEach(function (gx) {
+                if (p20IsBuildable(gx, sp.coreY1)) {
+                    items.push({ uid: uid++, type: "gate_normal", gx: gx, gy: sp.coreY1, w: 1, h: 1 });
+                }
+            });
+
+            // 4. ユーザー作成の敷地内道路（p20.roads）のみを road_tile として登録
+            Object.keys(roads).forEach(function (k) {
+                const pt = p20Parse(k);
+                if (p20IsBuildable(pt.gx, pt.gy) && !items.some(function (it) { return it.type === "gate_normal" && it.gx === pt.gx && it.gy === pt.gy; })) {
+                    items.push({ uid: uid++, type: "road_tile", gx: pt.gx, gy: pt.gy, w: 1, h: 1, p20Style: roads[k] });
+                }
+            });
+
+            // 5. 所有地内の展示枠・駐車場・施設タイル
+            (gameState.tiles || []).forEach(function (t) {
+                if (!t || !t.type || t.type === "empty") return;
+                const fx = Math.floor(Number(t.gx) + 0.01), fy = Math.floor(Number(t.gy) + 0.01);
+                if (!p20IsBuildable(fx, fy)) return;
+                t.gx = fx; t.gy = fy; t.parcel = "base";
+                items.push({ uid: uid++, type: t.type, gx: fx, gy: fy, w: 1, h: 1, tileId: t.id, lv: 1 });
+            });
+
+            gameState.gridItems = items;
+            gameState.gridVersion = 16;
+        }
+
+        /* ====================================================================
+           C. 6種類の「車線なし自由道路」高精細アイソメトリックSVG描画
+           ==================================================================== */
+        function p20DrawRoadTileSVG(gx, gy, styleId, nb) {
+            const h = p20Hash(gx, gy);
+            const P = function (u, v) { return isoToScreen(gx + u, gy + v); };
+            const polyUV = function (pts) {
+                return pts.map(function (q) { const p = P(q[0], q[1]); return p.x + "," + p.y; }).join(" ");
+            };
+            const fullPoly = polyUV([[0, 0], [1, 0], [1, 1], [0, 1]]);
+            let s = "";
+
+            if (styleId === "gravel") {
+                // 砂利道：明るい砕石ベース＋大小の砂利粒（車線なし）
+                s += '<polygon points="' + fullPoly + '" fill="#b3a996" stroke="#968d7c" stroke-width="0.6"/>';
+                for (let i = 0; i < 14; i++) {
+                    const u = 0.09 + (((h * (i + 3) * 17) % 82) / 100);
+                    const v = 0.09 + (((h * (i + 7) * 31) % 82) / 100);
+                    const p = P(u, v);
+                    const r = (1.1 + ((h >> (i % 8)) % 3) * 0.55).toFixed(1);
+                    const col = ["#8c8372", "#cfc7b6", "#787061", "#ded7c8"][(h + i) % 4];
+                    s += '<ellipse cx="' + p.x + '" cy="' + p.y + '" rx="' + r + '" ry="' + (r * 0.58).toFixed(1) + '" fill="' + col + '" opacity="0.88"/>';
+                }
+            } else if (styleId === "cobble") {
+                // 石畳の道：4×4の互い違い敷石（欧州ディーラー風・車線なし）
+                s += '<polygon points="' + fullPoly + '" fill="#4e4a45" stroke="#3c3935" stroke-width="0.6"/>';
+                const cols = ["#8e8980", "#7d7870", "#9c968b", "#6e6a62", "#878177"];
+                for (let r = 0; r < 4; r++) {
+                    const shift = (r % 2) * 0.12;
+                    for (let c = 0; c < 4; c++) {
+                        const u0 = Math.max(0.02, c * 0.25 + shift - 0.02);
+                        const u1 = Math.min(0.98, u0 + 0.21);
+                        const v0 = r * 0.25 + 0.03;
+                        const v1 = v0 + 0.19;
+                        if (u1 - u0 < 0.06) continue;
+                        const col = cols[(h + r * 7 + c * 13) % cols.length];
+                        s += '<polygon points="' + polyUV([[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) + '" fill="' + col + '" stroke="#423f3a" stroke-width="0.5"/>';
+                    }
+                }
+            } else if (styleId === "sleeper") {
+                // 枕木の道：芝＆砂利の下地に古材枕木を5本並べる（カフェ＆ガレージ風）
+                s += '<polygon points="' + fullPoly + '" fill="#6b7a58" stroke="#586647" stroke-width="0.6"/>';
+                const vertical = (nb.e || nb.w) && !(nb.n || nb.s);
+                for (let i = 0; i < 5; i++) {
+                    const a = 0.06 + i * 0.19;
+                    const b = a + 0.125;
+                    const col = ["#7a5436", "#6e4a2e", "#875f3e", "#634127"][(h + i) % 4];
+                    const pts = vertical
+                        ? [[a, 0.10], [b, 0.10], [b, 0.90], [a, 0.90]]
+                        : [[0.10, a], [0.90, a], [0.90, b], [0.10, b]];
+                    s += '<polygon points="' + polyUV(pts) + '" fill="' + col + '" stroke="#422a18" stroke-width="0.7"/>';
+                    // 木目ハイライト
+                    const gA = vertical ? P(a + 0.04, 0.16) : P(0.16, a + 0.04);
+                    const gB = vertical ? P(a + 0.04, 0.84) : P(0.84, a + 0.04);
+                    s += '<line x1="' + gA.x + '" y1="' + gA.y + '" x2="' + gB.x + '" y2="' + gB.y + '" stroke="#a37a56" stroke-width="0.7" opacity="0.55"/>';
+                }
+            } else if (styleId === "brick") {
+                // レンガ敷き道：テラコッタ調の焼きレンガ積み（車線なし）
+                s += '<polygon points="' + fullPoly + '" fill="#5c4033" stroke="#473127" stroke-width="0.6"/>';
+                const cols = ["#a84b36", "#963f2c", "#b85c44", "#853524", "#a1503c"];
+                for (let r = 0; r < 5; r++) {
+                    const off = (r % 2) * 0.16;
+                    for (let c = 0; c < 3; c++) {
+                        const u0 = Math.max(0.02, c * 0.33 + off - 0.02);
+                        const u1 = Math.min(0.98, u0 + 0.29);
+                        const v0 = r * 0.20 + 0.025;
+                        const v1 = v0 + 0.155;
+                        if (u1 - u0 < 0.08) continue;
+                        const col = cols[(h + r * 5 + c * 11) % cols.length];
+                        s += '<polygon points="' + polyUV([[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) + '" fill="' + col + '" stroke="#4f352a" stroke-width="0.45"/>';
+                    }
+                }
+            } else if (styleId === "concrete") {
+                // コンクリート平板：2×2目地入りのモダン舗装（車線なし）
+                s += '<polygon points="' + fullPoly + '" fill="#9e9b94" stroke="#85827c" stroke-width="0.6"/>';
+                [[0.03, 0.03], [0.51, 0.03], [0.03, 0.51], [0.51, 0.51]].forEach(function (q, idx) {
+                    const col = idx % 2 === 0 ? "#c5c2bb" : "#bcb9b2";
+                    s += '<polygon points="' + polyUV([[q[0], q[1]], [q[0] + 0.45, q[1]], [q[0] + 0.45, q[1] + 0.45], [q[0], q[1] + 0.45]]) + '" fill="' + col + '" stroke="#87847d" stroke-width="0.6"/>';
+                });
+            } else {
+                // アスファルト道（デフォルト）：車線・破線なしの落ち着いた黒灰舗装
+                s += '<polygon points="' + fullPoly + '" fill="#454341" stroke="#383634" stroke-width="0.5"/>';
+                for (let i = 0; i < 8; i++) {
+                    const u = 0.12 + (((h * (i + 5) * 19) % 76) / 100);
+                    const v = 0.12 + (((h * (i + 9) * 29) % 76) / 100);
+                    const p = P(u, v);
+                    s += '<circle cx="' + p.x + '" cy="' + p.y + '" r="0.9" fill="' + (i % 2 ? "#5c5955" : "#2f2e2c") + '" opacity="0.65"/>';
+                }
+            }
+
+            // 未接続の外周エッジだけ上品な縁石ラインを引く（つながった道はシームレスに一体化！）
+            const edgeCol = (styleId === "gravel" || styleId === "sleeper") ? "#6e6556" : "#d6d3d1";
+            const edgeW = (styleId === "gravel" || styleId === "sleeper") ? "1.1" : "1.5";
+            if (!nb.n) { const a = P(0, 0), b = P(1, 0); s += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' + edgeCol + '" stroke-width="' + edgeW + '" opacity="0.72"/>'; }
+            if (!nb.s) { const a = P(0, 1), b = P(1, 1); s += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' + edgeCol + '" stroke-width="' + edgeW + '" opacity="0.72"/>'; }
+            if (!nb.w) { const a = P(0, 0), b = P(0, 1); s += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' + edgeCol + '" stroke-width="' + edgeW + '" opacity="0.72"/>'; }
+            if (!nb.e) { const a = P(1, 0), b = P(1, 1); s += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' + edgeCol + '" stroke-width="' + edgeW + '" opacity="0.72"/>'; }
+
+            return s;
+        }
+
+        /* ====================================================================
+           D. マップ描画の完全クリーン化（#ground-svg / #grid-svg / #tiles-layer）
+           ==================================================================== */
+        function p20StripLegacyP2North() {
+            const svg = document.getElementById("ground-svg");
+            if (!svg) return;
+            const p2g = svg.querySelector("#p2-scene");
+            if (!p2g) return;
+            // 南側の道路向かい（gy >= 14.4）以外の旧装飾を除去して、6×6周辺に旧木・旧旗が重ならないようにする
+            Array.from(p2g.children).forEach(function (node) {
+                const tr = node.getAttribute("transform") || "";
+                const m = tr.match(/translate\(\s*([-\d.]+)\s*,\s*([-\d.]+)/);
+                if (m) {
+                    const iso = p20ScreenToIso(parseFloat(m[1]), parseFloat(m[2]));
+                    if (iso.gy < 14.35) node.remove();
+                }
+            });
+        }
+
+        function p20RenderCleanGround() {
+            const svg = document.getElementById("ground-svg");
+            if (!svg || typeof isoToScreen !== "function") return;
+            const p20 = p20EnsureState();
+            if (!p20) return;
+
+            const sp = p20Spec();
+            const owned = (gameState.p15 && gameState.p15.owned) || {};
+            const gates = (gameState.p17 && gameState.p17.gates) || [];
+
+            p20StripLegacyP2North();
+
+            // p15のズレた道路帯とp17の旧サーフェスを掃除して、正確な座標系（歩道 gy:12..13 / 幹線道路 gy:13..14.2）で綺麗に描き直す
+            const oldP15Bg = svg.querySelector("#p15-extended-bg");
+            if (oldP15Bg) oldP15Bg.remove();
+            const oldP17Surf = svg.querySelector("#p17-owned-surface");
+            if (oldP17Surf) oldP17Surf.remove();
+            const oldP20Clean = svg.querySelector("#p20-clean-ground");
+            if (oldP20Clean) oldP20Clean.remove();
+
+            const roadL = sp.minGx - 6;
+            const roadR = sp.maxGx + 7;
+            const rY = sp.roadGy; // 12
+
+            // 1. 30×30全域の草地 ＋ 旧12×12の残骸（自販機・タイヤ・旧旗・A型看板・12×12砂利）を完全カバー
+            const northCover = p20Poly([[roadL, sp.minGy - 6], [roadR, sp.minGy - 6], [roadR, rY], [roadL, rY]]);
+            const max30Poly  = p20Poly([[sp.minGx, sp.minGy], [sp.maxGx + 1, sp.minGy], [sp.maxGx + 1, sp.maxGy + 1], [sp.minGx, sp.maxGy + 1]]);
+            const sidewalkPoly = p20Poly([[roadL, rY], [roadR, rY], [roadR, rY + 1.0], [roadL, rY + 1.0]]);
+            const highwayPoly  = p20Poly([[roadL, rY + 1.0], [roadR, rY + 1.0], [roadR, rY + 2.2], [roadL, rY + 2.2]]);
+            const cA = isoToScreen(roadL, rY + 1.6), cB = isoToScreen(roadR, rY + 1.6);
+            const e1A = isoToScreen(roadL, rY + 1.06), e1B = isoToScreen(roadR, rY + 1.06);
+            const e2A = isoToScreen(roadL, rY + 2.14), e2B = isoToScreen(roadR, rY + 2.14);
+
+            // 歩道の目地＋横断歩道（既存信号位置 13.15 に合わせる）
+            let roadDetails = "";
+            for (let gx = Math.floor(roadL); gx <= roadR; gx++) {
+                const a = isoToScreen(gx, rY), b = isoToScreen(gx, rY + 1.0);
+                roadDetails += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="#b5aea2" stroke-width="0.7" opacity="0.7"/>';
+            }
+            const sigX = (typeof V16_SIGNAL === "object" && V16_SIGNAL) ? V16_SIGNAL.x : 13.15;
+            for (let k = 0; k < 7; k++) {
+                const gy0 = rY + 1.06 + k * 0.165, gy1 = gy0 + 0.09;
+                roadDetails += '<polygon points="' + p20Poly([[sigX - 0.3, gy0], [sigX + 0.3, gy0], [sigX + 0.3, gy1], [sigX - 0.3, gy1]]) + '" fill="#eef0ec" opacity="0.9"/>';
+            }
+
+            // 2. 所有敷地（6×6〜30×30）の綺麗なコート面と外周縁石
+            let ownedSurface = "";
+            let curbs = "";
+            Object.keys(owned).forEach(function (k) {
+                const pt = p20Parse(k);
+                const gx = pt.gx, gy = pt.gy;
+                ownedSurface += '<polygon points="' + p20Poly([[gx, gy], [gx + 1, gy], [gx + 1, gy + 1], [gx, gy + 1]]) + '" fill="#aba396" stroke="#9b9386" stroke-width="0.65"/>';
+
+                const dirs = [
+                    { nx: gx, ny: gy - 1, a: [gx, gy], b: [gx + 1, gy] },
+                    { nx: gx, ny: gy + 1, a: [gx, gy + 1], b: [gx + 1, gy + 1] },
+                    { nx: gx - 1, ny: gy, a: [gx, gy], b: [gx, gy + 1] },
+                    { nx: gx + 1, ny: gy, a: [gx + 1, gy], b: [gx + 1, gy + 1] }
+                ];
+                dirs.forEach(function (d) {
+                    const isRoadEdge = (d.ny === rY);
+                    if (isRoadEdge) {
+                        if (!gates.includes(gx)) {
+                            const pa = isoToScreen(d.a[0], d.a[1]), pb = isoToScreen(d.b[0], d.b[1]);
+                            curbs += '<line x1="' + pa.x + '" y1="' + pa.y + '" x2="' + pb.x + '" y2="' + pb.y + '" stroke="#dfd9ce" stroke-width="3.2" stroke-linecap="round"/>';
+                        }
+                        return;
+                    }
+                    if (!owned[p20Key(d.nx, d.ny)]) {
+                        const pa = isoToScreen(d.a[0], d.a[1]), pb = isoToScreen(d.b[0], d.b[1]);
+                        curbs += '<line x1="' + pa.x + '" y1="' + pa.y + '" x2="' + pb.x + '" y2="' + pb.y + '" stroke="#e7e5e4" stroke-width="2.2"/>';
+                    }
+                });
+            });
+
+            // 3. 延長道路の背景（公道部分は元の要素の下、北側カバーは旧12×12残骸を隠す位置に）
+            const bgG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            bgG.setAttribute("id", "p15-extended-bg");
+            bgG.setAttribute("pointer-events", "none");
+            bgG.innerHTML =
+                '<rect x="-3600" y="-2800" width="8800" height="6800" fill="#5d7654"/>' +
+                '<polygon points="' + sidewalkPoly + '" fill="#cfc9c0" stroke="#857f77" stroke-width="1.1"/>' +
+                '<polygon points="' + highwayPoly + '" fill="#363432" stroke="#22201f" stroke-width="1.3"/>' +
+                '<line x1="' + cA.x + '" y1="' + cA.y + '" x2="' + cB.x + '" y2="' + cB.y + '" stroke="#e0e2df" stroke-width="2.2" stroke-dasharray="19,15" opacity="0.86"/>' +
+                '<line x1="' + e1A.x + '" y1="' + e1A.y + '" x2="' + e1B.x + '" y2="' + e1B.y + '" stroke="#c6cbd0" stroke-width="1.1"/>' +
+                '<line x1="' + e2A.x + '" y1="' + e2A.y + '" x2="' + e2B.x + '" y2="' + e2B.y + '" stroke="#c6cbd0" stroke-width="1.1"/>';
+            svg.insertBefore(bgG, svg.firstChild);
+
+            const cleanG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            cleanG.setAttribute("id", "p20-clean-ground");
+            cleanG.setAttribute("pointer-events", "none");
+            cleanG.innerHTML =
+                '<polygon points="' + northCover + '" fill="#5d7654"/>' +
+                '<polygon points="' + max30Poly + '" fill="rgba(255,255,255,0.025)" stroke="rgba(254,249,195,0.18)" stroke-width="1.8" stroke-dasharray="12,10"/>' +
+                '<polygon points="' + sidewalkPoly + '" fill="#cfc9c0" stroke="#857f77" stroke-width="1.1"/>' +
+                roadDetails +
+                ownedSurface +
+                curbs;
+
+            const unownedLayer = svg.querySelector("#p16-unowned-ground") || svg.querySelector("#p15-unowned-ground");
+            if (unownedLayer) svg.insertBefore(cleanG, unownedLayer);
+            else svg.appendChild(cleanG);
+        }
+
+        /* #grid-svg の完全差し替え：旧v16の車線付き道路を一掃し、p20の車線なし6種道路＋出入り口だけを描画！ */
+        function p20RenderGridSvg() {
+            const svg = document.getElementById("grid-svg");
+            if (!svg || typeof isoToScreen !== "function") return;
+            const p20 = p20EnsureState();
+            if (!p20) return;
+
+            const sp = p20Spec();
+            const roads = p20.roads || {};
+            const gates = (gameState.p17 && gameState.p17.gates) || [];
+            const owned = (gameState.p15 && gameState.p15.owned) || {};
+            const isBuildOpen = !!document.getElementById("p17-build-hud");
+
+            let html = "";
+
+            // 1. ユーザー配置の出入り口アプローチ（歩道を横切る乗り入れスロープ＋ポール・車線なし）
+            gates.forEach(function (gx) {
+                if (!p20IsBuildable(gx, sp.coreY1)) return;
+                const ramp = p20Poly([[gx + 0.05, sp.roadGy - 0.02], [gx + 0.95, sp.roadGy - 0.02], [gx + 0.95, sp.roadGy + 1.02], [gx + 0.05, sp.roadGy + 1.02]]);
+                html += '<polygon points="' + ramp + '" fill="#6b6660" stroke="#4a4642" stroke-width="1"/>';
+                // 乗り入れ先のマス自体も自然なアプローチ舗装（そこに別デザインの道が敷かれていなければ）
+                const gateKey = p20Key(gx, sp.coreY1);
+                if (!roads[gateKey]) {
+                    html += '<polygon points="' + p20Poly([[gx, sp.coreY1], [gx + 1, sp.coreY1], [gx + 1, sp.roadGy], [gx, sp.roadGy]]) + '" fill="#615d58" stroke="#4c4945" stroke-width="0.7"/>';
+                }
+                const pL = isoToScreen(gx + 0.06, sp.roadGy - 0.04);
+                const pR = isoToScreen(gx + 0.94, sp.roadGy - 0.04);
+                const pC = isoToScreen(gx + 0.5, sp.roadGy + 0.32);
+                html +=
+                    '<line x1="' + pL.x + '" y1="' + pL.y + '" x2="' + pL.x + '" y2="' + (pL.y - 16) + '" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>' +
+                    '<line x1="' + pR.x + '" y1="' + pR.y + '" x2="' + pR.x + '" y2="' + (pR.y - 16) + '" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>' +
+                    '<g transform="translate(' + pC.x + ',' + (pC.y - 4) + ')">' +
+                        '<rect x="-18" y="-7" width="36" height="12" rx="4" fill="#15803d" stroke="#fef08a" stroke-width="1"/>' +
+                        '<text x="0" y="1.5" text-anchor="middle" font-size="7" font-weight="900" fill="#ffffff">IN / OUT</text>' +
+                    '</g>';
+            });
+
+            // 2. ユーザーが敷設した敷地内道路（車線なし・6種デザイン）
+            const isRoadOrGate = function (x, y) {
+                if (roads[p20Key(x, y)]) return true;
+                if (y === sp.coreY1 && gates.includes(x)) return true;
+                return false;
+            };
+            Object.keys(roads).forEach(function (k) {
+                const pt = p20Parse(k);
+                if (!p20IsBuildable(pt.gx, pt.gy)) return;
+                const styleId = P20_ROAD_STYLES[roads[k]] ? roads[k] : "asphalt";
+                const nb = {
+                    n: isRoadOrGate(pt.gx, pt.gy - 1),
+                    s: isRoadOrGate(pt.gx, pt.gy + 1) || (pt.gy === sp.coreY1 && gates.includes(pt.gx)),
+                    w: isRoadOrGate(pt.gx - 1, pt.gy),
+                    e: isRoadOrGate(pt.gx + 1, pt.gy)
+                };
+                html += p20DrawRoadTileSVG(pt.gx, pt.gy, styleId, nb);
+            });
+
+            // 3. 自由建築モード中のみ、所有敷地内に分かりやすいマス目ガイドを表示
+            if (isBuildOpen) {
+                Object.keys(owned).forEach(function (k) {
+                    const pt = p20Parse(k);
+                    if (!p20IsBuildable(pt.gx, pt.gy)) return;
+                    const isRoadRow = (pt.gy === sp.coreY1);
+                    html += '<polygon points="' + p20Poly([[pt.gx + 0.03, pt.gy + 0.03], [pt.gx + 0.97, pt.gy + 0.03], [pt.gx + 0.97, pt.gy + 0.97], [pt.gx + 0.03, pt.gy + 0.97]]) + '" ' +
+                        'fill="' + (isRoadRow ? "rgba(245,158,11,0.12)" : "rgba(255,255,255,0.04)") + '" ' +
+                        'stroke="' + (isRoadRow ? "rgba(251,191,36,0.72)" : "rgba(255,255,255,0.38)") + '" stroke-width="1"/>';
+                });
+            }
+
+            svg.innerHTML = html;
+        }
+
+        /* ====================================================================
+           E. 来客・納車・歩行のスムーズな経路探索（道優先＋所有ヤード通行可）
+           ==================================================================== */
+        function p20CellBlockedForMove(gx, gy, targetRect) {
+            if (!p20IsBuildable(gx, gy)) return true;
+            const p17 = gameState && gameState.p17;
+            if (targetRect && p20InRect(gx, gy, targetRect.x, targetRect.y, targetRect.w, targetRect.h)) return false;
+            if (p17 && p17.shopPos && p20InRect(gx, gy, p17.shopPos.gx, p17.shopPos.gy, 2, 2)) return true;
+            if (p17 && p17.workshop && p20InRect(gx, gy, p17.workshop.gx, p17.workshop.gy, 2, 2)) return true;
+            return false;
+        }
+
+        /* 重み付き最短経路（p20道路・ゲート=コスト1、空きヤード=コスト4） */
+        function p20FindPath(startCells, isGoal, targetRect) {
+            const roads = (gameState && gameState.p20 && gameState.p20.roads) || {};
+            const gates = (gameState && gameState.p17 && gameState.p17.gates) || [];
+            const sp = p20Spec();
+            const dist = new Map();
+            const prev = new Map();
+            const pq = [];
+
+            startCells.forEach(function (sc) {
+                const k = p20Key(sc[0], sc[1]);
+                if (!dist.has(k)) {
+                    dist.set(k, 0);
+                    prev.set(k, null);
+                    pq.push({ x: sc[0], y: sc[1], d: 0 });
+                }
+            });
+
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            while (pq.length > 0) {
+                pq.sort(function (a, b) { return a.d - b.d; });
+                const cur = pq.shift();
+                const ck = p20Key(cur.x, cur.y);
+                if (cur.d > dist.get(ck)) continue;
+                if (isGoal(cur.x, cur.y)) {
+                    const out = [];
+                    let k = ck;
+                    while (k) {
+                        const pt = p20Parse(k);
+                        out.unshift([pt.gx, pt.gy]);
+                        k = prev.get(k);
+                    }
+                    return out;
+                }
+                for (let i = 0; i < dirs.length; i++) {
+                    const nx = cur.x + dirs[i][0], ny = cur.y + dirs[i][1];
+                    if (p20CellBlockedForMove(nx, ny, targetRect)) continue;
+                    const nk = p20Key(nx, ny);
+                    const isPaved = !!roads[nk] || (ny === sp.coreY1 && gates.includes(nx));
+                    const nd = cur.d + (isPaved ? 1 : 4);
+                    if (!dist.has(nk) || nd < dist.get(nk)) {
+                        dist.set(nk, nd);
+                        prev.set(nk, ck);
+                        pq.push({ x: nx, y: ny, d: nd });
+                    }
+                }
+            }
+            return null;
+        }
+
+        function p20ItemRect(it) {
+            const w = (it && it.w) || 1, h = (it && it.h) || 1;
+            return { x: Math.floor(it.gx), y: Math.floor(it.gy), w: w, h: h };
+        }
+
+        if (typeof v16TileConnected === "function") {
+            v16TileConnected = function (tileId) {
+                const t = (gameState.tiles || []).find(function (x) { return x && x.id === tileId; });
+                return !t || p20IsBuildable(t.gx, t.gy);
+            };
+        }
+        if (typeof v16DisconnectedCount === "function") {
+            v16DisconnectedCount = function () { return 0; };
+        }
+
+        if (typeof v16EntryRoute === "function") {
+            v16EntryRoute = function (target) {
+                if (!target) return null;
+                const sp = p20Spec();
+                const gates = (gameState.p17 && gameState.p17.gates) || [sp.coreX0 + 3];
+                const starts = gates.filter(function (gx) { return p20IsBuildable(gx, sp.coreY1); }).map(function (gx) { return [gx, sp.coreY1]; });
+                if (!starts.length) return null;
+                const tr = p20ItemRect(target);
+                const cells = p20FindPath(starts, function (x, y) { return p20InRect(x, y, tr.x, tr.y, tr.w, tr.h); }, tr);
+                if (!cells || !cells.length) return null;
+                const gx0 = cells[0][0] + 0.5;
+                const pts = [{ gx: gx0, gy: V16_LANE_E }, { gx: gx0, gy: V16_SIDEWALK_GY + 0.4 }];
+                cells.forEach(function (c) { pts.push({ gx: c[0] + 0.5, gy: c[1] + 0.5 }); });
+                return pts;
+            };
+        }
+
+        if (typeof v16ExitRoute === "function") {
+            v16ExitRoute = function (source) {
+                if (!source) return null;
+                const sp = p20Spec();
+                const gates = (gameState.p17 && gameState.p17.gates) || [sp.coreX0 + 3];
+                const sr = p20ItemRect(source);
+                const starts = [[sr.x, sr.y]];
+                const cells = p20FindPath(starts, function (x, y) { return y === sp.coreY1 && gates.includes(x); }, sr);
+                if (!cells || !cells.length) return null;
+                const pts = cells.map(function (c) { return { gx: c[0] + 0.5, gy: c[1] + 0.5 }; });
+                const gxEnd = cells[cells.length - 1][0] + 0.5;
+                pts.push({ gx: gxEnd, gy: V16_SIDEWALK_GY + 0.4 }, { gx: gxEnd, gy: V16_LANE_E }, { gx: V15_ROAD_END + 0.5, gy: V16_LANE_E });
+                return pts;
+            };
+        }
+
+        if (typeof v16WalkRoute === "function") {
+            v16WalkRoute = function (fromItem, target) {
+                if (!fromItem || !target) return null;
+                const fr = p20ItemRect(fromItem);
+                const tr = p20ItemRect(target);
+                const touches = function (x, y) {
+                    return Math.abs(x - tr.x) <= 1 && Math.abs(y - tr.y) <= 1 && !p20InRect(x, y, tr.x, tr.y, tr.w, tr.h);
+                };
+                const cells = p20FindPath([[fr.x, fr.y]], touches, fr);
+                if (!cells || !cells.length) return [{ gx: fr.x + 0.5, gy: fr.y + 0.5 }];
+                return cells.map(function (c) { return { gx: c[0] + 0.5, gy: c[1] + 0.5 }; });
+            };
+        }
+
+        /* ====================================================================
+           F. 開業レイアウト（STEP 1/2: 建物8種 → STEP 2/2: 6×6自由配置＋初回5マス道）
+           ==================================================================== */
+        let _p20Step = 1;
+        let _p20PickerOnly = false;
+        let _p20Arch = "galva_wood";
+        let _p20Shop = null;
+        let _p20Gate = null;
+        let _p20Displays = [];
+        let _p20Parkings = [];
+        let _p20Roads = {};          // { "gx,gy": styleId } 最大5マス
+        let _p20Tool = "shop";       // "shop" | "gate" | "display" | "parking" | "road"
+        let _p20RoadStyle = "asphalt";
+
+        function p20InitSetupDraft() {
+            const sp = p20Spec();
+            const p17 = gameState && gameState.p17;
+            _p20Arch = (p17 && p17.archStyle) || "galva_wood";
+            _p20Shop = { gx: sp.coreX0, gy: sp.coreY1 - 1 };
+            _p20Gate = sp.coreX0 + 3;
+            _p20Displays = [p20Key(sp.coreX0 + 2, sp.coreY0 + 1), p20Key(sp.coreX0 + 4, sp.coreY0 + 1)];
+            _p20Parkings = [p20Key(sp.coreX0 + 5, sp.coreY1)];
+            _p20Roads = {};
+            _p20Tool = "shop";
+            _p20RoadStyle = (gameState && gameState.p20 && gameState.p20.selectedStyle) || "asphalt";
+        }
+
+        function p20DraftRoadCost() {
+            let sum = 0;
+            Object.keys(_p20Roads).forEach(function (k) {
+                const st = P20_ROAD_STYLES[_p20Roads[k]];
+                if (st) sum += st.cost;
+            });
+            return sum;
+        }
+
+        window.p20OpenStartupSetup = function (isSetup) {
+            _p20PickerOnly = !isSetup;
+            _p20Step = 1;
+            p20InitSetupDraft();
+            if (typeof playSound === "function") playSound("pop");
+            p20RenderSetupModal(true);
+        };
+        window.p17OpenArchPicker = window.p20OpenStartupSetup;
+        window.p16OpenShopStylePicker = window.p20OpenStartupSetup;
+
+        window.p20PickDraftArch = function (id) {
+            _p20Arch = id;
+            if (typeof playSound === "function") playSound("tap");
+            p20RenderSetupModal(false);
+        };
+        window.p20GotoSetupStep = function (step) {
+            _p20Step = step;
+            if (typeof playSound === "function") playSound("pop");
+            p20RenderSetupModal(false);
+        };
+        window.p20PickSetupTool = function (tool) {
+            _p20Tool = tool;
+            if (typeof playSound === "function") playSound("tap");
+            p20RenderSetupModal(false);
+        };
+        window.p20PickDraftRoadStyle = function (styleId) {
+            if (!P20_ROAD_STYLES[styleId]) return;
+            _p20RoadStyle = styleId;
+            _p20Tool = "road";
+            if (typeof playSound === "function") playSound("tap");
+            p20RenderSetupModal(false);
+        };
+
+        window.p20TapSetupCell = function (gx, gy) {
+            const sp = p20Spec();
+            const k = p20Key(gx, gy);
+
+            if (_p20Tool === "shop") {
+                const sx = Math.min(sp.coreX1 - 1, Math.max(sp.coreX0, gx));
+                const sy = Math.min(sp.coreY1 - 1, Math.max(sp.coreY0, gy));
+                if (sy + 1 === sp.coreY1 && (_p20Gate === sx || _p20Gate === sx + 1)) {
+                    for (let cx = sp.coreX0; cx <= sp.coreX1; cx++) {
+                        if (cx !== sx && cx !== sx + 1) { _p20Gate = cx; break; }
+                    }
+                }
+                _p20Shop = { gx: sx, gy: sy };
+                _p20Displays = _p20Displays.filter(function (dk) { const p = p20Parse(dk); return !p20InRect(p.gx, p.gy, sx, sy, 2, 2); });
+                _p20Parkings = _p20Parkings.filter(function (pk) { const p = p20Parse(pk); return !p20InRect(p.gx, p.gy, sx, sy, 2, 2); });
+                Object.keys(_p20Roads).forEach(function (rk) { const p = p20Parse(rk); if (p20InRect(p.gx, p.gy, sx, sy, 2, 2)) delete _p20Roads[rk]; });
+                if (typeof playSound === "function") playSound("pop");
+            } else if (_p20Tool === "gate") {
+                if (gy !== sp.coreY1) {
+                    if (typeof playSound === "function") playSound("error");
+                    if (typeof showToast === "function") showToast("出入り口は表通りに面した最前列（一番下）に配置してください", "warn");
+                    return;
+                }
+                if (p20InRect(gx, gy, _p20Shop.gx, _p20Shop.gy, 2, 2)) {
+                    if (typeof playSound === "function") playSound("error");
+                    if (typeof showToast === "function") showToast("店舗と重ならない道路沿いのマスを選んでください", "warn");
+                    return;
+                }
+                _p20Gate = gx;
+                _p20Displays = _p20Displays.filter(function (dk) { return dk !== k; });
+                _p20Parkings = _p20Parkings.filter(function (pk) { return pk !== k; });
+                if (typeof playSound === "function") playSound("pop");
+            } else if (_p20Tool === "display") {
+                if (p20InRect(gx, gy, _p20Shop.gx, _p20Shop.gy, 2, 2) || (gy === sp.coreY1 && gx === _p20Gate)) {
+                    if (typeof playSound === "function") playSound("error");
+                    return;
+                }
+                if (_p20Displays.includes(k)) {
+                    _p20Displays = _p20Displays.filter(function (dk) { return dk !== k; });
+                } else {
+                    _p20Parkings = _p20Parkings.filter(function (pk) { return pk !== k; });
+                    delete _p20Roads[k];
+                    if (_p20Displays.length >= 2) _p20Displays.shift();
+                    _p20Displays.push(k);
+                }
+                if (typeof playSound === "function") playSound("tap");
+            } else if (_p20Tool === "parking") {
+                if (p20InRect(gx, gy, _p20Shop.gx, _p20Shop.gy, 2, 2) || (gy === sp.coreY1 && gx === _p20Gate)) {
+                    if (typeof playSound === "function") playSound("error");
+                    return;
+                }
+                _p20Displays = _p20Displays.filter(function (dk) { return dk !== k; });
+                delete _p20Roads[k];
+                _p20Parkings = [k];
+                if (typeof playSound === "function") playSound("tap");
+            } else if (_p20Tool === "road") {
+                if (p20InRect(gx, gy, _p20Shop.gx, _p20Shop.gy, 2, 2)) {
+                    if (typeof playSound === "function") playSound("error");
+                    return;
+                }
+                if (_p20Displays.includes(k) || _p20Parkings.includes(k)) {
+                    if (typeof playSound === "function") playSound("error");
+                    if (typeof showToast === "function") showToast("展示枠・駐車場のない空きマスに道を作成してください", "warn");
+                    return;
+                }
+                if (_p20Roads[k] === _p20RoadStyle) {
+                    delete _p20Roads[k];
+                    if (typeof playSound === "function") playSound("tap");
+                } else if (_p20Roads[k]) {
+                    _p20Roads[k] = _p20RoadStyle;
+                    if (typeof playSound === "function") playSound("tap");
+                } else {
+                    if (Object.keys(_p20Roads).length >= 5) {
+                        if (typeof playSound === "function") playSound("error");
+                        if (typeof showToast === "function") showToast("開始時の道路は最大 5 マスまで作成できます", "warn");
+                        return;
+                    }
+                    _p20Roads[k] = _p20RoadStyle;
+                    if (typeof playSound === "function") playSound("pop");
+                }
+            }
+            p20RenderSetupModal(false);
+        };
+
+        window.p20AutoFillSetup = function () {
+            const sp = p20Spec();
+            p20InitSetupDraft();
+            // おすすめの初期4マスアプローチ道を自動提案
+            _p20Roads = {};
+            _p20Roads[p20Key(sp.coreX0 + 3, sp.coreY1)] = _p20RoadStyle;
+            _p20Roads[p20Key(sp.coreX0 + 3, sp.coreY1 - 1)] = _p20RoadStyle;
+            _p20Roads[p20Key(sp.coreX0 + 3, sp.coreY1 - 2)] = _p20RoadStyle;
+            _p20Roads[p20Key(sp.coreX0 + 4, sp.coreY1 - 1)] = _p20RoadStyle;
+            if (typeof playSound === "function") playSound("pop");
+            p20RenderSetupModal(false);
+        };
+
+        window.p20CommitSetup = function () {
+            const p20 = p20EnsureState();
+            const p17 = gameState.p17;
+            const sp = p20Spec();
+            p17.archStyle = _p20Arch;
+
+            if (_p20PickerOnly) {
+                if (typeof closeModal === "function") closeModal();
+                if (typeof playSound === "function") playSound("fanfare");
+                if (typeof renderBuildings === "function") renderBuildings();
+                if (typeof saveGame === "function") saveGame();
+                if (typeof showToast === "function") showToast("🏛️ 店舗デザインを変更しました！", "good");
+                return;
+            }
+
+            if (_p20Displays.length < 1 || _p20Parkings.length < 1) {
+                if (typeof playSound === "function") playSound("error");
+                if (typeof showToast === "function") showToast("展示枠を1つ以上、来客駐車場を1つ配置してください", "warn");
+                return;
+            }
+
+            const roadCost = p20DraftRoadCost();
+            if (roadCost > 0 && gameState.money < roadCost) {
+                if (typeof playSound === "function") playSound("error");
+                if (typeof showToast === "function") showToast("道路の作成経費（" + fmtYen(roadCost) + "）に対して資金が不足しています", "warn");
+                return;
+            }
+
+            // 道路の作成経費を計上
+            let addBeauty = 0;
+            if (roadCost > 0) {
+                gameState.money -= roadCost;
+                gameState.monthlyProfit = (gameState.monthlyProfit || 0) - roadCost;
+                Object.keys(_p20Roads).forEach(function (rk) {
+                    const st = P20_ROAD_STYLES[_p20Roads[rk]];
+                    if (st) addBeauty += st.beauty;
+                });
+                gameState.beauty = (gameState.beauty || 0) + addBeauty;
+            }
+
+            p17.shopPos = { gx: _p20Shop.gx, gy: _p20Shop.gy };
+            p17.gates = [_p20Gate];
+            p17.paths = {};
+            p20.roads = Object.assign({}, _p20Roads);
+            p20.selectedStyle = _p20RoadStyle;
+            if ((gameState.day || 1) <= 2 && (gameState.soldCount || 0) === 0) {
+                p17.workshop = null;
+            }
+
+            // 6×6 以外の旧タイルを含め完全リセットし、ユーザー配置の最小設備をセット
+            gameState.tiles = [];
+            const displayTiles = [];
+            _p20Displays.forEach(function (k) {
+                const pt = p20Parse(k);
+                const t = p20EnsureTile(pt.gx, pt.gy);
+                if (t) { t.type = "display"; displayTiles.push(t); }
+            });
+            _p20Parkings.forEach(function (k) {
+                const pt = p20Parse(k);
+                const t = p20EnsureTile(pt.gx, pt.gy);
+                if (t) t.type = "parking";
+            });
+            if (Array.isArray(gameState.inventory)) {
+                gameState.inventory.forEach(function (car, idx) {
+                    car.tileId = displayTiles[idx] ? displayTiles[idx].id : null;
+                });
+            }
+
+            p17.setupDone = true;
+            p20.migrated = true;
+            p20SyncGridItems();
+
+            if (typeof closeModal === "function") closeModal();
+            if (typeof playSound === "function") playSound("fanfare");
+            if (typeof spawnConfettiBurst === "function") spawnConfettiBurst();
+            if (roadCost > 0 && typeof spawnSFX === "function") spawnSFX("道路経費 -" + fmtYen(roadCost), "dec");
+
+            p20RefreshEverything();
+            if (typeof centerCamera === "function") centerCamera();
+            if (typeof saveGame === "function") saveGame();
+
+            if (typeof showToast === "function") {
+                const rCnt = Object.keys(p20.roads).length;
+                showToast("🎉 6×6の新しいお店が開店しました！" + (rCnt > 0 ? ("（道" + rCnt + "マス作成・経費 " + fmtYen(roadCost) + "）") : "（建築モードから5マスまで道を作れます）"), "good");
+            }
+        };
+
+        /* p17 の建物プレビューSVGを再利用してSTEP1/STEP2モーダルを構築 */
+        function p20ArchPreviewHTML(archId, tag) {
+            const items = [
+                { id: "galva_wood", name: "ガルバ＆天然木モダン店", tag: "現代建築", bg: "#2f353d", roof: "#1e232a", acc: "#f59e0b" },
+                { id: "glass_salon", name: "全面ガラス・ディーラー館", tag: "正規店風", bg: "#f8fafc", roof: "#94a3b8", acc: "#38bdf8" },
+                { id: "brooklyn_brick", name: "ブルックリン赤レンガ工房", tag: "アンティーク", bg: "#a64b35", roof: "#2a2724", acc: "#fbbf24" },
+                { id: "cali_cafe", name: "カリフォルニア・カーカフェ", tag: "西海岸風", bg: "#fafaf9", roof: "#0e7490", acc: "#22d3ee" },
+                { id: "nordic_gable", name: "北欧切妻・ギャラリー", tag: "三角屋根", bg: "#ede9e1", roof: "#334155", acc: "#eab308" },
+                { id: "wa_kura", name: "和モダン・蔵スタイル車館", tag: "日本建築", bg: "#faf6ee", roof: "#1f2329", acc: "#1e3a8a" },
+                { id: "rc_tuner", name: "RC打ちっぱなしチューナー館", tag: "スポーツ系", bg: "#94a3b8", roof: "#334155", acc: "#38bdf8" },
+                { id: "euro_salon", name: "欧州クラシック石積みサロン", tag: "名門サロン", bg: "#f6efe0", roof: "#14532d", acc: "#d4a537" }
+            ];
+            const a = items.find(function (x) { return x.id === archId; }) || items[0];
+            return {
+                meta: a,
+                all: items,
+                svg: '<svg viewBox="0 0 120 76" class="w-full h-full">' +
+                    '<ellipse cx="60" cy="58" rx="44" ry="15" fill="#000" opacity="0.32"/>' +
+                    '<polygon points="18,32 60,52 60,68 18,48" fill="' + a.bg + '" stroke="#334155" stroke-width="1"/>' +
+                    '<polygon points="60,52 102,32 102,48 60,68" fill="' + a.bg + '" opacity="0.82" stroke="#334155" stroke-width="1"/>' +
+                    '<polygon points="24,38 54,52 54,62 24,48" fill="#60a5fa" opacity="0.72"/>' +
+                    '<polygon points="66,52 96,38 96,48 66,62" fill="#38bdf8" opacity="0.62"/>' +
+                    '<polygon points="14,30 60,8 106,30 60,52" fill="' + a.roof + '" stroke="' + a.acc + '" stroke-width="1.3"/>' +
+                    '<rect x="34" y="15" width="52" height="11" rx="3" fill="#18181b" stroke="' + a.acc + '" stroke-width="1.2"/>' +
+                    '<text x="60" y="22.8" text-anchor="middle" font-size="6.2" font-weight="900" fill="#fef08a">CAR SHOP</text>' +
+                '</svg>'
+            };
+        }
+
+        function p20RenderSetupModal(animate) {
+            if (_p20Step === 1) {
+                const info = p20ArchPreviewHTML(_p20Arch);
+                const cards = info.all.map(function (a) {
+                    const picked = a.id === _p20Arch;
+                    const pv = p20ArchPreviewHTML(a.id);
+                    return '<button type="button" onclick="p20PickDraftArch(\'' + a.id + '\')" class="p17-arch-opt ' + (picked ? "is-picked" : "") + '">' +
+                        '<div class="p17-arch-thumb">' + pv.svg + '</div>' +
+                        '<div class="text-[10.5px] font-black leading-tight text-stone-100">' + p20Esc(a.name) + '</div>' +
+                        '<div class="text-[9.5px] font-bold text-amber-300">' + p20Esc(a.tag) + '</div>' +
+                    '</button>';
+                }).join("");
+
+                const html1 =
+                    '<div class="flex items-center justify-between mb-2">' +
+                        '<span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">' + (_p20PickerOnly ? "🏛️ 店舗デザイン変更（8種）" : "STEP 1/2：店舗デザインを選ぶ") + '</span>' +
+                        (_p20PickerOnly
+                            ? '<button type="button" onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[36px] !min-w-[36px] px-2">' + (typeof svgIcon === "function" ? svgIcon("x", 16) : "✕") + '</button>'
+                            : '<span class="text-[10px] font-bold text-amber-300">無料・後から変更可</span>') +
+                    '</div>' +
+                    '<div class="p17-arch-grid">' + cards + '</div>' +
+                    (_p20PickerOnly
+                        ? '<button type="button" onclick="p20CommitSetup()" class="ui-btn ui-btn-primary w-full text-sm">✨ この建築デザインに変更する（無料）</button>'
+                        : '<button type="button" onclick="p20GotoSetupStep(2)" class="ui-btn ui-btn-primary w-full text-sm">次へ：6×6敷地＆初回5マスの道を自由に配置 ➡️</button>');
+
+                if (typeof openModal === "function") openModal(html1, !!animate);
+                return;
+            }
+
+            // STEP 2/2: 6×6自由配置盤 ＋ 車線なし自由道路（初回最大5マス・6デザイン）
+            const sp = p20Spec();
+            const roadCount = Object.keys(_p20Roads).length;
+            const roadCost = p20DraftRoadCost();
+            let cellsHtml = "";
+
+            for (let y = sp.coreY0; y <= sp.coreY1; y++) {
+                for (let x = sp.coreX0; x <= sp.coreX1; x++) {
+                    const k = p20Key(x, y);
+                    const isShop = p20InRect(x, y, _p20Shop.gx, _p20Shop.gy, 2, 2);
+                    const isGate = (y === sp.coreY1 && x === _p20Gate);
+                    const isDisp = _p20Displays.includes(k);
+                    const isPark = _p20Parkings.includes(k);
+                    const roadStyle = _p20Roads[k];
+                    const isRoadRow = (y === sp.coreY1);
+
+                    let cls = isRoadRow ? "is-road-row " : "";
+                    let inlineBg = "";
+                    let inner = isRoadRow ? '<span style="opacity:0.45;font-size:8px;">道路際</span>' : '';
+
+                    if (isShop) {
+                        cls += "is-shop";
+                        inner = (x === _p20Shop.gx && y === _p20Shop.gy) ? '<span>🏢</span><span>店舗</span>' : '<span style="opacity:0.75;">店舗</span>';
+                    } else if (isGate) {
+                        cls += "is-gate";
+                        if (roadStyle && P20_ROAD_STYLES[roadStyle]) inlineBg = 'style="background:' + P20_ROAD_STYLES[roadStyle].boardBg + ';"';
+                        inner = '<span>🚪</span><span style="color:#fde047;">出入口</span>';
+                    } else if (isDisp) {
+                        cls += "is-display";
+                        inner = '<span>🚗</span><span>展示</span>';
+                    } else if (isPark) {
+                        cls += "is-parking";
+                        inner = '<span>🅿️</span><span>駐車</span>';
+                    } else if (roadStyle && P20_ROAD_STYLES[roadStyle]) {
+                        const rs = P20_ROAD_STYLES[roadStyle];
+                        cls += "p20-setup-cell-road";
+                        inlineBg = 'style="background:' + rs.boardBg + ';"';
+                        inner = '<span>' + rs.icon + '</span><span style="font-size:8px;">' + rs.short.slice(0, 4) + '</span>';
+                    }
+
+                    cellsHtml += '<button type="button" ' + inlineBg + ' onclick="p20TapSetupCell(' + x + ',' + y + ')" class="p17-setup-cell ' + cls + '">' + inner + '</button>';
+                }
+            }
+
+            const roadPills = P20_ROAD_ORDER.map(function (id) {
+                const rs = P20_ROAD_STYLES[id];
+                return '<button type="button" onclick="p20PickDraftRoadStyle(\'' + id + '\')" class="p20-rpill ' + (_p20RoadStyle === id ? "is-on" : "") + '">' +
+                    '<i class="p20-rswatch" style="background:' + rs.swatch + ';"></i>' +
+                    '<span>' + rs.short + '</span>' +
+                    '<span class="num-tabular" style="opacity:0.85;">' + (rs.cost / 10000).toFixed(1).replace(/\.0$/, "") + '万</span>' +
+                '</button>';
+            }).join("");
+
+            const html2 =
+                '<div class="flex items-center justify-between mb-1.5">' +
+                    '<span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">STEP 2/2：6×6初期レイアウト＆道作成</span>' +
+                    '<button type="button" onclick="p20GotoSetupStep(1)" class="ui-btn ui-btn-ghost !min-h-[30px] px-2 text-[10px]">⬅️ 建物へ</button>' +
+                '</div>' +
+                '<div class="p20-setup-tools">' +
+                    '<button type="button" onclick="p20PickSetupTool(\'shop\')" class="p20-st-btn ' + (_p20Tool === "shop" ? "is-on" : "") + '"><span>🏢 店舗</span><span class="text-[8.5px] opacity-80">2×2</span></button>' +
+                    '<button type="button" onclick="p20PickSetupTool(\'gate\')" class="p20-st-btn ' + (_p20Tool === "gate" ? "is-on" : "") + '"><span>🚪 出入口</span><span class="text-[8.5px] opacity-80">道路際</span></button>' +
+                    '<button type="button" onclick="p20PickSetupTool(\'display\')" class="p20-st-btn ' + (_p20Tool === "display" ? "is-on" : "") + '"><span>🚗 展示</span><span class="text-[8.5px] opacity-80">' + _p20Displays.length + '/2</span></button>' +
+                    '<button type="button" onclick="p20PickSetupTool(\'parking\')" class="p20-st-btn ' + (_p20Tool === "parking" ? "is-on" : "") + '"><span>🅿️ 駐車</span><span class="text-[8.5px] opacity-80">' + _p20Parkings.length + '/1</span></button>' +
+                    '<button type="button" onclick="p20PickSetupTool(\'road\')" class="p20-st-btn ' + (_p20Tool === "road" ? "is-on" : "") + '"><span>🛤️ 道</span><span class="text-[8.5px] opacity-80">' + roadCount + '/5</span></button>' +
+                '</div>' +
+                '<div class="p20-road-pills">' + roadPills + '</div>' +
+                '<div class="p17-grid-wrap">' +
+                    '<div class="p17-setup-board">' + cellsHtml + '</div>' +
+                    '<div class="p17-setup-road">🛣️ 表通り（出入り口はこのすぐ上に配置）</div>' +
+                '</div>' +
+                '<div class="p20-cap-bar num-tabular">' +
+                    '<span>🛤️ 敷地内の道（車線なし）：<b>' + roadCount + ' / 5 マス</b></span>' +
+                    '<span style="color:#fde68a;">道作成経費：' + fmtYen(roadCost) + '</span>' +
+                '</div>' +
+                '<div class="grid grid-cols-3 gap-1.5">' +
+                    '<button type="button" onclick="p20AutoFillSetup()" class="ui-btn ui-btn-secondary text-[11px]">✨ おすすめ</button>' +
+                    '<button type="button" onclick="p20CommitSetup()" class="ui-btn ui-btn-primary col-span-2 text-sm">🚀 この配置で開店！</button>' +
+                '</div>';
+
+            if (typeof openModal === "function") openModal(html2, !!animate);
+        }
+
+        /* ====================================================================
+           G. 自由建築モード（#p17-build-hud）の「🚪 出入口・道」タブを6種道路へ強化
+           ==================================================================== */
+        let _p20GateTabActive = false;
+        let _p20ActiveTool = "road_asphalt"; // "gate_toggle" | "road_<style>" | "road_clear"
+
+        function _p20BuildHudOpen() { return !!document.getElementById("p17-build-hud"); }
+
+        window.p20SelectGateRoadTab = function () {
+            _p20GateTabActive = true;
+            if (typeof playSound === "function") playSound("tap");
+            p20EnhanceGateTabHud();
+        };
+
+        window.p20PickGateRoadTool = function (toolId) {
+            _p20GateTabActive = true;
+            _p20ActiveTool = toolId;
+            if (toolId.indexOf("road_") === 0 && toolId !== "road_clear") {
+                const st = p20EnsureState();
+                if (st) st.selectedStyle = toolId.slice(5);
+            }
+            if (typeof playSound === "function") playSound("tap");
+            p20EnhanceGateTabHud();
+        };
+
+        function p20EnhanceGateTabHud() {
+            const hud = document.getElementById("p17-build-hud");
+            if (!hud) { _p20GateTabActive = false; return; }
+            const tabs = hud.querySelector(".p17-cat-tabs");
+            if (!tabs) return;
+
+            const gateBtn = Array.from(tabs.querySelectorAll("button.p17-cat-btn")).find(function (b) {
+                return (b.getAttribute("onclick") || "").includes("'gate'") || (b.textContent || "").includes("出入口");
+            });
+            if (!gateBtn) return;
+
+            // タブ切替の連動（他タブを押したら p20モードを解除、出入口・道タブを押したら p20 6種道路レールを表示）
+            tabs.querySelectorAll("button.p17-cat-btn").forEach(function (b) {
+                if (b.dataset.p20Hooked) return;
+                b.dataset.p20Hooked = "1";
+                if (b === gateBtn) {
+                    b.addEventListener("click", function () {
+                        _p20GateTabActive = true;
+                        setTimeout(p20EnhanceGateTabHud, 0);
+                    }, false);
+                } else {
+                    b.addEventListener("click", function () {
+                        _p20GateTabActive = false;
+                    }, true);
+                }
+            });
+
+            if (gateBtn.classList.contains("is-on")) {
+                _p20GateTabActive = true;
+            }
+            if (!_p20GateTabActive) return;
+
+            const rail = hud.querySelector(".p17-tool-rail");
+            const noteEl = rail ? rail.nextElementSibling : null;
+            const curCnt = p20RoadCount();
+            const cap = p20GetRoadCap();
+
+            if (rail) {
+                let html = '<button type="button" onclick="p20PickGateRoadTool(\'gate_toggle\')" class="p17-tool-item ' + (_p20ActiveTool === "gate_toggle" ? "is-picked" : "") + '">' +
+                    '<span class="p17-tool-ico">🚪</span>' +
+                    '<span class="p17-tool-name">出入口</span>' +
+                    '<span class="p17-tool-cost num-tabular">¥50,000</span>' +
+                '</button>';
+
+                P20_ROAD_ORDER.forEach(function (id) {
+                    const rs = P20_ROAD_STYLES[id];
+                    const tid = "road_" + id;
+                    html += '<button type="button" onclick="p20PickGateRoadTool(\'' + tid + '\')" class="p17-tool-item ' + (_p20ActiveTool === tid ? "is-picked" : "") + '">' +
+                        '<span class="p17-tool-ico">' + rs.icon + '</span>' +
+                        '<i class="p20-tool-swatch" style="background:' + rs.swatch + ';"></i>' +
+                        '<span class="p17-tool-name">' + p20Esc(rs.short) + '</span>' +
+                        '<span class="p17-tool-cost num-tabular">' + fmtYen(rs.cost) + '</span>' +
+                    '</button>';
+                });
+
+                html += '<button type="button" onclick="p20PickGateRoadTool(\'road_clear\')" class="p17-tool-item ' + (_p20ActiveTool === "road_clear" ? "is-picked" : "") + '">' +
+                    '<span class="p17-tool-ico">🧹</span>' +
+                    '<span class="p17-tool-name">道を撤去</span>' +
+                    '<span class="p17-tool-cost">無料</span>' +
+                '</button>';
+
+                rail.innerHTML = html;
+            }
+
+            if (noteEl) {
+                const capCls = curCnt >= cap ? "p20-hud-cap is-full" : "p20-hud-cap";
+                let desc = "";
+                if (_p20ActiveTool === "gate_toggle") desc = "表通り沿いの所有マスに出入り口を設置/撤去";
+                else if (_p20ActiveTool === "road_clear") desc = "撤去したい道のマスをタップ（上限枠が戻ります）";
+                else {
+                    const rs = P20_ROAD_STYLES[_p20ActiveTool.slice(5)];
+                    desc = rs ? (rs.name + "（経費 " + fmtYen(rs.cost) + "・美観+" + rs.beauty + "・車線なし）") : "";
+                }
+                noteEl.className = "text-[10px] mt-1.5 text-stone-300 flex flex-wrap items-center gap-1.5";
+                noteEl.innerHTML = '<span class="' + capCls + ' num-tabular">🛤️ 道 ' + curCnt + '/' + cap + 'マス</span><span>' + p20Esc(desc) + '</span>';
+            }
+        }
+
+        const hudObs = new MutationObserver(function () {
+            const hud = document.getElementById("p17-build-hud");
+            if (!hud) {
+                if (_p20GateTabActive) {
+                    _p20GateTabActive = false;
+                    p20RenderGridSvg();
+                }
+                return;
+            }
+            p20EnhanceGateTabHud();
+            p20RenderGridSvg();
+        });
+        hudObs.observe(document.body, { childList: true, subtree: true });
+
+        /* マップタップで車線なし自由道路を作成・張替・撤去（経費計上＋初回5マス上限判定） */
+        function p20ApplyGateOrRoadAt(gx, gy) {
+            const p20 = p20EnsureState();
+            const p17 = gameState.p17;
+            const sp = p20Spec();
+            const k = p20Key(gx, gy);
+
+            if (!p20IsBuildable(gx, gy)) {
+                if (typeof playSound === "function") playSound("error");
+                if (typeof showToast === "function") showToast("🔒 自社敷地（更地）のマスをタップしてください", "warn");
+                return;
+            }
+
+            if (_p20ActiveTool === "gate_toggle") {
+                if (gy !== sp.coreY1) {
+                    if (typeof playSound === "function") playSound("error");
+                    if (typeof showToast === "function") showToast("出入り口は表通りに面した最前列のマスに配置できます", "warn");
+                    return;
+                }
+                if (p20InRect(gx, gy, p17.shopPos.gx, p17.shopPos.gy, 2, 2) || (p17.workshop && p20InRect(gx, gy, p17.workshop.gx, p17.workshop.gy, 2, 2))) {
+                    if (typeof playSound === "function") playSound("error");
+                    if (typeof showToast === "function") showToast("建物と重ならない道路沿いのマスを選んでください", "warn");
+                    return;
+                }
+                if (p17.gates.includes(gx)) {
+                    if (p17.gates.length <= 1) {
+                        if (typeof playSound === "function") playSound("error");
+                        if (typeof showToast === "function") showToast("出入り口は最低1ヶ所必要です（先に別の場所へ増設してください）", "warn");
+                        return;
+                    }
+                    p17.gates = p17.gates.filter(function (x) { return x !== gx; });
+                    if (typeof playSound === "function") playSound("tap");
+                    if (typeof showToast === "function") showToast("🚪 出入り口を撤去しました", "info");
+                } else {
+                    const gCost = 50000;
+                    if (gameState.money < gCost) {
+                        if (typeof playSound === "function") playSound("error");
+                        if (typeof showToast === "function") showToast("資金が不足しています（¥50,000）", "warn");
+                        return;
+                    }
+                    gameState.money -= gCost;
+                    gameState.monthlyProfit = (gameState.monthlyProfit || 0) - gCost;
+                    p17.gates.push(gx);
+                    delete p17.decos[k];
+                    if (typeof playSound === "function") playSound("build");
+                    if (typeof spawnSFX === "function") spawnSFX("出入口経費 -" + fmtYen(gCost), "dec");
+                    if (typeof showToast === "function") showToast("🚪 新しい出入り口を設置しました！", "good");
+                }
+            } else if (_p20ActiveTool === "road_clear") {
+                if (p20.roads[k]) {
+                    const old = P20_ROAD_STYLES[p20.roads[k]];
+                    delete p20.roads[k];
+                    if (old && old.beauty) gameState.beauty = Math.max(0, (gameState.beauty || 0) - old.beauty);
+                    if (typeof playSound === "function") playSound("tap");
+                    if (typeof showToast === "function") showToast("🧹 道を撤去しました（残り " + p20RoadCount() + "/" + p20GetRoadCap() + " マス）", "info");
+                } else {
+                    if (typeof showToast === "function") showToast("このマスに道はありません", "info");
+                }
+            } else if (_p20ActiveTool.indexOf("road_") === 0) {
+                const styleId = _p20ActiveTool.slice(5);
+                const rs = P20_ROAD_STYLES[styleId];
+                if (!rs) return;
+
+                // 建物・展示枠・駐車場・設備・売店の上はブロック
+                if (p20InRect(gx, gy, p17.shopPos.gx, p17.shopPos.gy, 2, 2) || (p17.workshop && p20InRect(gx, gy, p17.workshop.gx, p17.workshop.gy, 2, 2))) {
+                    if (typeof playSound === "function") playSound("error");
+                    if (typeof showToast === "function") showToast("建物の下には道を作成できません", "warn");
+                    return;
+                }
+                const occTile = (gameState.tiles || []).find(function (t) { return t && t.gx === gx && t.gy === gy && t.type && t.type !== "empty"; });
+                if (occTile) {
+                    if (typeof playSound === "function") playSound("error");
+                    if (typeof showToast === "function") showToast("展示枠・駐車場・設備のない空きマスに道を作成してください", "warn");
+                    return;
+                }
+                if (gameState.p18 && gameState.p18.shops && gameState.p18.shops[k]) {
+                    if (typeof playSound === "function") playSound("error");
+                    if (typeof showToast === "function") showToast("売店・自販機のあるマスには道を作成できません", "warn");
+                    return;
+                }
+
+                // 同じデザインを再タップ → 撤去
+                if (p20.roads[k] === styleId) {
+                    delete p20.roads[k];
+                    gameState.beauty = Math.max(0, (gameState.beauty || 0) - rs.beauty);
+                    if (typeof playSound === "function") playSound("tap");
+                    if (typeof showToast === "function") showToast("🧹 道を撤去しました（" + p20RoadCount() + "/" + p20GetRoadCap() + " マス）", "info");
+                } else {
+                    const isRepave = !!p20.roads[k];
+                    const cap = p20GetRoadCap();
+                    if (!isRepave && p20RoadCount() >= cap) {
+                        if (typeof playSound === "function") playSound("error");
+                        if (typeof showToast === "function") {
+                            showToast("🛤️ 道の上限（" + cap + "マス）に達しています！" + (cap <= 5 ? "土地を拡張するか店舗ランクを上げると上限が増えます" : ""), "warn");
+                        }
+                        return;
+                    }
+                    if (gameState.money < rs.cost) {
+                        if (typeof playSound === "function") playSound("error");
+                        if (typeof showToast === "function") showToast("道作成の経費（" + fmtYen(rs.cost) + "）が不足しています", "warn");
+                        return;
+                    }
+                    if (isRepave) {
+                        const prev = P20_ROAD_STYLES[p20.roads[k]];
+                        if (prev && prev.beauty) gameState.beauty = Math.max(0, (gameState.beauty || 0) - prev.beauty);
+                    }
+                    gameState.money -= rs.cost;
+                    gameState.monthlyProfit = (gameState.monthlyProfit || 0) - rs.cost;
+                    gameState.beauty = (gameState.beauty || 0) + rs.beauty;
+                    p20.roads[k] = styleId;
+                    delete p17.decos[k];
+                    if (typeof playSound === "function") playSound("build");
+                    if (typeof spawnSFX === "function") spawnSFX(rs.icon + " 経費 -" + fmtYen(rs.cost), "dec");
+                    if (typeof showToast === "function") {
+                        showToast(rs.icon + " " + rs.name + "を" + (isRepave ? "張り替え" : "作成") + "しました（" + p20RoadCount() + "/" + cap + "マス・経費 " + fmtYen(rs.cost) + "）", "good");
+                    }
+                }
+            }
+
+            p20SyncGridItems();
+            p20RefreshEverything();
+            p20EnhanceGateTabHud();
+            if (typeof saveGame === "function") saveGame();
+        }
+
+        /* マップタップを p17 より手前でキャプチャして 6種道路ツールを実行 */
+        const vp = document.getElementById("iso-viewport");
+        if (vp && !vp.dataset.p20TapBound) {
+            vp.dataset.p20TapBound = "1";
+            let x0 = 0, y0 = 0;
+            vp.addEventListener("pointerdown", function (ev) { x0 = ev.clientX; y0 = ev.clientY; }, true);
+            vp.addEventListener("pointerup", function (ev) {
+                if (!_p20GateTabActive || !_p20BuildHudOpen()) return;
+                if (ev.target && ev.target.closest && ev.target.closest("#p17-build-hud, button")) return;
+                if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) return;
+                ev.stopImmediatePropagation();
+                ev.stopPropagation();
+                const world = document.getElementById("iso-world");
+                if (!world) return;
+                const rect = world.getBoundingClientRect();
+                const scale = (typeof camState === "object" && camState && camState.scale)
+                    ? camState.scale : (rect.width / (world.offsetWidth || 1280));
+                const iso = p20ScreenToIso((ev.clientX - rect.left) / scale, (ev.clientY - rect.top) / scale);
+                p20ApplyGateOrRoadAt(Math.floor(iso.gx), Math.floor(iso.gy));
+            }, true);
+        }
+
+        /* ====================================================================
+           H. 既存関数フック（描画・土地拡張フラグ・店舗メニュー導線）
+           ==================================================================== */
+        function p20RefreshEverything() {
+            p20SyncGridItems();
+            if (typeof renderGroundAndRoads === "function") renderGroundAndRoads();
+            if (typeof renderBuildings === "function") renderBuildings();
+            if (typeof renderTilesAndCars === "function") renderTilesAndCars();
+            p20RenderCleanGround();
+            p20RenderGridSvg();
+            if (typeof updateHUD === "function") updateHUD();
+        }
+
+        if (typeof v16RenderGridSvg === "function") {
+            v16RenderGridSvg = function () {
+                try { p20RenderGridSvg(); } catch (e) {}
+            };
+        }
+
+        if (typeof renderGroundAndRoads === "function") {
+            const baseGround20 = renderGroundAndRoads;
+            renderGroundAndRoads = function () {
+                const r = baseGround20.apply(this, arguments);
+                try { p20RenderCleanGround(); p20RenderGridSvg(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof renderBuildings === "function") {
+            const baseBld20 = renderBuildings;
+            renderBuildings = function () {
+                const r = baseBld20.apply(this, arguments);
+                try { p20StripLegacyP2North(); } catch (e) {}
+                return r;
+            };
+        }
+
+        /* #tiles-layer から旧v16ゲート(4,11)と「⚠️ 通路未接続」バッジを除去して見た目を完全クリーンに */
+        if (typeof v16ExtrasHTML === "function") {
+            v16ExtrasHTML = function () {
+                return (typeof v16StreetFurnitureHTML === "function") ? v16StreetFurnitureHTML() : "";
+            };
+        }
+
+        /* 実際に土地拡張で買収したとき userExpanded フラグを立てて保護する */
+        ["p16BuySingleCell", "p16BuySelectedBatch", "p15ExecutePurchase"].forEach(function (fnName) {
+            if (typeof window[fnName] === "function") {
+                const orig = window[fnName];
+                window[fnName] = function () {
+                    const beforeN = p20OwnedCount();
+                    const r = orig.apply(this, arguments);
+                    try {
+                        if (p20OwnedCount() > beforeN && gameState && gameState.p15) {
+                            gameState.p15.userExpanded = true;
+                            p20SyncGridItems();
+                            p20RenderCleanGround();
+                            p20RenderGridSvg();
+                        }
+                    } catch (e) {}
+                    return r;
+                };
+            }
+        });
+
+        /* 店舗メニューに「敷地内の道を作る」＆「6×6初期レイアウトをやり直す」ボタンを追加 */
+        if (typeof window.p17OpenShopMenuModal === "function") {
+            const baseShopMenu20 = window.p17OpenShopMenuModal;
+            window.p17OpenShopMenuModal = function () {
+                const r = baseShopMenu20.apply(this, arguments);
+                try {
+                    const card = document.getElementById("modal-card");
+                    if (!card || card.querySelector("[data-p20-road-btn]")) return r;
+                    const buildBtn = card.querySelector('button[onclick*="p17ToggleBuildStudio"]');
+                    if (buildBtn) {
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.dataset.p20RoadBtn = "1";
+                        btn.className = "ui-btn ui-btn-secondary w-full text-xs";
+                        btn.textContent = "🛤️ 敷地内の道を作る（現在 " + p20RoadCount() + "/" + p20GetRoadCap() + "マス・6デザイン）";
+                        btn.onclick = function () {
+                            if (typeof closeModal === "function") closeModal();
+                            if (typeof window.p17ToggleBuildStudio === "function") window.p17ToggleBuildStudio(true, "gate", "gate_toggle");
+                            setTimeout(function () { window.p20SelectGateRoadTab(); }, 30);
+                        };
+                        buildBtn.insertAdjacentElement("afterend", btn);
+                    }
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* 起動時・セッション開始時の即時クリーン化 */
+        if (typeof startGameSession === "function") {
+            const baseStart20 = startGameSession;
+            startGameSession = function () {
+                const r = baseStart20.apply(this, arguments);
+                try {
+                    p20EnsureState();
+                    p20RefreshEverything();
+                    if (typeof centerCamera === "function") centerCamera();
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        const boot20 = function () {
+            try {
+                p20EnsureState();
+                p20RefreshEverything();
+                if (typeof centerCamera === "function") centerCamera();
+            } catch (e) {}
+        };
+        if (document.readyState === "complete") setTimeout(boot20, 380);
+        else window.addEventListener("load", function () { setTimeout(boot20, 380); });
     })();
 </script>
 </body>
