@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p23">
+    <meta name="app-version" content="p25">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -41135,8 +41135,7 @@ body.p18-build-open .p18-shop-node { pointer-events: none !important; }
 
                 // A. 「既存回転」モードON時：タップした建物／設備をその場で90°回転（無料！）
                 if (_p22RotateToolActive) {
-                    ev.stopImmediatePropagation();
-                    ev.stopPropagation();
+                    if (window._p24MarkTapConsumed) window._p24MarkTapConsumed(ev);
                     const p17 = gameState && gameState.p17;
                     const s = p22EnsureState();
                     if (p17 && p17.shopPos && p22InRect(gx, gy, p17.shopPos.gx, p17.shopPos.gy, 2, 2)) {
@@ -42361,6 +42360,1851 @@ body.p23-live-setup #v9-hud { opacity: 0.25; pointer-events: none !important; }
         };
         if (document.readyState === "complete") setTimeout(boot23, 560);
         else window.addEventListener("load", function () { setTimeout(boot23, 560); });
+    })();
+</script>
+
+<style id="p24-style">
+/* ===== p24：建物透過（X-Ray）・最前面色分けガイド・誤移動防止・完全時間停止 ===== */
+#p24-grid-overlay {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 2460; overflow: visible;
+}
+/* 旧p23ガイドはp24最前面ガイドへ一本化して二重描画を防止 */
+#p23-dir-guides { display: none !important; }
+/* 配置モード中：建物・車両・設備・来客のタップ貫通＆クリア透過（X-Ray ON時） */
+body.p24-placing-mode #buildings-layer,
+body.p24-placing-mode #buildings-layer *,
+body.p24-placing-mode #p17-workshop-layer,
+body.p24-placing-mode #p17-workshop-layer *,
+body.p24-placing-mode #tiles-layer,
+body.p24-placing-mode #tiles-layer *,
+body.p24-placing-mode #p18-shop-layer,
+body.p24-placing-mode #p18-shop-layer *,
+body.p24-placing-mode #p17-deco-layer,
+body.p24-placing-mode #p17-deco-layer *,
+body.p24-placing-mode #visitors-layer,
+body.p24-placing-mode #visitors-layer *,
+body.p24-placing-mode #traffic-layer,
+body.p24-placing-mode #labels-layer,
+body.p24-placing-mode #labels-layer *,
+body.p24-placing-mode #p9-spots-layer,
+body.p24-placing-mode #p11-hap-layer {
+  pointer-events: none !important;
+}
+body.p24-placing-mode #labels-layer,
+body.p24-placing-mode #p9-spots-layer,
+body.p24-placing-mode #p11-hap-layer {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+body.p24-placing-mode #visitors-layer,
+body.p24-placing-mode #traffic-layer {
+  opacity: 0.35 !important;
+  transition: opacity 0.2s ease;
+}
+/* 透過ON（デフォルト）：建物本体をくっきり透かして足元のマス目を鮮明に */
+body.p24-placing-mode.p24-xray-on #buildings-layer > div > svg,
+body.p24-placing-mode.p24-xray-on #p17-workshop-layer > div > svg {
+  opacity: 0.27 !important;
+  filter: saturate(0.72) brightness(1.08) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.16)) !important;
+  transition: opacity 0.18s ease, filter 0.18s ease;
+}
+body.p24-placing-mode.p24-xray-on #tiles-layer > div > div,
+body.p24-placing-mode.p24-xray-on #p18-shop-layer .p18-shop-node,
+body.p24-placing-mode.p24-xray-on #p17-deco-layer > div {
+  opacity: 0.50 !important;
+  transition: opacity 0.18s ease;
+}
+/* 透過OFF（実物確認モード）：建物の本来の見た目を確認しつつガイドは薄めに */
+body.p24-placing-mode:not(.p24-xray-on) #buildings-layer > div > svg,
+body.p24-placing-mode:not(.p24-xray-on) #p17-workshop-layer > div > svg {
+  opacity: 0.96 !important;
+  filter: none !important;
+  transition: opacity 0.18s ease;
+}
+body.p24-placing-mode:not(.p24-xray-on) #tiles-layer > div > div,
+body.p24-placing-mode:not(.p24-xray-on) #p18-shop-layer .p18-shop-node,
+body.p24-placing-mode:not(.p24-xray-on) #p17-deco-layer > div {
+  opacity: 0.96 !important;
+}
+body.p24-placing-mode:not(.p24-xray-on) #p24-grid-overlay {
+  opacity: 0.35 !important;
+}
+/* 画面固定ON時：カーソルを十字（配置専用）にして誤ドラッグ感をゼロに */
+body.p24-placing-mode.p24-cam-locked #iso-viewport {
+  cursor: crosshair !important;
+}
+/* 配置HUDに追加するスマートコントロール（透過切替・画面固定・時間停止表示） */
+.p24-ctl-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px;
+  margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.p24-mini-toggle {
+  min-height: 28px; padding: 2px 9px; border-radius: 9999px;
+  font-size: 10px; font-weight: 900; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #141210; color: #d6d3d1; border: 1px solid #57534e;
+  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+}
+.p24-mini-toggle:active { transform: scale(0.95); }
+.p24-mini-toggle.is-on {
+  background: rgba(56, 189, 248, 0.22); color: #e0f2fe; border-color: #38bdf8;
+}
+.p24-mini-toggle.is-lock {
+  background: rgba(245, 158, 11, 0.24); color: #fef08a; border-color: #fbbf24;
+}
+.p24-legend-strip {
+  display: flex; flex-wrap: wrap; gap: 5px 7px; margin-top: 4px;
+  font-size: 9px; font-weight: 800; color: #e7e5e4;
+}
+.p24-leg-item { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.p24-leg-item i {
+  width: 9px; height: 9px; border-radius: 2.5px; display: inline-block;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+}
+/* 建築配置モード中：上部の速度ボタンを停止ロック表示に */
+body.p24-placing-mode #btn-speed,
+body.p24-placing-mode [data-v81-speed] {
+  opacity: 0.55 !important;
+}
+.p24-stop-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9999px;
+  background: rgba(14, 165, 233, 0.22); border: 1px solid #38bdf8; color: #bae6fd;
+  font-size: 9.5px; font-weight: 900; white-space: nowrap;
+}
+@keyframes p24PreviewPulse {
+  0%, 100% { fill-opacity: 0.34; stroke-opacity: 1; }
+  50%      { fill-opacity: 0.52; stroke-opacity: 0.78; }
+}
+.p24-pv-poly { animation: p24PreviewPulse 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .p24-pv-poly { animation: none !important; } }
+</style>
+<script id="p24-script">
+(function p24Bootstrap() {
+        if (window._p24Installed) return;
+        window._p24Installed = true;
+
+        /* ====================================================================
+           A. 共通定数・状態・座標ヘルパー
+           ==================================================================== */
+        const P24_DIR_META = {
+            S: { id: "S", short: "南↓", arrow: "↓", dx: 0,  dy: 1  },
+            E: { id: "E", short: "東→", arrow: "→", dx: 1,  dy: 0  },
+            N: { id: "N", short: "北↑", arrow: "↑", dx: 0,  dy: -1 },
+            W: { id: "W", short: "西←", arrow: "←", dx: -1, dy: 0  }
+        };
+
+        let _p24XrayOn = true;        // 配置モード中の建物透過（デフォルトON）
+        let _p24CamLocked = false;    // 画面固定トグル（ONでドラッグ完全停止・連続配置向き）
+        let _p24HoverCell = null;     // { gx, gy } プレビュー対象セル
+        let _p24ConsumedEvent = null; // 同一pointerup内の二重発火防止
+
+        window._p24CameraLocked = false;
+        window._p24MarkTapConsumed = function (ev) { _p24ConsumedEvent = ev; };
+        window._p24TapConsumed = function (ev) { return !!ev && _p24ConsumedEvent === ev; };
+
+        function p24NormDir(d) { return P24_DIR_META[d] ? d : "S"; }
+        function p24Key(gx, gy) { return Math.floor(gx) + "," + Math.floor(gy); }
+        function p24Parse(k) { const p = String(k).split(","); return { gx: parseInt(p[0], 10), gy: parseInt(p[1], 10) }; }
+        function p24InRect(gx, gy, rx, ry, w, h) { return gx >= rx && gx < rx + w && gy >= ry && gy < ry + h; }
+        function p24RoadGy() {
+            return (typeof V16_SIDEWALK_GY === "number" && V16_SIDEWALK_GY >= 6) ? Math.round(V16_SIDEWALK_GY) : 12;
+        }
+        function p24Spec() {
+            const roadGy = p24RoadGy();
+            const coreX0 = roadGy >= 10 ? 3 : 0;
+            return {
+                roadGy: roadGy,
+                coreX0: coreX0, coreX1: coreX0 + 5,
+                coreY0: roadGy - 6, coreY1: roadGy - 1
+            };
+        }
+        function p24IsBuildable(gx, gy) {
+            const p15 = gameState && gameState.p15;
+            if (!p15 || !p15.owned) return false;
+            const k = p24Key(gx, gy);
+            return !!p15.owned[k] && !(p15.buildings && p15.buildings[k]);
+        }
+        function p24ScreenToIso(wx, wy) {
+            if (typeof isoToScreen !== "function") return { gx: 0, gy: 0 };
+            const p0 = isoToScreen(0, 0), px = isoToScreen(1, 0), py = isoToScreen(0, 1);
+            const ax = px.x - p0.x, ay = px.y - p0.y, bx = py.x - p0.x, by = py.y - p0.y;
+            const det = ax * by - ay * bx;
+            if (Math.abs(det) < 1e-6) return { gx: 0, gy: 0 };
+            const dx = wx - p0.x, dy = wy - p0.y;
+            return { gx: (dx * by - dy * bx) / det, gy: (ax * dy - ay * dx) / det };
+        }
+        function p24Poly(pts) {
+            return pts.map(function (q) {
+                const p = isoToScreen(q[0], q[1]);
+                return p.x + "," + p.y;
+            }).join(" ");
+        }
+
+        function p24IsPlacingMode() {
+            return !!window._p23SetupOpen || !!document.getElementById("p17-build-hud");
+        }
+        window._p24IsPlacingMode = p24IsPlacingMode;
+        window._p23IsPlacingMode = p24IsPlacingMode;
+
+        /* ====================================================================
+           B. 配置モード中の「完全時間停止 ＆ イベント完全休止」多層ロックシステム
+           ==================================================================== */
+        let _p24Frozen = false;
+        let _p24SavedSpeed = 1;
+        let _p24DeferredPopups = [];
+        let _p24DeferredEvents = [];
+
+        function p24SyncFreezeState() {
+            const placing = p24IsPlacingMode();
+            document.body.classList.toggle("p24-placing-mode", placing);
+            document.body.classList.toggle("p24-xray-on", placing && _p24XrayOn);
+            document.body.classList.toggle("p24-cam-locked", placing && _p24CamLocked);
+            window._p24CameraLocked = placing && _p24CamLocked;
+
+            if (placing) {
+                if (!_p24Frozen && gameState) {
+                    _p24SavedSpeed = (gameState.speed && gameState.speed > 0)
+                        ? gameState.speed
+                        : ((typeof v9ResumeSpeed === "number" && v9ResumeSpeed > 0) ? v9ResumeSpeed : 1);
+                    _p24Frozen = true;
+                }
+                if (gameState && gameState.speed !== 0) {
+                    gameState.speed = 0;
+                    if (typeof v81SyncSpeedUI === "function") {
+                        try { v81SyncSpeedUI(); } catch (e) {}
+                    }
+                }
+            } else if (_p24Frozen) {
+                _p24Frozen = false;
+                _p24HoverCell = null;
+                _p24CamLocked = false;
+                window._p24CameraLocked = false;
+                document.body.classList.remove("p24-cam-locked");
+                p24ClearOverlay();
+
+                if (gameState && !window._p22ManualPause) {
+                    // モーダルが開いていなければ元の速度へ自動復帰
+                    const ov = document.getElementById("modal-overlay");
+                    const modalOpen = !!ov && !ov.classList.contains("hidden");
+                    if (!modalOpen && _p24SavedSpeed > 0) {
+                        gameState.speed = _p24SavedSpeed;
+                        if (typeof v81SyncSpeedUI === "function") {
+                            try { v81SyncSpeedUI(); } catch (e) {}
+                        }
+                    }
+                }
+
+                // 配置モード中に保留されていたイベント・ポップアップを落ち着いてから順番に復帰
+                if (_p24DeferredPopups.length > 0 || _p24DeferredEvents.length > 0) {
+                    const pList = _p24DeferredPopups.splice(0);
+                    const eList = _p24DeferredEvents.splice(0);
+                    setTimeout(function () {
+                        if (p24IsPlacingMode()) {
+                            _p24DeferredPopups = pList.concat(_p24DeferredPopups);
+                            _p24DeferredEvents = eList.concat(_p24DeferredEvents);
+                            return;
+                        }
+                        pList.forEach(function (fn) {
+                            try { if (typeof queuePopup === "function") queuePopup(fn); } catch (e) {}
+                        });
+                        if (eList.length > 0 && typeof queuePopup === "function") {
+                            eList.forEach(function (args) {
+                                queuePopup(function () {
+                                    if (typeof eventModal === "function") eventModal.apply(null, args);
+                                });
+                            });
+                        }
+                    }, 1200);
+                }
+            }
+        }
+
+        // 1. 日次進行・交通・来客・イベント・ポップアップ・ハプニングを配置モード中は完全停止
+        if (typeof advanceDay === "function") {
+            const baseAdv24 = advanceDay;
+            advanceDay = function () {
+                if (p24IsPlacingMode()) return;
+                return baseAdv24.apply(this, arguments);
+            };
+        }
+        if (typeof updateTrafficAndVisitors === "function") {
+            const baseUpd24 = updateTrafficAndVisitors;
+            updateTrafficAndVisitors = function () {
+                if (p24IsPlacingMode()) return;
+                return baseUpd24.apply(this, arguments);
+            };
+        }
+        if (typeof spawnVisitor === "function") {
+            const baseSpv24 = spawnVisitor;
+            spawnVisitor = function () {
+                if (p24IsPlacingMode()) return null;
+                return baseSpv24.apply(this, arguments);
+            };
+        }
+        if (typeof spawnRoadCar === "function") {
+            const baseSpr24 = spawnRoadCar;
+            spawnRoadCar = function () {
+                if (p24IsPlacingMode()) return;
+                return baseSpr24.apply(this, arguments);
+            };
+        }
+        if (typeof queuePopup === "function") {
+            const baseQ24 = queuePopup;
+            queuePopup = function (fn) {
+                if (p24IsPlacingMode()) {
+                    if (typeof fn === "function") _p24DeferredPopups.push(fn);
+                    return;
+                }
+                return baseQ24.apply(this, arguments);
+            };
+        }
+        if (typeof eventModal === "function") {
+            const baseEv24 = eventModal;
+            eventModal = function () {
+                if (p24IsPlacingMode()) {
+                    _p24DeferredEvents.push(Array.prototype.slice.call(arguments));
+                    return;
+                }
+                return baseEv24.apply(this, arguments);
+            };
+        }
+        if (typeof window.p14OpenUpdateModal === "function") {
+            const baseUpdMod24 = window.p14OpenUpdateModal;
+            window.p14OpenUpdateModal = function (isAuto) {
+                if (isAuto && p24IsPlacingMode()) return;
+                return baseUpdMod24.apply(this, arguments);
+            };
+        }
+        if (typeof p9MaybeSpawnSpot === "function") {
+            const baseP9Sp24 = p9MaybeSpawnSpot;
+            p9MaybeSpawnSpot = function () {
+                if (p24IsPlacingMode()) return;
+                return baseP9Sp24.apply(this, arguments);
+            };
+        }
+        if (typeof p11MaybeSpawnHappening === "function") {
+            const baseP11H24 = p11MaybeSpawnHappening;
+            p11MaybeSpawnHappening = function () {
+                if (p24IsPlacingMode()) return;
+                return baseP11H24.apply(this, arguments);
+            };
+        }
+
+        // 2. 配置モード中に速度変更・ポーズ解除が走らないようガード
+        ["toggleGameSpeed", "v9TogglePause", "v81SetSpeed"].forEach(function (fnName) {
+            if (typeof window[fnName] === "function") {
+                const origFn = window[fnName];
+                window[fnName] = function () {
+                    if (p24IsPlacingMode()) {
+                        if (gameState) gameState.speed = 0;
+                        if (typeof showToast === "function") {
+                            showToast("⏸️ 配置モード中は時間が停止しています（配置完了後に自動で再開します）", "info");
+                        }
+                        return;
+                    }
+                    return origFn.apply(this, arguments);
+                };
+            }
+        });
+
+        // 200ms の超軽量ロック監視（v9-autopause等がモーダル閉じ時にspeedを戻しても即座に0へロック）
+        setInterval(p24SyncFreezeState, 200);
+
+        /* ====================================================================
+           C. 現在選択中ツールの判定＆配置可否チェック
+           ==================================================================== */
+        function p24CurrentToolInfo() {
+            // 1. 初回ライブ配置モード
+            const setupHud = document.getElementById("p23-setup-hud");
+            if (window._p23SetupOpen && setupHud) {
+                const active = setupHud.querySelector(".p23-tool-btn.is-on");
+                const oc = active ? (active.getAttribute("onclick") || "") : "";
+                const m = oc.match(/p23PickSetupTool\('([^']+)'\)/);
+                const tool = m ? m[1] : "shop";
+                return {
+                    mode: "setup",
+                    tool: tool,
+                    size: tool === "shop" ? 2 : 1,
+                    roadEdgeOnly: tool === "gate",
+                    isClear: tool === "clear",
+                    isRoad: tool === "road",
+                    ignoreKind: tool === "shop" ? "shop" : null,
+                    restrictCore: true,
+                    placeLabel: {
+                        shop: "🏢 店舗(2×2)", gate: "🚪 出入口", display: "🚗 展示枠",
+                        parking: "🅿️ 駐車場", road: "🛤️ 道", clear: "🧹 撤去"
+                    }[tool] || "配置"
+                };
+            }
+
+            // 2. 自由建築モード
+            const hud = document.getElementById("p17-build-hud");
+            if (!hud) return null;
+            const picked = hud.querySelector(".p17-tool-item.is-picked");
+            const oc = picked ? (picked.getAttribute("onclick") || "") : "";
+            const isShop = oc.includes("move_shop");
+            const isWs = oc.includes("build_ws1") || oc.includes("build_ws2");
+            const isGate = oc.includes("gate_toggle");
+            const isRoad = oc.includes("road_") && !oc.includes("road_clear");
+            const isClear = oc.includes("lot_clear") || oc.includes("road_clear") || oc.includes("p18_clear");
+            const nmEl = picked ? picked.querySelector(".p17-tool-name") : null;
+            return {
+                mode: "build",
+                tool: oc,
+                size: (isShop || isWs) ? 2 : 1,
+                roadEdgeOnly: isGate,
+                isClear: isClear,
+                isRoad: isRoad,
+                ignoreKind: isShop ? "shop" : (isWs ? "workshop" : null),
+                restrictCore: false,
+                placeLabel: nmEl ? nmEl.textContent : "配置"
+            };
+        }
+
+        function p24CanPlaceAt(gx, gy, info) {
+            if (!info || !gameState || !gameState.p17) return false;
+            const sp = p24Spec();
+            const p17 = gameState.p17;
+            const gates = Array.isArray(p17.gates) ? p17.gates : [];
+
+            const cellOkBase = function (cx, cy) {
+                if (info.restrictCore && (cx < sp.coreX0 || cx > sp.coreX1 || cy < sp.coreY0 || cy > sp.coreY1)) return false;
+                if (!p24IsBuildable(cx, cy)) return false;
+                if (info.ignoreKind !== "shop" && p17.shopPos && p24InRect(cx, cy, p17.shopPos.gx, p17.shopPos.gy, 2, 2)) return false;
+                if (info.ignoreKind !== "workshop" && p17.workshop && p24InRect(cx, cy, p17.workshop.gx, p17.workshop.gy, 2, 2)) return false;
+                return true;
+            };
+
+            if (info.isClear) {
+                if (info.restrictCore && (gx < sp.coreX0 || gx > sp.coreX1 || gy < sp.coreY0 || gy > sp.coreY1)) return false;
+                return p24IsBuildable(gx, gy);
+            }
+            if (info.roadEdgeOnly) {
+                return gy === sp.coreY1 && cellOkBase(gx, gy);
+            }
+            if (info.size === 2) {
+                const sx = info.restrictCore ? Math.min(sp.coreX1 - 1, Math.max(sp.coreX0, gx)) : gx;
+                const sy = info.restrictCore ? Math.min(sp.coreY1 - 1, Math.max(sp.coreY0, gy)) : gy;
+                for (let dx = 0; dx < 2; dx++) {
+                    for (let dy = 0; dy < 2; dy++) {
+                        const cx = sx + dx, cy = sy + dy;
+                        if (!cellOkBase(cx, cy)) return false;
+                        if (!info.restrictCore && cy === sp.coreY1 && gates.includes(cx)) return false;
+                        const t = (gameState.tiles || []).find(function (x) {
+                            return x && Math.floor(Number(x.gx) + 0.01) === cx && Math.floor(Number(x.gy) + 0.01) === cy;
+                        });
+                        if (!info.restrictCore && t && (gameState.inventory || []).some(function (c) { return c.tileId === t.id; })) return false;
+                    }
+                }
+                return true;
+            }
+            // 1×1 配置
+            if (!cellOkBase(gx, gy)) return false;
+            if (!info.isRoad && gy === sp.coreY1 && gates.includes(gx)) return false;
+            const occTile = (gameState.tiles || []).find(function (t) {
+                return t && t.type && t.type !== "empty" && Math.floor(Number(t.gx) + 0.01) === gx && Math.floor(Number(t.gy) + 0.01) === gy;
+            });
+            if (occTile) return false;
+            if (gameState.p18 && gameState.p18.shops && gameState.p18.shops[p24Key(gx, gy)]) return false;
+            return true;
+        }
+
+        /* ====================================================================
+           D. 最前面カラーマス目オーバーレイ（#p24-grid-overlay）描画
+           ==================================================================== */
+        function p24EnsureOverlaySvg() {
+            const world = document.getElementById("iso-world");
+            if (!world) return null;
+            let svg = document.getElementById("p24-grid-overlay");
+            if (!svg) {
+                svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                svg.setAttribute("id", "p24-grid-overlay");
+                const gSvg = document.getElementById("ground-svg");
+                svg.setAttribute("viewBox", (gSvg && gSvg.getAttribute("viewBox")) || "0 0 1280 920");
+                world.appendChild(svg);
+            }
+            return svg;
+        }
+
+        function p24ClearOverlay() {
+            const svg = document.getElementById("p24-grid-overlay");
+            if (svg) svg.innerHTML = "";
+        }
+
+        function p24DrawOverlay() {
+            p24SyncFreezeState();
+            const placing = p24IsPlacingMode();
+            if (!placing || typeof isoToScreen !== "function") {
+                p24ClearOverlay();
+                return;
+            }
+            const svg = p24EnsureOverlaySvg();
+            if (!svg) return;
+
+            const info = p24CurrentToolInfo();
+            const isSetup = !!(info && info.mode === "setup");
+            const sp = p24Spec();
+            const p17 = gameState && gameState.p17;
+            const p20 = gameState && gameState.p20;
+            const p22 = (gameState && gameState.p22) || { shopDir: "S", workshopDir: "S", tileDirs: {}, shopStandDirs: {} };
+            const owned = (gameState && gameState.p15 && gameState.p15.owned) || {};
+            const gates = (p17 && Array.isArray(p17.gates)) ? p17.gates : [];
+            const roadMap = (p20 && p20.roads) || {};
+            const decoMap = (p17 && p17.decos) || {};
+            const standMap = (gameState.p18 && gameState.p18.shops) || {};
+            const tileMap = {};
+            (gameState.tiles || []).forEach(function (t) {
+                if (t && t.type && t.type !== "empty") {
+                    tileMap[p24Key(Math.floor(Number(t.gx) + 0.01), Math.floor(Number(t.gy) + 0.01))] = t;
+                }
+            });
+
+            let html =
+                '<defs>' +
+                    '<pattern id="p24-ng-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+                        '<line x1="0" y1="0" x2="0" y2="8" stroke="#ef4444" stroke-width="2" stroke-opacity="0.55"/>' +
+                    '</pattern>' +
+                '</defs>';
+
+            // 1. 全所有マスを「役割別カラー」＆「選択ツールの配置可否カラー」で鮮やかに色分け
+            Object.keys(owned).forEach(function (k) {
+                const pt = p24Parse(k);
+                const gx = pt.gx, gy = pt.gy;
+                if (!p24IsBuildable(gx, gy)) return;
+                if (isSetup && (gx < sp.coreX0 || gx > sp.coreX1 || gy < sp.coreY0 || gy > sp.coreY1)) return;
+
+                const isShop = !!(p17 && p17.shopPos && p24InRect(gx, gy, p17.shopPos.gx, p17.shopPos.gy, 2, 2));
+                const isWs   = !!(p17 && p17.workshop && p24InRect(gx, gy, p17.workshop.gx, p17.workshop.gy, 2, 2));
+                const isGate = (gy === sp.coreY1 && gates.includes(gx));
+                const tile   = tileMap[k];
+                const isStand = !!standMap[k];
+                const isRoad = !!roadMap[k];
+                const isDeco = !!decoMap[k];
+                const isRoadRow = (gy === sp.coreY1);
+                const removable = !!(tile || isStand || isRoad || isDeco);
+
+                let fill = "rgba(74, 222, 128, 0.24)";
+                let stroke = "#86efac";
+                let sw = "1.4";
+                let dash = "";
+                let tag = "";
+                let subTag = "";
+
+                if (isShop) {
+                    fill = "rgba(245, 158, 11, 0.36)";
+                    stroke = "#fbbf24";
+                    sw = "1.6";
+                } else if (isWs) {
+                    fill = "rgba(14, 165, 233, 0.36)";
+                    stroke = "#38bdf8";
+                    sw = "1.6";
+                } else if (isGate) {
+                    fill = "rgba(250, 204, 21, 0.42)";
+                    stroke = "#fde047";
+                    sw = "2.2";
+                    tag = "🚪出入口";
+                } else if (tile) {
+                    if (tile.type === "display") {
+                        fill = "rgba(59, 130, 246, 0.38)"; stroke = "#93c5fd"; sw = "1.8"; tag = "🚗展示"; subTag = "🔄";
+                    } else if (tile.type === "parking") {
+                        fill = "rgba(16, 185, 129, 0.38)"; stroke = "#6ee7b7"; sw = "1.8"; tag = "🅿️駐車"; subTag = "🔄";
+                    } else {
+                        fill = "rgba(6, 182, 212, 0.38)"; stroke = "#67e8f9"; sw = "1.8"; tag = "🫧設備"; subTag = "🔄";
+                    }
+                } else if (isStand) {
+                    fill = "rgba(236, 72, 153, 0.38)"; stroke = "#f9a8d4"; sw = "1.8"; tag = "🏪売店"; subTag = "🔄";
+                } else if (isRoad) {
+                    fill = "rgba(168, 162, 158, 0.34)"; stroke = "#e7e5e4"; sw = "1.5"; tag = "🛤️道";
+                } else if (isDeco) {
+                    fill = "rgba(132, 204, 22, 0.32)"; stroke = "#bef264"; sw = "1.5"; tag = "🌿装飾";
+                } else {
+                    // 空きマス：現在選択中のツールに合わせて配置できる場所をハッキリ色分け
+                    if (info && info.roadEdgeOnly) {
+                        if (isRoadRow) {
+                            fill = "rgba(250, 204, 21, 0.36)"; stroke = "#fef08a"; sw = "2.2"; dash = ' stroke-dasharray="5,3"';
+                            tag = "🚪置ける";
+                        } else {
+                            fill = "rgba(15, 23, 42, 0.14)"; stroke = "rgba(255, 255, 255, 0.22)"; sw = "0.9";
+                        }
+                    } else if (info && info.isClear) {
+                        fill = "rgba(15, 23, 42, 0.08)"; stroke = "rgba(255, 255, 255, 0.22)"; sw = "0.9";
+                    } else if (isRoadRow) {
+                        fill = "rgba(163, 230, 53, 0.28)"; stroke = "#fde047"; sw = "1.6";
+                    } else {
+                        fill = "rgba(74, 222, 128, 0.24)"; stroke = "#86efac"; sw = "1.4";
+                    }
+                }
+
+                // 撤去ツール選択時は、消せるパーツを赤破線枠で強調
+                if (info && info.isClear && removable) {
+                    fill = "rgba(239, 68, 68, 0.36)";
+                    stroke = "#fca5a5";
+                    sw = "2.2";
+                    dash = ' stroke-dasharray="4,3"';
+                }
+
+                html += '<polygon points="' + p24Poly([[gx + 0.035, gy + 0.035], [gx + 0.965, gy + 0.035], [gx + 0.965, gy + 0.965], [gx + 0.035, gy + 0.965]]) + '" ' +
+                    'fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dash + '/>';
+
+                if (tag) {
+                    const sc = isoToScreen(gx + 0.5, gy + 0.5);
+                    html += '<text x="' + sc.x + '" y="' + (sc.y + 3) + '" text-anchor="middle" font-size="8.6" font-weight="900" fill="#ffffff" stroke="#141210" stroke-width="2.6" paint-order="stroke">' + tag + subTag + '</text>';
+                }
+            });
+
+            // 2. 店舗(2×2)＆作業場(2×2)の4マス一体ハイライト枠＆中央ラベル（透けた建物の足元がクッキリ！）
+            const draw2x2Footprint = function (pos, strokeCol, badgeBg, label, dirId) {
+                if (!pos) return;
+                const d = P24_DIR_META[p24NormDir(dirId)];
+                html += '<polygon points="' + p24Poly([[pos.gx + 0.03, pos.gy + 0.03], [pos.gx + 1.97, pos.gy + 0.03], [pos.gx + 1.97, pos.gy + 1.97], [pos.gx + 0.03, pos.gy + 1.97]]) + '" ' +
+                    'fill="none" stroke="' + strokeCol + '" stroke-width="3.0"/>';
+                const mid = isoToScreen(pos.gx + 1.0, pos.gy + 1.0);
+                html += '<g transform="translate(' + mid.x + ',' + mid.y + ')">' +
+                    '<rect x="-42" y="-11" width="84" height="22" rx="8" fill="' + badgeBg + '" stroke="' + strokeCol + '" stroke-width="1.6"/>' +
+                    '<text x="0" y="-1" text-anchor="middle" font-size="8.6" font-weight="900" fill="#ffffff">' + label + ' ' + d.short + '</text>' +
+                    '<text x="0" y="8" text-anchor="middle" font-size="7" font-weight="800" fill="#fef08a">タップで🔄回転</text>' +
+                '</g>';
+            };
+            if (p17 && p17.shopPos) {
+                draw2x2Footprint(p17.shopPos, "#fde047", "rgba(146, 64, 14, 0.92)", "🏢 店舗", p22.shopDir);
+            }
+            if (p17 && p17.workshop) {
+                draw2x2Footprint(p17.workshop, "#7dd3fc", "rgba(3, 105, 161, 0.92)", "🔧 作業場", p22.workshopDir);
+            }
+
+            // 3. 玄関前マスの通行OK（緑）／塞がり警告（赤）ガイド
+            const drawEntranceBadge = function (kind, label) {
+                if (typeof window.p22GetBuildingEntrance !== "function") return;
+                const ent = window.p22GetBuildingEntrance(kind);
+                if (!ent || !ent.cell) return;
+                const cx = ent.cell[0], cy = ent.cell[1];
+                const col = ent.blockedFront ? "#ef4444" : "#22c55e";
+                const c = isoToScreen(cx + 0.5, cy + 0.5);
+                html += '<polygon points="' + p24Poly([[cx + 0.08, cy + 0.08], [cx + 0.92, cy + 0.08], [cx + 0.92, cy + 0.92], [cx + 0.08, cy + 0.92]]) + '" ' +
+                    'fill="' + col + '" fill-opacity="0.28" stroke="' + col + '" stroke-width="2.4" stroke-dasharray="4,3"/>' +
+                    '<g transform="translate(' + c.x + ',' + (c.y - 6) + ')">' +
+                        '<rect x="-30" y="-8.5" width="60" height="15" rx="6" fill="#141210" stroke="' + col + '" stroke-width="1.4"/>' +
+                        '<text x="0" y="2" text-anchor="middle" font-size="8" font-weight="900" fill="#fef9c3">' + label + P24_DIR_META[ent.dir].arrow + '</text>' +
+                    '</g>';
+            };
+            drawEntranceBadge("shop", "🚪店入口");
+            if (p17 && p17.workshop) drawEntranceBadge("workshop", "🔧ピット");
+
+            // 4. 各1×1パーツの向き矢印インジケーター
+            const drawArrow = function (gx, gy, dir, col) {
+                const m = P24_DIR_META[p24NormDir(dir)];
+                const tip = isoToScreen(gx + 0.5 + m.dx * 0.55, gy + 0.5 + m.dy * 0.55);
+                const bL  = isoToScreen(gx + 0.5 + m.dx * 0.25 - m.dy * 0.17, gy + 0.5 + m.dy * 0.25 + m.dx * 0.17);
+                const bR  = isoToScreen(gx + 0.5 + m.dx * 0.25 + m.dy * 0.17, gy + 0.5 + m.dy * 0.25 - m.dx * 0.17);
+                html += '<polygon points="' + tip.x + ',' + tip.y + ' ' + bL.x + ',' + bL.y + ' ' + bR.x + ',' + bR.y + '" fill="' + col + '" stroke="#141210" stroke-width="1.3" stroke-linejoin="round"/>';
+            };
+            (gameState.tiles || []).forEach(function (t) {
+                if (!t || !t.type || t.type === "empty" || !p24IsBuildable(t.gx, t.gy)) return;
+                const d = p24NormDir(p22.tileDirs ? p22.tileDirs[String(t.id)] : "S");
+                drawArrow(t.gx, t.gy, d, t.type === "display" ? "#fde047" : (t.type === "parking" ? "#86efac" : "#38bdf8"));
+            });
+            Object.keys(standMap).forEach(function (k) {
+                const pt = p24Parse(k);
+                if (!p24IsBuildable(pt.gx, pt.gy)) return;
+                drawArrow(pt.gx, pt.gy, p24NormDir(p22.shopStandDirs ? p22.shopStandDirs[k] : "S"), "#f472b6");
+            });
+
+            // 5. ホバー／ターゲットの配置プレビュー枠（2×2 または 1×1 を緑OK／赤NGで大きく強調）
+            if (_p24HoverCell && info && !info.isClear) {
+                const hx = _p24HoverCell.gx, hy = _p24HoverCell.gy;
+                const inScope = isSetup
+                    ? (hx >= sp.coreX0 && hx <= sp.coreX1 && hy >= sp.coreY0 && hy <= sp.coreY1)
+                    : p24IsBuildable(hx, hy);
+                if (inScope) {
+                    const ok = p24CanPlaceAt(hx, hy, info);
+                    const sz = info.size;
+                    const px = (sz === 2 && info.restrictCore) ? Math.min(sp.coreX1 - 1, Math.max(sp.coreX0, hx)) : hx;
+                    const py = (sz === 2 && info.restrictCore) ? Math.min(sp.coreY1 - 1, Math.max(sp.coreY0, hy)) : hy;
+                    const strokeCol = ok ? "#4ade80" : "#f87171";
+                    const polyPts = p24Poly([[px + 0.025, py + 0.025], [px + sz - 0.025, py + 0.025], [px + sz - 0.025, py + sz - 0.025], [px + 0.025, py + sz - 0.025]]);
+                    html += '<polygon class="p24-pv-poly" points="' + polyPts + '" fill="' + (ok ? "#22c55e" : "url(#p24-ng-hatch)") + '" stroke="' + strokeCol + '" stroke-width="3.2"/>';
+                    const pc = isoToScreen(px + sz * 0.5, py + sz * 0.5);
+                    html += '<g transform="translate(' + pc.x + ',' + (pc.y - 14) + ')">' +
+                        '<rect x="-38" y="-9" width="76" height="16" rx="7" fill="#141210" stroke="' + strokeCol + '" stroke-width="1.5"/>' +
+                        '<text x="0" y="2" text-anchor="middle" font-size="8.2" font-weight="900" fill="' + (ok ? "#86efac" : "#fca5a5") + '">' + (ok ? ("✓ " + info.placeLabel) : "✕ ここには置けません") + '</text>' +
+                    '</g>';
+                }
+            }
+
+            svg.innerHTML = html;
+        }
+        window.p24DrawOverlay = p24DrawOverlay;
+
+        /* ====================================================================
+           E. HUDへの「👻 透過切替」「🔒 画面固定」「⏸️ 停止・イベント休止」UI統合
+           ==================================================================== */
+        window.p24ToggleXray = function () {
+            _p24XrayOn = !_p24XrayOn;
+            if (typeof playSound === "function") playSound("tap");
+            p24SyncFreezeState();
+            p24SyncHudControls();
+            p24DrawOverlay();
+        };
+
+        window.p24ToggleCamLock = function () {
+            _p24CamLocked = !_p24CamLocked;
+            if (typeof playSound === "function") playSound("tap");
+            p24SyncFreezeState();
+            p24SyncHudControls();
+            if (typeof showToast === "function") {
+                showToast(_p24CamLocked ? "🔒 画面を固定しました（タップ配置しても一切動きません）" : "🖐️ 画面移動OKにしました（ドラッグで移動・タップで配置）", "info");
+            }
+        };
+
+        function p24BuildControlBarHTML() {
+            return '<div class="p24-ctl-row" data-p24-ctl="1">' +
+                '<div class="flex items-center gap-1.5">' +
+                    '<button type="button" onclick="p24ToggleXray()" class="p24-mini-toggle ' + (_p24XrayOn ? "is-on" : "") + '">' +
+                        (_p24XrayOn ? "👻 建物透過 ON" : "🏠 実物表示") +
+                    '</button>' +
+                    '<button type="button" onclick="p24ToggleCamLock()" class="p24-mini-toggle ' + (_p24CamLocked ? "is-lock" : "") + '">' +
+                        (_p24CamLocked ? "🔒 画面固定中" : "🖐️ 移動OK") +
+                    '</button>' +
+                '</div>' +
+                '<span class="p24-stop-badge">⏸️ 時間＆イベント停止中</span>' +
+            '</div>';
+        }
+
+        function p24BuildLegendHTML() {
+            return '<div class="p24-legend-strip" data-p24-leg="1">' +
+                '<span class="p24-leg-item"><i style="background:rgba(74,222,128,0.68);"></i>配置OK</span>' +
+                '<span class="p24-leg-item"><i style="background:rgba(245,158,11,0.78);"></i>店舗</span>' +
+                '<span class="p24-leg-item"><i style="background:rgba(14,165,233,0.78);"></i>作業場</span>' +
+                '<span class="p24-leg-item"><i style="background:rgba(59,130,246,0.78);"></i>展示</span>' +
+                '<span class="p24-leg-item"><i style="background:rgba(16,185,129,0.78);"></i>駐車</span>' +
+                '<span class="p24-leg-item"><i style="background:rgba(250,204,21,0.85);"></i>出入口</span>' +
+                '<span class="p24-leg-item"><i style="background:rgba(236,72,153,0.78);"></i>売店</span>' +
+            '</div>';
+        }
+
+        function p24SyncHudControls() {
+            // 1. 初回ライブ配置トップバー
+            const topCard = document.querySelector("#p23-setup-top .p23-top-card");
+            if (topCard) {
+                const oldCtl = topCard.querySelector('[data-p24-ctl="1"]');
+                if (oldCtl) oldCtl.outerHTML = p24BuildControlBarHTML();
+                else topCard.insertAdjacentHTML("beforeend", p24BuildControlBarHTML());
+            }
+
+            // 2. 自由建築モードHUD
+            const buildCard = document.querySelector("#p17-build-hud .p17-hud-card");
+            if (buildCard) {
+                const oldCtl = buildCard.querySelector('[data-p24-ctl="1"]');
+                if (oldCtl) oldCtl.outerHTML = p24BuildControlBarHTML();
+                else buildCard.insertAdjacentHTML("beforeend", p24BuildControlBarHTML());
+
+                if (!buildCard.querySelector('[data-p24-leg="1"]')) {
+                    buildCard.insertAdjacentHTML("beforeend", p24BuildLegendHTML());
+                }
+            }
+        }
+
+        /* ====================================================================
+           F. クリック誤移動＆張り付き完全防止ポインタガード（PC・スマホ両対応）
+           ==================================================================== */
+        const viewEl = document.getElementById("view-showroom");
+        if (viewEl && !viewEl.dataset.p24CamGuard) {
+            viewEl.dataset.p24CamGuard = "1";
+            const SLOP = 16;
+            const pointers = new Map();
+            let pid = null;
+            let downX = 0, downY = 0;
+            let downCam = null;
+            let dragOpen = false;
+            let isMulti = false;
+            let inHud = false;
+
+            function p24ClientToCell(cx, cy) {
+                const world = document.getElementById("iso-world");
+                if (!world) return null;
+                const rect = world.getBoundingClientRect();
+                const scale = (typeof camState === "object" && camState && camState.scale)
+                    ? camState.scale : (rect.width / (world.offsetWidth || 1280));
+                const iso = p24ScreenToIso((cx - rect.left) / scale, (cy - rect.top) / scale);
+                return { gx: Math.floor(iso.gx), gy: Math.floor(iso.gy) };
+            }
+
+            function p24SnapCam() {
+                if (typeof camState !== "object" || !camState) return null;
+                return { x: camState.x, y: camState.y, scale: camState.scale };
+            }
+
+            function p24RestoreCam(snap) {
+                if (!snap || typeof camState !== "object" || !camState) return;
+                camState.x = snap.x;
+                camState.y = snap.y;
+                camState.scale = snap.scale;
+                if (typeof applyCameraTransform === "function") applyCameraTransform();
+            }
+
+            viewEl.addEventListener("pointerdown", function (ev) {
+                if (!p24IsPlacingMode()) {
+                    pointers.clear();
+                    pid = null;
+                    return;
+                }
+                const hitHud = !!(ev.target && ev.target.closest && ev.target.closest("#p23-setup-hud, #p23-setup-top, #p17-build-hud, .v9-map-ctl, #v9-hud, #v9-nav, #modal-overlay"));
+                if (hitHud) {
+                    inHud = true;
+                    return;
+                }
+                inHud = false;
+                pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+                if (pointers.size > 1) {
+                    isMulti = true;
+                    dragOpen = !_p24CamLocked;
+                    return;
+                }
+                isMulti = false;
+                dragOpen = false;
+                pid = ev.pointerId;
+                downX = ev.clientX;
+                downY = ev.clientY;
+                downCam = p24SnapCam();
+
+                // 画面固定ON時は、単指／マウスでのカメラドラッグ開始そのものをブロック
+                if (_p24CamLocked && ev.target && ev.target.closest && ev.target.closest("#iso-viewport")) {
+                    // p17/p18/p20のdx0/dy0取得は許可しつつ、ドラッグ後の位置復帰を保証
+                    setTimeout(function () { if (_p24CamLocked) p24RestoreCam(downCam); }, 0);
+                }
+            }, true);
+
+            window.addEventListener("pointermove", function (ev) {
+                if (!p24IsPlacingMode()) return;
+
+                // PCマウスでボタンを押していない時のホバープレビュー更新＆万一のドラッグ張り付き遮断
+                if (ev.pointerType === "mouse" && ev.buttons === 0) {
+                    const overHud = !!(ev.target && ev.target.closest && ev.target.closest("#p23-setup-hud, #p23-setup-top, #p17-build-hud, #modal-overlay"));
+                    if (overHud) {
+                        if (_p24HoverCell) { _p24HoverCell = null; p24DrawOverlay(); }
+                    } else if (ev.target && ev.target.closest && ev.target.closest("#view-showroom")) {
+                        const c = p24ClientToCell(ev.clientX, ev.clientY);
+                        if (c && (!_p24HoverCell || _p24HoverCell.gx !== c.gx || _p24HoverCell.gy !== c.gy)) {
+                            _p24HoverCell = c;
+                            p24DrawOverlay();
+                        }
+                    }
+                    // マウスが押されていないのにカメラが動く（張り付き）を絶対阻止
+                    ev.stopImmediatePropagation();
+                    ev.stopPropagation();
+                    return;
+                }
+
+                if (inHud || isMulti || ev.pointerId !== pid) return;
+                const dist = Math.hypot(ev.clientX - downX, ev.clientY - downY);
+                if (_p24CamLocked || (!dragOpen && dist < SLOP)) {
+                    ev.stopImmediatePropagation();
+                    ev.stopPropagation();
+                    p24RestoreCam(downCam);
+                } else if (!dragOpen) {
+                    dragOpen = true;
+                }
+            }, true);
+
+            window.addEventListener("pointercancel", function (ev) {
+                pointers.delete(ev.pointerId);
+                if (ev.pointerId === pid) pid = null;
+                if (pointers.size === 0) { isMulti = false; dragOpen = false; }
+            }, true);
+
+            window.addEventListener("pointerup", function (ev) {
+                const tracked = pointers.has(ev.pointerId);
+                pointers.delete(ev.pointerId);
+                const wasPrimary = (ev.pointerId === pid);
+                const wasDrag = dragOpen;
+                const wasMulti = isMulti;
+                const snap = downCam;
+                if (wasPrimary) pid = null;
+                if (pointers.size === 0) { isMulti = false; dragOpen = false; }
+
+                if (!tracked || !wasPrimary || inHud || wasMulti) return;
+                if (!p24IsPlacingMode()) return;
+
+                if (!wasDrag && Math.hypot(ev.clientX - downX, ev.clientY - downY) < SLOP) {
+                    const c = p24ClientToCell(ev.clientX, ev.clientY);
+                    if (c) _p24HoverCell = c;
+                    // クリック／タップ配置直後にカメラが1pxも動かないよう二段階で固定維持
+                    p24RestoreCam(snap);
+                    setTimeout(function () {
+                        p24RestoreCam(snap);
+                        p24SyncHudControls();
+                        p24DrawOverlay();
+                    }, 35);
+                    setTimeout(function () {
+                        p24RestoreCam(snap);
+                    }, 110);
+                }
+            }, false);
+        }
+
+        /* ====================================================================
+           G. 既存関数フック（ツール切替・再描画・初回配置開始/終了と完全同期）
+           ==================================================================== */
+        const wrapSync = function (fnName, delay) {
+            if (typeof window[fnName] !== "function") return;
+            const orig = window[fnName];
+            window[fnName] = function () {
+                const r = orig.apply(this, arguments);
+                setTimeout(function () {
+                    try { p24SyncHudControls(); p24DrawOverlay(); } catch (e) {}
+                }, delay || 20);
+                return r;
+            };
+        };
+
+        [
+            "p23EnterLiveSetup", "p23ExitLiveSetup", "p23PickSetupTool", "p23PickSetupRoad",
+            "p23AutoLiveSetup", "p23CommitLiveSetup",
+            "p17ToggleBuildStudio", "p17SelectBuildCat", "p17SelectBuildTool",
+            "p18SelectShopTab", "p18PickTool",
+            "p20SelectGateRoadTab", "p20PickGateRoadTool"
+        ].forEach(function (name) { wrapSync(name, 25); });
+
+        ["renderGroundAndRoads", "renderBuildings", "renderTilesAndCars", "v16RenderGridSvg"].forEach(function (name) {
+            if (typeof window[name] === "function") {
+                const orig = window[name];
+                window[name] = function () {
+                    const r = orig.apply(this, arguments);
+                    try { if (p24IsPlacingMode()) p24DrawOverlay(); } catch (e) {}
+                    return r;
+                };
+            }
+        });
+
+        const boot24 = function () {
+            try {
+                p24SyncFreezeState();
+                p24SyncHudControls();
+                p24DrawOverlay();
+            } catch (e) {}
+        };
+        if (document.readyState === "complete") setTimeout(boot24, 580);
+        else window.addEventListener("load", function () { setTimeout(boot24, 580); });
+    })();
+</script>
+
+<style id="p25-style">
+/* ===== p25：配置モード完全マス目図（建物＆展示車非表示）・完全時間停止 ===== */
+#p25-blueprint-overlay {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 2580; overflow: visible;
+}
+/* 旧ガイド＆重複コントロールバーは p25 へ完全一本化 */
+#p23-dir-guides, #p24-grid-overlay,
+[data-p24-ctl='1'], [data-p24-leg='1'],
+#p23-setup-top .p23-legend-row, #p23-setup-top .p23-pause-pill {
+  display: none !important;
+}
+/* 配置モード中：操作の邪魔になる通知バー・目標バー・チュートリアルを一時退避 */
+body.p25-placing-mode #next-goal-bar,
+body.p25-placing-mode #p4-digest,
+body.p25-placing-mode #tutorial-bubble,
+body.p25-placing-mode #p15-land-pins {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+/* 配置モード中：建物・車・来客などのタップ貫通を保証 */
+body.p25-placing-mode #buildings-layer,
+body.p25-placing-mode #buildings-layer *,
+body.p25-placing-mode #p17-workshop-layer,
+body.p25-placing-mode #p17-workshop-layer *,
+body.p25-placing-mode #tiles-layer,
+body.p25-placing-mode #tiles-layer *,
+body.p25-placing-mode #p18-shop-layer,
+body.p25-placing-mode #p18-shop-layer *,
+body.p25-placing-mode #p17-deco-layer,
+body.p25-placing-mode #p17-deco-layer *,
+body.p25-placing-mode #traffic-layer,
+body.p25-placing-mode #visitors-layer,
+body.p25-placing-mode #visitors-layer *,
+body.p25-placing-mode #labels-layer,
+body.p25-placing-mode #labels-layer *,
+body.p25-placing-mode #p9-spots-layer,
+body.p25-placing-mode #p11-hap-layer,
+body.p25-placing-mode #p3-fx-layer,
+body.p25-placing-mode #p18-fx-layer {
+  pointer-events: none !important;
+}
+/* 📐 マス目図モード ON（デフォルト）：建物・実際の展示車・設備・来客・車両をすべて消してマス目だけ見せる！ */
+body.p25-placing-mode.p25-blueprint-on #buildings-layer,
+body.p25-placing-mode.p25-blueprint-on #p17-workshop-layer,
+body.p25-placing-mode.p25-blueprint-on #tiles-layer,
+body.p25-placing-mode.p25-blueprint-on #p18-shop-layer,
+body.p25-placing-mode.p25-blueprint-on #p17-deco-layer,
+body.p25-placing-mode.p25-blueprint-on #traffic-layer,
+body.p25-placing-mode.p25-blueprint-on #visitors-layer,
+body.p25-placing-mode.p25-blueprint-on #labels-layer,
+body.p25-placing-mode.p25-blueprint-on #p9-spots-layer,
+body.p25-placing-mode.p25-blueprint-on #p11-hap-layer,
+body.p25-placing-mode.p25-blueprint-on #p11-sky-layer,
+body.p25-placing-mode.p25-blueprint-on #p3-fx-layer,
+body.p25-placing-mode.p25-blueprint-on #p18-fx-layer {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+/* 🏠 実物確認モード（切替時）：実際の建物・展示車を表示しつつマス目ガイドを薄めに重ねる */
+body.p25-placing-mode:not(.p25-blueprint-on) #buildings-layer > div > svg,
+body.p25-placing-mode:not(.p25-blueprint-on) #p17-workshop-layer > div > svg {
+  opacity: 0.96 !important;
+  filter: none !important;
+}
+body.p25-placing-mode:not(.p25-blueprint-on) #tiles-layer,
+body.p25-placing-mode:not(.p25-blueprint-on) #tiles-layer > div > div,
+body.p25-placing-mode:not(.p25-blueprint-on) #p18-shop-layer,
+body.p25-placing-mode:not(.p25-blueprint-on) #p18-shop-layer .p18-shop-node,
+body.p25-placing-mode:not(.p25-blueprint-on) #p17-deco-layer,
+body.p25-placing-mode:not(.p25-blueprint-on) #p17-deco-layer > div {
+  opacity: 0.96 !important;
+  visibility: visible !important;
+}
+body.p25-placing-mode:not(.p25-blueprint-on) #p25-blueprint-overlay {
+  opacity: 0.30 !important;
+}
+body.p25-placing-mode:not(.p25-blueprint-on) #labels-layer,
+body.p25-placing-mode:not(.p25-blueprint-on) #p9-spots-layer,
+body.p25-placing-mode:not(.p25-blueprint-on) #p11-hap-layer {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+/* 時間停止中：上部の速度＆ポーズボタンを停止表示に */
+body.p25-time-frozen #btn-speed,
+body.p25-time-frozen #btn-pause {
+  opacity: 0.5 !important;
+}
+/* 画面固定ON時のカーソル */
+body.p25-placing-mode.p25-cam-locked #iso-viewport {
+  cursor: crosshair !important;
+}
+/* 配置HUDに常設する p25 コントロール＆色分け凡例バー */
+.p25-bar-wrap {
+  margin-top: 5px; padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.p25-btn-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px;
+}
+.p25-toggle-btn {
+  min-height: 29px; padding: 2px 9px; border-radius: 9999px;
+  font-size: 10px; font-weight: 900; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #141210; color: #d6d3d1; border: 1.5px solid #57534e;
+  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+}
+.p25-toggle-btn:active { transform: scale(0.95); }
+.p25-toggle-btn.is-bp {
+  background: rgba(34, 197, 94, 0.24); color: #dcfce7; border-color: #4ade80;
+}
+.p25-toggle-btn.is-lock {
+  background: rgba(245, 158, 11, 0.26); color: #fef08a; border-color: #fbbf24;
+}
+.p25-freeze-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9999px;
+  background: rgba(14, 165, 233, 0.24); border: 1px solid #38bdf8; color: #e0f2fe;
+  font-size: 9.5px; font-weight: 900; white-space: nowrap;
+}
+.p25-legend {
+  display: flex; flex-wrap: wrap; gap: 4px 7px; margin-top: 5px;
+  font-size: 9.2px; font-weight: 800; color: #f5f5f4;
+}
+.p25-leg { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.p25-leg i {
+  width: 9px; height: 9px; border-radius: 2.5px; display: inline-block;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+@keyframes p25Pulse {
+  0%, 100% { fill-opacity: 0.42; stroke-opacity: 1; }
+  50%      { fill-opacity: 0.62; stroke-opacity: 0.78; }
+}
+.p25-pv-pulse { animation: p25Pulse 1.05s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .p25-pv-pulse { animation: none !important; } }
+</style>
+<script id="p25-script">
+(function p25Bootstrap() {
+        if (window._p25Installed) return;
+        window._p25Installed = true;
+
+        /* ====================================================================
+           A. 共通定数・座標＆状態ヘルパー
+           ==================================================================== */
+        const P25_DIR_META = {
+            S: { id: "S", short: "南↓", arrow: "↓", dx: 0,  dy: 1  },
+            E: { id: "E", short: "東→", arrow: "→", dx: 1,  dy: 0  },
+            N: { id: "N", short: "北↑", arrow: "↑", dx: 0,  dy: -1 },
+            W: { id: "W", short: "西←", arrow: "←", dx: -1, dy: 0  }
+        };
+
+        let _p25BlueprintOn = true;   // デフォルトON：建物・展示車を消して色分けマス目図だけを表示！
+        let _p25CamLocked = false;    // 画面固定トグル
+        let _p25HoverCell = null;     // { gx, gy } ホバー／直前タッププレビュー用
+
+        function p25NormDir(d) { return P25_DIR_META[d] ? d : "S"; }
+        function p25Key(gx, gy) { return Math.floor(gx) + "," + Math.floor(gy); }
+        function p25Parse(k) { const p = String(k).split(","); return { gx: parseInt(p[0], 10), gy: parseInt(p[1], 10) }; }
+        function p25InRect(gx, gy, rx, ry, w, h) { return gx >= rx && gx < rx + w && gy >= ry && gy < ry + h; }
+        function p25RoadGy() {
+            return (typeof V16_SIDEWALK_GY === "number" && V16_SIDEWALK_GY >= 6) ? Math.round(V16_SIDEWALK_GY) : 12;
+        }
+        function p25Spec() {
+            const roadGy = p25RoadGy();
+            const coreX0 = roadGy >= 10 ? 3 : 0;
+            return {
+                roadGy: roadGy,
+                coreX0: coreX0, coreX1: coreX0 + 5,
+                coreY0: roadGy - 6, coreY1: roadGy - 1
+            };
+        }
+        function p25IsBuildable(gx, gy) {
+            const p15 = gameState && gameState.p15;
+            if (!p15 || !p15.owned) return false;
+            const k = p25Key(gx, gy);
+            return !!p15.owned[k] && !(p15.buildings && p15.buildings[k]);
+        }
+        function p25ScreenToIso(wx, wy) {
+            if (typeof isoToScreen !== "function") return { gx: 0, gy: 0 };
+            const p0 = isoToScreen(0, 0), px = isoToScreen(1, 0), py = isoToScreen(0, 1);
+            const ax = px.x - p0.x, ay = px.y - p0.y, bx = py.x - p0.x, by = py.y - p0.y;
+            const det = ax * by - ay * bx;
+            if (Math.abs(det) < 1e-6) return { gx: 0, gy: 0 };
+            const dx = wx - p0.x, dy = wy - p0.y;
+            return { gx: (dx * by - dy * bx) / det, gy: (ax * dy - ay * dx) / det };
+        }
+        function p25Poly(pts) {
+            return pts.map(function (q) {
+                const p = isoToScreen(q[0], q[1]);
+                return p.x + "," + p.y;
+            }).join(" ");
+        }
+
+        /* 実際にマップ上で配置操作をしている状態か（設計図表示対象） */
+        function p25IsPlacingView() {
+            return !!window._p23SetupOpen || !!document.getElementById("p17-build-hud");
+        }
+
+        /* 時間を完全停止すべき状態か（初回配置完了まで ＋ 自由建築モード中すべて！） */
+        function p25IsTimeFrozen() {
+            if (!gameState) return false;
+            if (gameState.p17 && gameState.p17.setupDone === false) return true;
+            if (window._p23SetupOpen) return true;
+            if (document.getElementById("p17-build-hud")) return true;
+            if (typeof v16BuildMode !== "undefined" && v16BuildMode && v16BuildMode.on) return true;
+            return false;
+        }
+        window._p25IsPlacingView = p25IsPlacingView;
+        window._p25IsTimeFrozen = p25IsTimeFrozen;
+        window._p24IsPlacingMode = p25IsTimeFrozen;
+        window._p23IsPlacingMode = p25IsTimeFrozen;
+
+        /* ====================================================================
+           B. 配置完了までの「完全時間停止＆全進行ロック」システム
+           ==================================================================== */
+        let _p25Frozen = false;
+        let _p25SavedSpeed = 1;
+        let _p25WasPlacing = false;
+        let _p25DeferredPopups = [];
+        let _p25DeferredEvents = [];
+
+        function p25SyncState() {
+            const frozen = p25IsTimeFrozen();
+            const placing = p25IsPlacingView();
+
+            document.body.classList.toggle("p25-time-frozen", frozen);
+            document.body.classList.toggle("p25-placing-mode", placing);
+            document.body.classList.toggle("p25-blueprint-on", placing && _p25BlueprintOn);
+            document.body.classList.toggle("p25-cam-locked", placing && _p25CamLocked);
+            window._p24CameraLocked = placing && _p25CamLocked;
+
+            // 配置モードに入った瞬間は毎回必ず「📐 マス目図 ON」からスタートして迷わないようにする
+            if (placing && !_p25WasPlacing) {
+                _p25BlueprintOn = true;
+                document.body.classList.add("p25-blueprint-on");
+                _p25WasPlacing = true;
+                p25EnsureHudControls();
+                p25DrawBlueprint();
+            } else if (!placing && _p25WasPlacing) {
+                _p25WasPlacing = false;
+                _p25HoverCell = null;
+                _p25CamLocked = false;
+                window._p24CameraLocked = false;
+                document.body.classList.remove("p25-cam-locked", "p25-blueprint-on", "p25-placing-mode");
+                p25ClearBlueprint();
+            } else if (placing) {
+                // HUDが再描画されてボタンが消えていたら即座に再挿入
+                p25EnsureHudControls();
+            }
+
+            if (frozen) {
+                if (!_p25Frozen && gameState) {
+                    _p25SavedSpeed = (gameState.speed && gameState.speed > 0)
+                        ? gameState.speed
+                        : ((typeof v9ResumeSpeed === "number" && v9ResumeSpeed > 0) ? v9ResumeSpeed : 1);
+                    _p25Frozen = true;
+                }
+                if (gameState && gameState.speed !== 0) {
+                    gameState.speed = 0;
+                    if (typeof v81SyncSpeedUI === "function") {
+                        try { v81SyncSpeedUI(); } catch (e) {}
+                    }
+                }
+            } else if (_p25Frozen) {
+                _p25Frozen = false;
+                if (gameState && !window._p22ManualPause) {
+                    const ov = document.getElementById("modal-overlay");
+                    const modalOpen = !!ov && !ov.classList.contains("hidden");
+                    if (!modalOpen && gameState.speed === 0) {
+                        gameState.speed = _p25SavedSpeed > 0 ? _p25SavedSpeed : 1;
+                        if (typeof v81SyncSpeedUI === "function") {
+                            try { v81SyncSpeedUI(); } catch (e) {}
+                        }
+                    }
+                }
+                // 配置完了後に保留イベントを安全に復帰
+                if (_p25DeferredPopups.length > 0 || _p25DeferredEvents.length > 0) {
+                    const pList = _p25DeferredPopups.splice(0);
+                    const eList = _p25DeferredEvents.splice(0);
+                    setTimeout(function () {
+                        if (p25IsTimeFrozen()) {
+                            _p25DeferredPopups = pList.concat(_p25DeferredPopups);
+                            _p25DeferredEvents = eList.concat(_p25DeferredEvents);
+                            return;
+                        }
+                        pList.forEach(function (fn) {
+                            try { if (typeof queuePopup === "function") queuePopup(fn); } catch (e) {}
+                        });
+                        if (eList.length > 0 && typeof queuePopup === "function") {
+                            eList.forEach(function (args) {
+                                queuePopup(function () {
+                                    if (typeof eventModal === "function") eventModal.apply(null, args);
+                                });
+                            });
+                        }
+                    }, 1200);
+                }
+            }
+        }
+
+        // 配置完了まで時間・移動・来店・交通・イベント・スポットを完全停止
+        if (typeof advanceDay === "function") {
+            const origAdv = advanceDay;
+            advanceDay = function () { if (p25IsTimeFrozen()) return; return origAdv.apply(this, arguments); };
+        }
+        if (typeof updateTrafficAndVisitors === "function") {
+            const origTr = updateTrafficAndVisitors;
+            updateTrafficAndVisitors = function () { if (p25IsTimeFrozen()) return; return origTr.apply(this, arguments); };
+        }
+        if (typeof spawnVisitor === "function") {
+            const origSpv = spawnVisitor;
+            spawnVisitor = function () { if (p25IsTimeFrozen()) return null; return origSpv.apply(this, arguments); };
+        }
+        if (typeof spawnRoadCar === "function") {
+            const origSpr = spawnRoadCar;
+            spawnRoadCar = function () { if (p25IsTimeFrozen()) return; return origSpr.apply(this, arguments); };
+        }
+        if (typeof maybeSpawnPedestrian === "function") {
+            const origPed = maybeSpawnPedestrian;
+            maybeSpawnPedestrian = function () { if (p25IsTimeFrozen()) return; return origPed.apply(this, arguments); };
+        }
+        if (typeof queuePopup === "function") {
+            const origQ = queuePopup;
+            queuePopup = function (fn) {
+                if (p25IsTimeFrozen()) { if (typeof fn === "function") _p25DeferredPopups.push(fn); return; }
+                return origQ.apply(this, arguments);
+            };
+        }
+        if (typeof eventModal === "function") {
+            const origEv = eventModal;
+            eventModal = function () {
+                if (p25IsTimeFrozen()) { _p25DeferredEvents.push(Array.prototype.slice.call(arguments)); return; }
+                return origEv.apply(this, arguments);
+            };
+        }
+        if (typeof p9MaybeSpawnSpot === "function") {
+            const origP9 = p9MaybeSpawnSpot;
+            p9MaybeSpawnSpot = function () { if (p25IsTimeFrozen()) return; return origP9.apply(this, arguments); };
+        }
+        if (typeof p11MaybeSpawnHappening === "function") {
+            const origP11 = p11MaybeSpawnHappening;
+            p11MaybeSpawnHappening = function () { if (p25IsTimeFrozen()) return; return origP11.apply(this, arguments); };
+        }
+
+        ["toggleGameSpeed", "v9TogglePause"].forEach(function (fnName) {
+            if (typeof window[fnName] === "function") {
+                const orig = window[fnName];
+                window[fnName] = function () {
+                    if (p25IsTimeFrozen()) {
+                        if (gameState) gameState.speed = 0;
+                        if (typeof showToast === "function") {
+                            showToast("⏸️ 配置完了まで時間は停止しています", "info");
+                        }
+                        return;
+                    }
+                    return orig.apply(this, arguments);
+                };
+            }
+        });
+
+        // 初回開店完了時に最初のお客さんが自然に来店するよう案内
+        if (typeof window.p23CommitLiveSetup === "function") {
+            const origCommit25 = window.p23CommitLiveSetup;
+            window.p23CommitLiveSetup = function () {
+                const r = origCommit25.apply(this, arguments);
+                setTimeout(function () {
+                    p25SyncState();
+                    if (!p25IsTimeFrozen() && gameState && gameState.speed === 0) {
+                        gameState.speed = 1;
+                        if (typeof v81SyncSpeedUI === "function") v81SyncSpeedUI();
+                    }
+                    if (!p25IsTimeFrozen() && Array.isArray(activeVisitors) && activeVisitors.length === 0 && typeof spawnVisitor === "function") {
+                        setTimeout(function () {
+                            if (!p25IsTimeFrozen() && activeVisitors.length === 0) spawnVisitor("buy");
+                        }, 1100);
+                    }
+                }, 60);
+                return r;
+            };
+        }
+
+        // 180ms 間隔で完全停止＆HUDボタン維持を確実に監視
+        setInterval(p25SyncState, 180);
+
+        /* ====================================================================
+           C. 選択中ツール判定＆配置可否チェック
+           ==================================================================== */
+        function p25CurrentToolInfo() {
+            const setupHud = document.getElementById("p23-setup-hud");
+            if (window._p23SetupOpen && setupHud) {
+                const active = setupHud.querySelector(".p23-tool-btn.is-on");
+                const oc = active ? (active.getAttribute("onclick") || "") : "";
+                const m = oc.match(/p23PickSetupTool\('([^']+)'\)/);
+                const tool = m ? m[1] : "shop";
+                return {
+                    mode: "setup",
+                    tool: tool,
+                    size: tool === "shop" ? 2 : 1,
+                    roadEdgeOnly: tool === "gate",
+                    isClear: tool === "clear",
+                    isRoad: tool === "road",
+                    ignoreKind: tool === "shop" ? "shop" : null,
+                    restrictCore: true,
+                    placeLabel: {
+                        shop: "🏢 店舗(2×2)", gate: "🚪 出入口", display: "🚗 展示枠",
+                        parking: "🅿️ 駐車場", road: "🛤️ 道", clear: "🧹 撤去"
+                    }[tool] || "配置"
+                };
+            }
+
+            const hud = document.getElementById("p17-build-hud");
+            if (!hud) return null;
+            const picked = hud.querySelector(".p17-tool-item.is-picked");
+            const oc = picked ? (picked.getAttribute("onclick") || "") : "";
+            const isShop = oc.includes("move_shop");
+            const isWs = oc.includes("build_ws1") || oc.includes("build_ws2");
+            const isGate = oc.includes("gate_toggle");
+            const isRoad = oc.includes("road_") && !oc.includes("road_clear");
+            const isClear = oc.includes("lot_clear") || oc.includes("road_clear") || oc.includes("p18_clear");
+            const nmEl = picked ? picked.querySelector(".p17-tool-name") : null;
+            return {
+                mode: "build",
+                tool: oc,
+                size: (isShop || isWs) ? 2 : 1,
+                roadEdgeOnly: isGate,
+                isClear: isClear,
+                isRoad: isRoad,
+                ignoreKind: isShop ? "shop" : (isWs ? "workshop" : null),
+                restrictCore: false,
+                placeLabel: nmEl ? nmEl.textContent : "配置"
+            };
+        }
+
+        function p25CanPlaceAt(gx, gy, info) {
+            if (!info || !gameState || !gameState.p17) return false;
+            const sp = p25Spec();
+            const p17 = gameState.p17;
+            const gates = Array.isArray(p17.gates) ? p17.gates : [];
+
+            const cellBaseOk = function (cx, cy) {
+                if (info.restrictCore && (cx < sp.coreX0 || cx > sp.coreX1 || cy < sp.coreY0 || cy > sp.coreY1)) return false;
+                if (!p25IsBuildable(cx, cy)) return false;
+                if (info.ignoreKind !== "shop" && p17.shopPos && p25InRect(cx, cy, p17.shopPos.gx, p17.shopPos.gy, 2, 2)) return false;
+                if (info.ignoreKind !== "workshop" && p17.workshop && p25InRect(cx, cy, p17.workshop.gx, p17.workshop.gy, 2, 2)) return false;
+                return true;
+            };
+
+            if (info.isClear) {
+                if (info.restrictCore && (gx < sp.coreX0 || gx > sp.coreX1 || gy < sp.coreY0 || gy > sp.coreY1)) return false;
+                return p25IsBuildable(gx, gy);
+            }
+            if (info.roadEdgeOnly) {
+                return gy === sp.coreY1 && cellBaseOk(gx, gy);
+            }
+            if (info.size === 2) {
+                const sx = info.restrictCore ? Math.min(sp.coreX1 - 1, Math.max(sp.coreX0, gx)) : gx;
+                const sy = info.restrictCore ? Math.min(sp.coreY1 - 1, Math.max(sp.coreY0, gy)) : gy;
+                for (let dx = 0; dx < 2; dx++) {
+                    for (let dy = 0; dy < 2; dy++) {
+                        const cx = sx + dx, cy = sy + dy;
+                        if (!cellBaseOk(cx, cy)) return false;
+                        if (!info.restrictCore && cy === sp.coreY1 && gates.includes(cx)) return false;
+                        const t = (gameState.tiles || []).find(function (x) {
+                            return x && Math.floor(Number(x.gx) + 0.01) === cx && Math.floor(Number(x.gy) + 0.01) === cy;
+                        });
+                        if (!info.restrictCore && t && (gameState.inventory || []).some(function (c) { return c.tileId === t.id; })) return false;
+                    }
+                }
+                return true;
+            }
+            if (!cellBaseOk(gx, gy)) return false;
+            if (!info.isRoad && gy === sp.coreY1 && gates.includes(gx)) return false;
+            const occTile = (gameState.tiles || []).find(function (t) {
+                return t && t.type && t.type !== "empty" && Math.floor(Number(t.gx) + 0.01) === gx && Math.floor(Number(t.gy) + 0.01) === gy;
+            });
+            if (occTile) return false;
+            if (gameState.p18 && gameState.p18.shops && gameState.p18.shops[p25Key(gx, gy)]) return false;
+            return true;
+        }
+
+        /* ====================================================================
+           D. 専用最前面「色分けマス目・設計図」オーバーレイ（#p25-blueprint-overlay）
+           ==================================================================== */
+        function p25EnsureOverlaySvg() {
+            const world = document.getElementById("iso-world");
+            if (!world) return null;
+            let svg = document.getElementById("p25-blueprint-overlay");
+            if (!svg) {
+                svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                svg.setAttribute("id", "p25-blueprint-overlay");
+                const gSvg = document.getElementById("ground-svg");
+                svg.setAttribute("viewBox", (gSvg && gSvg.getAttribute("viewBox")) || "0 0 2400 1420");
+                world.appendChild(svg);
+            }
+            return svg;
+        }
+
+        function p25ClearBlueprint() {
+            const svg = document.getElementById("p25-blueprint-overlay");
+            if (svg) svg.innerHTML = "";
+        }
+
+        function p25DrawBlueprint() {
+            if (!p25IsPlacingView() || typeof isoToScreen !== "function") {
+                p25ClearBlueprint();
+                return;
+            }
+            const svg = p25EnsureOverlaySvg();
+            if (!svg) return;
+
+            const info = p25CurrentToolInfo();
+            const isSetup = !!(info && info.mode === "setup");
+            const sp = p25Spec();
+            const p17 = gameState && gameState.p17;
+            const p20 = gameState && gameState.p20;
+            const p22 = (gameState && gameState.p22) || { shopDir: "S", workshopDir: "S", tileDirs: {}, shopStandDirs: {} };
+            const owned = (gameState && gameState.p15 && gameState.p15.owned) || {};
+            const gates = (p17 && Array.isArray(p17.gates)) ? p17.gates : [];
+            const roadMap = (p20 && p20.roads) || {};
+            const decoMap = (p17 && p17.decos) || {};
+            const standMap = (gameState.p18 && gameState.p18.shops) || {};
+            const carTileIds = new Set((gameState.inventory || []).map(function (c) { return c && c.tileId; }));
+
+            const tileMap = {};
+            (gameState.tiles || []).forEach(function (t) {
+                if (t && t.type && t.type !== "empty") {
+                    tileMap[p25Key(Math.floor(Number(t.gx) + 0.01), Math.floor(Number(t.gy) + 0.01))] = t;
+                }
+            });
+
+            let html =
+                '<defs>' +
+                    '<pattern id="p25-ng-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+                        '<line x1="0" y1="0" x2="0" y2="8" stroke="#ef4444" stroke-width="2.2" stroke-opacity="0.7"/>' +
+                    '</pattern>' +
+                '</defs>';
+
+            // 1. 表通り（道路側）の方向ラベルを敷地のすぐ手前に明示
+            const roadMid = isoToScreen((sp.coreX0 + sp.coreX1 + 1) * 0.5, sp.roadGy + 0.55);
+            html += '<g transform="translate(' + roadMid.x + ',' + roadMid.y + ')">' +
+                '<rect x="-64" y="-11" width="128" height="20" rx="10" fill="rgba(20, 18, 16, 0.88)" stroke="#f59e0b" stroke-width="1.4"/>' +
+                '<text x="0" y="2.5" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fef08a">🛣️ 表通り（道路側）</text>' +
+            '</g>';
+
+            // 2. 全所有マスを「役割別カラー」＆「配置可能カラー」でクッキリ色分け描画
+            const cellKeys = Object.keys(owned);
+            cellKeys.forEach(function (k) {
+                const pt = p25Parse(k);
+                const gx = pt.gx, gy = pt.gy;
+                if (!p25IsBuildable(gx, gy)) return;
+                if (isSetup && (gx < sp.coreX0 || gx > sp.coreX1 || gy < sp.coreY0 || gy > sp.coreY1)) return;
+
+                const isShop  = !!(p17 && p17.shopPos && p25InRect(gx, gy, p17.shopPos.gx, p17.shopPos.gy, 2, 2));
+                const isWs    = !!(p17 && p17.workshop && p25InRect(gx, gy, p17.workshop.gx, p17.workshop.gy, 2, 2));
+                const isGate  = (gy === sp.coreY1 && gates.includes(gx));
+                const tile    = tileMap[k];
+                const isStand = !!standMap[k];
+                const isRoad  = !!roadMap[k];
+                const isDeco  = !!decoMap[k];
+                const isRoadRow = (gy === sp.coreY1);
+                const removable = !!(tile || isStand || isRoad || isDeco);
+
+                let fill = "rgba(34, 197, 94, 0.44)";
+                let stroke = "#86efac";
+                let sw = "1.6";
+                let dash = "";
+                let mainTag = "";
+                let subTag = "";
+
+                if (isShop) {
+                    fill = "rgba(245, 158, 11, 0.72)";
+                    stroke = "#fde047";
+                    sw = "1.6";
+                } else if (isWs) {
+                    fill = "rgba(14, 165, 233, 0.72)";
+                    stroke = "#bae6fd";
+                    sw = "1.6";
+                } else if (isGate) {
+                    fill = "rgba(234, 179, 8, 0.80)";
+                    stroke = "#fef9c3";
+                    sw = "2.4";
+                    mainTag = "🚪 出入口";
+                } else if (tile) {
+                    if (tile.type === "display") {
+                        fill = "rgba(37, 99, 235, 0.76)";
+                        stroke = "#bfdbfe";
+                        sw = "2.0";
+                        mainTag = "🚗 展示";
+                        subTag = carTileIds.has(tile.id) ? "★車あり" : "空き枠";
+                    } else if (tile.type === "parking") {
+                        fill = "rgba(5, 150, 105, 0.76)";
+                        stroke = "#a7f3d0";
+                        sw = "2.0";
+                        mainTag = "🅿️ 駐車";
+                        subTag = "🔄回転可";
+                    } else {
+                        fill = "rgba(8, 145, 178, 0.78)";
+                        stroke = "#a5f3fc";
+                        sw = "2.0";
+                        mainTag = tile.type === "wash_bay" ? "🫧 洗車" : "🔧 設備";
+                    }
+                } else if (isStand) {
+                    fill = "rgba(219, 39, 119, 0.76)";
+                    stroke = "#fbcfe8";
+                    sw = "2.0";
+                    mainTag = "🏪 売店";
+                    subTag = "🔄回転可";
+                } else if (isRoad) {
+                    fill = "rgba(100, 116, 139, 0.74)";
+                    stroke = "#e2e8f0";
+                    sw = "1.7";
+                    mainTag = "🛤️ 道";
+                } else if (isDeco) {
+                    fill = "rgba(101, 163, 13, 0.72)";
+                    stroke = "#d9f99d";
+                    sw = "1.7";
+                    mainTag = "🌿 装飾";
+                } else {
+                    // 空きマス：現在選択中のツールに合わせて配置できるマスを色で即判別！
+                    if (info && info.roadEdgeOnly) {
+                        if (isRoadRow) {
+                            fill = "rgba(250, 204, 21, 0.62)";
+                            stroke = "#fef08a";
+                            sw = "2.4";
+                            dash = ' stroke-dasharray="5,3"';
+                            mainTag = "🚪 置ける";
+                        } else {
+                            fill = "rgba(15, 23, 42, 0.34)";
+                            stroke = "rgba(255, 255, 255, 0.24)";
+                            sw = "1.0";
+                        }
+                    } else if (info && info.isClear) {
+                        fill = "rgba(15, 23, 42, 0.28)";
+                        stroke = "rgba(255, 255, 255, 0.22)";
+                        sw = "1.0";
+                    } else if (isRoadRow) {
+                        fill = "rgba(132, 204, 22, 0.48)";
+                        stroke = "#fde047";
+                        sw = "1.8";
+                        subTag = "道路際";
+                    } else {
+                        fill = "rgba(34, 197, 94, 0.42)";
+                        stroke = "#86efac";
+                        sw = "1.6";
+                    }
+                }
+
+                // 撤去ツール選択時は、撤去可能なマスを赤で強調
+                if (info && info.isClear && removable) {
+                    fill = "rgba(239, 68, 68, 0.66)";
+                    stroke = "#fecaca";
+                    sw = "2.5";
+                    dash = ' stroke-dasharray="4,3"';
+                    subTag = "✕ 撤去";
+                }
+
+                html += '<polygon points="' + p25Poly([[gx + 0.03, gy + 0.03], [gx + 0.97, gy + 0.03], [gx + 0.97, gy + 0.97], [gx + 0.03, gy + 0.97]]) + '" ' +
+                    'fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"' + dash + '/>';
+
+                if (mainTag || subTag) {
+                    const sc = isoToScreen(gx + 0.5, gy + 0.5);
+                    if (mainTag && subTag) {
+                        html += '<text x="' + sc.x + '" y="' + (sc.y - 1) + '" text-anchor="middle" font-size="8.8" font-weight="900" fill="#ffffff" stroke="#141210" stroke-width="2.8" paint-order="stroke">' + mainTag + '</text>' +
+                            '<text x="' + sc.x + '" y="' + (sc.y + 8.5) + '" text-anchor="middle" font-size="7.2" font-weight="900" fill="#fef08a" stroke="#141210" stroke-width="2.2" paint-order="stroke">' + subTag + '</text>';
+                    } else if (mainTag) {
+                        html += '<text x="' + sc.x + '" y="' + (sc.y + 3) + '" text-anchor="middle" font-size="9.0" font-weight="900" fill="#ffffff" stroke="#141210" stroke-width="2.8" paint-order="stroke">' + mainTag + '</text>';
+                    } else {
+                        html += '<text x="' + sc.x + '" y="' + (sc.y + 3) + '" text-anchor="middle" font-size="7.4" font-weight="800" fill="#fef9c3" stroke="#141210" stroke-width="2.0" paint-order="stroke">' + subTag + '</text>';
+                    }
+                }
+            });
+
+            // 3. 店舗(2×2)＆作業場(2×2)の4マス一体ブロック枠＆大型ラベル
+            const draw2x2Block = function (pos, borderCol, badgeBg, title, dirId) {
+                if (!pos) return;
+                const dm = P25_DIR_META[p25NormDir(dirId)];
+                html += '<polygon points="' + p25Poly([[pos.gx + 0.025, pos.gy + 0.025], [pos.gx + 1.975, pos.gy + 0.025], [pos.gx + 1.975, pos.gy + 1.975], [pos.gx + 0.025, pos.gy + 1.975]]) + '" ' +
+                    'fill="none" stroke="' + borderCol + '" stroke-width="3.6"/>';
+                const mid = isoToScreen(pos.gx + 1.0, pos.gy + 1.0);
+                html += '<g transform="translate(' + mid.x + ',' + mid.y + ')">' +
+                    '<rect x="-48" y="-14" width="96" height="28" rx="9" fill="' + badgeBg + '" stroke="' + borderCol + '" stroke-width="2"/>' +
+                    '<text x="0" y="-2" text-anchor="middle" font-size="9.5" font-weight="900" fill="#ffffff">' + title + ' (2×2)</text>' +
+                    '<text x="0" y="9.5" text-anchor="middle" font-size="7.8" font-weight="900" fill="#fef08a">玄関 ' + dm.short + '・タップで🔄</text>' +
+                '</g>';
+            };
+            if (p17 && p17.shopPos) {
+                draw2x2Block(p17.shopPos, "#fef08a", "rgba(146, 64, 14, 0.96)", "🏢 店舗", p22.shopDir);
+            }
+            if (p17 && p17.workshop) {
+                draw2x2Block(p17.workshop, "#bae6fd", "rgba(3, 105, 161, 0.96)", "🔧 作業場", p22.workshopDir);
+            }
+
+            // 4. 店舗＆作業場の玄関前マス（通行OK＝緑／塞がり警告＝赤）
+            const drawEntranceCell = function (kind, label) {
+                if (typeof window.p22GetBuildingEntrance !== "function") return;
+                const ent = window.p22GetBuildingEntrance(kind);
+                if (!ent || !ent.cell) return;
+                const cx = ent.cell[0], cy = ent.cell[1];
+                const col = ent.blockedFront ? "#ef4444" : "#4ade80";
+                const c = isoToScreen(cx + 0.5, cy + 0.5);
+                html += '<polygon points="' + p25Poly([[cx + 0.07, cy + 0.07], [cx + 0.93, cy + 0.07], [cx + 0.93, cy + 0.93], [cx + 0.07, cy + 0.93]]) + '" ' +
+                    'fill="' + col + '" fill-opacity="0.34" stroke="' + col + '" stroke-width="2.6" stroke-dasharray="5,3"/>' +
+                    '<g transform="translate(' + c.x + ',' + (c.y - 10) + ')">' +
+                        '<rect x="-32" y="-8.5" width="64" height="16" rx="7" fill="#141210" stroke="' + col + '" stroke-width="1.6"/>' +
+                        '<text x="0" y="2.5" text-anchor="middle" font-size="8.2" font-weight="900" fill="' + (ent.blockedFront ? "#fca5a5" : "#dcfce7") + '">' + (ent.blockedFront ? "⚠入口塞がり" : (label + P25_DIR_META[ent.dir].arrow)) + '</text>' +
+                    '</g>';
+            };
+            drawEntranceCell("shop", "🚪店入口");
+            if (p17 && p17.workshop) drawEntranceCell("workshop", "🔧ピット");
+
+            // 5. 各1×1パーツの向き矢印（展示車・駐車場・洗車・売店）
+            const drawDirArrow = function (gx, gy, dir, col) {
+                const m = P25_DIR_META[p25NormDir(dir)];
+                const tip = isoToScreen(gx + 0.5 + m.dx * 0.56, gy + 0.5 + m.dy * 0.56);
+                const bL  = isoToScreen(gx + 0.5 + m.dx * 0.25 - m.dy * 0.18, gy + 0.5 + m.dy * 0.25 + m.dx * 0.18);
+                const bR  = isoToScreen(gx + 0.5 + m.dx * 0.25 + m.dy * 0.18, gy + 0.5 + m.dy * 0.25 - m.dx * 0.18);
+                html += '<polygon points="' + tip.x + ',' + tip.y + ' ' + bL.x + ',' + bL.y + ' ' + bR.x + ',' + bR.y + '" fill="' + col + '" stroke="#141210" stroke-width="1.4" stroke-linejoin="round"/>';
+            };
+            (gameState.tiles || []).forEach(function (t) {
+                if (!t || !t.type || t.type === "empty" || !p25IsBuildable(t.gx, t.gy)) return;
+                const d = p25NormDir(p22.tileDirs ? p22.tileDirs[String(t.id)] : "S");
+                drawDirArrow(t.gx, t.gy, d, t.type === "display" ? "#fde047" : (t.type === "parking" ? "#86efac" : "#67e8f9"));
+            });
+            Object.keys(standMap).forEach(function (k) {
+                const pt = p25Parse(k);
+                if (!p25IsBuildable(pt.gx, pt.gy)) return;
+                drawDirArrow(pt.gx, pt.gy, p25NormDir(p22.shopStandDirs ? p22.shopStandDirs[k] : "S"), "#f472b6");
+            });
+
+            // 6. ホバー／ターゲットのリアルタイム配置プレビュー枠（2×2 or 1×1）
+            if (_p25HoverCell && info && !info.isClear) {
+                const hx = _p25HoverCell.gx, hy = _p25HoverCell.gy;
+                const inArea = isSetup
+                    ? (hx >= sp.coreX0 && hx <= sp.coreX1 && hy >= sp.coreY0 && hy <= sp.coreY1)
+                    : p25IsBuildable(hx, hy);
+                if (inArea) {
+                    const ok = p25CanPlaceAt(hx, hy, info);
+                    const sz = info.size;
+                    const px = (sz === 2 && info.restrictCore) ? Math.min(sp.coreX1 - 1, Math.max(sp.coreX0, hx)) : hx;
+                    const py = (sz === 2 && info.restrictCore) ? Math.min(sp.coreY1 - 1, Math.max(sp.coreY0, hy)) : hy;
+                    const col = ok ? "#4ade80" : "#f87171";
+                    const poly = p25Poly([[px + 0.02, py + 0.02], [px + sz - 0.02, py + 0.02], [px + sz - 0.02, py + sz - 0.02], [px + 0.02, py + sz - 0.02]]);
+                    html += '<polygon class="p25-pv-pulse" points="' + poly + '" fill="' + (ok ? "#22c55e" : "url(#p25-ng-hatch)") + '" stroke="' + col + '" stroke-width="3.4"/>';
+                    const pc = isoToScreen(px + sz * 0.5, py + sz * 0.5);
+                    html += '<g transform="translate(' + pc.x + ',' + (pc.y - 16) + ')">' +
+                        '<rect x="-42" y="-9.5" width="84" height="17" rx="8" fill="#141210" stroke="' + col + '" stroke-width="1.6"/>' +
+                        '<text x="0" y="2.5" text-anchor="middle" font-size="8.4" font-weight="900" fill="' + (ok ? "#86efac" : "#fca5a5") + '">' + (ok ? ("✓ " + info.placeLabel) : "✕ ここには置けません") + '</text>' +
+                    '</g>';
+                }
+            }
+
+            svg.innerHTML = html;
+        }
+        window.p25DrawBlueprint = p25DrawBlueprint;
+
+        /* ====================================================================
+           E. HUDへの「📐 マス目図 / 🏠 実物確認」「🔒 画面固定」「色凡例」常設UI
+           ==================================================================== */
+        window.p25ToggleBlueprint = function () {
+            _p25BlueprintOn = !_p25BlueprintOn;
+            if (typeof playSound === "function") playSound("tap");
+            p25SyncState();
+            p25RenderHudControls(true);
+            p25DrawBlueprint();
+            if (typeof showToast === "function") {
+                showToast(_p25BlueprintOn
+                    ? "📐 マス目図モード：建物や展示車を消して配置図だけを見やすく表示します"
+                    : "🏠 実物確認モード：実際の建物と展示車の見た目を確認できます", "info");
+            }
+        };
+
+        window.p25ToggleCamLock = function () {
+            _p25CamLocked = !_p25CamLocked;
+            if (typeof playSound === "function") playSound("tap");
+            p25SyncState();
+            p25RenderHudControls(true);
+            if (typeof showToast === "function") {
+                showToast(_p25CamLocked ? "🔒 画面を固定しました（タップしても画面が動きません）" : "🖐️ 画面移動OKにしました", "info");
+            }
+        };
+
+        function p25BuildBarHTML() {
+            return '<div class="p25-bar-wrap" data-p25-bar="1">' +
+                '<div class="p25-btn-row">' +
+                    '<div class="flex items-center gap-1.5">' +
+                        '<button type="button" onclick="p25ToggleBlueprint()" class="p25-toggle-btn ' + (_p25BlueprintOn ? "is-bp" : "") + '">' +
+                            (_p25BlueprintOn ? "📐 マス目図 ON" : "🏠 実物確認中") +
+                        '</button>' +
+                        '<button type="button" onclick="p25ToggleCamLock()" class="p25-toggle-btn ' + (_p25CamLocked ? "is-lock" : "") + '">' +
+                            (_p25CamLocked ? "🔒 固定中" : "🖐️ 移動OK") +
+                        '</button>' +
+                    '</div>' +
+                    '<span class="p25-freeze-badge">⏸️ 配置完了まで時間停止</span>' +
+                '</div>' +
+                '<div class="p25-legend">' +
+                    '<span class="p25-leg"><i style="background:rgba(34,197,94,0.85);"></i>配置OK</span>' +
+                    '<span class="p25-leg"><i style="background:rgba(245,158,11,0.92);"></i>店舗</span>' +
+                    '<span class="p25-leg"><i style="background:rgba(14,165,233,0.92);"></i>作業場</span>' +
+                    '<span class="p25-leg"><i style="background:rgba(37,99,235,0.92);"></i>展示</span>' +
+                    '<span class="p25-leg"><i style="background:rgba(5,150,105,0.92);"></i>駐車</span>' +
+                    '<span class="p25-leg"><i style="background:rgba(234,179,8,0.95);"></i>出入口</span>' +
+                    '<span class="p25-leg"><i style="background:rgba(219,39,119,0.92);"></i>売店</span>' +
+                '</div>' +
+            '</div>';
+        }
+
+        function p25RenderHudControls(forceReplace) {
+            const targets = [
+                document.querySelector("#p23-setup-top .p23-top-card"),
+                document.querySelector("#p17-build-hud .p17-hud-card")
+            ];
+            targets.forEach(function (card) {
+                if (!card) return;
+                const old = card.querySelector('[data-p25-bar="1"]');
+                if (!old) {
+                    card.insertAdjacentHTML("beforeend", p25BuildBarHTML());
+                } else if (forceReplace) {
+                    old.outerHTML = p25BuildBarHTML();
+                }
+            });
+        }
+
+        function p25EnsureHudControls() {
+            p25RenderHudControls(false);
+        }
+
+        /* ====================================================================
+           F. PCホバー＆タップ連動プレビュー（p24の誤移動防止と協調）
+           ==================================================================== */
+        const viewEl = document.getElementById("view-showroom");
+        if (viewEl && !viewEl.dataset.p25PreviewBound) {
+            viewEl.dataset.p25PreviewBound = "1";
+            function p25ClientToCell(cx, cy) {
+                const world = document.getElementById("iso-world");
+                if (!world) return null;
+                const rect = world.getBoundingClientRect();
+                const scale = (typeof camState === "object" && camState && camState.scale)
+                    ? camState.scale : (rect.width / (world.offsetWidth || 2400));
+                const iso = p25ScreenToIso((cx - rect.left) / scale, (cy - rect.top) / scale);
+                return { gx: Math.floor(iso.gx), gy: Math.floor(iso.gy) };
+            }
+
+            window.addEventListener("pointermove", function (ev) {
+                if (!p25IsPlacingView()) return;
+                if (ev.pointerType !== "mouse" || ev.buttons !== 0) return;
+                const overHud = !!(ev.target && ev.target.closest && ev.target.closest("#p23-setup-hud, #p23-setup-top, #p17-build-hud, #modal-overlay"));
+                if (overHud) {
+                    if (_p25HoverCell) { _p25HoverCell = null; p25DrawBlueprint(); }
+                    return;
+                }
+                if (ev.target && ev.target.closest && ev.target.closest("#view-showroom")) {
+                    const c = p25ClientToCell(ev.clientX, ev.clientY);
+                    if (c && (!_p25HoverCell || _p25HoverCell.gx !== c.gx || _p25HoverCell.gy !== c.gy)) {
+                        _p25HoverCell = c;
+                        p25DrawBlueprint();
+                    }
+                }
+            }, true);
+
+            window.addEventListener("pointerup", function (ev) {
+                if (!p25IsPlacingView()) return;
+                const overHud = !!(ev.target && ev.target.closest && ev.target.closest("#p23-setup-hud, #p23-setup-top, #p17-build-hud, #modal-overlay"));
+                if (!overHud) {
+                    const c = p25ClientToCell(ev.clientX, ev.clientY);
+                    if (c) _p25HoverCell = c;
+                }
+                setTimeout(function () {
+                    p25EnsureHudControls();
+                    p25DrawBlueprint();
+                }, 40);
+            }, false);
+        }
+
+        /* ====================================================================
+           G. 既存関数フック（ツール切替・再描画・初回配置と完全同期）
+           ==================================================================== */
+        [
+            "p23EnterLiveSetup", "p23ExitLiveSetup", "p23PickSetupTool", "p23PickSetupRoad",
+            "p23AutoLiveSetup", "p23CommitLiveSetup",
+            "p17ToggleBuildStudio", "p17SelectBuildCat", "p17SelectBuildTool",
+            "p18SelectShopTab", "p18PickTool",
+            "p20SelectGateRoadTab", "p20PickGateRoadTool"
+        ].forEach(function (name) {
+            if (typeof window[name] !== "function") return;
+            const orig = window[name];
+            window[name] = function () {
+                const r = orig.apply(this, arguments);
+                setTimeout(function () {
+                    try {
+                        p25SyncState();
+                        p25EnsureHudControls();
+                        p25DrawBlueprint();
+                    } catch (e) {}
+                }, 20);
+                return r;
+            };
+        });
+
+        ["renderGroundAndRoads", "renderBuildings", "renderTilesAndCars", "v16RenderGridSvg"].forEach(function (name) {
+            if (typeof window[name] !== "function") return;
+            const orig = window[name];
+            window[name] = function () {
+                const r = orig.apply(this, arguments);
+                try { if (p25IsPlacingView()) p25DrawBlueprint(); } catch (e) {}
+                return r;
+            };
+        });
+
+        const boot25 = function () {
+            try {
+                p25SyncState();
+                p25EnsureHudControls();
+                p25DrawBlueprint();
+            } catch (e) {}
+        };
+        if (document.readyState === "complete") setTimeout(boot25, 320);
+        else window.addEventListener("load", function () { setTimeout(boot25, 320); });
     })();
 </script>
 </body>
