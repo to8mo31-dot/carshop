@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p26">
+    <meta name="app-version" content="p27">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -45292,6 +45292,2030 @@ body.p25-placing-mode:not(.p25-blueprint-on) #visitors-layer {
         installNegoOverride();
         setTimeout(installNegoOverride, 450);
         setTimeout(installNegoOverride, 1000);
+    })();
+</script>
+
+<style id="p27-style">
+/* ===== p27：建物Lv.1〜10 賑やかアニメーション（アドバルーン・LEDモニター・サーチライト・回転台） ===== */
+#p17-workshop-layer { z-index: auto !important; }
+@keyframes p27BalloonFloat {
+  0%, 100% { transform: translateY(0px) rotate(-1.6deg); }
+  50%      { transform: translateY(-7px) rotate(1.8deg); }
+}
+@keyframes p27BalloonFloatAlt {
+  0%, 100% { transform: translateY(-4px) rotate(1.5deg); }
+  50%      { transform: translateY(4px) rotate(-1.8deg); }
+}
+@keyframes p27BlimpHover {
+  0%, 100% { transform: translate(0px, 0px) rotate(-1deg); }
+  50%      { transform: translate(5px, -6px) rotate(1.2deg); }
+}
+@keyframes p27MonitorPulse {
+  0%, 100% { opacity: 0.88; }
+  50%      { opacity: 1; }
+}
+@keyframes p27SearchSweepL {
+  0%, 100% { transform: rotate(-14deg); opacity: 0.24; }
+  50%      { transform: rotate(12deg);  opacity: 0.42; }
+}
+@keyframes p27SearchSweepR {
+  0%, 100% { transform: rotate(14deg);  opacity: 0.24; }
+  50%      { transform: rotate(-12deg); opacity: 0.42; }
+}
+@keyframes p27SpinSign {
+  0%, 100% { transform: scaleX(1); }
+  50%      { transform: scaleX(0.32); }
+}
+.p27-balloon      { transform-box: fill-box; transform-origin: 50% 100%; animation: p27BalloonFloat 3.2s ease-in-out infinite; }
+.p27-balloon-alt  { transform-box: fill-box; transform-origin: 50% 100%; animation: p27BalloonFloatAlt 3.7s ease-in-out infinite; }
+.p27-blimp-float  { transform-box: fill-box; transform-origin: 50% 60%;  animation: p27BlimpHover 4.2s ease-in-out infinite; }
+.p27-mon-glow     { animation: p27MonitorPulse 1.9s ease-in-out infinite; }
+.p27-beam-l       { transform-box: fill-box; transform-origin: 50% 100%; animation: p27SearchSweepL 4.4s ease-in-out infinite; }
+.p27-beam-r       { transform-box: fill-box; transform-origin: 50% 100%; animation: p27SearchSweepR 4.8s ease-in-out infinite; }
+.p27-spin-emblem  { transform-box: fill-box; transform-origin: 50% 50%;  animation: p27SpinSign 3.4s ease-in-out infinite; }
+#iso-world.is-night .p27-night-lit { opacity: 0.96 !important; }
+.p27-night-lit { opacity: 0.16; transition: opacity 1.2s ease; pointer-events: none; }
+#iso-world.is-night .p27-searchlight { opacity: 0.95 !important; }
+.p27-searchlight { opacity: 0.34; transition: opacity 1.2s ease; pointer-events: none; }
+/* ===== p27：多ターン対話型 修理・故障相談UI（固定フェイス＆3タブ） ===== */
+#modal-card.p27-repair-card {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  padding: 10px 11px 10px !important;
+  max-height: min(92dvh, 770px) !important;
+}
+#modal-card.p27-repair-card .v9-modal-x { display: none !important; }
+.p27-top-fixed { flex-shrink: 0; }
+.p27-head-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.p27-sev-pill {
+  font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 9999px;
+  white-space: nowrap; color: #ffffff;
+}
+.p27-stage {
+  position: relative; border-radius: 14px; overflow: hidden;
+  border: 1.5px solid #57534e; margin-bottom: 6px; padding: 6px 8px 4px;
+  background: radial-gradient(circle at 50% 18%, rgba(56,189,248,0.22), transparent 64%),
+              linear-gradient(180deg, #1f2b3a 0%, #161d26 60%, #141312 60%, #1d1b18 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 12px rgba(0,0,0,0.44);
+}
+.p27-stage-grid {
+  position: relative; z-index: 2; display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 70px; align-items: end; gap: 6px; min-height: 82px;
+}
+.p27-actor { display: flex; flex-direction: column; align-items: center; position: relative; }
+.p27-actor-fig { width: 64px; height: 74px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5)); }
+.p27-actor-fig.is-pres { width: 58px; height: 68px; opacity: 0.94; }
+.p27-actor-name {
+  font-size: 9.5px; font-weight: 900; padding: 1px 6px; border-radius: 9999px;
+  background: rgba(20,18,16,0.88); border: 1px solid #57534e; color: #fafaf9;
+  max-width: 82px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -3px;
+}
+.p27-actor-name.is-pres { border-color: #38bdf8; color: #bae6fd; }
+.p27-mid-hud {
+  display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  padding: 5px 7px; border-radius: 10px; margin-bottom: 4px;
+  background: rgba(15, 18, 22, 0.82); border: 1px solid rgba(255,255,255,0.12);
+}
+.p27-bar-row { display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; font-weight: 900; }
+.p27-bar-track { height: 5px; border-radius: 999px; background: #262320; overflow: hidden; margin-top: 1px; }
+.p27-bar-fill { height: 100%; border-radius: 999px; transition: width 0.28s ease; }
+.p27-trouble-title {
+  font-size: 10px; font-weight: 900; color: #bae6fd; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.p27-cust-bub {
+  position: relative; padding: 7px 10px; border-radius: 13px; margin-bottom: 7px;
+  background: linear-gradient(180deg, #f8fcff 0%, #e0f2fe 100%);
+  color: #1c1917; border: 2px solid #0284c7; border-top-left-radius: 4px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.34); cursor: pointer;
+}
+.p27-cust-bub::before {
+  content: ''; position: absolute; left: 26px; top: -7px;
+  border: 7px solid transparent; border-top: 0; border-bottom-color: #0284c7;
+}
+.p27-cust-bub.is-happy { border-color: #16a34a; background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%); }
+.p27-cust-bub.is-happy::before { border-bottom-color: #16a34a; }
+.p27-cust-bub.is-trouble { border-color: #dc2626; background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%); }
+.p27-cust-bub.is-trouble::before { border-bottom-color: #dc2626; }
+.p27-bub-meta { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 9.5px; font-weight: 900; margin-bottom: 2px; flex-wrap: wrap; }
+.p27-bub-text { font-size: 12px; font-weight: 800; line-height: 1.42; color: #1c1917; white-space: pre-line; word-break: break-word; max-height: 70px; overflow-y: auto; }
+.p27-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 7px; flex-shrink: 0; }
+.p27-tab-btn {
+  min-height: 36px; border-radius: 10px; font-size: 11px; font-weight: 900;
+  background: #141210; color: #a8a29e; border: 1.5px solid #44403c;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  cursor: pointer; white-space: nowrap;
+}
+.p27-tab-btn.is-on { background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); color: #082f49; border-color: #bae6fd; }
+.p27-tab-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 1px; }
+.p27-choice-list { display: flex; flex-direction: column; gap: 5px; }
+.p27-say-btn {
+  width: 100%; min-height: 46px !important; padding: 6px 10px !important;
+  text-align: left; justify-content: space-between !important; align-items: center !important;
+  gap: 6px; border-radius: 12px !important;
+  background: linear-gradient(180deg, #30343a 0%, #202429 100%) !important;
+  border: 1.5px solid #525b66 !important;
+}
+.p27-say-btn:hover { border-color: #38bdf8 !important; }
+.p27-clue-box {
+  padding: 6px 8px; border-radius: 10px; margin-bottom: 6px;
+  background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.36);
+  font-size: 10.5px; font-weight: 800; color: #e0f2fe;
+}
+/* ===== p27：建物バージョンアップスタジオ（Lv.1〜Lv.10） ===== */
+.p27-up-hero {
+  border-radius: 16px; padding: 10px 10px 8px; margin-bottom: 8px; text-align: center;
+  background: radial-gradient(circle at 50% 25%, rgba(251,191,36,0.20), #121720 74%);
+  border: 1.5px solid #57534e;
+}
+.p27-up-preview { width: 100%; height: 158px; display: flex; align-items: center; justify-content: center; overflow: visible; }
+.p27-up-preview svg { max-width: 100%; max-height: 100%; width: auto; height: auto; overflow: visible; }
+.p27-lv-strip {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px;
+}
+.p27-lv-pill {
+  min-height: 34px; border-radius: 9px; font-size: 10px; font-weight: 900;
+  background: #141210; color: #a8a29e; border: 1.5px solid #44403c; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15;
+}
+.p27-lv-pill.is-done { border-color: #22c55e; color: #86efac; background: rgba(34,197,94,0.12); }
+.p27-lv-pill.is-cur  { border-color: #fbbf24; color: #fef08a; background: rgba(245,158,11,0.20); }
+.p27-lv-pill.is-view { box-shadow: 0 0 0 2px #38bdf8; border-color: #38bdf8; color: #e0f2fe; }
+.p27-spec-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
+.p27-spec-cell { background: #141210; border: 1px solid #3f3a36; border-radius: 10px; padding: 6px; text-align: center; }
+.p27-feature-tags { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 5px; }
+.p27-ftag {
+  font-size: 10px; font-weight: 900; padding: 1px 7px; border-radius: 9999px;
+  background: rgba(251,191,36,0.18); border: 1px solid rgba(251,191,36,0.5); color: #fef08a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .p27-balloon, .p27-balloon-alt, .p27-blimp-float, .p27-mon-glow, .p27-beam-l, .p27-beam-r, .p27-spin-emblem { animation: none !important; }
+}
+</style>
+<script id="p27-script">
+(function p27Bootstrap() {
+        if (window._p27Installed) return;
+        window._p27Installed = true;
+
+        function p27Esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
+        }
+        function p27Key(gx, gy) { return Math.floor(gx) + "," + Math.floor(gy); }
+        function p27InRect(gx, gy, rx, ry, w, h) { return gx >= rx && gx < rx + w && gy >= ry && gy < ry + h; }
+        function p27RoadGy() {
+            return (typeof V16_SIDEWALK_GY === "number" && V16_SIDEWALK_GY >= 6) ? Math.round(V16_SIDEWALK_GY) : 12;
+        }
+        function p27IsBuildable(gx, gy) {
+            const p15 = gameState && gameState.p15;
+            if (!p15 || !p15.owned) return false;
+            const k = p27Key(gx, gy);
+            return !!p15.owned[k] && !(p15.buildings && p15.buildings[k]);
+        }
+        function p27Poly(pts) {
+            return pts.map(function (q) {
+                const p = isoToScreen(q[0], q[1]);
+                return p.x + "," + p.y;
+            }).join(" ");
+        }
+        function p27ScreenToIso(wx, wy) {
+            if (typeof isoToScreen !== "function") return { gx: 0, gy: 0 };
+            const p0 = isoToScreen(0, 0), px = isoToScreen(1, 0), py = isoToScreen(0, 1);
+            const ax = px.x - p0.x, ay = px.y - p0.y, bx = py.x - p0.x, by = py.y - p0.y;
+            const det = ax * by - ay * bx;
+            if (Math.abs(det) < 1e-6) return { gx: 0, gy: 0 };
+            const dx = wx - p0.x, dy = wy - p0.y;
+            return { gx: (dx * by - dy * bx) / det, gy: (ax * dy - ay * dx) / det };
+        }
+
+        const P27_DIR_META = {
+            S: { id: "S", short: "南↓", arrow: "↓", dx: 0,  dy: 1  },
+            E: { id: "E", short: "東→", arrow: "→", dx: 1,  dy: 0  },
+            N: { id: "N", short: "北↑", arrow: "↑", dx: 0,  dy: -1 },
+            W: { id: "W", short: "西←", arrow: "←", dx: -1, dy: 0  }
+        };
+        function p27NormDir(d) { return P27_DIR_META[d] ? d : "S"; }
+
+        /* ====================================================================
+           A. 建物バージョンアップ Lv.1〜Lv.10 マスターデータ＆セーブ状態
+           ==================================================================== */
+        const P27_SHOP_LEVELS = [
+            null,
+            { lv: 1,  w: 2, h: 2, floors: 1, cost: 0,        beauty: 0,  rate: 0,  price: 0.00, pace: 0.00, name: "街角ミニ店舗",         props: ["基本デザイン8種"],                                      desc: "コンパクトで親しみやすい街角のスタート店舗" },
+            { lv: 2,  w: 2, h: 2, floors: 1, cost: 650000,   beauty: 4,  rate: 2,  price: 0.02, pace: 0.03, name: "ネオン看板ショップ",   props: ["✨光るネオン看板", "🚩のぼり旗", "💡軒先ライト"],       desc: "正面ネオン看板とカラフルなのぼり旗で道行く人の目を引く店構えに" },
+            { lv: 3,  w: 2, h: 2, floors: 2, cost: 1400000,  beauty: 6,  rate: 4,  price: 0.04, pace: 0.06, name: "2階建てショールーム",  props: ["🏢2階フロア増築", "✨2Fガラス展示窓"],                  desc: "2階商談ラウンジを増築！ガラス越しに2階の雰囲気も見える本格店舗へ" },
+            { lv: 4,  w: 3, h: 2, floors: 2, cost: 2600000,  beauty: 8,  rate: 6,  price: 0.07, pace: 0.11, name: "LEDモニター展示館",    props: ["📐3×2マス拡大", "📺大型LEDビジョンモニター"],           desc: "横幅3マスへ拡張し、映像とフェア情報が光る大型LEDモニターを搭載！" },
+            { lv: 5,  w: 3, h: 2, floors: 2, cost: 4200000,  beauty: 10, rate: 8,  price: 0.10, pace: 0.16, name: "アドバルーン名物店",   props: ["🎈浮遊アドバルーン", "✨屋上大型サイン"],               desc: "屋上からカラフルなアドバルーンと垂れ幕が浮かび、地域のランドマークに！" },
+            { lv: 6,  w: 3, h: 3, floors: 3, cost: 6800000,  beauty: 14, rate: 10, price: 0.13, pace: 0.22, name: "3階建てオートサロン",  props: ["📐3×3マス拡大", "🏢3階建て", "⛱️屋上スカイテラス"],     desc: "3×3マスの堂々たる3階建て！屋上にはパラソル付きスカイテラスを併設" },
+            { lv: 7,  w: 3, h: 3, floors: 3, cost: 10500000, beauty: 16, rate: 12, price: 0.16, pace: 0.28, name: "回転カー記念館",       props: ["🚗屋上回転展示カー", "📺ツインLEDモニター"],            desc: "屋上の回転台にピカピカのモニュメントカーが回り、2基の大型モニターが輝く！" },
+            { lv: 8,  w: 4, h: 3, floors: 4, cost: 16000000, beauty: 20, rate: 14, price: 0.20, pace: 0.35, name: "4階建て本社ビル",      props: ["📐4×3マス拡大", "🏢4階VIPフロア", "✨金色柱ライト"],     desc: "4×3マス・4階建ての大型ディーラー本社ビル！4Fは全面ガラスVIPラウンジ" },
+            { lv: 9,  w: 4, h: 3, floors: 4, cost: 24000000, beauty: 24, rate: 16, price: 0.24, pace: 0.43, name: "光のツイン気球館",     props: ["🎈🎈ツインアドバルーン", "🔦夜空サーチライト"],         desc: "2基のアドバルーンと夜空へ伸びる2本のサーチライトで街一番の賑わいに！" },
+            { lv: 10, w: 4, h: 4, floors: 5, cost: 38000000, beauty: 35, rate: 20, price: 0.30, pace: 0.55, name: "グランドオートタワー", props: ["📐4×4・5階建て", "🛸大型飛行船バルーン", "👑黄金王冠＆ヘリポート"], desc: "5階建て・4×4マスの究極オートタワー！大型飛行船バルーンと黄金エンブレムが君臨" }
+        ];
+
+        const P27_WS_LEVELS = [
+            null,
+            { lv: 1,  w: 2, h: 2, floors: 1, cost: 850000,   beauty: 0,  rewardMult: 1.00, costDisc: 0.00, autoRep: 0,  name: "小型作業ガレージ",         props: ["基本1ベイ整備"],                                      desc: "軽度故障・車検に対応する街角の作業ガレージ" },
+            { lv: 2,  w: 2, h: 2, floors: 1, cost: 1200000,  beauty: 4,  rewardMult: 1.12, costDisc: 0.05, autoRep: 2,  name: "2連認証整備ピット",        props: ["🔧2連ベイ", "✨光る認証看板"],                         desc: "中度故障・修復歴リペアに対応！2連ベイで効率アップ" },
+            { lv: 3,  w: 2, h: 2, floors: 2, cost: 2200000,  beauty: 6,  rewardMult: 1.24, costDisc: 0.10, autoRep: 4,  name: "2階パーツ棟付き工場",      props: ["🏢2階パーツ庫増築", "✨SERVICEネオン"],               desc: "重度故障・オーバーホールに対応！2階パーツ保管棟を増築" },
+            { lv: 4,  w: 3, h: 2, floors: 2, cost: 3600000,  beauty: 8,  rewardMult: 1.36, costDisc: 0.15, autoRep: 6,  name: "診断モニター認証工場",     props: ["📐3×2マス拡大", "📺ピット稼働LEDモニター"],           desc: "フルレストア対応！3×2マスへ拡大し、稼働状況を表示する大型モニターを設置" },
+            { lv: 5,  w: 3, h: 2, floors: 2, cost: 5500000,  beauty: 10, rewardMult: 1.48, costDisc: 0.20, autoRep: 8,  name: "バルーン付き名門工房",     props: ["🎈整備アドバルーン", "🚨回転灯＆タイヤ看板"],         desc: "コンクール仕上げ解放！空に浮かぶ整備アドバルーンが目印の名門工房へ" },
+            { lv: 6,  w: 3, h: 3, floors: 3, cost: 8500000,  beauty: 14, rewardMult: 1.62, costDisc: 0.24, autoRep: 10, name: "3階テクニカルセンター",    props: ["📐3×3マス拡大", "🏢3階見学ギャラリー"],               desc: "3×3マス・3階建ての大型工場！お客様が整備を見学できるガラス回廊付き" },
+            { lv: 7,  w: 3, h: 3, floors: 3, cost: 13000000, beauty: 16, rewardMult: 1.76, costDisc: 0.28, autoRep: 13, name: "回転スパナ・メカ館",       props: ["🔧屋上回転巨大スパナ", "📺ツイン診断モニター"],       desc: "屋上で巨大な黄金スパナ看板が回転！壁面ツインモニターで最新診断をPR" },
+            { lv: 8,  w: 4, h: 3, floors: 4, cost: 19500000, beauty: 20, rewardMult: 1.92, costDisc: 0.32, autoRep: 16, name: "4階モータースポーツ棟",    props: ["📐4×3マス拡大", "🏢4階開発フロア", "🏁レース旗"],     desc: "4×3マス・4階建ての本格ファクトリー！レーシングフラッグがはためく" },
+            { lv: 9,  w: 4, h: 3, floors: 4, cost: 29000000, beauty: 24, rewardMult: 2.10, costDisc: 0.36, autoRep: 19, name: "光のツイン気球工場",       props: ["🎈🎈ツイン整備バルーン", "🔦夜空サーチライト"],       desc: "2基のアドバルーンと夜空サーチライトが輝く全国屈指の整備拠点！" },
+            { lv: 10, w: 4, h: 4, floors: 5, cost: 45000000, beauty: 35, rewardMult: 2.35, costDisc: 0.40, autoRep: 24, name: "究極クラフトタワー",       props: ["📐4×4・5階建て", "🛸大型飛行船バルーン", "🏆黄金ピストン塔"], desc: "5階建て・4×4マスの究極ファクトリー！どんな名車も新車以上の輝きに仕上げる" }
+        ];
+
+        function p27EnsureState() {
+            if (!gameState) return null;
+            if (!gameState.p27 || typeof gameState.p27 !== "object") {
+                const wsInitLv = (gameState.p17 && gameState.p17.workshop)
+                    ? Math.max(1, Math.min(10, Number(gameState.p17.workshop.level) || 1))
+                    : 1;
+                gameState.p27 = {
+                    shopLv: 1,
+                    workshopLv: wsInitLv,
+                    repairsConsulted: 0
+                };
+            }
+            const s = gameState.p27;
+            s.shopLv = Math.max(1, Math.min(10, Math.floor(Number(s.shopLv) || 1)));
+            s.workshopLv = Math.max(1, Math.min(10, Math.floor(Number(s.workshopLv) || 1)));
+            // p17.shopPos / p17.workshop に現在の w, h, level を常に同期
+            if (gameState.p17) {
+                if (gameState.p17.shopPos) {
+                    const sd = P27_SHOP_LEVELS[s.shopLv];
+                    gameState.p17.shopPos.w = sd.w;
+                    gameState.p17.shopPos.h = sd.h;
+                    gameState.p17.shopPos.lv = s.shopLv;
+                }
+                if (gameState.p17.workshop) {
+                    const wd = P27_WS_LEVELS[s.workshopLv];
+                    gameState.p17.workshop.w = wd.w;
+                    gameState.p17.workshop.h = wd.h;
+                    gameState.p17.workshop.level = s.workshopLv;
+                }
+            }
+            return s;
+        }
+        window.p27EnsureState = p27EnsureState;
+
+        function p27GetBuildingLv(kind) {
+            const s = p27EnsureState();
+            if (!s) return 1;
+            return kind === "workshop" ? s.workshopLv : s.shopLv;
+        }
+        function p27GetBuildingDef(kind, lvOverride) {
+            const lv = Math.max(1, Math.min(10, Number(lvOverride) || p27GetBuildingLv(kind)));
+            return kind === "workshop" ? P27_WS_LEVELS[lv] : P27_SHOP_LEVELS[lv];
+        }
+        function p27GetBuildingRect(kind) {
+            const p17 = gameState && gameState.p17;
+            if (!p17) return null;
+            const pos = kind === "workshop" ? p17.workshop : p17.shopPos;
+            if (!pos) return null;
+            const def = p27GetBuildingDef(kind);
+            return { gx: pos.gx, gy: pos.gy, w: def.w, h: def.h, lv: def.lv };
+        }
+        window.p27GetBuildingRect = p27GetBuildingRect;
+
+        /* ====================================================================
+           B. Lv.1〜Lv.10 リアル多層アイソメトリック3D建築SVGビルダー
+              （8種テイスト継承・1F〜5F・2×2〜4×4・看板・LEDモニター・アドバルーン・サーチライト）
+           ==================================================================== */
+        const P27_ARCH_PALETTES = {
+            galva_wood:     { wallL: "#2e353f", wallR: "#20252d", accentWall: "#bd7c44", roof1: "#475569", roof2: "#1e293b", trim: "#f59e0b", signBg: "#18181b", signTxt: "#fef08a", neon: "#fbbf24", bal1: "#f59e0b", bal2: "#ef4444" },
+            glass_salon:    { wallL: "#f1f5f9", wallR: "#cbd5e1", accentWall: "#e2e8f0", roof1: "#e2e8f0", roof2: "#64748b", trim: "#38bdf8", signBg: "#0f172a", signTxt: "#e0f2fe", neon: "#38bdf8", bal1: "#0ea5e9", bal2: "#f8fafc" },
+            brooklyn_brick: { wallL: "#9f4632", wallR: "#7a3020", accentWall: "#57534e", roof1: "#57534e", roof2: "#292524", trim: "#fbbf24", signBg: "#1c1917", signTxt: "#fde68a", neon: "#fb923c", bal1: "#dc2626", bal2: "#fef08a" },
+            cali_cafe:      { wallL: "#fafaf9", wallR: "#e7e5e4", accentWall: "#0891b2", roof1: "#0e7490", roof2: "#155e75", trim: "#22d3ee", signBg: "#083344", signTxt: "#ecfeff", neon: "#22d3ee", bal1: "#06b6d4", bal2: "#f97316" },
+            nordic_gable:   { wallL: "#f2ede4", wallR: "#dad3c6", accentWall: "#b4743c", roof1: "#475569", roof2: "#1e293b", trim: "#eab308", signBg: "#292524", signTxt: "#fef9c3", neon: "#fde047", bal1: "#eab308", bal2: "#3b82f6" },
+            wa_kura:        { wallL: "#faf6ee", wallR: "#e4dccb", accentWall: "#262320", roof1: "#434952", roof2: "#1c2026", trim: "#d97706", signBg: "#1c1917", signTxt: "#fef3c7", neon: "#f59e0b", bal1: "#b91c1c", bal2: "#fef3c7" },
+            rc_tuner:       { wallL: "#9aa5b4", wallR: "#6f7d90", accentWall: "#1e293b", roof1: "#64748b", roof2: "#334155", trim: "#38bdf8", signBg: "#090d14", signTxt: "#bae6fd", neon: "#22d3ee", bal1: "#2563eb", bal2: "#22d3ee" },
+            euro_salon:     { wallL: "#f5eedf", wallR: "#ded0b4", accentWall: "#166534", roof1: "#166534", roof2: "#0a2e19", trim: "#eab308", signBg: "#14261c", signTxt: "#fef08a", neon: "#fde047", bal1: "#15803d", bal2: "#facc15" },
+            workshop:       { wallL: "#e2e8f0", wallR: "#cbd5e1", accentWall: "#334155", roof1: "#64748b", roof2: "#1e293b", trim: "#38bdf8", signBg: "#0f172a", signTxt: "#bae6fd", neon: "#38bdf8", bal1: "#f59e0b", bal2: "#0284c7" }
+        };
+
+        /* 厳密2:1アイソメトリック（1マス = ±52, +26）で Lv.1〜Lv.10 の建築SVGを動的構築 */
+        function p27BuildUpgradedBuildingSVG(kind, lv, archStyle, dir, uidTag) {
+            const isWs = (kind === "workshop");
+            const def = p27GetBuildingDef(kind, lv);
+            const d = p27NormDir(dir);
+
+            // Lv.1 (2×2) は既存の美しいp21/p22造形をそのまま活用！
+            if (def.lv === 1 && !uidTag) {
+                if (!isWs && typeof window.p22BuildOrientedShopSVG === "function") {
+                    return { svg: window.p22BuildOrientedShopSVG(archStyle, null, d), legacy: true, w: 2, h: 2 };
+                }
+                if (isWs && typeof window.p22BuildOrientedWorkshopSVG === "function") {
+                    return { svg: window.p22BuildOrientedWorkshopSVG(1, d), legacy: true, w: 2, h: 2 };
+                }
+            }
+
+            const w = def.w, h = def.h, floors = def.floors;
+            const pal = isWs
+                ? P27_ARCH_PALETTES.workshop
+                : (P27_ARCH_PALETTES[archStyle || "galva_wood"] || P27_ARCH_PALETTES.galva_wood);
+            const uid = "p27b_" + kind + "_" + def.lv + "_" + (uidTag || "map");
+            const shopTitle = isWs
+                ? (def.lv >= 10 ? "CRAFT TOWER" : def.lv >= 6 ? "TECH CENTER" : "PIT SERVICE")
+                : ((typeof ucpShopName === "function" ? ucpShopName() : "CAR SHOP").slice(0, 10));
+
+            const floorH = 31;
+            const topZ = floors * floorH + (def.lv >= 10 ? 22 : 12);
+            const skyPad = def.lv >= 9 ? 150 : def.lv >= 5 ? 128 : def.lv >= 4 ? 72 : 58;
+            const halfSpanX = (w + h) * 26 + 52;
+            const halfSpanY = (w + h) * 13 + 28;
+            const cx = Math.round(halfSpanX);
+            const cy = Math.round(topZ + skyPad + halfSpanY * 0.5);
+            const vbW = Math.round(halfSpanX * 2);
+            const vbH = Math.round(cy + halfSpanY + 18);
+
+            // ローカル座標 (lx ∈ [-w/2, w/2], ly ∈ [-h/2, h/2], lz px上) → SVG座標
+            const P = function (lx, ly, lz) {
+                return [
+                    +(cx + (lx - ly) * 52).toFixed(1),
+                    +(cy + (lx + ly) * 26 - (lz || 0)).toFixed(1)
+                ];
+            };
+            const pts = function (arr) {
+                return arr.map(function (q) { const p = P(q[0], q[1], q[2]); return p[0] + "," + p[1]; }).join(" ");
+            };
+            const poly = function (arr, fill, stroke, sw, extra) {
+                return '<polygon points="' + pts(arr) + '" fill="' + fill + '"' +
+                    (stroke ? (' stroke="' + stroke + '" stroke-width="' + (sw || 1.0) + '" stroke-linejoin="round"') : '') +
+                    (extra ? (' ' + extra) : '') + '/>';
+            };
+            const line = function (a, b, stroke, sw, extra) {
+                const pa = P(a[0], a[1], a[2]), pb = P(b[0], b[1], b[2]);
+                return '<line x1="' + pa[0] + '" y1="' + pa[1] + '" x2="' + pb[0] + '" y2="' + pb[1] + '" stroke="' + stroke + '" stroke-width="' + (sw || 1.2) + '" stroke-linecap="round"' + (extra ? (' ' + extra) : '') + '/>';
+            };
+            const box = function (x0, y0, z0, x1, y1, z1, c) {
+                const st = c.stroke || "#334155", sw = c.sw || 1.0;
+                return poly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], c.left, st, sw) +
+                       poly([[x1, y1, z0], [x1, y0, z0], [x1, y0, z1], [x1, y1, z1]], c.right, st, sw) +
+                       poly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], c.top, st, sw);
+            };
+
+            const xMin = -w * 0.5, xMax = w * 0.5;
+            const yMin = -h * 0.5, yMax = h * 0.5;
+            let body = "";
+
+            // 1. 接地シャドウ＆基礎スラブ（w×hに完全一致！）
+            const shP = P(0, 0, -2);
+            body += '<ellipse cx="' + shP[0] + '" cy="' + (shP[1] + 6) + '" rx="' + ((w + h) * 26) + '" ry="' + ((w + h) * 12) + '" fill="#090a0c" opacity="0.38" filter="url(#' + uid + '_sh)"/>';
+            body += box(xMin + 0.04, yMin + 0.04, -4, xMax - 0.04, yMax - 0.04, 4, {
+                left: "#949088", right: "#757068", top: "#cfc9bf", stroke: "#57534e", sw: 0.9
+            });
+
+            // 2. サーチライト光柱（Lv.9〜10：背面の空へ伸びる2本の光の帯）
+            if (def.lv >= 9) {
+                const bL = P(xMin + 0.35, yMin + 0.35, floors * floorH);
+                const bR = P(xMax - 0.35, yMin + 0.35, floors * floorH);
+                body += '<g class="p27-searchlight">' +
+                    '<polygon class="p27-beam-l" points="' + bL[0] + ',' + bL[1] + ' ' + (bL[0] - 46) + ',' + (bL[1] - 138) + ' ' + (bL[0] - 6) + ',' + (bL[1] - 142) + '" fill="url(#' + uid + '_beam)"/>' +
+                    '<polygon class="p27-beam-r" points="' + bR[0] + ',' + bR[1] + ' ' + (bR[0] + 6) + ',' + (bR[1] - 142) + ' ' + (bR[0] + 46) + ',' + (bR[1] - 138) + '" fill="url(#' + uid + '_beam)"/>' +
+                '</g>';
+            }
+
+            // 3. 各フロア（1F〜5F）を下から上へリアルに積み上げ（4F・5Fはセットバックして塔らしいシルエット！）
+            let curTopZ = 4;
+            let topBox = { x0: xMin + 0.14, y0: yMin + 0.14, x1: xMax - 0.14, y1: yMax - 0.14 };
+
+            for (let fl = 1; fl <= floors; fl++) {
+                // 上層階ほど少しセットバック（高層ビルらしい段差テラス＆屋上緑化）
+                const inset = fl >= 5 ? 0.56 : fl >= 4 ? 0.34 : fl >= 3 ? 0.22 : 0.12;
+                const fx0 = xMin + inset, fx1 = xMax - inset;
+                const fy0 = yMin + inset, fy1 = yMax - inset;
+                const z0 = curTopZ;
+                const z1 = z0 + floorH;
+                curTopZ = z1;
+                topBox = { x0: fx0, y0: fy0, x1: fx1, y1: fy1 };
+
+                // フロア本体
+                const isTopFloor = (fl === floors);
+                body += box(fx0, fy0, z0, fx1, fy1, z1, {
+                    left: (fl === 2 && !isWs && archStyle === "galva_wood") ? pal.accentWall : pal.wallL,
+                    right: pal.wallR,
+                    top: isTopFloor ? ('url(#' + uid + '_rf)') : "#94a3b8",
+                    stroke: "#334155",
+                    sw: 1.0
+                });
+
+                // 階層間のアルミモール帯（フロアの区切りがクッキリわかる！）
+                body += line([fx0, fy1, z1], [fx1, fy1, z1], pal.trim, def.lv >= 8 ? 2.2 : 1.5);
+                body += line([fx1, fy1, z1], [fx1, fy0, z1], pal.trim, def.lv >= 8 ? 2.0 : 1.4, 'opacity="0.82"');
+
+                // 左前面 (+y側) と 右前面 (+x側) の大型ガラス窓・整備シャッター・室内シルエット
+                const winZ0 = z0 + 5, winZ1 = z1 - 5;
+                if (isWs && fl === 1) {
+                    // 作業場1F：大型シャッターベイ＆2柱リフト＆黄色ハザードライン
+                    const bays = Math.max(1, Math.min(3, Math.floor(w)));
+                    const spanW = (fx1 - fx0) - 0.28;
+                    const bayW = spanW / bays;
+                    for (let bi = 0; bi < bays; bi++) {
+                        const bx0 = fx0 + 0.14 + bi * bayW + 0.05;
+                        const bx1 = fx0 + 0.14 + (bi + 1) * bayW - 0.05;
+                        body += poly([[bx0, fy1 + 0.005, z0], [bx1, fy1 + 0.005, z0], [bx1, fy1 + 0.005, z1 - 5], [bx0, fy1 + 0.005, z1 - 5]], "#181d24", "#334155", 0.9);
+                        body += poly([[bx0, fy1 + 0.006, z1 - 11], [bx1, fy1 + 0.006, z1 - 11], [bx1, fy1 + 0.006, z1 - 5], [bx0, fy1 + 0.006, z1 - 5]], "#64748b", "#334155", 0.6);
+                        // 2柱リフト
+                        const lxA = bx0 + (bx1 - bx0) * 0.28, lxB = bx0 + (bx1 - bx0) * 0.72;
+                        body += line([lxA, fy1 + 0.005, z0 + 1], [lxA, fy1 + 0.005, z1 - 12], "#f59e0b", 2.4);
+                        body += line([lxB, fy1 + 0.005, z0 + 1], [lxB, fy1 + 0.005, z1 - 12], "#f59e0b", 2.4);
+                        body += line([lxA, fy1 + 0.005, z0 + 11], [lxB, fy1 + 0.005, z0 + 11], "#fbbf24", 1.8);
+                    }
+                    // 右面ガラスウィンドウ
+                    body += poly([[fx1 + 0.005, fy1 - 0.14, winZ0], [fx1 + 0.005, fy0 + 0.14, winZ0], [fx1 + 0.005, fy0 + 0.14, winZ1], [fx1 + 0.005, fy1 - 0.14, winZ1]], 'url(#' + uid + '_gl)', "#1e293b", 0.8);
+                    body += line([fx0 + 0.1, fy1 + 0.12, 4.5], [fx1 - 0.1, fy1 + 0.12, 4.5], "#facc15", 2.6, 'stroke-dasharray="5,4"');
+                } else {
+                    // 店舗＆作業場の上層階：大型パノラマガラス＆室内ライト＆展示車シルエット
+                    const wx0 = fx0 + 0.12, wx1 = fx1 - 0.12;
+                    const wy0 = fy0 + 0.12, wy1 = fy1 - 0.12;
+                    body += poly([[wx0, fy1 + 0.005, winZ0], [wx1, fy1 + 0.005, winZ0], [wx1, fy1 + 0.005, winZ1], [wx0, fy1 + 0.005, winZ1]], 'url(#' + uid + '_gl)', "#1e293b", 0.9);
+                    body += poly([[wx0 + 0.03, fy1 + 0.006, winZ0 + 2], [wx1 - 0.03, fy1 + 0.006, winZ0 + 2], [wx1 - 0.03, fy1 + 0.006, winZ1 - 2], [wx0 + 0.03, fy1 + 0.006, winZ1 - 2]], "#fde68a", null, 0, 'class="p27-night-lit"');
+                    body += poly([[fx1 + 0.005, wy1, winZ0], [fx1 + 0.005, wy0, winZ0], [fx1 + 0.005, wy0, winZ1], [fx1 + 0.005, wy1, winZ1]], 'url(#' + uid + '_gl)', "#1e293b", 0.9);
+                    body += poly([[fx1 + 0.006, wy1 - 0.03, winZ0 + 2], [fx1 + 0.006, wy0 + 0.03, winZ0 + 2], [fx1 + 0.006, wy0 + 0.03, winZ1 - 2], [fx1 + 0.006, wy1 - 0.03, winZ1 - 2]], "#fde68a", null, 0, 'class="p27-night-lit"');
+
+                    // ガラスの斜めハイライト反射＋縦マリオン柱
+                    const cols = Math.max(2, Math.round((wx1 - wx0) * 2.2));
+                    for (let ci = 1; ci < cols; ci++) {
+                        const mx = wx0 + (wx1 - wx0) * (ci / cols);
+                        body += line([mx, fy1 + 0.007, winZ0], [mx, fy1 + 0.007, winZ1], "#334155", 1.0);
+                    }
+                    const rCols = Math.max(2, Math.round((wy1 - wy0) * 2.2));
+                    for (let ri = 1; ri < rCols; ri++) {
+                        const my = wy0 + (wy1 - wy0) * (ri / rCols);
+                        body += line([fx1 + 0.007, my, winZ0], [fx1 + 0.007, my, winZ1], "#334155", 1.0);
+                    }
+                    // 2F・3Fのガラス越しに見える展示車シルエット（ショールーム感！）
+                    if (!isWs && fl >= 2 && fl <= 3) {
+                        const silP = P((wx0 + wx1) * 0.5, fy1 + 0.006, winZ0 + 7);
+                        body += '<ellipse cx="' + silP[0] + '" cy="' + silP[1] + '" rx="14" ry="5" fill="#0f172a" opacity="0.45"/>';
+                    }
+                    // 1F正面エントランス庇＆自動ドア（向きがEなら右面、それ以外は左前面）
+                    if (fl === 1) {
+                        if (d === "E") {
+                            const dy0 = -0.34, dy1 = 0.34;
+                            body += poly([[fx1 + 0.01, dy1, z0], [fx1 + 0.01, dy0, z0], [fx1 + 0.01, dy0, z1 - 7], [fx1 + 0.01, dy1, z1 - 7]], "#0f172a", "#fef08a", 1.0);
+                            body += box(fx1, dy0 - 0.1, z1 - 7, fx1 + 0.32, dy1 + 0.1, z1 - 3, { left: pal.signBg, right: pal.signBg, top: pal.trim, stroke: "#1c1917", sw: 0.8 });
+                        } else {
+                            const dx0 = -0.36, dx1 = 0.36;
+                            body += poly([[dx0, fy1 + 0.01, z0], [dx1, fy1 + 0.01, z0], [dx1, fy1 + 0.01, z1 - 7], [dx0, fy1 + 0.01, z1 - 7]], "#0f172a", "#fef08a", 1.0);
+                            body += box(dx0 - 0.1, fy1, z1 - 7, dx1 + 0.1, fy1 + 0.32, z1 - 3, { left: pal.signBg, right: pal.signBg, top: pal.trim, stroke: "#1c1917", sw: 0.8 });
+                        }
+                    }
+                }
+
+                // 3F・4Fのセットバック段差に緑のテラス植栽＆手すり（Lv.6〜）
+                if (fl === 3 && def.lv >= 6) {
+                    const tp1 = P(fx0 - 0.06, fy1 + 0.06, z0 + 4);
+                    const tp2 = P(fx1 + 0.06, fy0 - 0.06, z0 + 4);
+                    body += '<circle cx="' + tp1[0] + '" cy="' + (tp1[1] - 5) + '" r="6" fill="#22c55e" stroke="#14532d" stroke-width="1"/>';
+                    body += '<circle cx="' + tp2[0] + '" cy="' + (tp2[1] - 5) + '" r="6" fill="#22c55e" stroke="#14532d" stroke-width="1"/>';
+                    // スカイテラスのパラソル
+                    const parP = P(fx1 + 0.06, fy1 + 0.05, z0 + 4);
+                    body += '<line x1="' + parP[0] + '" y1="' + parP[1] + '" x2="' + parP[0] + '" y2="' + (parP[1] - 13) + '" stroke="#e2e8f0" stroke-width="1.6"/>' +
+                        '<polygon points="' + parP[0] + ',' + (parP[1] - 19) + ' ' + (parP[0] + 12) + ',' + (parP[1] - 11) + ' ' + parP[0] + ',' + (parP[1] - 8) + ' ' + (parP[0] - 12) + ',' + (parP[1] - 11) + '" fill="#f59e0b" stroke="#78350f" stroke-width="0.9"/>';
+                }
+            }
+
+            // 4. 玄関マット（4方向対応・どの向きが入口か一目で分かる）
+            const matCol = isWs ? "#facc15" : "#dc2626";
+            const matSt  = isWs ? "#1c1917" : "#fef08a";
+            if (d === "S") {
+                body += poly([[-0.38, yMax - 0.02, 4.5], [0.38, yMax - 0.02, 4.5], [0.38, yMax + 0.24, 4.5], [-0.38, yMax + 0.24, 4.5]], matCol, matSt, 1.2);
+            } else if (d === "E") {
+                body += poly([[xMax - 0.02, -0.38, 4.5], [xMax + 0.24, -0.38, 4.5], [xMax + 0.24, 0.38, 4.5], [xMax - 0.02, 0.38, 4.5]], matCol, matSt, 1.2);
+            } else if (d === "N") {
+                const nt = P(0, yMin - 0.26, 6);
+                body += '<polygon points="' + nt[0] + ',' + (nt[1] - 6) + ' ' + (nt[0] + 8) + ',' + (nt[1] + 5) + ' ' + (nt[0] - 8) + ',' + (nt[1] + 5) + '" fill="#4ade80" stroke="#141210" stroke-width="1.4"/>';
+            } else {
+                const wt = P(xMin - 0.26, 0, 6);
+                body += '<polygon points="' + (wt[0] - 8) + ',' + wt[1] + ' ' + (wt[0] + 5) + ',' + (wt[1] - 6) + ' ' + (wt[0] + 5) + ',' + (wt[1] + 6) + '" fill="#4ade80" stroke="#141210" stroke-width="1.4"/>';
+            }
+
+            // 5. Lv.2+ のぼり旗（入口脇）
+            if (def.lv >= 2) {
+                const f1 = P(xMin + 0.1, yMax + 0.05, 4);
+                const f2 = P(xMax + 0.05, yMin + 0.1, 4);
+                [f1, f2].forEach(function (fp, idx) {
+                    const col = idx === 0 ? (isWs ? "#0284c7" : "#ef4444") : "#f59e0b";
+                    body += '<line x1="' + fp[0] + '" y1="' + fp[1] + '" x2="' + fp[0] + '" y2="' + (fp[1] - 28) + '" stroke="#e2e8f0" stroke-width="1.8"/>' +
+                        '<polygon points="' + (fp[0] + 1) + ',' + (fp[1] - 27) + ' ' + (fp[0] + 13) + ',' + (fp[1] - 24) + ' ' + (fp[0] + 12) + ',' + (fp[1] - 9) + ' ' + (fp[0] + 1) + ',' + (fp[1] - 12) + '" fill="' + col + '" stroke="#1c1917" stroke-width="0.8"/>';
+                });
+            }
+
+            // 6. Lv.4+ 壁面大型LEDビジョンモニター（Lv.7+でツインモニター、Lv.10で超大型！）
+            if (def.lv >= 4) {
+                const monZ0 = floors >= 2 ? (4 + floorH + 3) : 12;
+                const monZ1 = monZ0 + (def.lv >= 10 ? 28 : 22);
+                const mw = def.lv >= 10 ? 0.95 : 0.68;
+                // 左前面の大型LEDモニター
+                const mA = [-mw, yMax - 0.10, monZ0], mB = [mw, yMax - 0.10, monZ0], mC = [mw, yMax - 0.10, monZ1], mD = [-mw, yMax - 0.10, monZ1];
+                body += poly([mA, mB, mC, mD], "#090d14", pal.neon, 1.8);
+                body += poly([[-mw + 0.05, yMax - 0.095, monZ0 + 2], [mw - 0.05, yMax - 0.095, monZ0 + 2], [mw - 0.05, yMax - 0.095, monZ1 - 2], [-mw + 0.05, yMax - 0.095, monZ1 - 2]], 'url(#' + uid + '_mon)', null, 0, 'class="p27-mon-glow"');
+                const mc = P(0, yMax - 0.09, (monZ0 + monZ1) * 0.5);
+                body += '<text x="' + mc[0] + '" y="' + (mc[1] + 3) + '" text-anchor="middle" font-size="' + (def.lv >= 10 ? 10 : 8.5) + '" font-weight="900" fill="#fef08a" stroke="#090d14" stroke-width="2" paint-order="stroke" class="p27-mon-glow">' +
+                    (isWs ? (def.lv >= 7 ? "PRO PIT" : "PIT OK") : (def.lv >= 10 ? "GRAND FAIR" : "BIG SALE")) + '</text>';
+
+                // Lv.7+ 右前面にもツインLEDモニター追加！
+                if (def.lv >= 7) {
+                    const rmw = 0.62;
+                    body += poly([[xMax - 0.10, rmw, monZ0], [xMax - 0.10, -rmw, monZ0], [xMax - 0.10, -rmw, monZ1], [xMax - 0.10, rmw, monZ1]], "#090d14", "#fbbf24", 1.8);
+                    body += poly([[xMax - 0.095, rmw - 0.05, monZ0 + 2], [xMax - 0.095, -rmw + 0.05, monZ0 + 2], [xMax - 0.095, -rmw + 0.05, monZ1 - 2], [xMax - 0.095, rmw - 0.05, monZ1 - 2]], 'url(#' + uid + '_mon2)', null, 0, 'class="p27-mon-glow"');
+                    const rmc = P(xMax - 0.09, 0, (monZ0 + monZ1) * 0.5);
+                    body += '<text x="' + rmc[0] + '" y="' + (rmc[1] + 3) + '" text-anchor="middle" font-size="8.2" font-weight="900" fill="#ffffff" stroke="#090d14" stroke-width="2" paint-order="stroke" class="p27-mon-glow">' + (isWs ? "CHECK" : "NO.1") + '</text>';
+                }
+            }
+
+            // 7. 屋上ディテール：看板プレート ＋ Lv.7回転モニュメント ＋ Lv.10ヘリポート＆黄金王冠
+            const roofCenter = P(0, 0, curTopZ);
+            if (def.lv >= 10) {
+                // ヘリポート＋黄金ペントハウス王冠
+                body += '<ellipse cx="' + roofCenter[0] + '" cy="' + roofCenter[1] + '" rx="34" ry="17" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>' +
+                    '<ellipse cx="' + roofCenter[0] + '" cy="' + roofCenter[1] + '" rx="24" ry="12" fill="none" stroke="#f8fafc" stroke-width="1.3" stroke-dasharray="4,3"/>' +
+                    '<text x="' + roofCenter[0] + '" y="' + (roofCenter[1] + 5) + '" text-anchor="middle" font-size="13" font-weight="900" fill="#fef08a">H</text>';
+                const crP = P(0, topBox.y0 + 0.25, curTopZ + 8);
+                body += '<g class="p27-spin-emblem" transform="translate(' + crP[0] + ',' + crP[1] + ')">' +
+                    '<path d="M-16,4 L-12,-14 L-4,-4 L0,-18 L4,-4 L12,-14 L16,4 Z" fill="#fde047" stroke="#92400e" stroke-width="1.6" stroke-linejoin="round"/>' +
+                    '</g>';
+            } else if (def.lv >= 7) {
+                // Lv.7〜9 屋上回転モニュメント（店舗＝回転ゴールドミニカー ／ 作業場＝回転巨大スパナ）
+                body += '<ellipse cx="' + roofCenter[0] + '" cy="' + (roofCenter[1] + 2) + '" rx="26" ry="12" fill="#1e293b" stroke="#fbbf24" stroke-width="1.8"/>' +
+                    '<ellipse cx="' + roofCenter[0] + '" cy="' + roofCenter[1] + '" rx="20" ry="9" fill="#334155" stroke="#fef08a" stroke-width="1"/>';
+                if (isWs) {
+                    body += '<g class="p27-spin-emblem"><g transform="translate(' + roofCenter[0] + ',' + (roofCenter[1] - 14) + ')">' +
+                        '<rect x="-4" y="-12" width="8" height="24" rx="3" fill="#fde047" stroke="#78350f" stroke-width="1.4" transform="rotate(35)"/>' +
+                        '<circle cx="-7" cy="-10" r="6" fill="#fde047" stroke="#78350f" stroke-width="1.4"/>' +
+                        '<circle cx="-9" cy="-12" r="2.6" fill="#1e293b"/>' +
+                        '<circle cx="7" cy="10" r="5.5" fill="#fde047" stroke="#78350f" stroke-width="1.4"/>' +
+                    '</g></g>';
+                } else {
+                    body += '<g class="p27-spin-emblem"><g transform="translate(' + roofCenter[0] + ',' + (roofCenter[1] - 8) + ')">' +
+                        '<path d="M-18,4 L-14,-4 L-6,-9 L8,-9 L15,-3 L18,4 Z" fill="#ef4444" stroke="#fef08a" stroke-width="1.3"/>' +
+                        '<path d="M-9,-3 L-4,-7 L6,-7 L10,-3 Z" fill="#bae6fd"/>' +
+                        '<circle cx="-10" cy="4" r="3.4" fill="#111827" stroke="#fde047" stroke-width="1.2"/>' +
+                        '<circle cx="10" cy="4" r="3.4" fill="#111827" stroke="#fde047" stroke-width="1.2"/>' +
+                    '</g></g>';
+                }
+            }
+
+            // 屋上メイン立体看板（常に正立・Lvに応じて豪華に！）
+            const signP = P(0, topBox.y1, curTopZ + (def.lv >= 5 ? 16 : 11));
+            const signW = def.lv >= 5 ? 118 : 96;
+            const signH = def.lv >= 5 ? 24 : 20;
+            body += '<line x1="' + (signP[0] - signW * 0.34) + '" y1="' + (signP[1] + signH * 0.5) + '" x2="' + (signP[0] - signW * 0.34) + '" y2="' + (signP[1] + signH * 0.5 + 10) + '" stroke="#475569" stroke-width="2.4"/>' +
+                '<line x1="' + (signP[0] + signW * 0.34) + '" y1="' + (signP[1] + signH * 0.5) + '" x2="' + (signP[0] + signW * 0.34) + '" y2="' + (signP[1] + signH * 0.5 + 10) + '" stroke="#475569" stroke-width="2.4"/>' +
+                '<g transform="translate(' + signP[0] + ',' + signP[1] + ')">' +
+                    '<rect x="' + (-signW * 0.5) + '" y="' + (-signH * 0.5) + '" width="' + signW + '" height="' + signH + '" rx="6" fill="' + pal.signBg + '" stroke="' + pal.neon + '" stroke-width="' + (def.lv >= 5 ? 2.2 : 1.6) + '"/>' +
+                    '<text x="0" y="' + (def.lv >= 5 ? -0.5 : 2) + '" text-anchor="middle" font-size="' + (def.lv >= 5 ? 9.5 : 8.4) + '" font-weight="900" fill="' + pal.signTxt + '">' + p27Esc(shopTitle) + '</text>' +
+                    (def.lv >= 5 ? '<text x="0" y="9" text-anchor="middle" font-size="6.8" font-weight="900" fill="' + pal.neon + '">★ LV.' + def.lv + ' ' + (isWs ? "CERTIFIED FACTORY" : "AUTO SHOWROOM") + ' ★</text>' : '') +
+                '</g>';
+
+            // 8. Lv.5〜10 ぷかぷか浮かぶアドバルーン＆Lv.10大型飛行船バルーン🎈🛸
+            const drawAdBalloon = function (anchorX, anchorY, floatH, colA, colB, bannerTxt, altCls) {
+                const aP = P(anchorX, anchorY, curTopZ);
+                const bx = aP[0], by = aP[1] - floatH;
+                return '<g class="' + (altCls ? "p27-balloon-alt" : "p27-balloon") + '">' +
+                    '<line x1="' + aP[0] + '" y1="' + aP[1] + '" x2="' + bx + '" y2="' + (by + 18) + '" stroke="#e2e8f0" stroke-width="1.1" stroke-dasharray="2,2" opacity="0.75"/>' +
+                    // 垂れ幕
+                    '<rect x="' + (bx - 8) + '" y="' + (by + 20) + '" width="16" height="36" rx="2.5" fill="#fefce8" stroke="#b45309" stroke-width="1.2"/>' +
+                    '<text x="' + bx + '" y="' + (by + 31) + '" text-anchor="middle" font-size="7.5" font-weight="900" fill="#b91c1c">' + bannerTxt.charAt(0) + '</text>' +
+                    '<text x="' + bx + '" y="' + (by + 41) + '" text-anchor="middle" font-size="7.5" font-weight="900" fill="#1c1917">' + bannerTxt.charAt(1) + '</text>' +
+                    '<text x="' + bx + '" y="' + (by + 51) + '" text-anchor="middle" font-size="7.5" font-weight="900" fill="#b91c1c">' + (bannerTxt.charAt(2) || "!") + '</text>' +
+                    // 気球本体（ストライプ＆光沢）
+                    '<circle cx="' + bx + '" cy="' + by + '" r="18" fill="' + colA + '" stroke="#1c1917" stroke-width="1.3"/>' +
+                    '<ellipse cx="' + bx + '" cy="' + by + '" rx="9" ry="18" fill="' + colB + '" opacity="0.92"/>' +
+                    '<ellipse cx="' + (bx - 5) + '" cy="' + (by - 6) + '" rx="4" ry="6" fill="#ffffff" opacity="0.38" transform="rotate(-18 ' + (bx - 5) + ' ' + (by - 6) + ')"/>' +
+                    '<polygon points="' + (bx - 4) + ',' + (by + 17) + ' ' + (bx + 4) + ',' + (by + 17) + ' ' + bx + ',' + (by + 22) + '" fill="' + colA + '"/>' +
+                '</g>';
+            };
+
+            if (def.lv >= 5 && def.lv <= 8) {
+                body += drawAdBalloon(topBox.x0 + 0.25, topBox.y0 + 0.25, 76, pal.bal1, pal.bal2, isWs ? "車検!" : "特選車", false);
+            } else if (def.lv === 9) {
+                body += drawAdBalloon(topBox.x0 + 0.2, topBox.y0 + 0.2, 84, pal.bal1, pal.bal2, isWs ? "認証!" : "大商談", false);
+                body += drawAdBalloon(topBox.x1 - 0.2, topBox.y0 + 0.2, 74, "#ec4899", "#fef08a", isWs ? "即対応" : "高価買", true);
+            } else if (def.lv >= 10) {
+                // Lv.10：大型飛行船型アドバルーン＋小型サブバルーン！
+                body += drawAdBalloon(topBox.x0 + 0.2, topBox.y0 + 0.2, 82, pal.bal1, "#fef08a", isWs ? "匠技!" : "NO1", true);
+                const blA = P(topBox.x1 - 0.35, topBox.y0 + 0.25, curTopZ);
+                const blx = blA[0] - 8, bly = blA[1] - 96;
+                body += '<g class="p27-blimp-float">' +
+                    '<line x1="' + blA[0] + '" y1="' + blA[1] + '" x2="' + (blx + 6) + '" y2="' + (bly + 18) + '" stroke="#fde68a" stroke-width="1.2" stroke-dasharray="3,2"/>' +
+                    '<path d="M' + (blx + 34) + ',' + (bly - 7) + ' L' + (blx + 54) + ',' + (bly - 16) + ' L' + (blx + 48) + ',' + bly + ' L' + (blx + 54) + ',' + (bly + 16) + ' L' + (blx + 34) + ',' + (bly + 7) + ' Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.2"/>' +
+                    '<ellipse cx="' + blx + '" cy="' + bly + '" rx="42" ry="17" fill="url(#' + uid + '_blimp)" stroke="#92400e" stroke-width="1.6"/>' +
+                    '<rect x="' + (blx - 10) + '" y="' + (bly + 15) + '" width="20" height="7" rx="3" fill="#1e293b" stroke="#fbbf24" stroke-width="1"/>' +
+                    '<text x="' + (blx - 2) + '" y="' + (bly + 3.5) + '" text-anchor="middle" font-size="9" font-weight="900" fill="#1c1917">' + p27Esc(shopTitle.slice(0, 8)) + '</text>' +
+                '</g>';
+            }
+
+            // 9. 作業場の依頼件数バッジ（作業場のみ）
+            if (isWs && !uidTag) {
+                const svcCount = (gameState && Array.isArray(gameState.serviceRequests)) ? gameState.serviceRequests.length : 0;
+                if (svcCount > 0) {
+                    const bp = P(topBox.x1, topBox.y1, curTopZ + 4);
+                    body += '<g transform="translate(' + bp[0] + ',' + bp[1] + ')">' +
+                        '<rect x="-28" y="-10" width="56" height="19" rx="9" fill="#ef4444" stroke="#fef08a" stroke-width="1.5"/>' +
+                        '<text x="0" y="2.5" text-anchor="middle" font-size="8.8" font-weight="900" fill="#fef9c3">🔧 依頼' + svcCount + '件</text>' +
+                    '</g>';
+                }
+            }
+
+            const defs = '<defs>' +
+                '<filter id="' + uid + '_sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>' +
+                '<linearGradient id="' + uid + '_rf" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="' + pal.roof1 + '"/><stop offset="100%" stop-color="' + pal.roof2 + '"/></linearGradient>' +
+                '<linearGradient id="' + uid + '_gl" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.92"/><stop offset="50%" stop-color="#38bdf8" stop-opacity="0.58"/><stop offset="100%" stop-color="#0f172a" stop-opacity="0.88"/></linearGradient>' +
+                '<linearGradient id="' + uid + '_mon" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0284c7"/><stop offset="50%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#db2777"/></linearGradient>' +
+                '<linearGradient id="' + uid + '_mon2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#d97706"/><stop offset="50%" stop-color="#dc2626"/><stop offset="100%" stop-color="#7c2d12"/></linearGradient>' +
+                '<linearGradient id="' + uid + '_beam" x1="0%" y1="100%" x2="0%" y2="0%"><stop offset="0%" stop-color="#fef08a" stop-opacity="0.72"/><stop offset="100%" stop-color="#fef08a" stop-opacity="0"/></linearGradient>' +
+                '<linearGradient id="' + uid + '_blimp" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></linearGradient>' +
+            '</defs>';
+
+            const svg = '<svg viewBox="0 0 ' + vbW + ' ' + vbH + '" class="w-full h-full overflow-visible">' + defs + body + '</svg>';
+            return { svg: svg, legacy: false, vbW: vbW, vbH: vbH, cx: cx, cy: cy, w: w, h: h };
+        }
+        window.p27BuildUpgradedBuildingSVG = p27BuildUpgradedBuildingSVG;
+
+        /* マップ上の店舗・作業場を現在の Lv.1〜Lv.10＆サイズ（w×h）で正確に同期配置 */
+        function p27SyncMapBuildings() {
+            const st = p27EnsureState();
+            const p17 = gameState && gameState.p17;
+            const p22 = (gameState && gameState.p22) || { shopDir: "S", workshopDir: "S" };
+            if (!st || !p17 || typeof isoToScreen !== "function") return;
+
+            // 1. 店舗（#showroom-bld）
+            const bLayer = document.getElementById("buildings-layer");
+            const srEl = document.getElementById("showroom-bld") || (bLayer && bLayer.firstElementChild);
+            if (srEl && p17.shopPos) {
+                const res = p27BuildUpgradedBuildingSVG("shop", st.shopLv, p17.archStyle, p22.shopDir, null);
+                const center = isoToScreen(p17.shopPos.gx + res.w * 0.5, p17.shopPos.gy + res.h * 0.5);
+                const zPt = isoToScreen(p17.shopPos.gx + res.w * 0.55, p17.shopPos.gy + res.h * 0.55);
+                srEl.style.left = center.x + "px";
+                srEl.style.top = center.y + "px";
+                srEl.style.zIndex = String(Math.round(zPt.y));
+
+                if (!res.legacy) {
+                    srEl.style.width = res.vbW + "px";
+                    srEl.style.height = res.vbH + "px";
+                    srEl.style.transform = "translate(" + (-res.cx) + "px, " + (-res.cy) + "px)";
+                    srEl.innerHTML = res.svg;
+                } else {
+                    srEl.style.width = "262px";
+                    srEl.style.height = "";
+                    srEl.style.transform = "translate(-50%, -62%)";
+                }
+            }
+
+            // 2. 作業場（#p17-workshop-layer）
+            const wLayer = document.getElementById("p17-workshop-layer");
+            if (wLayer && p17.workshop) {
+                const wrap = wLayer.firstElementChild;
+                if (wrap) {
+                    const resW = p27BuildUpgradedBuildingSVG("workshop", st.workshopLv, "workshop", p22.workshopDir, null);
+                    const centerW = isoToScreen(p17.workshop.gx + resW.w * 0.5, p17.workshop.gy + resW.h * 0.5);
+                    const zPtW = isoToScreen(p17.workshop.gx + resW.w * 0.55, p17.workshop.gy + resW.h * 0.55);
+                    wrap.style.left = centerW.x + "px";
+                    wrap.style.top = centerW.y + "px";
+                    wrap.style.zIndex = String(Math.round(zPtW.y));
+
+                    if (!resW.legacy) {
+                        wrap.style.width = resW.vbW + "px";
+                        wrap.style.height = resW.vbH + "px";
+                        wrap.style.transform = "translate(" + (-resW.cx) + "px, " + (-resW.cy) + "px)";
+                        wrap.innerHTML = resW.svg;
+                    } else {
+                        wrap.style.width = "254px";
+                        wrap.style.height = "";
+                        wrap.style.transform = "translate(-50%, -62%)";
+                    }
+                }
+            }
+        }
+
+        /* ====================================================================
+           C. 拡張サイズ（2×2〜4×4）対応の配置可否判定・玄関算出・マス目図・移動
+           ==================================================================== */
+        function p27CheckRectClear(gx, gy, w, h, ignoreKind) {
+            const p17 = gameState && gameState.p17;
+            const roadEdgeY = p27RoadGy() - 1;
+            const gates = (p17 && Array.isArray(p17.gates)) ? p17.gates : [];
+            const other = p27GetBuildingRect(ignoreKind === "shop" ? "workshop" : "shop");
+
+            for (let dx = 0; dx < w; dx++) {
+                for (let dy = 0; dy < h; dy++) {
+                    const cx = gx + dx, cy = gy + dy;
+                    const k = p27Key(cx, cy);
+                    if (!p27IsBuildable(cx, cy)) return { ok: false, reason: "未買収または工事待ちのマスが含まれています（土地拡張が必要です）" };
+                    if (other && p27InRect(cx, cy, other.gx, other.gy, other.w, other.h)) return { ok: false, reason: "もう一方の建物と重なります" };
+                    if (cy === roadEdgeY && gates.includes(cx)) return { ok: false, reason: "敷地出入口と重なります" };
+                    const tile = (gameState.tiles || []).find(function (t) {
+                        return t && t.type && t.type !== "empty" && Math.floor(Number(t.gx) + 0.01) === cx && Math.floor(Number(t.gy) + 0.01) === cy;
+                    });
+                    if (tile) return { ok: false, reason: "周囲の展示枠・駐車場・設備と重なります（先に移動または撤去してください）" };
+                    if (gameState.p18 && gameState.p18.shops && gameState.p18.shops[k]) return { ok: false, reason: "周囲の売店・自販機と重なります" };
+                }
+            }
+            return { ok: true };
+        }
+
+        /* 拡張時（例：2×2→3×2）に現在の建物位置を基準に収まるスライド位置を自動検索 */
+        function p27FindUpgradeSpot(kind, newW, newH) {
+            const cur = p27GetBuildingRect(kind);
+            if (!cur) return { ok: false, reason: "建物が未建設です" };
+            if (cur.w === newW && cur.h === newH) return { ok: true, gx: cur.gx, gy: cur.gy, moved: false };
+
+            const cands = [];
+            for (let dy = 0; dy >= -(newH - cur.h); dy--) {
+                for (let dx = 0; dx >= -(newW - cur.w); dx--) {
+                    cands.push({ gx: cur.gx + dx, gy: cur.gy + dy });
+                }
+            }
+            for (let i = 0; i < cands.length; i++) {
+                const chk = p27CheckRectClear(cands[i].gx, cands[i].gy, newW, newH, kind);
+                if (chk.ok) return { ok: true, gx: cands[i].gx, gy: cands[i].gy, moved: (cands[i].gx !== cur.gx || cands[i].gy !== cur.gy) };
+            }
+            const baseChk = p27CheckRectClear(cur.gx, cur.gy, newW, newH, kind);
+            return { ok: false, reason: baseChk.reason || "周囲に " + newW + "×" + newH + " マスの空きスペースが必要です" };
+        }
+
+        /* 建物の玄関位置算出を w×h 対応へ差し替え */
+        window.p22GetBuildingEntrance = function (kind) {
+            const rect = p27GetBuildingRect(kind);
+            const p22 = (gameState && gameState.p22) || { shopDir: "S", workshopDir: "S" };
+            if (!rect) return null;
+            const d = p27NormDir(kind === "workshop" ? p22.workshopDir : p22.shopDir);
+            const roadGy = p27RoadGy();
+            const rx = rect.gx, ry = rect.gy, w = rect.w, h = rect.h;
+            const midX = rx + Math.floor(w * 0.5);
+            const midY = ry + Math.floor(h * 0.5);
+            const cands = [];
+
+            if (d === "S") { for (let x = rx; x < rx + w; x++) cands.push([x, ry + h]); }
+            else if (d === "N") { for (let x = rx; x < rx + w; x++) cands.push([x, ry - 1]); }
+            else if (d === "E") { for (let y = ry; y < ry + h; y++) cands.push([rx + w, y]); }
+            else { for (let y = ry; y < ry + h; y++) cands.push([rx - 1, y]); }
+            // 中央寄りの玄関マスを優先
+            cands.sort(function (a, b) {
+                return (Math.abs(a[0] - midX) + Math.abs(a[1] - midY)) - (Math.abs(b[0] - midX) + Math.abs(b[1] - midY));
+            });
+
+            const other = p27GetBuildingRect(kind === "shop" ? "workshop" : "shop");
+            const walkable = function (cx, cy) {
+                if (cy === roadGy) return true;
+                if (!p27IsBuildable(cx, cy)) return false;
+                if (other && p27InRect(cx, cy, other.gx, other.gy, other.w, other.h)) return false;
+                return true;
+            };
+
+            const picked = cands.find(function (c) { return walkable(c[0], c[1]); }) || cands[0];
+            const blockedFront = !walkable(picked[0], picked[1]);
+            let doorPt = { gx: picked[0] + 0.5, gy: picked[1] + 0.5 };
+            if (!blockedFront) {
+                if (d === "S") doorPt = { gx: picked[0] + 0.5, gy: ry + h + 0.22 };
+                else if (d === "N") doorPt = { gx: picked[0] + 0.5, gy: ry - 0.22 };
+                else if (d === "E") doorPt = { gx: rx + w + 0.22, gy: picked[1] + 0.5 };
+                else doorPt = { gx: rx - 0.22, gy: picked[1] + 0.5 };
+            }
+            return { dir: d, cell: picked, doorPt: doorPt, blockedFront: blockedFront };
+        };
+
+        /* マス目図（#p25-blueprint-overlay）へ w×h 建物フットプリント＆統一矢印を上書き反映 */
+        function p27EnhanceBlueprintOverlay() {
+            const svg = document.getElementById("p25-blueprint-overlay");
+            if (!svg || !svg.innerHTML || typeof isoToScreen !== "function") return;
+            const p22 = (gameState && gameState.p22) || { shopDir: "S", workshopDir: "S" };
+
+            const old = svg.querySelector("#p27-bp-blds");
+            if (old) old.remove();
+
+            let addHtml = "";
+            const drawRectBld = function (kind, fillCol, borderCol, badgeBg, title, dirId) {
+                const r = p27GetBuildingRect(kind);
+                if (!r) return;
+                const dKey = p27NormDir(dirId);
+                const m = P27_DIR_META[dKey];
+                const ent = window.p22GetBuildingEntrance(kind);
+                const blocked = !!(ent && ent.blockedFront);
+
+                // 各構成マスを色塗り（3×2〜4×4の拡張マスもしっかり色付け！）
+                for (let dx = 0; dx < r.w; dx++) {
+                    for (let dy = 0; dy < r.h; dy++) {
+                        const gx = r.gx + dx, gy = r.gy + dy;
+                        addHtml += '<polygon points="' + p27Poly([[gx + 0.03, gy + 0.03], [gx + 0.97, gy + 0.03], [gx + 0.97, gy + 0.97], [gx + 0.03, gy + 0.97]]) + '" ' +
+                            'fill="' + fillCol + '" stroke="' + borderCol + '" stroke-width="1.5"/>';
+                    }
+                }
+                // 外周一体枠
+                addHtml += '<polygon points="' + p27Poly([[r.gx + 0.025, r.gy + 0.025], [r.gx + r.w - 0.025, r.gy + 0.025], [r.gx + r.w - 0.025, r.gy + r.h - 0.025], [r.gx + 0.025, r.gy + r.h - 0.025]]) + '" ' +
+                    'fill="none" stroke="' + borderCol + '" stroke-width="3.4"/>';
+
+                // 玄関側の辺ハイライト＆スッキリ三角矢印（p26統一デザイン）
+                const arrowCol = blocked ? "#f87171" : "#4ade80";
+                const cx = r.gx + r.w * 0.5, cy = r.gy + r.h * 0.5;
+                const reachX = r.w * 0.5, reachY = r.h * 0.5;
+                const edgeSpan = Math.min(r.w, r.h) * 0.28;
+                const exA = isoToScreen(cx + m.dx * reachX - m.dy * edgeSpan, cy + m.dy * reachY + m.dx * edgeSpan);
+                const exB = isoToScreen(cx + m.dx * reachX + m.dy * edgeSpan, cy + m.dy * reachY - m.dx * edgeSpan);
+                addHtml += '<line x1="' + exA.x + '" y1="' + exA.y + '" x2="' + exB.x + '" y2="' + exB.y + '" stroke="' + arrowCol + '" stroke-width="4.4" stroke-linecap="round"/>';
+                const tip = isoToScreen(cx + m.dx * (reachX + 0.42), cy + m.dy * (reachY + 0.42));
+                const bL  = isoToScreen(cx + m.dx * (reachX - 0.04) - m.dy * 0.28, cy + m.dy * (reachY - 0.04) + m.dx * 0.28);
+                const bR  = isoToScreen(cx + m.dx * (reachX - 0.04) + m.dy * 0.28, cy + m.dy * (reachY - 0.04) - m.dx * 0.28);
+                addHtml += '<polygon points="' + tip.x + ',' + tip.y + ' ' + bL.x + ',' + bL.y + ' ' + bR.x + ',' + bR.y + '" fill="' + arrowCol + '" stroke="#141210" stroke-width="1.8" stroke-linejoin="round"/>';
+                if (blocked) {
+                    const wc = isoToScreen(cx + m.dx * (reachX + 0.6), cy + m.dy * (reachY + 0.6));
+                    addHtml += '<text x="' + wc.x + '" y="' + (wc.y + 3) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#fca5a5" stroke="#141210" stroke-width="2.6" paint-order="stroke">⚠</text>';
+                }
+
+                // 中央バッジ（Lv＆サイズ表示）
+                const mid = isoToScreen(cx, cy);
+                addHtml += '<g transform="translate(' + mid.x + ',' + mid.y + ')">' +
+                    '<rect x="-46" y="-14" width="92" height="28" rx="9" fill="' + badgeBg + '" stroke="' + borderCol + '" stroke-width="2"/>' +
+                    '<text x="0" y="-2" text-anchor="middle" font-size="9.2" font-weight="900" fill="#ffffff">' + title + ' Lv.' + r.lv + ' (' + r.w + '×' + r.h + ')</text>' +
+                    '<text x="0" y="9" text-anchor="middle" font-size="7.4" font-weight="900" fill="#fef08a">タップで🔄回転</text>' +
+                '</g>';
+            };
+
+            drawRectBld("shop", "rgba(245, 158, 11, 0.72)", "#fef08a", "rgba(146, 64, 14, 0.96)", "🏢 店舗", p22.shopDir);
+            if (gameState && gameState.p17 && gameState.p17.workshop) {
+                drawRectBld("workshop", "rgba(14, 165, 233, 0.72)", "#bae6fd", "rgba(3, 105, 161, 0.96)", "🔧 作業場", p22.workshopDir);
+            }
+
+            if (addHtml) {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("id", "p27-bp-blds");
+                g.setAttribute("pointer-events", "none");
+                g.innerHTML = addHtml;
+                svg.appendChild(g);
+            }
+        }
+
+        if (typeof window.p25DrawBlueprint === "function") {
+            const origBp27 = window.p25DrawBlueprint;
+            window.p25DrawBlueprint = function () {
+                const r = origBp27.apply(this, arguments);
+                try { p27EnhanceBlueprintOverlay(); } catch (e) {}
+                return r;
+            };
+        }
+
+        /* 自由建築モード：拡大した w×h 建物の移動・回転・重複配置ガード（#view-showroom captureで先取り） */
+        const viewEl = document.getElementById("view-showroom");
+        if (viewEl && !viewEl.dataset.p27BuildIntercept) {
+            viewEl.dataset.p27BuildIntercept = "1";
+            let bx0 = 0, by0 = 0;
+            viewEl.addEventListener("pointerdown", function (ev) { bx0 = ev.clientX; by0 = ev.clientY; }, true);
+            viewEl.addEventListener("pointerup", function (ev) {
+                const hud = document.getElementById("p17-build-hud");
+                if (!hud || window._p23SetupOpen) return;
+                if (ev.target && ev.target.closest && ev.target.closest("#p17-build-hud, button, #modal-overlay")) return;
+                if (Math.hypot(ev.clientX - bx0, ev.clientY - by0) > 14) return;
+
+                const world = document.getElementById("iso-world");
+                if (!world) return;
+                const rect = world.getBoundingClientRect();
+                const scale = (typeof camState === "object" && camState && camState.scale)
+                    ? camState.scale : (rect.width / (world.offsetWidth || 2400));
+                const iso = p27ScreenToIso((ev.clientX - rect.left) / scale, (ev.clientY - rect.top) / scale);
+                const gx = Math.floor(iso.gx), gy = Math.floor(iso.gy);
+
+                const shopR = p27GetBuildingRect("shop");
+                const wsR = p27GetBuildingRect("workshop");
+                const picked = hud.querySelector(".p17-tool-item.is-picked");
+                const oc = picked ? (picked.getAttribute("onclick") || "") : "";
+                const isClear = oc.includes("lot_clear") || oc.includes("road_clear") || oc.includes("p18_clear");
+
+                // 1. 拡張された w×h の店舗・作業場の上をタップした場合（撤去ツール以外なら回転！）
+                const hitShop = shopR && p27InRect(gx, gy, shopR.gx, shopR.gy, shopR.w, shopR.h);
+                const hitWs   = wsR && p27InRect(gx, gy, wsR.gx, wsR.gy, wsR.w, wsR.h);
+                if ((hitShop || hitWs) && !isClear) {
+                    const isExpandedCell = (hitShop && (shopR.w > 2 || shopR.h > 2)) || (hitWs && (wsR.w > 2 || wsR.h > 2));
+                    if (isExpandedCell) {
+                        if (window._p24MarkTapConsumed) window._p24MarkTapConsumed(ev);
+                        if (hitShop && typeof window.p22RotateShopNow === "function") window.p22RotateShopNow();
+                        else if (hitWs && typeof window.p22RotateWorkshopNow === "function") window.p22RotateWorkshopNow();
+                        setTimeout(function () { p27SyncMapBuildings(); p27EnhanceBlueprintOverlay(); }, 30);
+                        return;
+                    }
+                }
+
+                // 2. w×h > 2×2 の店舗または作業場を移動させる場合
+                if (oc.includes("move_shop") && shopR && (shopR.w > 2 || shopR.h > 2)) {
+                    if (window._p24MarkTapConsumed) window._p24MarkTapConsumed(ev);
+                    const chk = p27CheckRectClear(gx, gy, shopR.w, shopR.h, "shop");
+                    if (!chk.ok) {
+                        if (typeof playSound === "function") playSound("error");
+                        if (typeof showToast === "function") showToast(chk.reason, "warn");
+                        return;
+                    }
+                    gameState.p17.shopPos.gx = gx;
+                    gameState.p17.shopPos.gy = gy;
+                    for (let dx = 0; dx < shopR.w; dx++) for (let dy = 0; dy < shopR.h; dy++) {
+                        const k = p27Key(gx + dx, gy + dy);
+                        if (gameState.p17.decos) delete gameState.p17.decos[k];
+                        if (gameState.p20 && gameState.p20.roads) delete gameState.p20.roads[k];
+                    }
+                    if (typeof playSound === "function") playSound("build");
+                    if (typeof renderBuildings === "function") renderBuildings();
+                    if (typeof renderGroundAndRoads === "function") renderGroundAndRoads();
+                    if (typeof window.p25DrawBlueprint === "function") window.p25DrawBlueprint();
+                    if (typeof saveGame === "function") saveGame();
+                    if (typeof showToast === "function") showToast("🏢 店舗（" + shopR.w + "×" + shopR.h + "）を移動しました！", "good");
+                    return;
+                }
+                if ((oc.includes("build_ws1") || oc.includes("build_ws2")) && wsR && (wsR.w > 2 || wsR.h > 2)) {
+                    if (window._p24MarkTapConsumed) window._p24MarkTapConsumed(ev);
+                    const chk = p27CheckRectClear(gx, gy, wsR.w, wsR.h, "workshop");
+                    if (!chk.ok) {
+                        if (typeof playSound === "function") playSound("error");
+                        if (typeof showToast === "function") showToast(chk.reason, "warn");
+                        return;
+                    }
+                    gameState.p17.workshop.gx = gx;
+                    gameState.p17.workshop.gy = gy;
+                    for (let dx = 0; dx < wsR.w; dx++) for (let dy = 0; dy < wsR.h; dy++) {
+                        const k = p27Key(gx + dx, gy + dy);
+                        if (gameState.p17.decos) delete gameState.p17.decos[k];
+                        if (gameState.p20 && gameState.p20.roads) delete gameState.p20.roads[k];
+                    }
+                    if (typeof playSound === "function") playSound("build");
+                    if (typeof renderBuildings === "function") renderBuildings();
+                    if (typeof renderGroundAndRoads === "function") renderGroundAndRoads();
+                    if (typeof window.p25DrawBlueprint === "function") window.p25DrawBlueprint();
+                    if (typeof saveGame === "function") saveGame();
+                    if (typeof showToast === "function") showToast("🔧 作業場（" + wsR.w + "×" + wsR.h + "）を移動しました！", "good");
+                }
+            }, true);
+        }
+
+        /* ====================================================================
+           D. 建物バージョンアップ専用スタジオモーダル（Lv.1〜Lv.10 全プレビュー対応）
+           ==================================================================== */
+        let _p27UpKind = "shop";
+        let _p27PreviewLv = 2;
+
+        window.p27OpenUpgradeModal = function (kind, previewLv) {
+            p27EnsureState();
+            _p27UpKind = kind === "workshop" ? "workshop" : "shop";
+            const curLv = p27GetBuildingLv(_p27UpKind);
+            _p27PreviewLv = previewLv ? Math.max(1, Math.min(10, previewLv)) : Math.min(10, curLv + 1);
+            if (typeof playSound === "function") playSound("pop");
+            p27RenderUpgradeModal(true);
+        };
+
+        window.p27SelectUpgradePreview = function (lv) {
+            _p27PreviewLv = Math.max(1, Math.min(10, Number(lv) || 1));
+            if (typeof playSound === "function") playSound("tap");
+            p27RenderUpgradeModal(false);
+        };
+
+        window.p27SwitchUpgradeKind = function (kind) {
+            _p27UpKind = kind === "workshop" ? "workshop" : "shop";
+            const curLv = p27GetBuildingLv(_p27UpKind);
+            _p27PreviewLv = Math.min(10, curLv + 1);
+            if (typeof playSound === "function") playSound("tap");
+            p27RenderUpgradeModal(false);
+        };
+
+        window.p27ExecuteBuildingUpgrade = function (kind) {
+            const s = p27EnsureState();
+            const isWs = kind === "workshop";
+            if (isWs && (!gameState.p17 || !gameState.p17.workshop)) {
+                if (typeof showToast === "function") showToast("先に建築モードで作業ガレージを建設してください", "warn");
+                return;
+            }
+            const curLv = p27GetBuildingLv(kind);
+            if (curLv >= 10) return;
+            const nextDef = p27GetBuildingDef(kind, curLv + 1);
+            if (gameState.money < nextDef.cost) {
+                if (typeof playSound === "function") playSound("error");
+                if (typeof showToast === "function") showToast("資金が不足しています（必要：" + fmtYen(nextDef.cost) + "）", "warn");
+                return;
+            }
+            const spot = p27FindUpgradeSpot(kind, nextDef.w, nextDef.h);
+            if (!spot.ok) {
+                if (typeof playSound === "function") playSound("error");
+                if (typeof showToast === "function") showToast(spot.reason, "warn");
+                return;
+            }
+
+            // 資金消費・レベル＆座標＆サイズ更新・道路/装飾クリア
+            gameState.money -= nextDef.cost;
+            gameState.beauty = (gameState.beauty || 0) + nextDef.beauty;
+            gameState.reputation = (gameState.reputation || 0) + (nextDef.lv >= 8 ? 6 : nextDef.lv >= 5 ? 4 : 2);
+
+            if (isWs) {
+                s.workshopLv = nextDef.lv;
+                gameState.p17.workshop.gx = spot.gx;
+                gameState.p17.workshop.gy = spot.gy;
+                gameState.p17.workshop.w = nextDef.w;
+                gameState.p17.workshop.h = nextDef.h;
+                gameState.p17.workshop.level = nextDef.lv;
+            } else {
+                s.shopLv = nextDef.lv;
+                gameState.p17.shopPos.gx = spot.gx;
+                gameState.p17.shopPos.gy = spot.gy;
+                gameState.p17.shopPos.w = nextDef.w;
+                gameState.p17.shopPos.h = nextDef.h;
+                gameState.p17.shopPos.lv = nextDef.lv;
+            }
+
+            for (let dx = 0; dx < nextDef.w; dx++) {
+                for (let dy = 0; dy < nextDef.h; dy++) {
+                    const k = p27Key(spot.gx + dx, spot.gy + dy);
+                    if (gameState.p17.decos) delete gameState.p17.decos[k];
+                    if (gameState.p20 && gameState.p20.roads) delete gameState.p20.roads[k];
+                }
+            }
+
+            if (typeof playSound === "function") playSound("fanfare");
+            if (typeof triggerScreenShake === "function") triggerScreenShake(nextDef.lv >= 6 ? "heavy" : "medium");
+            if (typeof spawnConfettiBurst === "function") spawnConfettiBurst();
+            if (typeof spawnSFX === "function") spawnSFX("-" + fmtYen(nextDef.cost), "dec");
+
+            if (typeof closeModal === "function") closeModal();
+            if (typeof switchMainView === "function" && currentMainView !== "showroom") switchMainView("showroom");
+            if (typeof renderGroundAndRoads === "function") renderGroundAndRoads();
+            if (typeof renderBuildings === "function") renderBuildings();
+            if (typeof renderTilesAndCars === "function") renderTilesAndCars();
+            p27SyncMapBuildings();
+            if (typeof updateHUD === "function") updateHUD();
+            if (typeof saveGame === "function") saveGame();
+
+            if (typeof v9Banner === "function") {
+                v9Banner("🏗️ VERSION UP!", (isWs ? "作業場" : "店舗") + " Lv." + nextDef.lv, nextDef.name + "（" + nextDef.floors + "階建・" + nextDef.w + "×" + nextDef.h + "マス）", "gold");
+            }
+            if (typeof showToast === "function") {
+                showToast("🎉 " + (isWs ? "作業場" : "店舗") + "が Lv." + nextDef.lv + "「" + nextDef.name + "」へ進化しました！", "good");
+            }
+        };
+
+        function p27RenderUpgradeModal(animate) {
+            const isWs = (_p27UpKind === "workshop");
+            const hasWs = !!(gameState && gameState.p17 && gameState.p17.workshop);
+            const curLv = p27GetBuildingLv(_p27UpKind);
+            const curDef = p27GetBuildingDef(_p27UpKind, curLv);
+            const nextDef = curLv < 10 ? p27GetBuildingDef(_p27UpKind, curLv + 1) : null;
+            const pvDef = p27GetBuildingDef(_p27UpKind, _p27PreviewLv);
+            const archStyle = (gameState && gameState.p17 && gameState.p17.archStyle) || "galva_wood";
+            const p22 = (gameState && gameState.p22) || { shopDir: "S", workshopDir: "S" };
+            const pvRes = p27BuildUpgradedBuildingSVG(_p27UpKind, pvDef.lv, archStyle, isWs ? p22.workshopDir : p22.shopDir, "up_pv_" + pvDef.lv);
+            const pvSvg = pvRes.svg;
+
+            const stripHtml = Array.from({ length: 10 }, function (_, i) {
+                const lv = i + 1;
+                const d = p27GetBuildingDef(_p27UpKind, lv);
+                const cls = (lv === _p27PreviewLv ? "is-view " : "") + (lv === curLv && (!isWs || hasWs) ? "is-cur" : (lv < curLv && (!isWs || hasWs) ? "is-done" : ""));
+                return '<button type="button" onclick="p27SelectUpgradePreview(' + lv + ')" class="p27-lv-pill ' + cls + '">' +
+                    '<span>Lv.' + lv + '</span>' +
+                    '<span style="font-size:8px;opacity:0.85;">' + d.floors + 'F/' + d.w + '×' + d.h + '</span>' +
+                '</button>';
+            }).join("");
+
+            const tagsHtml = (pvDef.props || []).map(function (t) {
+                return '<span class="p27-ftag">' + p27Esc(t) + '</span>';
+            }).join("");
+
+            const effectText = isWs
+                ? ("修理報酬 ×" + pvDef.rewardMult.toFixed(2) + " ／ 作業費 -" + Math.round(pvDef.costDisc * 100) + "% ／ 毎日自動整備 +" + pvDef.autoRep + "%")
+                : ("商談成約率 +" + pvDef.rate + "% ／ 店頭相場 +" + Math.round(pvDef.price * 100) + "% ／ 来店ペース +" + Math.round(pvDef.pace * 100) + "%");
+
+            let actionHtml = "";
+            if (isWs && !hasWs) {
+                actionHtml = '<div class="p-3 rounded-xl border text-center mb-2" style="background:#141210;border-color:#57534e;">' +
+                    '<div class="text-xs font-black text-amber-300 mb-1">まだ作業場が建設されていません</div>' +
+                    '<p class="text-[11px] mb-2" style="color:var(--text-secondary);">まずは自由建築モードから Lv.1「小型作業ガレージ（¥850,000）」を敷地内へ建てましょう！</p>' +
+                    '<button type="button" onclick="closeModal(); p17ToggleBuildStudio(true, \'bld\', \'build_ws1\');" class="ui-btn ui-btn-primary w-full text-xs">🔧 建築モードで作業場を建てる</button>' +
+                '</div>';
+            } else if (!nextDef) {
+                actionHtml = '<div class="p-3 rounded-xl border text-center text-xs font-black text-emerald-300" style="background:rgba(34,197,94,0.12);border-color:#22c55e;">👑 最高レベル Lv.10 に到達しています！</div>';
+            } else {
+                const spot = p27FindUpgradeSpot(_p27UpKind, nextDef.w, nextDef.h);
+                const sizeGrows = (nextDef.w !== curDef.w || nextDef.h !== curDef.h);
+                const canAfford = gameState.money >= nextDef.cost;
+                actionHtml =
+                    '<div class="p-2.5 rounded-xl border mb-2" style="background:#141210;border-color:' + (spot.ok ? "#d97706" : "#dc2626") + ';">' +
+                        '<div class="flex items-center justify-between gap-2 mb-1">' +
+                            '<span class="text-xs font-black text-amber-300">次：Lv.' + nextDef.lv + '「' + p27Esc(nextDef.name) + '」</span>' +
+                            '<span class="price-tag-plate text-xs font-black px-2 py-0.5 rounded num-tabular">' + fmtYen(nextDef.cost) + '</span>' +
+                        '</div>' +
+                        '<div class="text-[10.5px] mb-1.5" style="color:var(--text-secondary);">' +
+                            nextDef.floors + '階建て ／ ' + (sizeGrows ? ('<b style="color:#fde047;">' + curDef.w + '×' + curDef.h + ' → ' + nextDef.w + '×' + nextDef.h + 'マスへ拡大！</b>') : (nextDef.w + '×' + nextDef.h + 'マス')) +
+                            ' ／ 美観+' + nextDef.beauty +
+                        '</div>' +
+                        (spot.ok
+                            ? '<button type="button" onclick="p27ExecuteBuildingUpgrade(\'' + _p27UpKind + '\')" class="ui-btn ui-btn-primary w-full text-xs num-tabular" ' + (canAfford ? "" : "disabled") + '>' +
+                                (canAfford ? ("⬆️ Lv." + nextDef.lv + " へバージョンアップする（" + fmtYen(nextDef.cost) + "）") : ("資金が不足しています（あと " + fmtYen(nextDef.cost - gameState.money) + "）")) +
+                              '</button>'
+                            : '<div class="text-[11px] font-bold text-red-300 mb-2">⚠️ ' + p27Esc(spot.reason) + '</div>' +
+                              '<div class="grid grid-cols-2 gap-1.5">' +
+                                  '<button type="button" onclick="closeModal(); p16OpenLandModal();" class="ui-btn ui-btn-secondary !min-h-[38px] text-[11px]">🗺️ 土地を拡張する</button>' +
+                                  '<button type="button" onclick="closeModal(); p17ToggleBuildStudio(true, \'bld\', \'' + (isWs ? "build_ws1" : "move_shop") + '\');" class="ui-btn ui-btn-secondary !min-h-[38px] text-[11px]">🏗️ 広い場所へ移動</button>' +
+                              '</div>') +
+                    '</div>';
+            }
+
+            const html =
+                '<div class="flex items-center justify-between mb-2">' +
+                    '<span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">🏗️ 建物バージョンアップ（Lv.1〜10）</span>' +
+                    '<button type="button" onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[34px] !min-w-[34px] px-1.5">' + svgIcon("x", 15) + '</button>' +
+                '</div>' +
+                '<div class="grid grid-cols-2 gap-1.5 mb-2">' +
+                    '<button type="button" onclick="p27SwitchUpgradeKind(\'shop\')" class="ui-btn ' + (!isWs ? "ui-btn-primary" : "ui-btn-ghost") + ' !min-h-[36px] text-xs">🏢 店舗 (Lv.' + p27GetBuildingLv("shop") + ')</button>' +
+                    '<button type="button" onclick="p27SwitchUpgradeKind(\'workshop\')" class="ui-btn ' + (isWs ? "ui-btn-primary" : "ui-btn-ghost") + ' !min-h-[36px] text-xs">🔧 作業場 (' + (hasWs ? ("Lv." + p27GetBuildingLv("workshop")) : "未建設") + ')</button>' +
+                '</div>' +
+                '<div class="p27-up-hero">' +
+                    '<div class="text-[10px] font-black text-sky-300 mb-0.5">✨ Lv.' + pvDef.lv + ' 外観プレビュー（タップで全10段階を閲覧できます）</div>' +
+                    '<div class="p27-up-preview">' + pvSvg + '</div>' +
+                    '<div class="text-sm font-black text-amber-200 mt-1">Lv.' + pvDef.lv + '「' + p27Esc(pvDef.name) + '」</div>' +
+                    '<div class="text-[10.5px] mt-0.5" style="color:var(--text-secondary);">' + p27Esc(pvDef.desc) + '</div>' +
+                    '<div class="p27-feature-tags">' + tagsHtml + '</div>' +
+                '</div>' +
+                '<div class="p27-spec-grid num-tabular">' +
+                    '<div class="p27-spec-cell"><div class="text-[9.5px] text-stone-400">フロア数</div><div class="text-xs font-black text-amber-300">' + pvDef.floors + '階建て</div></div>' +
+                    '<div class="p27-spec-cell"><div class="text-[9.5px] text-stone-400">使用マス</div><div class="text-xs font-black text-sky-300">' + pvDef.w + ' × ' + pvDef.h + ' マス</div></div>' +
+                    '<div class="p27-spec-cell"><div class="text-[9.5px] text-stone-400">進化費用</div><div class="text-xs font-black">' + (pvDef.cost === 0 ? "初期" : fmtYen(pvDef.cost)) + '</div></div>' +
+                '</div>' +
+                '<div class="text-[10.5px] text-center font-bold mb-2 text-emerald-300 num-tabular">📈 Lv.' + pvDef.lv + '効果：' + effectText + '</div>' +
+                '<div class="p27-lv-strip">' + stripHtml + '</div>' +
+                actionHtml;
+
+            if (typeof openModal === "function") openModal(html, !!animate);
+        }
+
+        /* ====================================================================
+           E. Lv.1〜Lv.10 経営効果＆UI導線フック
+           ==================================================================== */
+        if (typeof getExtraPriceMult === "function") {
+            const origPrice27 = getExtraPriceMult;
+            getExtraPriceMult = function () {
+                let m = origPrice27.apply(this, arguments);
+                try { m *= (1 + p27GetBuildingDef("shop").price); } catch (e) {}
+                return m;
+            };
+        }
+        if (typeof ucp7NegoRateBonus === "function") {
+            const origRate27 = ucp7NegoRateBonus;
+            ucp7NegoRateBonus = function () {
+                let b = origRate27.apply(this, arguments);
+                try { b += p27GetBuildingDef("shop").rate; } catch (e) {}
+                return b;
+            };
+        }
+        if (typeof v16DecoPaceMult === "function") {
+            const origPace27 = v16DecoPaceMult;
+            v16DecoPaceMult = function () {
+                let m = origPace27.apply(this, arguments);
+                try { m *= (1 + p27GetBuildingDef("shop").pace); } catch (e) {}
+                return m;
+            };
+        }
+        if (typeof ucpPitLv === "function") {
+            ucpPitLv = function () {
+                if (gameState && gameState.p17 && gameState.p17.workshop) {
+                    return p27GetBuildingLv("workshop");
+                }
+                return 1;
+            };
+        }
+        if (typeof v9PitCostMult === "function") {
+            const origPitC27 = v9PitCostMult;
+            v9PitCostMult = function () {
+                let m = origPitC27.apply(this, arguments);
+                try {
+                    if (gameState && gameState.p17 && gameState.p17.workshop) {
+                        m = Math.min(m, Math.max(0.45, 1 - p27GetBuildingDef("workshop").costDisc));
+                    }
+                } catch (e) {}
+                return m;
+            };
+        }
+        if (typeof completeServiceRequest === "function") {
+            const origSvc27 = completeServiceRequest;
+            completeServiceRequest = function (reqId) {
+                try {
+                    if (gameState && gameState.p17 && gameState.p17.workshop) {
+                        const req = (gameState.serviceRequests || []).find(function (r) { return r && r.id === reqId; });
+                        if (req && !req._p27Scaled) {
+                            req._p27Scaled = true;
+                            req.reward = Math.round(req.reward * p27GetBuildingDef("workshop").rewardMult);
+                        }
+                    }
+                } catch (e) {}
+                return origSvc27.apply(this, arguments);
+            };
+        }
+        if (typeof advanceDay === "function") {
+            const origDay27 = advanceDay;
+            advanceDay = function () {
+                const r = origDay27.apply(this, arguments);
+                try {
+                    if (gameState && gameState.p17 && gameState.p17.workshop) {
+                        const addRep = p27GetBuildingDef("workshop").autoRep || 0;
+                        if (addRep > 0) {
+                            (gameState.inventory || []).forEach(function (c) {
+                                if (c) c.repairProgress = Math.min(100, (c.repairProgress || 0) + addRep);
+                            });
+                        }
+                    }
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof renderBuildings === "function") {
+            const origBld27 = renderBuildings;
+            renderBuildings = function () {
+                const r = origBld27.apply(this, arguments);
+                try { p27SyncMapBuildings(); } catch (e) {}
+                return r;
+            };
+        }
+
+        /* 店舗メニュー・整備ピットモーダル・経営メニュー改装タブへバージョンアップ導線を追加 */
+        if (typeof window.p17OpenShopMenuModal === "function") {
+            const origMenu27 = window.p17OpenShopMenuModal;
+            window.p17OpenShopMenuModal = function () {
+                const r = origMenu27.apply(this, arguments);
+                try {
+                    const card = document.getElementById("modal-card");
+                    if (!card || card.querySelector('[data-p27-upbtn="1"]')) return r;
+                    const sLv = p27GetBuildingLv("shop");
+                    const sDef = p27GetBuildingDef("shop", sLv);
+                    const hasWs = !!(gameState && gameState.p17 && gameState.p17.workshop);
+                    const wLv = p27GetBuildingLv("workshop");
+                    const firstBtn = card.querySelector("button.ui-btn-primary");
+                    if (firstBtn) {
+                        const upBtn = document.createElement("button");
+                        upBtn.type = "button";
+                        upBtn.dataset.p27Upbtn = "1";
+                        upBtn.className = "ui-btn ui-btn-primary w-full text-xs mb-2";
+                        upBtn.textContent = "⬆️ 建物バージョンアップ（店舗 Lv." + sLv + (hasWs ? (" ／ 作業場 Lv." + wLv) : "") + "・最大Lv.10）";
+                        upBtn.onclick = function () { window.p27OpenUpgradeModal("shop"); };
+                        firstBtn.insertAdjacentElement("beforebegin", upBtn);
+                    }
+                    const thumbBox = card.querySelector(".w-24.h-20");
+                    if (thumbBox && sLv >= 2) {
+                        const archStyle = (gameState && gameState.p17 && gameState.p17.archStyle) || "galva_wood";
+                        const p22 = (gameState && gameState.p22) || { shopDir: "S" };
+                        thumbBox.innerHTML = p27BuildUpgradedBuildingSVG("shop", sLv, archStyle, p22.shopDir, "menu_lv" + sLv).svg;
+                    }
+                    const titleEl = card.querySelector(".font-black.text-amber-300");
+                    if (titleEl) titleEl.textContent += "（Lv." + sLv + "・" + sDef.floors + "F/" + sDef.w + "×" + sDef.h + "）";
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof openServicePitModal === "function") {
+            const origPitMod27 = openServicePitModal;
+            openServicePitModal = function () {
+                const r = origPitMod27.apply(this, arguments);
+                try {
+                    const card = document.getElementById("modal-card");
+                    if (!card || card.querySelector('[data-p27-pitup="1"]')) return r;
+                    const hasWs = !!(gameState && gameState.p17 && gameState.p17.workshop);
+                    if (!hasWs) return r;
+                    const wLv = p27GetBuildingLv("workshop");
+                    const wDef = p27GetBuildingDef("workshop", wLv);
+                    const head = card.querySelector("div");
+                    if (head) {
+                        head.insertAdjacentHTML("afterend",
+                            '<div data-p27-pitup="1" class="p-2.5 rounded-2xl border mb-2.5 flex items-center justify-between gap-2" style="background:#141210;border-color:#0284c7;">' +
+                                '<div class="min-w-0">' +
+                                    '<div class="text-xs font-black text-sky-300">🔧 作業場 Lv.' + wLv + '「' + p27Esc(wDef.name) + '」</div>' +
+                                    '<div class="text-[10px] text-stone-300">' + wDef.floors + '階建・' + wDef.w + '×' + wDef.h + 'マス ／ 修理報酬×' + wDef.rewardMult.toFixed(2) + '</div>' +
+                                '</div>' +
+                                '<button type="button" onclick="p27OpenUpgradeModal(\'workshop\')" class="ui-btn ui-btn-primary !min-h-[36px] px-2.5 text-[11px] shrink-0">⬆️ LvUP</button>' +
+                            '</div>'
+                        );
+                    }
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        if (typeof renderOfficeView === "function") {
+            const origOff27 = renderOfficeView;
+            renderOfficeView = function () {
+                const r = origOff27.apply(this, arguments);
+                try {
+                    if (currentOfficeTab !== "facility") return r;
+                    const box = document.getElementById("office-tab-content");
+                    if (!box || box.querySelector('[data-p27-fac="1"]')) return r;
+                    const sLv = p27GetBuildingLv("shop"), sDef = p27GetBuildingDef("shop", sLv);
+                    const hasWs = !!(gameState && gameState.p17 && gameState.p17.workshop);
+                    const wLv = p27GetBuildingLv("workshop"), wDef = p27GetBuildingDef("workshop", wLv);
+                    const card = document.createElement("div");
+                    card.dataset.p27Fac = "1";
+                    card.className = "steel-panel hazard-trim rounded-2xl p-3.5 mb-3";
+                    card.innerHTML =
+                        '<div class="flex items-center justify-between gap-2 mb-1">' +
+                            '<span class="text-xs font-black text-amber-300">🏗️ 建物バージョンアップ（Lv.1〜Lv.10）</span>' +
+                            '<span class="text-[10px] font-bold text-sky-300">最大5階建・4×4マス</span>' +
+                        '</div>' +
+                        '<p class="text-[11px] mb-2.5" style="color:var(--text-secondary);">レベルアップで階層・使用マスが拡大し、看板・大型LEDモニター・アドバルーンがどんどん増えていきます！</p>' +
+                        '<div class="grid grid-cols-2 gap-1.5">' +
+                            '<button type="button" onclick="p27OpenUpgradeModal(\'shop\')" class="ui-btn ui-btn-primary !min-h-[44px] flex-col gap-0 py-1 text-[11px]"><span>🏢 店舗 Lv.' + sLv + '/10</span><span class="text-[9.5px] opacity-85">' + sDef.floors + 'F・' + sDef.w + '×' + sDef.h + 'マス</span></button>' +
+                            '<button type="button" onclick="p27OpenUpgradeModal(\'workshop\')" class="ui-btn ui-btn-secondary !min-h-[44px] flex-col gap-0 py-1 text-[11px]"><span>🔧 作業場 ' + (hasWs ? ("Lv." + wLv + "/10") : "未建設") + '</span><span class="text-[9.5px] opacity-85">' + (hasWs ? (wDef.floors + 'F・' + wDef.w + '×' + wDef.h + 'マス') : '建築してLvUP') + '</span></button>' +
+                        '</div>';
+                    box.insertBefore(card, box.firstChild);
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* ====================================================================
+           F. 多ターン対話型「修理・故障相談」システム（3ターン問診＋3タブ固定フェイス）
+           ==================================================================== */
+        const P27_TROUBLE_SCRIPTS = {
+            battery:  {
+                clue1: "「朝イチだけセルが弱くて、ヘッドライトも少し暗く感じたんです…」",
+                clue2: "「テスターで見たら電圧低下＆オルタネーターの発電も少し弱ってますね！」",
+                cause: "バッテリー劣化＋充電系ブラシ摩耗"
+            },
+            oil:      {
+                clue1: "「ここ1週間くらい、朝車を出したあとに黒いシミが増えてきて…」",
+                clue2: "「下回りをライトで照らすと、ヘッドカバーガスケットから滲みが出ていますね！」",
+                cause: "オイルパッキン硬化による滲み漏れ"
+            },
+            tire:     {
+                clue1: "「曲がる時や信号手前でブレーキを踏むと『キーッ』と高い音がするんです」",
+                clue2: "「パッド残量が残り2mmを切ってます！タイヤにも細い釘が刺さってましたよ」",
+                cause: "ブレーキパッド摩耗限界＆釘踏みスローパンク"
+            },
+            ac:       {
+                clue1: "「スイッチを入れると『カチッ』と音がするんですが、冷たい風が全然来なくて…」",
+                clue2: "「コンプレッサーのマグネットクラッチが焼き付いて圧が上がっていませんね」",
+                cause: "エアコンコンプレッサー内部固着"
+            },
+            noise:    {
+                clue1: "「段差を越えた後に車体がフワッと揺れ残って、ゴトゴト響くんです」",
+                clue2: "「タイヤハウス奥を点検すると、ショックからオイルが抜けてブッシュも割れてます」",
+                cause: "ショックアブソーバー抜け＆アッパーマウント劣化"
+            },
+            elec:     {
+                clue1: "「雨の日や段差の後に警告灯が一瞬点いて、ナビの画面もチラつくんです」",
+                clue2: "「OBD診断機で通信エラー検出！アース線とセンサーハーネスに接触不良があります」",
+                cause: "センサー系統のハーネス接触不良・ECUエラー"
+            },
+            panel:    {
+                clue1: "「スーパーの柱に擦っちゃって…。錆びてこないか心配で落ち込んでて…」",
+                clue2: "「塗装の下地まで削れていますが、骨格までは無傷！綺麗に板金塗装できますよ」",
+                cause: "バンパー＆ドア外板の凹み・塗膜剥がれ"
+            },
+            shaken:   {
+                clue1: "「満了日まであと2週間なんです。普段の通勤で毎日使うのでしっかり見てもらいたくて」",
+                clue2: "「下回りブーツとブレーキフルードを交換すれば、保安基準バッチリ通せます！」",
+                cause: "定期車検＋消耗ブーツ・油脂類リフレッシュ"
+            },
+            engine:   {
+                clue1: "「水温計が上がっていたのに気づかず走ってしまって…ボンネットから白煙が！」",
+                clue2: "「冷却水漏れからオーバーヒートを起こし、ヘッドガスケットが抜けていますね…」",
+                cause: "オーバーヒート起因のエンジンヘッド損傷"
+            },
+            mission:  {
+                clue1: "「信号待ちから発進しようとしたら回転数だけ上がって、前に進みにくくなったんです」",
+                clue2: "「フルードに金属粉が混じっていて、AT/CVT内部のベルト滑りが起きています」",
+                cause: "トランスミッション内部スリップ・油圧低下"
+            },
+            accident: {
+                clue1: "「交差点で追突されてしまって…。見た目は少しの歪みでも真っ直ぐ走らないんです」",
+                clue2: "「フレーム計測するとサイドメンバーに歪みが出ています。修正機で精密補正が必要です」",
+                cause: "フロントフレーム歪み＆アライメントズレ"
+            }
+        };
+
+        const P27_REPAIR_TURNS = {
+            1: {
+                hint: "STEP 1/3：まずは丁寧にヒアリングして、お客様の不安を和らげながら症状を聞き出しましょう",
+                choices: [
+                    {
+                        id: "hear_symptom",
+                        title: "「どんな場面で症状が出ますか？詳しく教えてください」",
+                        sub: "症状を具体的にヒアリング（解明度+35%・信頼+10%）",
+                        run: function (v, rc, sc) {
+                            rc.clarity = Math.min(100, rc.clarity + 35);
+                            rc.trust = Math.min(100, rc.trust + 10);
+                            rc.discovered.push("症状メモ：" + sc.clue1.replace(/[「」]/g, ""));
+                            return { mood: "negotiate", tag: { cls: "is-hit", text: "💡 重要な手がかり！" }, text: sc.clue1, dTrust: 10, dClar: 35 };
+                        }
+                    },
+                    {
+                        id: "calm_first",
+                        title: "「怖かったですよね。お任せください、しっかり確認します」",
+                        sub: "共感と安心感で信頼大幅UP（信頼+18%・解明度+15%）",
+                        run: function (v, rc) {
+                            rc.trust = Math.min(100, rc.trust + 18);
+                            rc.clarity = Math.min(100, rc.clarity + 15);
+                            rc.budget = Math.round((rc.budget * 1.05) / 10000) * 10000;
+                            return { mood: "happy", tag: { cls: "is-good", text: "💖 不安が和らいだ！" }, text: "「そう言ってもらえてホッとしました…。急に調子が悪くなって焦ってたんです！」", dTrust: 18, dClar: 15 };
+                        }
+                    },
+                    {
+                        id: "ask_history",
+                        title: "「これまでの点検歴や愛車への思いを聞かせてください」",
+                        sub: "愛着度＆予算感を確認（信頼+12%・解明度+25%）",
+                        run: function (v, rc) {
+                            rc.trust = Math.min(100, rc.trust + 12);
+                            rc.clarity = Math.min(100, rc.clarity + 25);
+                            const attTxt = rc.attachment >= 70
+                                ? "「実はずっと大事に乗ってきた相棒で、できるなら綺麗に直して乗り続けたいんです！」"
+                                : "「もう" + rc.age + "年落ちなので、あまりお金が掛かるなら考え時かなとも思ってて…」";
+                            rc.discovered.push(rc.attachment >= 70 ? "愛着が強く、しっかり直したい意向" : "費用次第では乗り換えも検討余地あり");
+                            return { mood: rc.attachment >= 70 ? "happy" : "negotiate", tag: { cls: "is-good", text: "📋 意向を把握！" }, text: attTxt, dTrust: 12, dClar: 25 };
+                        }
+                    },
+                    {
+                        id: "hint_switch",
+                        title: "「状態次第では、お乗り換えと修理を比較することもできますよ」",
+                        sub: "買い替え承諾率+14%（愛着が強いと少し渋ることも）",
+                        run: function (v, rc) {
+                            rc.switchBonus = (rc.switchBonus || 0) + 14;
+                            if (rc.attachment >= 78) {
+                                rc.trust = Math.max(15, rc.trust - 6);
+                                return { mood: "trouble", tag: { cls: "is-miss", text: "💦 愛着が強いみたい" }, text: "「えっ、もう買い替えですか…？ まずは直せるかちゃんと見てほしいです…」", dTrust: -6, dClar: 5 };
+                            }
+                            rc.trust = Math.min(100, rc.trust + 8);
+                            rc.clarity = Math.min(100, rc.clarity + 15);
+                            return { mood: "negotiate", tag: { cls: "is-good", text: "🔄 比較に前向き" }, text: "「なるほど、修理代と見比べられるなら助かりますね！」", dTrust: 8, dClar: 15 };
+                        }
+                    }
+                ]
+            },
+            2: {
+                hint: "STEP 2/3：ピットで実車診断！原因を突き止めてお客様と一緒に確認しましょう",
+                choices: [
+                    {
+                        id: "inspect_together",
+                        title: "「実際に患部をお客様と一緒に見ながら点検しましょう！」",
+                        sub: "透明性バツグン（解明度+45%・信頼+15%・予算許容UP）",
+                        run: function (v, rc, sc) {
+                            rc.clarity = Math.min(100, rc.clarity + 45);
+                            rc.trust = Math.min(100, rc.trust + 15);
+                            rc.budget = Math.round((rc.budget * 1.08) / 10000) * 10000;
+                            rc.causeFound = true;
+                            rc.discovered.push("特定原因：" + sc.cause);
+                            return { mood: "happy", tag: { cls: "is-hit", text: "🔍 原因を完全特定！" }, text: sc.clue2 + "\n「わっ、実物を見せてもらえると一目瞭然ですね！すごく分かりやすいです！」", dTrust: 15, dClar: 45 };
+                        }
+                    },
+                    {
+                        id: "tester_diag",
+                        title: "「専用診断テスター＆ピット機器で精密チェックします」",
+                        sub: "ピットLvが高いほど大効果（解明度+40%・信頼+10〜18%）",
+                        run: function (v, rc, sc) {
+                            const pitBonus = Math.min(10, (ucpPitLv() - 1) * 2);
+                            rc.clarity = Math.min(100, rc.clarity + 40 + pitBonus);
+                            rc.trust = Math.min(100, rc.trust + 10 + pitBonus);
+                            rc.causeFound = true;
+                            rc.discovered.push("精密診断：" + sc.cause);
+                            return { mood: "happy", tag: { cls: "is-hit", text: "🖥️ 精密診断完了！" }, text: sc.clue2 + "\n「プロ用の機材で数値まで出してもらえると信頼できますね！」", dTrust: 10 + pitBonus, dClar: 40 + pitBonus };
+                        }
+                    },
+                    {
+                        id: "road_check",
+                        title: "「敷地内でテスト走行して音と挙動を確かめます」",
+                        sub: "走行・異音系に大ヒット（解明度+40%・信頼+14%）",
+                        run: function (v, rc, sc) {
+                            const fit = ["noise", "tire", "engine", "mission", "accident"].includes(rc.typeId);
+                            const dt = fit ? 18 : 9;
+                            const dc = fit ? 45 : 28;
+                            rc.clarity = Math.min(100, rc.clarity + dc);
+                            rc.trust = Math.min(100, rc.trust + dt);
+                            rc.causeFound = true;
+                            rc.discovered.push("試走確認：" + sc.cause);
+                            return {
+                                mood: fit ? "happy" : "negotiate",
+                                tag: { cls: fit ? "is-hit" : "is-good", text: fit ? "🎯 走りでズバリ特定！" : "👍 挙動を確認" },
+                                text: fit ? (sc.clue2 + "\n「乗っただけで分かっちゃうんですか！？さすがプロですね！」") : "「なるほど、走りの異常までは出ていないんですね。確認ありがとうございます。」",
+                                dTrust: dt, dClar: dc
+                            };
+                        }
+                    }
+                ]
+            },
+            3: {
+                hint: "STEP 3/3：原因を踏まえて修理方針をすり合わせ！終わったら「🔧 見積・提案」へ進みます",
+                choices: [
+                    {
+                        id: "explain_options",
+                        title: "「新品・標準・リビルトの3通りの選択肢を丁寧にご説明します」",
+                        sub: "納得感UP・全プラン承諾率+10%（信頼+15%・解明度+20%）",
+                        run: function (v, rc) {
+                            rc.trust = Math.min(100, rc.trust + 15);
+                            rc.clarity = Math.min(100, rc.clarity + 20);
+                            rc.planBonus = (rc.planBonus || 0) + 10;
+                            return { mood: "happy", tag: { cls: "is-hit", text: "✨ 納得して見積へ！" }, text: "「松竹梅で選べるのはありがたいですね！ぜひ見積もりを見せてください！」", dTrust: 15, dClar: 20 };
+                        }
+                    },
+                    {
+                        id: "loaner_car",
+                        title: "「修理中の代車無料＆作業後の6ヶ月保証をお付けします」",
+                        sub: "実費 ¥5,000・信頼大幅UP＆予算許容+10%（純正プランも通りやすく！）",
+                        cost: 5000,
+                        run: function (v, rc) {
+                            rc.trust = Math.min(100, rc.trust + 22);
+                            rc.clarity = Math.min(100, rc.clarity + 15);
+                            rc.budget = Math.round((rc.budget * 1.10) / 10000) * 10000;
+                            rc.planBonus = (rc.planBonus || 0) + 12;
+                            rc.loanerPromised = true;
+                            return { mood: "happy", tag: { cls: "is-hit", text: "🚗 代車＆保証で大感激！" }, text: "「代車まで無料で貸していただけるんですか！？ それなら多少奮発しても安心してお任せしたいです！」", dTrust: 22, dClar: 15 };
+                        }
+                    },
+                    {
+                        id: "cost_save_advice",
+                        title: "「今回の急所だけ直して出費を抑えるコツもお伝えしますね」",
+                        sub: "良心対応で信頼+14%・応急/標準プラン成功率UP",
+                        run: function (v, rc) {
+                            rc.trust = Math.min(100, rc.trust + 14);
+                            rc.clarity = Math.min(100, rc.clarity + 20);
+                            rc.planBonus = (rc.planBonus || 0) + 8;
+                            return { mood: "happy", tag: { cls: "is-good", text: "💰 良心対応に好感！" }, text: "「無駄な修理を勧めない良心的なお店ですね！見積もりお願いします！」", dTrust: 14, dClar: 20 };
+                        }
+                    },
+                    {
+                        id: "compare_switch",
+                        title: "「修理費と当店在庫へのお乗り換え、両方並べて比べましょう」",
+                        sub: "買い替え承諾率+18%・信頼+10%",
+                        run: function (v, rc) {
+                            rc.trust = Math.min(100, rc.trust + 10);
+                            rc.clarity = Math.min(100, rc.clarity + 15);
+                            rc.switchBonus = (rc.switchBonus || 0) + 18;
+                            return { mood: "happy", tag: { cls: "is-good", text: "🔄 乗り換えも本気検討！" }, text: "「両方比べられるなら後悔しないで済みますね！おすすめの車も見せてもらえますか？」", dTrust: 10, dClar: 15 };
+                        }
+                    }
+                ]
+            }
+        };
+
+        let _p27RepairTab = "talk"; // "talk" | "plan" | "info"
+        let _p27TypeTimer = null;
+        let _p27OpeningRepair = false;
+
+        function p27EnsureRepairCaseFields(rc, v) {
+            if (typeof rc.consultTurn !== "number") rc.consultTurn = 1;
+            if (typeof rc.trust !== "number") rc.trust = 48;
+            if (typeof rc.clarity !== "number") rc.clarity = 15;
+            if (!Array.isArray(rc.discovered)) rc.discovered = [];
+            if (!Array.isArray(rc.chatLog)) rc.chatLog = [];
+            if (typeof rc.planBonus !== "number") rc.planBonus = 0;
+            if (typeof rc.switchBonus !== "number") rc.switchBonus = 0;
+            if (!rc.mood) rc.mood = "trouble";
+        }
+
+        function p27GetPresAvatar() {
+            if (typeof window.p12BuildPresidentAvatar === "function") {
+                try { return window.p12BuildPresidentAvatar(); } catch (e) {}
+            }
+            const p = (gameState && gameState.president) || { name: "社長", age: "30s" };
+            return {
+                name: p.name || "社長", gender: "M", job: "オーナー社長", isStaff: false,
+                skinCol: "#f7d6b5", hairCol: "#2b2623", outfitCol: "#1e3a5f",
+                outfitStyle: 0, hairStyle: 0, accessory: 0, hasGlasses: p.age === "40s" || p.age === "50s" || p.age === "60s"
+            };
+        }
+
+        window.p27SwitchRepairTab = function (visitorId, tab) {
+            _p27RepairTab = tab;
+            if (typeof playSound === "function") playSound("tap");
+            p27RenderTroubleModal(visitorId, false);
+        };
+
+        window.p27SkipRepairType = function () {
+            if (_p27TypeTimer) { clearInterval(_p27TypeTimer); _p27TypeTimer = null; }
+            const el = document.getElementById("p27-type-target");
+            if (el && el.dataset.full) el.textContent = el.dataset.full;
+        };
+
+        function p27StartRepairTypewriter(text) {
+            if (_p27TypeTimer) { clearInterval(_p27TypeTimer); _p27TypeTimer = null; }
+            const el = document.getElementById("p27-type-target");
+            if (!el) return;
+            const clean = String(text || "");
+            el.dataset.full = clean;
+            if ((typeof appSettings !== "undefined" && appSettings.lowFx) || clean.length <= 2) {
+                el.textContent = clean;
+                return;
+            }
+            let i = 0;
+            el.textContent = "";
+            _p27TypeTimer = setInterval(function () {
+                i += 2;
+                if (i >= clean.length) {
+                    el.textContent = clean;
+                    clearInterval(_p27TypeTimer);
+                    _p27TypeTimer = null;
+                } else {
+                    el.textContent = clean.slice(0, i);
+                }
+            }, 15);
+        }
+
+        /* 問診・点検の選択肢実行 */
+        window.p27ChooseRepairTalk = function (visitorId, choiceId) {
+            const v = activeVisitors.find(function (x) { return x.id === visitorId; });
+            if (!v || !v.repairCase) return;
+            const rc = v.repairCase;
+            p27EnsureRepairCaseFields(rc, v);
+            const turnDef = P27_REPAIR_TURNS[rc.consultTurn];
+            if (!turnDef) return;
+            const choice = turnDef.choices.find(function (c) { return c.id === choiceId; });
+            if (!choice) return;
+
+            if (choice.cost && gameState.money < choice.cost) {
+                if (typeof playSound === "function") playSound("error");
+                if (typeof showToast === "function") showToast("実費（" + fmtYen(choice.cost) + "）の資金が不足しています", "warn");
+                return;
+            }
+            if (choice.cost) {
+                gameState.money -= choice.cost;
+                gameState.monthlyProfit = (gameState.monthlyProfit || 0) - choice.cost;
+                if (typeof spawnSFX === "function") spawnSFX("-" + fmtYen(choice.cost), "dec");
+                if (typeof updateHUD === "function") updateHUD();
+            }
+
+            const sc = P27_TROUBLE_SCRIPTS[rc.typeId] || P27_TROUBLE_SCRIPTS.tire;
+            const out = choice.run(v, rc, sc);
+
+            rc.mood = out.mood || "negotiate";
+            rc.lastTag = out.tag || null;
+            rc.lastDelta = { dTrust: out.dTrust || 0, dClar: out.dClar || 0 };
+            rc.reply = out.text;
+            rc.chatLog.push({ who: "pres", text: choice.title });
+            rc.chatLog.push({ who: "cust", text: out.text });
+            rc.consultTurn += 1;
+
+            if (typeof playSound === "function") playSound(out.dTrust < 0 ? "error" : "pop");
+            if (rc.consultTurn > 3) {
+                _p27RepairTab = "plan"; // 3ターン完了したら自動で「🔧 見積・提案」タブへ！
+                p27EnsureState().repairsConsulted = (p27EnsureState().repairsConsulted || 0) + 1;
+            }
+            p27RenderTroubleModal(v.id, false);
+        };
+
+        /* 問診の信頼度・原因解明度をプラン承諾率＆乗り換え承諾率へ反映 */
+        if (typeof ucpPlanAcceptProb === "function") {
+            const origPlanProb27 = ucpPlanAcceptProb;
+            ucpPlanAcceptProb = function (rc, plan) {
+                let p = origPlanProb27.apply(this, arguments);
+                try {
+                    if (rc && typeof rc.trust === "number") {
+                        p += Math.round((rc.trust - 50) * 0.36);
+                        p += Math.round(((rc.clarity || 15) - 20) * 0.14);
+                        p += (rc.planBonus || 0);
+                        if (plan && plan.id === "genuine" && rc.trust >= 78) p += 8;
+                        if (rc.consultTurn <= 1) p -= 10; // いきなり見積もりより問診した方が圧倒的に決まりやすい！
+                    }
+                } catch (e) {}
+                return Math.round(Math.max(4, Math.min(97, p)));
+            };
+        }
+
+        if (typeof ucpSwitchProb === "function") {
+            const origSwProb27 = ucpSwitchProb;
+            ucpSwitchProb = function (rc, pick) {
+                let p = origSwProb27.apply(this, arguments);
+                try {
+                    if (rc && typeof rc.trust === "number") {
+                        p += Math.round((rc.trust - 50) * 0.30) + (rc.switchBonus || 0);
+                    }
+                } catch (e) {}
+                return Math.round(Math.max(5, Math.min(95, p)));
+            };
+        }
+
+        /* 精密診断ボーナス（解明度90%以上で粗利+10%・満足度+6） */
+        if (typeof ucpRepairPlans === "function") {
+            const origPlans27 = ucpRepairPlans;
+            ucpRepairPlans = function (rc) {
+                const plans = origPlans27.apply(this, arguments);
+                if (rc && (rc.clarity || 0) >= 90) {
+                    plans.forEach(function (pl) {
+                        pl.cost = Math.max(10000, Math.round((pl.cost * 0.88) / 1000) * 1000);
+                        pl.sat = Math.min(100, (pl.sat || 88) + 6);
+                        pl.note = "✨精密診断でムダ作業削減！" + pl.note;
+                    });
+                }
+                return plans;
+            };
+        }
+
+        function p27BuildRepairTalkBody(v, rc) {
+            if (rc.phase === "thinking" || rc.phase === "switchThinking") {
+                return '<div class="p-5 rounded-2xl border text-center" style="background:#141210;border-color:#44403c;">' +
+                    '<div class="text-2xl mb-1">💭</div>' +
+                    '<div class="text-xs font-extrabold">お客様が' + (rc.phase === "thinking" ? "見積もり" : "乗り換えプラン") + 'を検討中…</div>' +
+                    '<div class="text-[10px] mt-1" style="color:var(--text-muted);">問診での説明と信頼度を踏まえて判断しています</div>' +
+                '</div>';
+            }
+            if (rc.phase === "result") {
+                const r = rc.result || {};
+                return '<div class="p-4 rounded-2xl border text-center mb-2.5" style="background:' + (r.ok ? "#052e16" : "#2a1212") + ';border-color:' + (r.ok ? "#166534" : "#7f1d1d") + ';">' +
+                    '<div class="text-sm font-black mb-1" style="color:' + (r.ok ? "var(--color-inc)" : "var(--color-dec)") + ';">' + p27Esc(r.headline || "") + '</div>' +
+                    '<div class="text-[11px] num-tabular leading-relaxed" style="color:var(--text-secondary);">' + (r.detail || "") + '</div>' +
+                '</div>' +
+                (r.pitBtn ? '<button type="button" onclick="openServicePitModal()" class="ui-btn ui-btn-secondary w-full text-xs mb-1.5">🔧 整備ピットの依頼一覧を見る</button>' : '') +
+                '<button type="button" onclick="closeModal()" class="ui-btn ui-btn-primary w-full text-xs">閉じる</button>';
+            }
+
+            if (rc.consultTurn > 3) {
+                return '<div class="p-3.5 rounded-2xl border text-center" style="background:#141210;border-color:#0284c7;">' +
+                    '<div class="text-xs font-black text-sky-300 mb-1">✅ 問診・点検が完了しました！</div>' +
+                    '<p class="text-[11px] mb-2.5" style="color:var(--text-secondary);">' +
+                        ((rc.clarity || 0) >= 90 ? "✨ 精密診断ボーナス発動中（部品ロスカットで粗利UP＆満足度UP）！" : "「🔧 見積・提案」タブから修理プランや乗り換えを提案しましょう。") +
+                    '</p>' +
+                    '<button type="button" onclick="p27SwitchRepairTab(' + v.id + ', \'plan\')" class="ui-btn ui-btn-primary w-full text-xs">🔧 見積・提案タブへ進む</button>' +
+                '</div>';
+            }
+
+            const turnDef = P27_REPAIR_TURNS[rc.consultTurn];
+            const btns = turnDef.choices.map(function (c) {
+                const costChip = c.cost ? '<span class="p13-cost-chip">実費 ' + fmtYen(c.cost) + '</span>' : "";
+                return '<button type="button" onclick="p27ChooseRepairTalk(' + v.id + ', \'' + c.id + '\')" class="ui-btn p27-say-btn">' +
+                    '<span class="p26-say-main">' +
+                        '<span class="p26-say-title">💬 ' + p27Esc(c.title) + costChip + '</span>' +
+                        '<span class="p26-say-sub">' + p27Esc(c.sub) + '</span>' +
+                    '</span>' +
+                    '<span class="p26-say-arrow" style="color:#38bdf8;">›</span>' +
+                '</button>';
+            }).join("");
+
+            return '<div class="p27-clue-box">🔍 ' + p27Esc(turnDef.hint) + '</div>' +
+                '<div class="p27-choice-list">' + btns + '</div>';
+        }
+
+        function p27BuildRepairPlanBody(v, rc) {
+            if (rc.phase === "thinking" || rc.phase === "switchThinking" || rc.phase === "result") {
+                return p27BuildRepairTalkBody(v, rc);
+            }
+            const pitLv = ucpPitLv();
+            const canRepair = pitLv >= rc.minPitLv;
+
+            if (rc.phase === "switch") {
+                const pick = ucpPickSwitchCar(v, rc);
+                if (!pick) {
+                    return '<div class="p-3 rounded-2xl border text-center text-xs mb-2" style="background:#141210;border-color:#44403c;color:var(--text-secondary);">' +
+                        'ご予算（現金 約' + fmtYen(ucpSwitchCash(v)) + '＋下取り ' + fmtYen(ucpTradeInValue(v.visitorCar, rc)) + '）に合う展示在庫がありません。' +
+                    '</div>' +
+                    '<button type="button" onclick="ucpTroubleBack(' + v.id + ')" class="ui-btn ui-btn-ghost w-full text-xs">戻る</button>';
+                }
+                const prob = ucpSwitchProb(rc, pick);
+                const mk = ucpProbMark(prob);
+                return '<div class="p-3 rounded-2xl border mb-2" style="background:#0f1a2a;border-color:#1e40af;">' +
+                        '<div class="text-[11px] font-extrabold mb-1 text-sky-300">🔄 乗り換えプランのご提案</div>' +
+                        '<div class="flex items-center gap-2 mb-1.5">' +
+                            '<div class="w-24 h-14 shrink-0">' + renderIsoCarSVG(pick.car, "SW", false) + '</div>' +
+                            '<div class="min-w-0 text-[11px]">' +
+                                '<div class="text-xs font-extrabold truncate">' + p27Esc(pick.car.name) + '</div>' +
+                                '<div style="color:var(--text-secondary);">' + pick.car.year + '年式 / ' + pick.car.mileage + '万km / ' + v9GradeBadge(pick.car) + '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="space-y-0.5 text-[11px] num-tabular">' +
+                            '<div class="flex justify-between"><span class="text-stone-400">乗り換え車 店頭価格</span><b>' + fmtYen(pick.price) + '</b></div>' +
+                            '<div class="flex justify-between"><span class="text-stone-400">故障車 下取り額</span><b style="color:var(--color-inc);">-' + fmtYen(pick.tradeIn) + '</b></div>' +
+                            '<div class="flex justify-between pt-0.5" style="border-top:1px dashed #334155;"><span>お客様のお支払い差額</span><b class="text-amber-300">' + fmtYen(Math.max(0, pick.diff)) + '</b></div>' +
+                            '<div class="flex justify-between"><span class="text-stone-400">承諾見込み</span><b style="color:' + mk.c + ';">' + mk.m + ' ' + mk.t + '（約' + prob + '%）</b></div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<button type="button" onclick="ucpProposeSwitch(' + v.id + ', ' + pick.car.id + ')" class="ui-btn ui-btn-primary w-full text-xs mb-1.5" ' + (gameState.money < pick.tradeIn ? "disabled" : "") + '>🤝 この乗り換えプランを提案する</button>' +
+                    '<button type="button" onclick="ucpTroubleBack(' + v.id + ')" class="ui-btn ui-btn-ghost w-full !min-h-[36px] text-xs">修理見積もりに戻る</button>';
+            }
+
+            const unconsultedHint = rc.consultTurn <= 1
+                ? '<div class="p13-warn-note" style="margin-bottom:6px;">💡 先に「💬 問診・点検」で症状と原因を確認すると、承諾率＆粗利が大きく上がります！</div>'
+                : ((rc.clarity || 0) >= 90
+                    ? '<div class="p27-clue-box" style="border-color:#22c55e;color:#bbf7d0;background:rgba(34,197,94,0.14);">✨ 精密診断ボーナス発動中！原価削減で粗利UP＆承諾率アップ</div>'
+                    : "");
+
+            const switchBtn = (ucpSwitchEligible(rc) && !rc.switchTried)
+                ? '<button type="button" onclick="ucpOpenSwitch(' + v.id + ')" class="ui-btn ui-btn-secondary w-full flex-col items-start px-3 py-1.5 text-left mb-1.5" style="border-color:#0284c7;">' +
+                    '<span class="text-[11.5px] font-extrabold">🔄 修理よりお得な「乗り換えプラン」を提案する</span>' +
+                    '<span class="text-[10px] font-bold" style="color:var(--text-muted);">故障車を下取りして展示車へ買い替え（販売＋買取が同時成立）</span>' +
+                  '</button>'
+                : "";
+
+            if (!canRepair) {
+                return unconsultedHint +
+                    '<div class="p-3 rounded-2xl border mb-2 text-center" style="background:#2a1212;border-color:#7f1d1d;">' +
+                        '<div class="text-xs font-black text-red-300">🔒 作業場レベル不足（ピットLv.' + rc.minPitLv + ' 必要 ／ 現在 Lv.' + pitLv + '）</div>' +
+                        '<div class="text-[10px] mt-1 mb-2 text-stone-300">作業場をバージョンアップすると中度・重度故障も直せるようになります</div>' +
+                        '<button type="button" onclick="p27OpenUpgradeModal(\'workshop\')" class="ui-btn ui-btn-secondary !min-h-[34px] px-3 text-[11px]">⬆️ 作業場バージョンアップを見る</button>' +
+                    '</div>' +
+                    switchBtn +
+                    '<button type="button" onclick="ucpReferOtherShop(' + v.id + ')" class="ui-btn ui-btn-ghost w-full !min-h-[36px] text-xs">提携の専門工場を紹介してお見送り（名声+1）</button>';
+            }
+
+            const plansHtml = ucpRepairPlans(rc).map(function (pl) {
+                const prob = ucpPlanAcceptProb(rc, pl);
+                const mk = ucpProbMark(prob);
+                const profit = pl.price - pl.cost;
+                return '<button type="button" onclick="ucpPresentPlan(' + v.id + ', \'' + pl.id + '\')" class="ui-btn ' + (pl.id === "standard" ? "ui-btn-primary" : "ui-btn-secondary") + ' w-full flex-col items-start px-3 py-1.5 text-left">' +
+                    '<span class="w-full flex justify-between items-center"><span class="text-[11.5px] font-extrabold">' + pl.icon + ' ' + pl.label + '</span><span class="text-[11.5px] font-black num-tabular" style="color:' + (pl.id === "standard" ? "#1c1917" : mk.c) + ';">' + mk.m + ' ' + prob + '%</span></span>' +
+                    '<span class="text-[10.5px] font-black num-tabular" style="color:' + (pl.id === "standard" ? "#1c1917" : "var(--amber-bright)") + ';">見積 ' + fmtYen(pl.price) + ' ／ 粗利 +' + fmtYen(profit) + '</span>' +
+                    '<span class="text-[9.5px] font-bold" style="color:' + (pl.id === "standard" ? "#292524" : "var(--text-muted)") + ';">' + p27Esc(pl.note) + (pl.fame ? (" ／ 名声+" + pl.fame) : "") + '</span>' +
+                '</button>';
+            }).join("");
+
+            return unconsultedHint +
+                '<div class="space-y-1.5 mb-2">' + plansHtml + '</div>' +
+                switchBtn +
+                '<button type="button" onclick="ucpTroubleDecline(' + v.id + ')" class="ui-btn ui-btn-ghost w-full !min-h-[34px] text-[11px]">今回はお断りする</button>';
+        }
+
+        function p27BuildRepairInfoBody(v, rc, tt) {
+            const car = v.visitorCar;
+            const pitLv = ucpPitLv();
+            const discHtml = rc.discovered.length
+                ? '<div class="p26-info-card"><div class="p26-info-head">🔍 問診・点検で判明したメモ</div>' +
+                  '<ul class="space-y-1 text-[10.5px] text-sky-200">' +
+                  rc.discovered.map(function (d) { return '<li>• ' + p27Esc(d) + '</li>'; }).join("") +
+                  '</ul></div>'
+                : "";
+            const logHtml = rc.chatLog.length
+                ? '<div class="p26-info-card"><div class="p26-info-head">💬 問診の会話履歴</div><div class="space-y-1 text-[10.5px]">' +
+                  rc.chatLog.slice(-8).map(function (it) {
+                      return '<div style="color:' + (it.who === "pres" ? "#bae6fd" : "#e7e5e4") + ';"><b>' + (it.who === "pres" ? "社長" : "お客様") + '：</b>' + p27Esc(it.text) + '</div>';
+                  }).join("") + '</div></div>'
+                : "";
+
+            return '<div class="p26-info-card">' +
+                    '<div class="p26-info-head">🚗 お持ち込み車両＆症状</div>' +
+                    '<div class="flex items-center gap-2.5 mb-2">' +
+                        '<div class="w-24 h-16 shrink-0">' + renderIsoCarSVG(car, "SW", false) + '</div>' +
+                        '<div class="min-w-0 flex-1">' +
+                            '<div class="text-xs font-black truncate">' + p27Esc(car.name) + '</div>' +
+                            '<div class="text-[10px] text-stone-400 num-tabular">' + car.year + '年式（' + rc.age + '年落ち）/ ' + car.mileage + '万km</div>' +
+                            '<div class="text-[10.5px] font-bold text-sky-300 mt-0.5">' + p27Esc(tt.title) + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="p26-kv-grid num-tabular">' +
+                        '<div class="p26-kv"><span>お客様</span><span>' + p27Esc(v.person.name) + ' 様</span></div>' +
+                        '<div class="p26-kv"><span>属性</span><span>' + p27Esc(v.person.job) + '</span></div>' +
+                        '<div class="p26-kv"><span>予算目安</span><span>約' + fmtYen(rc.budget) + '</span></div>' +
+                        '<div class="p26-kv"><span>愛着度</span><span>' + rc.attachment + '%</span></div>' +
+                        '<div class="p26-kv"><span>必要ピット</span><span>Lv.' + rc.minPitLv + '</span></div>' +
+                        '<div class="p26-kv"><span>当店ピット</span><span>Lv.' + pitLv + '</span></div>' +
+                    '</div>' +
+                '</div>' +
+                discHtml + logHtml;
+        }
+
+        function p27RenderTroubleModal(visitorId, animate) {
+            const v = activeVisitors.find(function (x) { return x.id === visitorId; });
+            if (!v || !v.repairCase) { closeModal(); return; }
+            const rc = v.repairCase;
+            p27EnsureRepairCaseFields(rc, v);
+            const tt = getTroubleType(v);
+            const sev = UCP_SEVERITY[rc.severity] || UCP_SEVERITY.light;
+            const presPerson = p27GetPresAvatar();
+
+            // 思考中・結果表示時は強制的に「plan」または結果が見えるように
+            if (rc.phase === "thinking" || rc.phase === "switchThinking" || rc.phase === "result" || rc.phase === "switch") {
+                _p27RepairTab = "plan";
+            }
+
+            const trustCol = rc.trust < 40 ? "var(--color-dec)" : (rc.trust < 70 ? "var(--amber-bright)" : "var(--color-inc)");
+            const clarCol = rc.clarity < 40 ? "var(--amber-bright)" : (rc.clarity < 90 ? "#38bdf8" : "var(--color-inc)");
+            const custMood = rc.phase === "result" ? (rc.result && rc.result.ok ? "happy" : "trouble") : (rc.mood || "trouble");
+            const emoSym = custMood === "happy" ? "✨" : custMood === "trouble" ? "💦" : "💭";
+            const bubCls = custMood === "happy" ? "is-happy" : (custMood === "trouble" ? "is-trouble" : "");
+            const mainLine = rc.reply || ("「" + tt.line + "」");
+
+            const tagHtml = rc.lastTag ? '<span class="p13-react-tag ' + rc.lastTag.cls + '" style="margin:0;">' + p27Esc(rc.lastTag.text) + '</span>' : "";
+            const deltaHtml = rc.lastDelta
+                ? '<span>' +
+                    '<span class="v3-eff ' + (rc.lastDelta.dTrust >= 0 ? "up" : "down") + '">信頼 ' + (rc.lastDelta.dTrust >= 0 ? "+" : "") + rc.lastDelta.dTrust + '%</span>' +
+                    (rc.lastDelta.dClar ? '<span class="v3-eff up">解明 +' + rc.lastDelta.dClar + '%</span>' : '') +
+                  '</span>'
+                : "";
+
+            const turnBadge = rc.consultTurn > 3 ? "済" : (rc.consultTurn + "/3");
+            const bodyHtml = _p27RepairTab === "plan"
+                ? p27BuildRepairPlanBody(v, rc)
+                : (_p27RepairTab === "info" ? p27BuildRepairInfoBody(v, rc, tt) : p27BuildRepairTalkBody(v, rc));
+
+            const quickFoot = (_p27RepairTab !== "plan" && rc.phase === "plans")
+                ? '<div class="p26-quick-foot num-tabular">' +
+                    '<div class="text-[10px] text-stone-300">見積目安 <b class="text-amber-300">' + fmtYen(rc.estimate) + '</b> ／ 解明 <b class="text-sky-300">' + rc.clarity + '%</b></div>' +
+                    '<button type="button" onclick="p27SwitchRepairTab(' + v.id + ', \'plan\')" class="ui-btn ui-btn-primary !min-h-[36px] px-3 text-xs shrink-0">🔧 見積・提案へ</button>' +
+                  '</div>'
+                : "";
+
+            const html =
+                '<div class="p27-top-fixed">' +
+                    '<div class="p27-head-row">' +
+                        '<div class="flex items-center gap-1.5 min-w-0">' +
+                            '<span class="price-tag-plate text-[11px] font-black px-2 py-0.5 rounded">🔧 故障・修理相談</span>' +
+                            '<span class="p27-sev-pill" style="background:' + sev.bg + ';">' + sev.label + '</span>' +
+                            '<span class="text-[10px] font-black text-sky-300 num-tabular">ピットLv.' + ucpPitLv() + '</span>' +
+                        '</div>' +
+                        '<button type="button" onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[32px] !min-w-[32px] px-1.5">' + svgIcon("x", 15) + '</button>' +
+                    '</div>' +
+
+                    '<div class="p27-stage">' +
+                        '<div class="p27-stage-grid">' +
+                            '<div class="p27-actor">' +
+                                '<span class="p11-emo-burst">' + emoSym + '</span>' +
+                                '<div class="p27-actor-fig p11-anim-speak">' + renderPersonSVG(v.person, false, 0, custMood, false) + '</div>' +
+                                '<span class="p27-actor-name">' + p27Esc(v.person.name) + '</span>' +
+                            '</div>' +
+                            '<div class="p27-mid-hud num-tabular">' +
+                                '<div class="p27-trouble-title">' + p27Esc(tt.title) + '</div>' +
+                                '<div>' +
+                                    '<div class="p27-bar-row"><span style="color:#d6d3d1;">安心・信頼度</span><span style="color:' + trustCol + ';">' + rc.trust + '%</span></div>' +
+                                    '<div class="p27-bar-track"><div class="p27-bar-fill" style="width:' + rc.trust + '%;background:' + trustCol + ';"></div></div>' +
+                                '</div>' +
+                                '<div>' +
+                                    '<div class="p27-bar-row"><span style="color:#d6d3d1;">原因解明度</span><span style="color:' + clarCol + ';">' + rc.clarity + '%</span></div>' +
+                                    '<div class="p27-bar-track"><div class="p27-bar-fill" style="width:' + rc.clarity + '%;background:' + clarCol + ';"></div></div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="p27-actor">' +
+                                '<div class="p27-actor-fig is-pres">' + renderPersonSVG(presPerson, false, 0, "happy", true) + '</div>' +
+                                '<span class="p27-actor-name is-pres">' + p27Esc(presPerson.name) + '</span>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+
+                    '<div class="p27-cust-bub ' + bubCls + '" onclick="p27SkipRepairType()">' +
+                        '<div class="p27-bub-meta">' +
+                            '<div class="flex items-center gap-1 flex-wrap">' + tagHtml + '</div>' +
+                            deltaHtml +
+                        '</div>' +
+                        '<div id="p27-type-target" class="p27-bub-text">' + p27Esc(mainLine) + '</div>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div class="p27-tabs">' +
+                    '<button type="button" onclick="p27SwitchRepairTab(' + v.id + ', \'talk\')" class="p27-tab-btn ' + (_p27RepairTab === "talk" ? "is-on" : "") + '">💬 問診 <span class="p26-tab-badge">' + turnBadge + '</span></button>' +
+                    '<button type="button" onclick="p27SwitchRepairTab(' + v.id + ', \'plan\')" class="p27-tab-btn ' + (_p27RepairTab === "plan" ? "is-on" : "") + '">🔧 見積・提案</button>' +
+                    '<button type="button" onclick="p27SwitchRepairTab(' + v.id + ', \'info\')" class="p27-tab-btn ' + (_p27RepairTab === "info" ? "is-on" : "") + '">🚗 車・カルテ</button>' +
+                '</div>' +
+
+                '<div class="p27-tab-body scroll-pane">' + bodyHtml + '</div>' +
+                quickFoot;
+
+            _p27OpeningRepair = true;
+            try {
+                openModal(html, !!animate);
+                const card = document.getElementById("modal-card");
+                if (card) card.classList.add("p27-repair-card");
+            } finally {
+                _p27OpeningRepair = false;
+            }
+            p27StartRepairTypewriter(mainLine);
+        }
+
+        if (typeof ucpOpenTroubleModal === "function") {
+            ucpOpenTroubleModal = function (v) {
+                if (!v) return;
+                if (!v.repairCase || v.repairCase.typeId !== getTroubleType(v).id) {
+                    v.repairCase = ucpCreateRepairCase(v);
+                }
+                p27EnsureRepairCaseFields(v.repairCase, v);
+                _p27RepairTab = (v.repairCase.consultTurn > 3 || v.repairCase.phase !== "plans") ? "plan" : "talk";
+                p27RenderTroubleModal(v.id, true);
+            };
+        }
+        if (typeof ucpRenderTrouble === "function") {
+            ucpRenderTrouble = function (visitorId, animate) {
+                return p27RenderTroubleModal(visitorId, animate);
+            };
+        }
+
+        if (typeof openModal === "function") {
+            const origOpen27 = openModal;
+            openModal = function () {
+                const r = origOpen27.apply(this, arguments);
+                if (!_p27OpeningRepair) {
+                    const card = document.getElementById("modal-card");
+                    if (card) card.classList.remove("p27-repair-card");
+                }
+                return r;
+            };
+        }
+        if (typeof closeModal === "function") {
+            const origClose27 = closeModal;
+            closeModal = function () {
+                if (_p27TypeTimer) { clearInterval(_p27TypeTimer); _p27TypeTimer = null; }
+                const card = document.getElementById("modal-card");
+                if (card) card.classList.remove("p27-repair-card");
+                return origClose27.apply(this, arguments);
+            };
+        }
+
+        /* 起動時の即時同期 */
+        const boot27 = function () {
+            try {
+                p27EnsureState();
+                p27SyncMapBuildings();
+                p27EnhanceBlueprintOverlay();
+            } catch (e) {}
+        };
+        if (document.readyState === "complete") setTimeout(boot27, 420);
+        else window.addEventListener("load", function () { setTimeout(boot27, 420); });
     })();
 </script>
 </body>
