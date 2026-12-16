@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p27">
+    <meta name="app-version" content="p33">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -3452,18 +3452,29 @@ function v16MaybeSpawnBus() {
 /* 大型車を traffic-layer に置く（向き・積み荷・ハザードが変わったときだけ描き直す） */
 function v16PlaceBig(tLayer, keys, key, gx, gy, sig, htmlFn, zOff = 3) {
     keys.add(key);
-    const p = isoToScreen(gx, gy);
-    let el = tLayer.querySelector(`[data-carkey="${key}"]`);
+    const p = window._p28IsoPos ? window._p28IsoPos(gx, gy) : isoToScreen(gx, gy);
+    const nextZ = Math.round(p.y) + zOff;
+    const initBig = el => {
+        el.className = "absolute pointer-events-none";
+        el.style.left = "0px"; el.style.top = "0px";
+        el.style.width = "1px"; el.style.height = "1px";
+        el._p28Zeroed = true; el._p29s_width = "1px"; el._p29s_height = "1px";
+    };
+    let el = window._p29GetOrCreateCarEl ? window._p29GetOrCreateCarEl(tLayer, key, initBig) : tLayer.querySelector(`[data-carkey="${key}"]`);
     if (!el) {
         el = document.createElement("div");
         el.dataset.carkey = key;
-        el.className = "absolute pointer-events-none";
-        el.style.width = "1px"; el.style.height = "1px";
+        initBig(el);
         tLayer.appendChild(el);
     }
-    el.style.left = `${p.x}px`;
-    el.style.top = `${p.y}px`;
-    el.style.zIndex = Math.round(p.y) + zOff;
+    if (window._p28ApplyPos) {
+        window._p28ApplyPos(el, p.x, p.y, nextZ);
+    } else {
+        const lx = `${Math.round(p.x)}px`, ly = `${Math.round(p.y)}px`, zs = String(nextZ);
+        if (el._p29s_left !== lx) { el._p29s_left = lx; el.style.left = lx; }
+        if (el._p29s_top !== ly) { el._p29s_top = ly; el.style.top = ly; }
+        if (el.style.zIndex !== zs) el.style.zIndex = zs;
+    }
     if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.innerHTML = htmlFn(); }
     return el;
 }
@@ -3721,18 +3732,29 @@ function carrierRender(tLayer, placeCar, activeCarKeys) {
         }
         const key = `carrier-${cd.id}`;
         activeCarKeys.add(key);
-        const p = isoToScreen(cd.tx, cd.ty);
-        let el = tLayer.querySelector(`[data-carkey="${key}"]`);
+        const p = window._p28IsoPos ? window._p28IsoPos(cd.tx, cd.ty) : isoToScreen(cd.tx, cd.ty);
+        const nextZ = Math.round(p.y) + 3;
+        const initCarrier = node => {
+            node.className = "absolute pointer-events-none";
+            node.style.left = "0px"; node.style.top = "0px";
+            node.style.width = "1px"; node.style.height = "1px";
+            node._p28Zeroed = true; node._p29s_width = "1px"; node._p29s_height = "1px";
+        };
+        let el = window._p29GetOrCreateCarEl ? window._p29GetOrCreateCarEl(tLayer, key, initCarrier) : tLayer.querySelector(`[data-carkey="${key}"]`);
         if (!el) {
             el = document.createElement("div");
             el.dataset.carkey = key;
-            el.className = "absolute pointer-events-none";
-            el.style.width = "1px"; el.style.height = "1px";
+            initCarrier(el);
             tLayer.appendChild(el);
         }
-        el.style.left = `${p.x}px`;
-        el.style.top = `${p.y}px`;
-        el.style.zIndex = Math.round(p.y) + 3;
+        if (window._p28ApplyPos) {
+            window._p28ApplyPos(el, p.x, p.y, nextZ);
+        } else {
+            const lx = `${Math.round(p.x)}px`, ly = `${Math.round(p.y)}px`, zs = String(nextZ);
+            if (el._p29s_left !== lx) { el._p29s_left = lx; el.style.left = lx; }
+            if (el._p29s_top !== ly) { el._p29s_top = ly; el.style.top = ly; }
+            if (el.style.zIndex !== zs) el.style.zIndex = zs;
+        }
         const st = cd.style || { type: "flat", livery: V16_LIVERIES[0] };
         const working = ["ramp_down", "unload", "load", "ramp_up"].includes(cd.phase);
         const moving = cd.speed > 0.001;
@@ -3741,15 +3763,21 @@ function carrierRender(tLayer, placeCar, activeCarKeys) {
             el.dataset.sig = sig;
             el.innerHTML = renderCarrierTruckSVG(cd.tdir, { type: st.type, livery: st.livery, topCar: st.topCar, ramp: cd.ramp, car: cd.carOnTruck ? cd.car : null, moving, hazard: working });
         }
-        // 作業員と三角コーン（積み降ろし中だけ）
+        // 作業員と三角コーン（積み降ろし中だけ・200ms間隔で手振り更新）
         const crewKey = `carrier-crew-${cd.id}`;
         if (working) {
             activeCarKeys.add(crewKey);
             if (!cd.crew) cd.crew = generatePerson(true);
-            let ce = tLayer.querySelector(`[data-carkey="${crewKey}"]`);
-            if (!ce) { ce = document.createElement("div"); ce.dataset.carkey = crewKey; ce.className = "absolute pointer-events-none"; ce.style.left = "0px"; ce.style.top = "0px"; tLayer.appendChild(ce); }
-            const csig = `${cd.tdir}_${Math.floor(performance.now() / 500) % 2}`;
-            if (ce.dataset.sig !== csig) { ce.dataset.sig = csig; ce.innerHTML = v16CrewHTML(cd, cd.crew); }
+            const initCrew = node => { node.className = "absolute pointer-events-none"; node.style.left = "0px"; node.style.top = "0px"; node._p29s_left = "0px"; node._p29s_top = "0px"; };
+            let ce = window._p29GetOrCreateCarEl ? window._p29GetOrCreateCarEl(tLayer, crewKey, initCrew) : tLayer.querySelector(`[data-carkey="${crewKey}"]`);
+            if (!ce) { ce = document.createElement("div"); ce.dataset.carkey = crewKey; initCrew(ce); tLayer.appendChild(ce); }
+            const nowMs = performance.now();
+            if (!ce._p29CrewNext || nowMs >= ce._p29CrewNext || ce._p29CrewDir !== cd.tdir) {
+                ce._p29CrewNext = nowMs + 200;
+                ce._p29CrewDir = cd.tdir;
+                const csig = `${cd.tdir}_${Math.floor(nowMs / 500) % 2}`;
+                if (ce.dataset.sig !== csig) { ce.dataset.sig = csig; ce.innerHTML = v16CrewHTML(cd, cd.crew); }
+            }
         }
         if (cd.carOnGround) {
             // スロープ上（積み降ろし中）の車は積載車より手前に重ねる
@@ -6497,26 +6525,24 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
     const shoeLine = darkenHex(shoe, shoeLight ? 0.4 : 0.55);
     const eyeCol = "#2a211d";
 
-    const TAU = Math.PI * 2, D = Math.PI / 180;
-    const step = isWalking ? (Math.floor((walkPhase || 0) * 4) % 16) : 0;
-    const th = step / 16 * TAU;
-    const wrap = a => ((a % TAU) + TAU) % TAU;
-    const legPose = phi => {
-        phi = wrap(phi);
-        if (!isWalking) return { hip: 0, knee: 3, foot: 0 };
-        const hip = 23 * Math.cos(phi);
-        let knee, foot;
-        if (phi < Math.PI) {
-            knee = 4 + 13 * Math.sin(phi);
-            foot = phi < 0.16 * Math.PI ? 13 * (1 - phi / (0.16 * Math.PI))
-                 : phi < 0.62 * Math.PI ? 0 : -32 * ((phi - 0.62 * Math.PI) / (0.38 * Math.PI));
-        } else {
-            const s = (phi - Math.PI) / Math.PI;
-            knee = 4 + 54 * Math.sin(Math.PI * Math.pow(s, 0.72));
-            foot = -32 * (1 - s) + 13 * s;
-        }
-        return { hip, knee, foot };
-    };
+    const D = Math.PI / 180;
+    // p31：8コマ歩行サイクル（0〜7）＋ 歩き出し/立ち止まり遷移ブレンド（0〜1）
+    const P31_GAIT_8 = [
+        { hipN:  23, kneeN:  5, footN:  10, hipF: -21, kneeF: 14, footF: -24, shN: -18, elN: 18, shF:  16, elF:  8, bob:  0.5, twist:  0.70 },
+        { hipN:   6, kneeN:  9, footN:   0, hipF:  -5, kneeF: 48, footF: -14, shN:  -5, elN: 13, shF:   4, elF: 11, bob: -1.1, twist:  0.25 },
+        { hipN: -12, kneeN:  6, footN:  -8, hipF:  16, kneeF: 34, footF:   4, shN:  12, elN:  9, shF: -14, elF: 16, bob: -1.5, twist: -0.35 },
+        { hipN: -22, kneeN: 16, footN: -25, hipF:  23, kneeF:  6, footF:  11, shN:  18, elN:  8, shF: -18, elF: 18, bob: -0.2, twist: -0.70 },
+        { hipN: -21, kneeN: 14, footN: -24, hipF:  23, kneeF:  5, footF:  10, shN:  16, elN:  8, shF: -18, elF: 18, bob:  0.5, twist: -0.70 },
+        { hipN:  -5, kneeN: 48, footN: -14, hipF:   6, kneeF:  9, footF:   0, shN:   4, elN: 11, shF:  -5, elF: 13, bob: -1.1, twist: -0.25 },
+        { hipN:  16, kneeN: 34, footN:   4, hipF: -12, kneeF:  6, footF:  -8, shN: -14, elN: 16, shF:  12, elF:  9, bob: -1.5, twist:  0.35 },
+        { hipN:  23, kneeN:  6, footN:  11, hipF: -22, kneeF: 16, footF: -25, shN: -18, elN: 18, shF:  18, elF:  8, bob: -0.2, twist:  0.70 }
+    ];
+    const step8 = isWalking ? (Math.floor((walkPhase || 0) * 2) % 8) : 0;
+    const rawBlend = (opts && typeof opts.gaitBlend === "number")
+        ? Math.max(0, Math.min(1, opts.gaitBlend))
+        : (isWalking ? ((walkPhase || 0) < 0.5 ? 0.38 : ((walkPhase || 0) < 1.0 ? 0.72 : 1)) : 0);
+    const gaitBlend = isWalking ? rawBlend : 0;
+    const gf = P31_GAIT_8[step8];
     const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
     const LT = 12.2, LS = 12.6;
     const legJoints = (hx, hy, pose) => {
@@ -6530,13 +6556,17 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
         });
         return { H: [hx, hy], K, A, footPts, fr };
     };
-    const legN = legJoints(29.9, 52.2, legPose(th));
-    const legF = legJoints(34.3, 51.8, legPose(th + Math.PI));
+    const poseN = { hip: gf.hipN * gaitBlend, knee: 3 + (gf.kneeN - 3) * gaitBlend, foot: gf.footN * gaitBlend };
+    const poseF = { hip: gf.hipF * gaitBlend, knee: 3 + (gf.kneeF - 3) * gaitBlend, foot: gf.footF * gaitBlend };
+    const legN = legJoints(29.9, 52.2, poseN);
+    const legF = legJoints(34.3, 51.8, poseF);
     const lowest = Math.max(...legN.footPts.map(q => q[1]), ...legF.footPts.map(q => q[1]));
     const groundY = 80.2;
-    const bodyDy = f1(groundY - lowest);
-    const lean = isWalking ? 3.2 : 0;
-    const twist = isWalking ? Math.cos(th) * 0.7 : 0;
+    const bobOffset = gf.bob * gaitBlend;
+    const bodyDy = f1(groundY - lowest + bobOffset);
+    const lean = f1(3.2 * gaitBlend);
+    const twist = f1(gf.twist * gaitBlend);
+    const shadowRx = f1(12.2 + bobOffset * 0.45);
 
     const limbPath = (pts, ws) => {
         const n = pts.length, Lp = [], Rp = [];
@@ -6577,11 +6607,6 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
         </g>`;
     };
 
-    const armPose = (phi, side) => {
-        if (!isWalking) return { sh: side ? -3 : 4, el: 12 };
-        const sw = -19 * Math.cos(wrap(phi));
-        return { sh: sw, el: 12 + Math.max(0, sw) * 1.1 };
-    };
     const LU = 9.8, LF = 8.8;
     const armJoints = (sx, sy, pose) => {
         const a1 = pose.sh * D, a2 = (pose.sh + pose.el) * D;
@@ -6590,8 +6615,10 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
         return { S: [sx, sy], E, W, a2 };
     };
     const armShift = isFemale ? 1.1 : 0;
-    const armN = armJoints(24.9 + armShift - twist, 37.0, armPose(th + Math.PI, 0));
-    const armF = armJoints(39.5 - armShift + twist, 36.6, armPose(th, 1));
+    const armPoseN = { sh: 4 + (gf.shN - 4) * gaitBlend, el: 12 + (gf.elN - 12) * gaitBlend };
+    const armPoseF = { sh: -3 + (gf.shF + 3) * gaitBlend, el: 12 + (gf.elF - 12) * gaitBlend };
+    const armN = armJoints(24.9 + armShift - twist, 37.0, armPoseN);
+    const armF = armJoints(39.5 - armShift + twist, 36.6, armPoseF);
     const sleeveFill = os === 4 ? `url(#${uid}_stripe)` : `url(#${uid}_sleeve)`;
     const armWidths = isFemale ? [5.1, 4.1, 3.5] : [6.0, 4.8, 4.1];
     const arm = (J, far) => {
@@ -6839,13 +6866,9 @@ function renderPersonSVG(p, isWalking = false, walkPhase = 0, expression = "norm
             <pattern id="${uid}_stripe" width="4" height="3.2" patternUnits="userSpaceOnUse">
                 <rect width="4" height="3.2" fill="${top}"/><rect y="1.9" width="4" height="1.3" fill="#f8fafc" opacity="0.85"/>
             </pattern>
-            <radialGradient id="${uid}_shadow">
-                <stop offset="0%" stop-color="#0c0a09" stop-opacity="0.45"/>
-                <stop offset="100%" stop-color="#0c0a09" stop-opacity="0"/>
-            </radialGradient>
             <clipPath id="${uid}_torso"><path d="${torsoPath}"/></clipPath>
         </defs>
-        ${isMap ? `<ellipse cx="32.6" cy="80.4" rx="13" ry="3.8" fill="url(#${uid}_shadow)"/>` : ""}
+        ${isMap ? `<ellipse cx="32.4" cy="80.4" rx="${shadowRx}" ry="3.8" fill="#0c0a09" opacity="0.34"/>` : ""}
         <g ${flipAttr}>
             <g class="${idleClass}" transform="translate(0, ${bodyDy})">
                 ${backLong ? `<g transform="${upperT}"><g transform="translate(33.4 31) scale(1.0) translate(-33.4 -31)">${hairBack}</g></g>` : ""}
@@ -8606,30 +8629,46 @@ function updateTrafficAndVisitors() {
 }
 
 function renderTrafficAndVisitors() {
-    const tLayer = document.getElementById("traffic-layer");
-    const vLayer = document.getElementById("visitors-layer");
+    const layers = window._p29GetLayers ? window._p29GetLayers() : { tLayer: document.getElementById("traffic-layer"), vLayer: document.getElementById("visitors-layer") };
+    const tLayer = layers.tLayer;
+    const vLayer = layers.vLayer;
     if (!tLayer || !vLayer) return;
 
     const activeCarKeys = new Set();
 
-    // 車の描画：位置は毎フレーム更新、SVGは「向き・走行中か」が変わったときだけ描き直す
+    // 車の描画（p29：Mapキャッシュ＋style差分書き込み＋translate指数補間＋SVG差分更新）
     const placeCar = (key, car, gx, gy, dir, isMoving, w, h, zOffset, liftPx = 0) => {
         activeCarKeys.add(key);
-        const pt = isoToScreen(gx, gy);
-        pt.y -= liftPx;   // v16.1：立体駐車場の上段
-        let el = tLayer.querySelector(`[data-carkey="${key}"]`);
+        const pt = window._p28IsoPos ? window._p28IsoPos(gx, gy) : isoToScreen(gx, gy);
+        const targetY = pt.y - liftPx;   // v16.1：立体駐車場の上段
+        const nextZ = Math.round(pt.y) + zOffset + (liftPx ? 2 : 0);
+        const initCar = node => {
+            node.className = "absolute pointer-events-none";
+            node.style.left = "0px";
+            node.style.top = "0px";
+            node.style.transform = "translate(-50%, -62%)";
+            node._p28Zeroed = true;
+            node._p29s_left = "0px";
+            node._p29s_top = "0px";
+        };
+        let el = window._p29GetOrCreateCarEl ? window._p29GetOrCreateCarEl(tLayer, key, initCar) : tLayer.querySelector(`[data-carkey="${key}"]`);
         if (!el) {
             el = document.createElement("div");
             el.dataset.carkey = key;
-            el.className = "absolute pointer-events-none";
-            el.style.width = `${w}px`;
-            el.style.height = `${h}px`;
-            el.style.transform = "translate(-50%, -62%)";
+            initCar(el);
             tLayer.appendChild(el);
         }
-        el.style.left = `${pt.x}px`;
-        el.style.top = `${pt.y}px`;
-        el.style.zIndex = Math.round(pt.y + liftPx) + zOffset + (liftPx ? 2 : 0);
+        const wPx = `${w}px`, hPx = `${h}px`;
+        if (el._p29s_width !== wPx) { el._p29s_width = wPx; el.style.width = wPx; }
+        if (el._p29s_height !== hPx) { el._p29s_height = hPx; el.style.height = hPx; }
+        if (window._p28ApplyPos) {
+            window._p28ApplyPos(el, pt.x, targetY, nextZ);
+        } else {
+            const lx = `${Math.round(pt.x)}px`, ly = `${Math.round(targetY)}px`, zs = String(nextZ);
+            if (el._p29s_left !== lx) { el._p29s_left = lx; el.style.left = lx; }
+            if (el._p29s_top !== ly) { el._p29s_top = ly; el.style.top = ly; }
+            if (el.style.zIndex !== zs) el.style.zIndex = zs;
+        }
         const sig = `${car.id}_${dir}_${isMoving ? 1 : 0}`;
         if (el.dataset.carsig !== sig) {
             el.dataset.carsig = sig;
@@ -8646,14 +8685,17 @@ function renderTrafficAndVisitors() {
         }
         placeCar(`road-${t.id}`, t.car, t.gx, t.gy, t.dir === -1 ? "NW" : "SE", t.curSpeed > 0.005, 92, 62, 0);
     });
-    // v16.3：信号機（灯火が変わったときだけ描き直す）
+    // v16.3：信号機（Mapキャッシュ＋灯火・zIndexが変わったときだけ更新）
+    const sigNowState = v16SignalState();
     [["a", isoToScreen(V16_SIGNAL.stopE, V16_SIDEWALK_GY + 0.82).y], ["b", isoToScreen(V16_SIGNAL.stopW, V16_ROAD_GY1 + 0.2).y]].forEach(([w, y]) => {
         const k = `v16-signal-${w}`;
         activeCarKeys.add(k);
-        let sigEl = tLayer.querySelector(`[data-carkey="${k}"]`);
-        if (!sigEl) { sigEl = document.createElement("div"); sigEl.dataset.carkey = k; sigEl.className = "absolute pointer-events-none"; sigEl.style.cssText = "left:0;top:0;width:1px;height:1px;"; tLayer.appendChild(sigEl); }
-        sigEl.style.zIndex = Math.round(y);
-        if (sigEl.dataset.sig !== v16SignalState()) { sigEl.dataset.sig = v16SignalState(); sigEl.innerHTML = v16SignalHTML(w); }
+        const initSig = node => { node.className = "absolute pointer-events-none"; node.style.cssText = "left:0;top:0;width:1px;height:1px;"; };
+        let sigEl = window._p29GetOrCreateCarEl ? window._p29GetOrCreateCarEl(tLayer, k, initSig) : tLayer.querySelector(`[data-carkey="${k}"]`);
+        if (!sigEl) { sigEl = document.createElement("div"); sigEl.dataset.carkey = k; initSig(sigEl); tLayer.appendChild(sigEl); }
+        if (window._p28SetZ) window._p28SetZ(sigEl, y);
+        else { const zs = String(Math.round(y)); if (sigEl.style.zIndex !== zs) sigEl.style.zIndex = zs; }
+        if (sigEl.dataset.sig !== sigNowState) { sigEl.dataset.sig = sigNowState; sigEl.innerHTML = v16SignalHTML(w); }
     });
     activeVisitors.forEach(v => {
         const isCarMoving = (v.phase === "driving_in" || v.phase === "driving_out") && (v.curSpeed > 0.005);
@@ -8666,64 +8708,119 @@ function renderTrafficAndVisitors() {
     // v16.2：積載車（キャリアカー）と、積み降ろし中の車
     carrierRender(tLayer, placeCar, activeCarKeys);
 
-    Array.from(tLayer.children).forEach(child => {
-        if (!activeCarKeys.has(child.dataset.carkey)) child.remove();
-    });
+    if (window._p29PruneCarEls) {
+        window._p29PruneCarEls(tLayer, activeCarKeys);
+    } else {
+        Array.from(tLayer.children).forEach(child => {
+            if (!activeCarKeys.has(child.dataset.carkey)) child.remove();
+        });
+    }
 
     const activeVisitorKeys = new Set();
 
-    // 人物の描画：歩幅のコマ・向き・表情が変わったときだけSVGを描き直す
+    // 人物の描画（p31：8コマ歩行サイクル＋歩き出し/立ち止まり遷移コマ＋軽量楕円影＋コマ変化時のみSVG再描画）
+    const lowMotion = (typeof appSettings !== "undefined" && appSettings && !!appSettings.lowFx);
     const placePerson = (key, person, gx, gy, isWalking, walkPhase, expr, facingLeft, opts) => {
         activeVisitorKeys.add(key);
-        const pt = isoToScreen(gx, gy);
-        const stepIdx = isWalking ? (Math.floor((walkPhase || 0) * 4) % 16) : 1;
-        const sig = `${isWalking ? 1 : 0}_${stepIdx}_${facingLeft ? 1 : 0}_${expr}`;
-        let el = vLayer.querySelector(`[data-viskey="${key}"]`);
-        if (!el) {
-            el = document.createElement("div");
-            el.dataset.viskey = key;
-            el.className = opts.className;
-            el.style.transform = "translate(-50%, -78%)";
+        const pt = window._p28IsoPos ? window._p28IsoPos(gx, gy) : isoToScreen(gx, gy);
+        const nextZ = Math.round(pt.y) + (opts.zOffset || 0);
+        const stepIdx = isWalking ? (Math.floor((walkPhase || 0) * 2) % 8) : 0;
+        const initPerson = node => {
+            node.className = opts.className;
+            node.style.left = "0px";
+            node.style.top = "0px";
+            node.style.transform = "translate(-50%, -78%)";
+            node._p28Zeroed = true;
+            node._p29s_left = "0px";
+            node._p29s_top = "0px";
             if (opts.minSize) {
-                el.style.minWidth = "44px";
-                el.style.minHeight = "44px";
+                node.style.minWidth = "44px";
+                node.style.minHeight = "44px";
             }
-            el.innerHTML = `<div class="person-sprite ${opts.spriteSize} drop-shadow"></div>`;
+            node.innerHTML = `<div class="person-sprite ${opts.spriteSize}"></div>`;
             if (opts.onClick) {
-                el.addEventListener("pointerdown", e => e.stopPropagation());
-                el.addEventListener("click", e => {
+                node.addEventListener("pointerdown", e => e.stopPropagation());
+                node.addEventListener("click", e => {
                     e.stopPropagation();
                     opts.onClick(e);
                 });
             }
+        };
+        let el = window._p29GetOrCreateVisEl ? window._p29GetOrCreateVisEl(vLayer, key, initPerson) : vLayer.querySelector(`[data-viskey="${key}"]`);
+        if (!el) {
+            el = document.createElement("div");
+            el.dataset.viskey = key;
+            initPerson(el);
             vLayer.appendChild(el);
         }
+
+        // 歩き出し（最初1〜2コマ）と立ち止まり（最後1〜2コマ）の滑らかな遷移ブレンド計算
+        let gaitBlend = isWalking ? 1 : 0;
+        let effWalking = isWalking;
+        let effStep = stepIdx;
+        if (!lowMotion) {
+            if (isWalking) {
+                el._p31StopTicks = 0;
+                if (!el._p31WasWalking) {
+                    el._p31WalkSteps = 0;
+                } else if (el._p31LastStep !== stepIdx) {
+                    el._p31WalkSteps = Math.min(4, (el._p31WalkSteps || 0) + 1);
+                }
+                el._p31LastStep = stepIdx;
+                el._p31WasWalking = true;
+                const ws = el._p31WalkSteps || 0;
+                gaitBlend = ws === 0 ? 0.38 : (ws === 1 ? 0.72 : 1);
+            } else {
+                if (el._p31WasWalking) {
+                    el._p31WasWalking = false;
+                    el._p31StopTicks = 1;
+                } else if ((el._p31StopTicks || 0) > 0) {
+                    el._p31StopTicks += 1;
+                }
+                const st = el._p31StopTicks || 0;
+                if (st >= 1 && st <= 4) {
+                    effWalking = true;
+                    effStep = el._p31LastStep || 0;
+                    gaitBlend = st <= 2 ? 0.55 : 0.24;
+                } else {
+                    el._p31StopTicks = 0;
+                    gaitBlend = 0;
+                }
+            }
+        }
+        const blendTier = gaitBlend === 0 ? 0 : (gaitBlend < 0.45 ? 1 : (gaitBlend < 0.85 ? 2 : 3));
+        const sig = `${effWalking ? 1 : 0}_${effStep}_${blendTier}_${facingLeft ? 1 : 0}_${expr}`;
         if (el.dataset.psig !== sig) {
             el.dataset.psig = sig;
-            const spr = el.querySelector(".person-sprite");
-            if (spr) spr.innerHTML = renderPersonSVG(person, isWalking, walkPhase || 0, expr, facingLeft, { map: true });
+            const spr = el._p29Spr || (el._p29Spr = el.querySelector(".person-sprite"));
+            if (spr) spr.innerHTML = renderPersonSVG(person, effWalking, effStep * 0.5, expr, facingLeft, { map: true, gaitBlend });
         }
-        el.style.left = `${pt.x}px`;
-        el.style.top = `${pt.y}px`;
-        el.style.zIndex = Math.round(pt.y) + (opts.zOffset || 0);
+        if (window._p28ApplyPos) {
+            window._p28ApplyPos(el, pt.x, pt.y, nextZ);
+        } else {
+            const lx = `${Math.round(pt.x)}px`, ly = `${Math.round(pt.y)}px`, zs = String(nextZ);
+            if (el._p29s_left !== lx) { el._p29s_left = lx; el.style.left = lx; }
+            if (el._p29s_top !== ly) { el._p29s_top = ly; el.style.top = ly; }
+            if (el.style.zIndex !== zs) el.style.zIndex = zs;
+        }
     };
 
     // 1. 制服スタッフの巡回
     showroomStaffWalkers.forEach(sw => {
         placePerson(sw.id, sw.person, sw.gx, sw.gy, sw.pauseTimer <= 0, sw.walkPhase, "normal", !!sw.facingLeft, {
-            className: "absolute pointer-events-auto cursor-pointer flex flex-col items-center",
+            className: "absolute pointer-events-auto cursor-pointer flex flex-col items-center p31-tap-person",
             spriteSize: "w-9 h-12",
             onClick: () => { switchMainView("office"); switchOfficeTab("staff"); }
         });
     });
 
-    // 2. 来店客
+    // 2. 来店客（p31-tap-person によりインライン transform と競合せず押下縮小が効く）
     activeVisitors.forEach(v => {
         if (v.phase === "driving_in" || v.phase === "driving_out") return;
         const expr = v.expression || (v.type === "trouble" ? "trouble" : (v.phase === "waiting" ? "negotiate" : "normal"));
         const vid = v.id;
         placePerson(`vis-${v.id}`, v.person, v.walkGx, v.walkGy, v.phase === "browsing" || !!v.ucpMoving, v.walkPhase, expr, !!v.facingLeft, {
-            className: "absolute pointer-events-auto cursor-pointer flex flex-col items-center transition-transform duration-150 active:scale-95",
+            className: "absolute pointer-events-auto cursor-pointer flex flex-col items-center p31-tap-person",
             spriteSize: "w-10 h-13",
             minSize: true,
             onClick: e => openVisitorModal(vid, e)
@@ -8748,12 +8845,83 @@ function renderTrafficAndVisitors() {
         });
     });
 
-    Array.from(vLayer.children).forEach(child => {
-        if (!activeVisitorKeys.has(child.dataset.viskey)) child.remove();
-    });
+    if (window._p29PruneVisEls) {
+        window._p29PruneVisEls(vLayer, activeVisitorKeys);
+    } else {
+        Array.from(vLayer.children).forEach(child => {
+            if (!activeVisitorKeys.has(child.dataset.viskey)) child.remove();
+        });
+    }
 
     renderMapLabels(false);
 }
+
+/* ===== p29：多重ラップ（p2・p3・p22・p26）の解析・統合・間引きフック ===== */
+(function () {
+    if (window._p29ChainHooked) return;
+    window._p29ChainHooked = true;
+    var baseFn = renderTrafficAndVisitors;
+    var currentFn = baseFn;
+    var p2LastRun = 0;
+    var p2LastSig = "";
+    window._p29WrapperLog = ["base:renderTrafficAndVisitors"];
+
+    function buildP2StateSig() {
+        var vLen = Array.isArray(activeVisitors) ? activeVisitors.length : 0;
+        var rLen = Array.isArray(roadTraffic) ? roadTraffic.length : 0;
+        var sLen = Array.isArray(showroomStaffWalkers) ? showroomStaffWalkers.length : 0;
+        var dLen = Array.isArray(activeDeliveries) ? activeDeliveries.length : 0;
+        var vSig = "";
+        for (var i = 0; i < vLen; i++) {
+            var v = activeVisitors[i];
+            if (v) vSig += v.id + ":" + v.phase + ":" + (v.expression || "") + "|";
+        }
+        var w = (typeof gameState !== "undefined" && gameState) ? (gameState.weather || "") : "";
+        return rLen + "_" + vLen + "_" + sLen + "_" + dLen + "_" + w + "_" + vSig;
+    }
+
+    Object.defineProperty(window, "renderTrafficAndVisitors", {
+        configurable: true,
+        enumerable: true,
+        get: function () { return currentFn; },
+        set: function (nextFn) {
+            if (typeof nextFn !== "function" || nextFn === currentFn) return;
+            var sid = (document.currentScript && document.currentScript.id) || "";
+            var src = "";
+            try { src = Function.prototype.toString.call(nextFn); } catch (e) {}
+
+            // 1. p3 ラッパー（data-idle / data-pitch / car-brake-dip）は p26 に統合済みのため無効化
+            if (sid === "p3-script" || src.indexOf("car-brake-dip") !== -1 || src.indexOf("data-pitch") !== -1) {
+                window._p29WrapperLog.push("disabled:p3");
+                return;
+            }
+            // 2. p22 ラッパー（冗長な try/catch のみ）は p28/p29 ガードに統合済みのため無効化
+            if (sid === "p22-script" || src.indexOf("baseRenderT22") !== -1) {
+                window._p29WrapperLog.push("disabled:p22");
+                return;
+            }
+            // 3. p26 ラッパー（ソフト加減速アニメーション）は有効維持（内部ループは次ステップで最適化）
+            if (sid === "p26-script" || src.indexOf("_p26SoftPitchMem") !== -1) {
+                window._p29WrapperLog.push("kept:p26");
+                currentFn = nextFn;
+                return;
+            }
+            // 4. p2 ラッパー（carState / mood / スタッフ巡回演出等）は状態変化時または200ms間隔に間引き
+            window._p29WrapperLog.push("throttled200ms:" + (sid || "p2"));
+            var wrappedP2 = nextFn;
+            currentFn = function () {
+                var now = performance.now();
+                var sig = buildP2StateSig();
+                if (sig !== p2LastSig || (now - p2LastRun) >= 200) {
+                    p2LastSig = sig;
+                    p2LastRun = now;
+                    return wrappedP2.apply(this, arguments);
+                }
+                return baseFn.apply(this, arguments);
+            };
+        }
+    });
+})();
 
 function renderMapLabels(force = true) {
     const now = performance.now();
@@ -14721,19 +14889,36 @@ function bootGame() {
             showTitleScreen();
         }
 
-        // 描画＆交通・来客・納車移動ループ（約30fps）
+        // 描画＆交通・来客・納車移動ループ（p28：rAF＋経過時間dt蓄積方式）
+        const P28_STEP_MS = 1000 / 30;
         let moveStepAcc = 0;
-        setInterval(() => {
-            if (!gameStarted || document.hidden || gameState.speed === 0) return;
-            // 速度に合わせて車や人の動きも進める（1.5倍などの端数は次のフレームへ繰り越し）
-            moveStepAcc += gameState.speed;
-            let guard = 0;
-            while (moveStepAcc >= 1 && guard++ < 4) {
-                updateTrafficAndVisitors();
-                moveStepAcc -= 1;
+        let p28LastFrameTs = 0;
+        window._p28FrameDt = 16.6667;
+        const p28MainFrame = ts => {
+            try {
+                if (!gameStarted || document.hidden || gameState.speed === 0) {
+                    p28LastFrameTs = 0;
+                    moveStepAcc = 0;
+                } else {
+                    const rawDt = p28LastFrameTs ? (ts - p28LastFrameTs) : 16.6667;
+                    p28LastFrameTs = ts;
+                    // タブ非表示復帰やフレーム落ち時の暴走防止に dt を最大100msへクランプ
+                    const dt = Math.max(0, Math.min(100, rawDt));
+                    window._p28FrameDt = dt;
+                    moveStepAcc = Math.min(4, moveStepAcc + (dt / P28_STEP_MS) * gameState.speed);
+                    let guard = 0;
+                    while (moveStepAcc >= 1 && guard++ < 4) {
+                        updateTrafficAndVisitors();
+                        moveStepAcc -= 1;
+                    }
+                    renderTrafficAndVisitors();
+                }
+            } catch (e) {
+                console.warn("p28 frame guard:", e);
             }
-            renderTrafficAndVisitors();
-        }, 33);
+            requestAnimationFrame(p28MainFrame);
+        };
+        requestAnimationFrame(p28MainFrame);
 
         // 日数進行タイマー（0.5秒ごと。p7：1x: 50秒=1日 / 2x: 25秒 / 4x: 約13秒）
         let dayTickAcc = 0;
@@ -44770,43 +44955,44 @@ body.p25-placing-mode:not(.p25-blueprint-on) #visitors-layer {
                     if (!tLayer) return r;
                     const now = performance.now();
 
-                    // 全車DOMの z-index を正確なアイソメトリック深度（top座標）へ統一し、手前/奥の逆転を解消
-                    Array.from(tLayer.children).forEach(function (el) {
-                        const topVal = parseFloat(el.style.top);
-                        if (Number.isFinite(topVal) && topVal > 10) {
-                            const key = el.dataset.carkey || "";
-                            if (key.indexOf("v16-signal-") === 0 || key.indexOf("carrier-crew-") === 0) return;
-                            const isBig = key.indexOf("rtruck-") === 0 || key.indexOf("carrier-") === 0;
-                            el.style.zIndex = String(Math.round(topVal * 2) + (isBig ? 1 : 0));
-                        }
-                    });
+                    // p29：z-index 更新は p28 の _p28SetZ（差分更新）に完全統合済みのため全走査ループを廃止
+                    const carMap = window._p29CarElMap;
 
-                    // 一般車・来店車の自然な微ピッチ（タイヤと一体、クールダウン付き）
-                    const applySoftPitch = function (key, spd) {
-                        const el = tLayer.querySelector('[data-carkey="' + key + '"]');
-                        if (!el) return;
-                        const moving = spd > 0.004;
-                        const m = _p26SoftPitchMem.get(key) || { moving: moving, until: 0 };
-                        if (m.moving !== moving && now > m.until) {
-                            el.classList.remove("p26-brake-soft", "p26-accel-soft");
-                            void el.offsetWidth;
-                            el.classList.add(moving ? "p26-accel-soft" : "p26-brake-soft");
-                            m.until = now + 900;
+                    // p30：普通車・大型車（トラック・バス・積載車）・来店車・納車車の速度連動＆前後ピッチ更新
+                    if (typeof window._p30UpdateVehicle === "function") {
+                        if (Array.isArray(roadTraffic)) {
+                            roadTraffic.forEach(function (t) {
+                                if (!t) return;
+                                const d = t.dir === -1 ? "NW" : "SE";
+                                if (t.veh) window._p30UpdateVehicle(tLayer, "rtruck-" + t.id, t.curSpeed || 0, d, true);
+                                else window._p30UpdateVehicle(tLayer, "road-" + t.id, t.curSpeed || 0, d, false);
+                            });
                         }
-                        m.moving = moving;
-                        _p26SoftPitchMem.set(key, m);
-                    };
-                    if (Array.isArray(roadTraffic)) {
-                        roadTraffic.forEach(function (t) { if (t && !t.veh) applySoftPitch("road-" + t.id, t.curSpeed || 0); });
+                        if (Array.isArray(activeVisitors)) {
+                            activeVisitors.forEach(function (v) {
+                                if (v && !v.carHidden && (v.phase === "driving_in" || v.phase === "driving_out")) {
+                                    window._p30UpdateVehicle(tLayer, "vcar-" + v.id, v.curSpeed || 0, v.carDir || "SE", false);
+                                }
+                            });
+                        }
+                        if (Array.isArray(activeDeliveries)) {
+                            activeDeliveries.forEach(function (d) {
+                                if (d && d.phase === "driving_out") {
+                                    window._p30UpdateVehicle(tLayer, "deliv-car-" + d.id, d.curSpeed || 0, d.carDir || "SE", false);
+                                }
+                            });
+                        }
+                        if (Array.isArray(carrierDeliveries)) {
+                            carrierDeliveries.forEach(function (cd) {
+                                if (!cd || cd.phase === "queued") return;
+                                window._p30UpdateVehicle(tLayer, "carrier-" + cd.id, cd.speed || 0, cd.tdir || "SE", true);
+                                if (cd.carOnGround) {
+                                    const cSpd = cd.carMoving ? (cd.carStage === "ramp" ? 0.014 : 0.026) : 0;
+                                    window._p30UpdateVehicle(tLayer, "carrier-car-" + cd.id, cSpd, cd.carDir || "SE", false);
+                                }
+                            });
+                        }
                     }
-                    if (Array.isArray(activeVisitors)) {
-                        activeVisitors.forEach(function (v) {
-                            if (v && (v.phase === "driving_in" || v.phase === "driving_out")) {
-                                applySoftPitch("vcar-" + v.id, v.curSpeed || 0);
-                            }
-                        });
-                    }
-                    if (_p26SoftPitchMem.size > 120) _p26SoftPitchMem.clear();
                 } catch (e) {}
                 return r;
             };
@@ -47316,6 +47502,1430 @@ body.p25-placing-mode:not(.p25-blueprint-on) #visitors-layer {
         };
         if (document.readyState === "complete") setTimeout(boot27, 420);
         else window.addEventListener("load", function () { setTimeout(boot27, 420); });
+    })();
+</script>
+
+<style id="p28-style">
+/* ===== p28：車・人の滑らか移動（translate GPU合成ヒント） ===== */
+#traffic-layer > [data-carkey],
+#visitors-layer > [data-viskey] {
+  will-change: translate;
+}
+body.low-p2 #traffic-layer > [data-carkey],
+body.low-p2 #visitors-layer > [data-viskey] {
+  will-change: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  #traffic-layer > [data-carkey],
+  #visitors-layer > [data-viskey] {
+    will-change: auto;
+  }
+}
+</style>
+<script id="p28-script">
+(function p28Bootstrap() {
+        if (window._p28Installed) return;
+        window._p28Installed = true;
+
+        var supportsTranslate = true;
+        try {
+            if (typeof CSS !== "undefined" && typeof CSS.supports === "function") {
+                supportsTranslate = CSS.supports("translate", "1px 1px");
+            }
+        } catch (e) {
+            supportsTranslate = false;
+        }
+
+        var reducedMotionMQ = null;
+        try {
+            if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+                reducedMotionMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
+            }
+        } catch (e) {
+            reducedMotionMQ = null;
+        }
+
+        /* 浮動小数点の正確なスクリーン座標（1px丸め由来のジッターを解消） */
+        window._p28IsoPos = function (gx, gy) {
+            try {
+                if (typeof ISO_ORIGIN_X === "number" && typeof ISO_ORIGIN_Y === "number" &&
+                    typeof TILE_W === "number" && typeof TILE_H === "number") {
+                    return {
+                        x: ISO_ORIGIN_X + (gx - gy) * (TILE_W * 0.5),
+                        y: ISO_ORIGIN_Y + (gx + gy) * (TILE_H * 0.5)
+                    };
+                }
+            } catch (e) {}
+            return isoToScreen(gx, gy);
+        };
+
+        /* zIndex を値が変わったときだけ書き込む共通ヘルパー */
+        window._p28SetZ = function (el, zVal) {
+            if (!el || zVal === undefined || zVal === null) return;
+            var zs = String(Math.round(zVal));
+            if (el._p28z !== zs) {
+                el._p28z = zs;
+                el.style.zIndex = zs;
+            }
+        };
+
+        /* 指数補間＋独立 translate プロパティ適用＋zIndex差分書き込み */
+        window._p28ApplyPos = function (el, tx, ty, zVal) {
+            if (!el) return;
+            el._p28Managed = true;
+            try {
+                if (!Number.isFinite(tx) || !Number.isFinite(ty)) return;
+
+                var cx = el._p28x;
+                var cy = el._p28y;
+                var isNew = (typeof cx !== "number" || typeof cy !== "number");
+                var lowFx = (typeof appSettings !== "undefined" && appSettings && !!appSettings.lowFx);
+                var reduced = !!(reducedMotionMQ && reducedMotionMQ.matches);
+                var dist = isNew ? 0 : Math.hypot(tx - cx, ty - cy);
+
+                if (isNew || dist >= 80 || dist < 0.05 || lowFx || reduced) {
+                    cx = tx;
+                    cy = ty;
+                } else {
+                    // 60fps(16.67ms)基準で差の35%近づくフレームレート非依存の指数補間
+                    var dt = (typeof window._p28FrameDt === "number" && window._p28FrameDt > 0)
+                        ? window._p28FrameDt
+                        : 16.6667;
+                    var alpha = 1 - Math.pow(1 - 0.35, dt / 16.6667);
+                    cx += (tx - cx) * alpha;
+                    cy += (ty - cy) * alpha;
+                }
+
+                el._p28x = cx;
+                el._p28y = cy;
+
+                if (supportsTranslate) {
+                    if (!el._p28Zeroed) {
+                        el.style.left = "0px";
+                        el.style.top = "0px";
+                        el._p28Zeroed = true;
+                    }
+                    var tStr = cx.toFixed(1) + "px " + cy.toFixed(1) + "px";
+                    if (el._p28t !== tStr) {
+                        el._p28t = tStr;
+                        el.style.translate = tStr;
+                    }
+                } else {
+                    var lx = Math.round(cx) + "px";
+                    var ly = Math.round(cy) + "px";
+                    if (el._p28lx !== lx) { el._p28lx = lx; el.style.left = lx; }
+                    if (el._p28ly !== ly) { el._p28ly = ly; el.style.top = ly; }
+                }
+
+                window._p28SetZ(el, zVal);
+            } catch (e) {
+                // 万一の失敗時は従来の left / top 描画へ安全フォールバック
+                try {
+                    el.style.left = Math.round(tx) + "px";
+                    el.style.top = Math.round(ty) + "px";
+                    if (zVal !== undefined && zVal !== null) {
+                        var fz = String(Math.round(zVal));
+                        if (el.style.zIndex !== fz) el.style.zIndex = fz;
+                    }
+                } catch (e2) {}
+            }
+        };
+    })();
+</script>
+
+<script id="p29-script">
+(function p29Bootstrap() {
+        if (window._p29Installed) return;
+        window._p29Installed = true;
+
+        if (!(window._p29CarElMap instanceof Map)) window._p29CarElMap = new Map();
+        if (!(window._p29VisElMap instanceof Map)) window._p29VisElMap = new Map();
+
+        /* レイヤーDOM参照キャッシュ（再生成時のみ再取得） */
+        var _cachedTLayer = null;
+        var _cachedVLayer = null;
+        window._p29GetLayers = function () {
+            if (!_cachedTLayer || !_cachedTLayer.isConnected) {
+                _cachedTLayer = document.getElementById("traffic-layer");
+            }
+            if (!_cachedVLayer || !_cachedVLayer.isConnected) {
+                _cachedVLayer = document.getElementById("visitors-layer");
+            }
+            return { tLayer: _cachedTLayer, vLayer: _cachedVLayer };
+        };
+
+        /* 要素の style を値が変わったときだけ書き込む共通ヘルパー */
+        window._p29SetStyle = function (el, prop, val) {
+            if (!el) return;
+            var cacheKey = "_p29s_" + prop;
+            if (el[cacheKey] !== val) {
+                el[cacheKey] = val;
+                el.style[prop] = val;
+            }
+        };
+
+        /* Map キャッシュを使った車両・大型車・信号要素の取得／生成 */
+        window._p29GetOrCreateCarEl = function (tLayer, key, initFn) {
+            var map = window._p29CarElMap;
+            var el = map.get(key);
+            if (!el || !el.isConnected) {
+                el = tLayer.querySelector('[data-carkey="' + key + '"]');
+                if (!el) {
+                    el = document.createElement("div");
+                    el.dataset.carkey = key;
+                    if (typeof initFn === "function") initFn(el);
+                    tLayer.appendChild(el);
+                }
+                map.set(key, el);
+            }
+            return el;
+        };
+
+        /* Map キャッシュを使った人物要素の取得／生成 */
+        window._p29GetOrCreateVisEl = function (vLayer, key, initFn) {
+            var map = window._p29VisElMap;
+            var el = map.get(key);
+            if (!el || !el.isConnected) {
+                el = vLayer.querySelector('[data-viskey="' + key + '"]');
+                if (!el) {
+                    el = document.createElement("div");
+                    el.dataset.viskey = key;
+                    if (typeof initFn === "function") initFn(el);
+                    vLayer.appendChild(el);
+                }
+                map.set(key, el);
+            }
+            return el;
+        };
+
+        /* 不要になった車両DOMを削除し、同時に Map からも消去 */
+        window._p29PruneCarEls = function (tLayer, activeCarKeys) {
+            var map = window._p29CarElMap;
+            map.forEach(function (el, k) {
+                if (!activeCarKeys.has(k)) {
+                    if (el && el.parentNode) el.remove();
+                    map.delete(k);
+                }
+            });
+            // 万一 Map 外に孤立したDOMが存在する場合のみ掃除
+            if (tLayer && tLayer.childElementCount !== map.size) {
+                var children = tLayer.children;
+                for (var i = children.length - 1; i >= 0; i--) {
+                    var ch = children[i];
+                    var ck = ch.dataset ? ch.dataset.carkey : "";
+                    if (!ck || !activeCarKeys.has(ck)) {
+                        ch.remove();
+                        if (ck) map.delete(ck);
+                    } else if (!map.has(ck)) {
+                        map.set(ck, ch);
+                    }
+                }
+            }
+        };
+
+        /* 不要になった人物DOMを削除し、同時に Map からも消去 */
+        window._p29PruneVisEls = function (vLayer, activeVisitorKeys) {
+            var map = window._p29VisElMap;
+            map.forEach(function (el, k) {
+                if (!activeVisitorKeys.has(k)) {
+                    if (el && el.parentNode) el.remove();
+                    map.delete(k);
+                }
+            });
+            if (vLayer && vLayer.childElementCount !== map.size) {
+                var children = vLayer.children;
+                for (var i = children.length - 1; i >= 0; i--) {
+                    var ch = children[i];
+                    var vk = ch.dataset ? ch.dataset.viskey : "";
+                    if (!vk || !activeVisitorKeys.has(vk)) {
+                        ch.remove();
+                        if (vk) map.delete(vk);
+                    } else if (!map.has(vk)) {
+                        map.set(vk, ch);
+                    }
+                }
+            }
+        };
+
+        /* p28 の位置適用ヘルパーも style 差分チェックを強化 */
+        if (typeof window._p28ApplyPos === "function" && !window._p29WrappedP28Pos) {
+            window._p29WrappedP28Pos = true;
+            var origApplyPos = window._p28ApplyPos;
+            window._p28ApplyPos = function (el, tx, ty, zVal) {
+                if (!el) return;
+                if (el._p28Zeroed) {
+                    el._p29s_left = "0px";
+                    el._p29s_top = "0px";
+                }
+                return origApplyPos.apply(this, arguments);
+            };
+        }
+    })();
+</script>
+
+<style id="p30-style">
+/* ===== p30：車両の速度連動ホイール回転・車体上下動・前後加減速ピッチ ===== */
+#traffic-layer .wheel-spin {
+  animation-duration: var(--wheel-dur, 0.45s) !important;
+}
+#traffic-layer .wheel-spin-rev {
+  animation-duration: var(--wheel-dur, 0.45s) !important;
+}
+#traffic-layer .p30-stopped .wheel-spin,
+#traffic-layer .p30-stopped .wheel-spin-rev {
+  animation-play-state: paused !important;
+}
+/* 速度に応じた車体上下動（タイヤと影は別グループのため路面から浮かない） */
+@keyframes p30SpeedRide {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(var(--bounce-amp, -0.75px)); }
+}
+#traffic-layer .car-bounce {
+  animation: p30SpeedRide var(--bounce-dur, 0.34s) ease-in-out infinite !important;
+}
+#traffic-layer .p30-stopped .car-bounce {
+  animation-play-state: paused !important;
+}
+/* 加減速時の車体前後ピッチ（進行方向に応じてノーズダイブ／スクワット） */
+#traffic-layer .p30-pitch-target {
+  transform-box: fill-box;
+  transform-origin: 50% 68%;
+}
+#traffic-layer .p30-big-wrap {
+  position: relative;
+  transform-origin: 0px -18px;
+}
+@keyframes p30BrakePitch {
+  0%   { transform: rotate(0deg) translateY(0px); }
+  32%  { transform: rotate(calc(1.4deg * var(--pitch-sign, 1))) translateY(0.85px); }
+  72%  { transform: rotate(calc(-0.35deg * var(--pitch-sign, 1))) translateY(-0.2px); }
+  100% { transform: rotate(0deg) translateY(0px); }
+}
+@keyframes p30AccelPitch {
+  0%   { transform: rotate(0deg) translateY(0px); }
+  30%  { transform: rotate(calc(-1.3deg * var(--pitch-sign, 1))) translateY(-0.75px); }
+  72%  { transform: rotate(calc(0.28deg * var(--pitch-sign, 1))) translateY(0.15px); }
+  100% { transform: rotate(0deg) translateY(0px); }
+}
+#traffic-layer .p30-brake-pitch .p30-pitch-target {
+  animation: p30BrakePitch 0.46s cubic-bezier(0.22, 0.85, 0.35, 1);
+}
+#traffic-layer .p30-accel-pitch .p30-pitch-target {
+  animation: p30AccelPitch 0.44s cubic-bezier(0.22, 0.85, 0.35, 1);
+}
+/* 旧p26コンテナ上下アニメはp30の前後ピッチへ統合したため無効化 */
+#traffic-layer .p26-brake-soft,
+#traffic-layer .p26-accel-soft {
+  animation: none !important;
+}
+/* 軽量モード・モーション軽減時はアニメーションを自動停止 */
+body.low-p2 #traffic-layer .wheel-spin,
+body.low-p2 #traffic-layer .wheel-spin-rev,
+body.low-p2 #traffic-layer .car-bounce,
+body.low-p2 #traffic-layer .p30-pitch-target {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #traffic-layer .wheel-spin,
+  #traffic-layer .wheel-spin-rev,
+  #traffic-layer .car-bounce,
+  #traffic-layer .p30-pitch-target {
+    animation: none !important;
+  }
+}
+</style>
+<script id="p30-script">
+(function p30Bootstrap() {
+        if (window._p30Installed) return;
+        window._p30Installed = true;
+
+        /* 5段階の速度量子化テーブル（effSpeed = curSpeed * gameState.speed） */
+        var SPEED_TIERS = [
+            { max: 0.002, wheelDur: "0.95s", bounceDur: "0.48s", bounceAmp: "0px",     stopped: true  }, // 0: 停止
+            { max: 0.017, wheelDur: "0.88s", bounceDur: "0.46s", bounceAmp: "-0.35px", stopped: false }, // 1: 徐行・スロープ
+            { max: 0.028, wheelDur: "0.56s", bounceDur: "0.37s", bounceAmp: "-0.60px", stopped: false }, // 2: 低速・構内
+            { max: 0.044, wheelDur: "0.38s", bounceDur: "0.30s", bounceAmp: "-0.85px", stopped: false }, // 3: 通常巡航
+            { max: 0.078, wheelDur: "0.24s", bounceDur: "0.24s", bounceAmp: "-1.10px", stopped: false }, // 4: 高速・2倍速
+            { max: 999,   wheelDur: "0.15s", bounceDur: "0.19s", bounceAmp: "-1.35px", stopped: false }  // 5: 超高速・4倍速
+        ];
+
+        function resolveTier(effSpeed) {
+            if (!Number.isFinite(effSpeed) || effSpeed <= SPEED_TIERS[0].max) return 0;
+            for (var i = 1; i < SPEED_TIERS.length; i++) {
+                if (effSpeed <= SPEED_TIERS[i].max) return i;
+            }
+            return SPEED_TIERS.length - 1;
+        }
+
+        /* 1. 普通車SVG（renderIsoCarSVG）の車体グループへ .p30-pitch-target を付与 */
+        if (typeof renderIsoCarSVG === "function" && !window._p30WrappedCarSvg) {
+            window._p30WrappedCarSvg = true;
+            var origCarSvg = renderIsoCarSVG;
+            renderIsoCarSVG = function (car, dir, isMoving) {
+                var html = origCarSvg.apply(this, arguments);
+                try {
+                    if (!html || html.indexOf("p30-pitch-target") !== -1) return html;
+                    // <g transform="translate(160,0) scale(-1,1)"> または <g > の内側全体をピッチ対象グループで包む
+                    var idx = html.indexOf("<defs>");
+                    if (idx !== -1) {
+                        var defsEnd = html.indexOf("</defs>", idx);
+                        if (defsEnd !== -1) {
+                            var afterDefs = defsEnd + 7;
+                            var gOpenEnd = html.indexOf(">", afterDefs);
+                            var gCloseLast = html.lastIndexOf("</g>");
+                            if (gOpenEnd !== -1 && gCloseLast > gOpenEnd) {
+                                return html.slice(0, gOpenEnd + 1) +
+                                    '<g class="p30-pitch-target">' +
+                                    html.slice(gOpenEnd + 1, gCloseLast) +
+                                    "</g>" +
+                                    html.slice(gCloseLast);
+                            }
+                        }
+                    }
+                } catch (e) {}
+                return html;
+            };
+        }
+
+        /* 2. 大型車SVG（renderCarrierTruckSVG：キャリアカー・トラック・バス）に
+              回転ホイールスポーク＆車体バウンド＆前後ピッチターゲットを追加 */
+        if (typeof renderCarrierTruckSVG === "function" && !window._p30WrappedTruckSvg) {
+            window._p30WrappedTruckSvg = true;
+            var origTruckSvg = renderCarrierTruckSVG;
+            renderCarrierTruckSVG = function (dir, opts) {
+                var html = origTruckSvg.apply(this, arguments);
+                try {
+                    if (!html || html.indexOf("p30-big-wrap") !== -1) return html;
+                    var o = opts || {};
+                    var d = dir || "SE";
+                    var moving = !!o.moving;
+                    var spinCls = moving ? ((d === "NW" || d === "NE") ? "wheel-spin" : "wheel-spin-rev") : "";
+
+                    // 各手前ホイールハブ（rx="3.8" ry="4.3" fill="#9ca3af"）の中心に回転スポークを追加
+                    if (spinCls) {
+                        html = html.replace(
+                            /<ellipse cx="([-\d.]+)" cy="([-\d.]+)" rx="3\.8" ry="4\.3" fill="#9ca3af" stroke="#4b5563" stroke-width="\.8"\/>/g,
+                            function (match, cxStr, cyStr) {
+                                var cx = parseFloat(cxStr);
+                                var cy = parseFloat(cyStr);
+                                var spokes =
+                                    '<g class="' + spinCls + '">' +
+                                        '<line x1="' + (cx - 3.1).toFixed(1) + '" y1="' + cy.toFixed(1) + '" x2="' + (cx + 3.1).toFixed(1) + '" y2="' + cy.toFixed(1) + '" stroke="#1f2937" stroke-width="1.05" stroke-linecap="round"/>' +
+                                        '<line x1="' + cx.toFixed(1) + '" y1="' + (cy - 3.5).toFixed(1) + '" x2="' + cx.toFixed(1) + '" y2="' + (cy + 3.5).toFixed(1) + '" stroke="#1f2937" stroke-width="1.05" stroke-linecap="round"/>' +
+                                    "</g>";
+                                return match + spokes;
+                            }
+                        );
+                    }
+
+                    // 複数のSVGと荷台の車DIVを一体で上下動＆前後ピッチさせるコンテナで包む
+                    var bounceCls = moving ? " car-bounce" : "";
+                    return '<div class="p30-pitch-target p30-big-wrap"><div class="p30-big-bounce' + bounceCls + '">' + html + "</div></div>";
+                } catch (e) {}
+                return html;
+            };
+        }
+
+        /* 3. 車両ごとの速度量子化・CSS変数差分更新・加減速前後ピッチ制御 */
+        var pitchMem = new Map();
+
+        window._p30UpdateVehicle = function (tLayer, key, curSpeed, dir, isBig) {
+            try {
+                if (!tLayer || !key) return;
+                var map = window._p29CarElMap;
+                var el = (map && map.get(key)) || tLayer.querySelector('[data-carkey="' + key + '"]');
+                if (!el) return;
+
+                var lowFx = (typeof appSettings !== "undefined" && appSettings && !!appSettings.lowFx);
+                var gameSpd = (typeof gameState !== "undefined" && gameState && !document.hidden) ? (Number(gameState.speed) || 0) : 0;
+                var rawSpd = Math.max(0, Number(curSpeed) || 0);
+                var effSpd = lowFx ? 0 : (rawSpd * gameSpd);
+
+                // 向きに応じた前後ピッチの符号（手前向きSE/SW=+1、奥向きNW/NE=-1）
+                var sign = (dir === "NW" || dir === "NE") ? "-1" : "1";
+                if (el._p30Sign !== sign) {
+                    el._p30Sign = sign;
+                    el.style.setProperty("--pitch-sign", sign);
+                }
+
+                // 速度を5段階に量子化し、段階が変わったときだけ CSS 変数を更新（途切れ防止）
+                var tier = resolveTier(effSpd);
+                if (el._p30Tier !== tier) {
+                    el._p30Tier = tier;
+                    var spec = SPEED_TIERS[tier];
+                    el.style.setProperty("--wheel-dur", spec.wheelDur);
+                    el.style.setProperty("--bounce-dur", spec.bounceDur);
+                    // 大型車は接地影・タイヤも含むラッパーのため振幅を控えめにして浮きを防止
+                    var amp = isBig
+                        ? (tier === 0 ? "0px" : tier === 1 ? "-0.25px" : tier === 2 ? "-0.40px" : tier === 3 ? "-0.55px" : tier === 4 ? "-0.70px" : "-0.85px")
+                        : spec.bounceAmp;
+                    el.style.setProperty("--bounce-amp", amp);
+                    el.classList.toggle("p30-stopped", spec.stopped);
+                }
+
+                if (lowFx || gameSpd === 0) return;
+
+                // 加減速前後ピッチのトリガー判定（発進・停車・急減速・再加速）
+                var now = performance.now();
+                var m = pitchMem.get(key);
+                if (!m) {
+                    pitchMem.set(key, { spd: rawSpd, moving: rawSpd > 0.004, until: 0 });
+                    return;
+                }
+
+                var moving = rawSpd > 0.004;
+                var delta = rawSpd - m.spd;
+                var action = null;
+
+                if (now >= m.until) {
+                    if (m.moving && !moving) {
+                        // 走行から停車した瞬間：ノーズダイブ
+                        action = "brake";
+                    } else if (!m.moving && moving) {
+                        // 停車から発進した瞬間：リアスクワット
+                        action = "accel";
+                    } else if (moving && delta <= -0.009) {
+                        // 走行中の急減速（赤信号・前車接近）：ノーズダイブ
+                        action = "brake";
+                    } else if (moving && m.spd <= 0.015 && delta >= 0.009) {
+                        // 徐行からの再加速：リアスクワット
+                        action = "accel";
+                    }
+                }
+
+                if (action) {
+                    el.classList.remove("p30-brake-pitch", "p30-accel-pitch");
+                    // 連続同方向ピッチの再トリガー時のみリフロー（通常はクラス切替のみで軽量）
+                    if (el._p30LastPitch === action) {
+                        void el.offsetWidth;
+                    }
+                    el._p30LastPitch = action;
+                    el.classList.add(action === "brake" ? "p30-brake-pitch" : "p30-accel-pitch");
+                    m.until = now + 680;
+                }
+
+                m.spd = rawSpd;
+                m.moving = moving;
+                if (pitchMem.size > 140) pitchMem.clear();
+            } catch (e) {}
+        };
+    })();
+</script>
+
+<style id="p31-style">
+/* ===== p31：人物スプライト軽量化＆来店客タップ押下縮小 ===== */
+#visitors-layer .person-sprite {
+  filter: none !important;
+}
+#visitors-layer .p31-tap-person {
+  transform-origin: 50% 84%;
+  transition: scale 0.12s cubic-bezier(0.2, 0.85, 0.3, 1);
+}
+#visitors-layer .p31-tap-person:active {
+  scale: 0.90;
+}
+@supports not (scale: 0.90) {
+  #visitors-layer .p31-tap-person .person-sprite {
+    transform-origin: 50% 84%;
+    transition: transform 0.12s cubic-bezier(0.2, 0.85, 0.3, 1);
+  }
+  #visitors-layer .p31-tap-person:active .person-sprite {
+    transform: scale(0.90);
+  }
+}
+body.low-p2 #visitors-layer .p31-tap-person,
+@media (prefers-reduced-motion: reduce) {
+  #visitors-layer .p31-tap-person {
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+
+<style id="p32-style">
+/* ===== p32：時間帯・天候連動の街演出（軽量GPU合成・filter:blur常時アニメなし） ===== */
+:root {
+  --shadow-sun: 0;
+  --p32-night-alpha: 0;
+}
+#iso-world {
+  --shadow-sun: 0;
+  --p32-night-alpha: 0;
+}
+/* 専用ワールド演出レイヤー（地面のすぐ上・建物や車の下に配置） */
+#p32-world-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  overflow: visible;
+}
+#p32-world-fx-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+/* 専用スクリーン演出レイヤー（冬積雪など画面全体オーバーレイ・操作貫通） */
+#p32-screen-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  overflow: hidden;
+}
+/* 建築マス目設計図モード中はワールド演出を隠して視認性を優先 */
+body.p25-placing-mode.p25-blueprint-on #p32-world-fx-layer {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+/* --------------------------------------------------------------------
+   1. 夜・夕方〜夜のフェード＆窓明かり・街灯光だまり・車ライト
+   -------------------------------------------------------------------- */
+#iso-world .night-glow,
+#iso-world .p10-night-warm,
+#iso-world .p10-night-cool,
+#iso-world .p15-night-warm,
+#iso-world .p15-night-cool,
+#iso-world .p17-night-glow,
+#iso-world .p21-night-warm,
+#iso-world .p21-night-cool,
+#iso-world .p21-night-neon {
+  transition: opacity 1.5s ease;
+}
+#iso-world.is-dusk .night-glow,
+#iso-world.is-dusk .p10-night-warm,
+#iso-world.is-dusk .p15-night-warm,
+#iso-world.is-dusk .p17-night-glow,
+#iso-world.is-dusk .p21-night-warm,
+#iso-world.is-dusk .p21-night-neon {
+  opacity: var(--p32-night-alpha, 0.35) !important;
+}
+#iso-world.is-night .night-glow {
+  opacity: var(--p32-night-alpha, 1) !important;
+}
+#iso-world.is-night .p21-night-warm,
+#iso-world.is-night .p17-night-glow,
+#iso-world.is-night .p15-night-warm {
+  opacity: calc(var(--p32-night-alpha, 1) * 0.96) !important;
+}
+#iso-world.is-night .p27-night-lit {
+  opacity: calc(0.16 + var(--p32-night-alpha, 1) * 0.82) !important;
+}
+/* 展示場上の駐車在庫車（売り物）はヘッドライトを点灯しない */
+#tiles-layer .night-glow {
+  opacity: 0 !important;
+}
+/* 道路上の車（#traffic-layer）は停車中も含め夜間ライトを明瞭に表示 */
+#iso-world.is-night #traffic-layer .night-glow {
+  opacity: var(--p32-night-alpha, 1) !important;
+}
+/* 街灯＆照明灯の足元光だまり（radial-gradient の半透明円） */
+.p32-lamp-pool-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--p32-night-alpha, 0);
+  transition: opacity 1.5s ease;
+}
+.p32-lamp-pool {
+  position: absolute;
+  width: 156px;
+  height: 156px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scaleY(0.52);
+  background: radial-gradient(circle,
+    rgba(254, 249, 195, 0.56) 0%,
+    rgba(253, 224, 71, 0.30) 36%,
+    rgba(245, 158, 11, 0.12) 60%,
+    rgba(245, 158, 11, 0) 74%
+  );
+  pointer-events: none;
+}
+.p32-lamp-pool.is-small {
+  width: 112px;
+  height: 112px;
+  background: radial-gradient(circle,
+    rgba(254, 243, 199, 0.48) 0%,
+    rgba(251, 191, 36, 0.22) 44%,
+    rgba(251, 191, 36, 0) 74%
+  );
+}
+.p32-window-pool {
+  position: absolute;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scaleY(0.52);
+  background: radial-gradient(circle,
+    rgba(254, 240, 138, 0.42) 0%,
+    rgba(251, 191, 36, 0.18) 45%,
+    rgba(251, 191, 36, 0) 74%
+  );
+  pointer-events: none;
+}
+/* --------------------------------------------------------------------
+   2. 雨：濡れ路面反射オーバーレイ ＆ 角度・本数を強化した雨粒
+   -------------------------------------------------------------------- */
+.p32-wet-surface {
+  opacity: 0;
+  transition: opacity 1.3s ease;
+}
+body.p32-weather-rain .p32-wet-surface {
+  opacity: 1;
+}
+.p32-wet-night-sheen {
+  opacity: var(--p32-night-alpha, 0);
+  transition: opacity 1.4s ease;
+}
+@keyframes p32RainSteep {
+  0%   { transform: translate(0px, -24px) rotate(17deg); }
+  100% { transform: translate(-115px, 112vh) rotate(17deg); }
+}
+#weather-fx-layer .fx-rain.p32-rain-drop {
+  width: 1.6px;
+  background: linear-gradient(180deg, rgba(224, 242, 254, 0.15), rgba(219, 234, 254, 0.72));
+  animation-name: p32RainSteep !important;
+}
+/* --------------------------------------------------------------------
+   3. 冬：画面下側ほど雪が薄く積もったように見えるオーバーレイ（CSSのみ）
+   -------------------------------------------------------------------- */
+.p32-winter-snow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+  pointer-events: none;
+  background:
+    radial-gradient(115% 24% at 14% 101%, rgba(248, 252, 255, 0.44) 0%, rgba(226, 240, 255, 0.16) 52%, transparent 78%),
+    radial-gradient(115% 24% at 86% 101%, rgba(248, 252, 255, 0.42) 0%, rgba(226, 240, 255, 0.15) 50%, transparent 76%),
+    linear-gradient(0deg,
+      rgba(248, 252, 255, 0.48) 0%,
+      rgba(235, 245, 255, 0.26) 9%,
+      rgba(224, 238, 252, 0.10) 21%,
+      rgba(224, 238, 252, 0.00) 38%
+    );
+}
+body.p32-season-winter .p32-winter-snow {
+  opacity: 1;
+}
+/* --------------------------------------------------------------------
+   4. 夏：陽炎の強さを昼間のみに限定
+   -------------------------------------------------------------------- */
+#weather-fx-layer .fx-heat {
+  opacity: 0 !important;
+  animation-play-state: paused !important;
+  transition: opacity 1.1s ease;
+}
+body.p32-time-day:not(.p32-weather-rain) #weather-fx-layer:not(.fx-paused) .fx-heat {
+  opacity: 1 !important;
+  animation-play-state: running !important;
+}
+/* --------------------------------------------------------------------
+   5. 時間帯による足元影の伸び・傾き（単一CSS変数 --shadow-sun で制御）
+   -------------------------------------------------------------------- */
+#showroom-bld > svg > ellipse[filter],
+#buildings-layer > div > svg > ellipse[filter],
+#p17-workshop-layer > div > svg > ellipse[filter],
+.p32-bld-shadow {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transform:
+    translateX(calc(var(--shadow-sun, 0) * 18px))
+    translateY(calc(var(--shadow-sun, 0) * var(--shadow-sun, 0) * 2px))
+    skewX(calc(var(--shadow-sun, 0) * -18deg))
+    scaleX(calc(1 + var(--shadow-sun, 0) * var(--shadow-sun, 0) * 0.30));
+  transition: transform 0.6s linear;
+}
+.p32-flipped {
+  --p32-flip: -1;
+}
+.p32-car-shadow {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transform:
+    translateX(calc(var(--shadow-sun, 0) * var(--p32-flip, 1) * 9px))
+    skewX(calc(var(--shadow-sun, 0) * var(--p32-flip, 1) * -15deg))
+    scaleX(calc(1 + var(--shadow-sun, 0) * var(--shadow-sun, 0) * 0.24));
+  transition: transform 0.6s linear;
+}
+/* --------------------------------------------------------------------
+   軽量モード（appSettings.lowFx / body.low-p2）・モーション軽減対応
+   -------------------------------------------------------------------- */
+body.low-p2 #iso-world {
+  --shadow-sun: 0 !important;
+  --p32-night-alpha: 0 !important;
+}
+body.low-p2 #p32-world-fx-layer,
+body.low-p2 #p32-screen-fx-layer {
+  display: none !important;
+}
+body.low-p2 .p32-car-shadow,
+body.low-p2 #showroom-bld > svg > ellipse[filter],
+body.low-p2 #buildings-layer > div > svg > ellipse[filter],
+body.low-p2 #p17-workshop-layer > div > svg > ellipse[filter] {
+  transform: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #iso-world {
+    --shadow-sun: 0 !important;
+  }
+  #iso-world .night-glow,
+  #iso-world .p10-night-warm,
+  #iso-world .p15-night-warm,
+  #iso-world .p17-night-glow,
+  #iso-world .p21-night-warm,
+  #iso-world .p27-night-lit,
+  .p32-lamp-pool-wrap,
+  .p32-wet-surface,
+  .p32-winter-snow,
+  .p32-car-shadow {
+    transition: none !important;
+  }
+}
+</style>
+<script id="p32-script">
+(function p32Bootstrap() {
+        if (window._p32Installed) return;
+        window._p32Installed = true;
+
+        var MAX_WEATHER_PARTICLES = 46; // 総パーティクル50個以内を厳守
+        var lastWorldFxSig = "";
+        var lastStateKey = "";
+
+        function isLowFx() {
+            return (typeof appSettings !== "undefined" && appSettings && !!appSettings.lowFx) ||
+                document.body.classList.contains("low-p2");
+        }
+
+        function ensureLayers() {
+            var world = document.getElementById("iso-world");
+            var worldLayer = document.getElementById("p32-world-fx-layer");
+            if (world && !worldLayer) {
+                worldLayer = document.createElement("div");
+                worldLayer.id = "p32-world-fx-layer";
+                worldLayer.setAttribute("aria-hidden", "true");
+                var bldLayer = document.getElementById("buildings-layer");
+                if (bldLayer) world.insertBefore(worldLayer, bldLayer);
+                else world.appendChild(worldLayer);
+            }
+
+            var showroom = document.getElementById("view-showroom");
+            var screenLayer = document.getElementById("p32-screen-fx-layer");
+            if (showroom && !screenLayer) {
+                screenLayer = document.createElement("div");
+                screenLayer.id = "p32-screen-fx-layer";
+                screenLayer.setAttribute("aria-hidden", "true");
+                screenLayer.innerHTML = '<div class="p32-winter-snow"></div>';
+                var wfx = document.getElementById("weather-fx-layer");
+                if (wfx && wfx.nextSibling) showroom.insertBefore(screenLayer, wfx.nextSibling);
+                else showroom.appendChild(screenLayer);
+            }
+
+            return { worldLayer: worldLayer, screenLayer: screenLayer };
+        }
+
+        function polyStr(pts) {
+            return pts.map(function (q) {
+                var p = isoToScreen(q[0], q[1]);
+                return p.x + "," + p.y;
+            }).join(" ");
+        }
+
+        /* --------------------------------------------------------------------
+           A. 街灯の光だまり（radial-gradient）・窓明かり漏れ・濡れ路面反射の同期
+           -------------------------------------------------------------------- */
+        function syncWorldFxLayer(force) {
+            try {
+                var layers = ensureLayers();
+                var worldLayer = layers.worldLayer;
+                if (!worldLayer || typeof isoToScreen !== "function") return;
+
+                if (isLowFx()) {
+                    if (worldLayer.innerHTML !== "") worldLayer.innerHTML = "";
+                    lastWorldFxSig = "lowFx";
+                    return;
+                }
+
+                var items = (typeof v16Items === "function") ? v16Items() : [];
+                var p20Roads = (typeof gameState !== "undefined" && gameState && gameState.p20 && gameState.p20.roads)
+                    ? Object.keys(gameState.p20.roads) : [];
+                var p17Gates = (typeof gameState !== "undefined" && gameState && gameState.p17 && Array.isArray(gameState.p17.gates))
+                    ? gameState.p17.gates : [];
+                var shopPos = (typeof gameState !== "undefined" && gameState && gameState.p17 && gameState.p17.shopPos)
+                    ? gameState.p17.shopPos : null;
+                var wsPos = (typeof gameState !== "undefined" && gameState && gameState.p17 && gameState.p17.workshop)
+                    ? gameState.p17.workshop : null;
+
+                var decoSig = items.map(function (it) {
+                    return it ? (it.type + ":" + it.gx + "," + it.gy + ":" + (it.w || 1) + "x" + (it.h || 1)) : "";
+                }).join("|");
+                var sig = decoSig + "#" + p20Roads.join(";") + "#" + p17Gates.join(",") +
+                    "#" + (shopPos ? (shopPos.gx + "," + shopPos.gy) : "") +
+                    "#" + (wsPos ? (wsPos.gx + "," + wsPos.gy) : "");
+
+                if (!force && sig === lastWorldFxSig && worldLayer.firstChild) return;
+                lastWorldFxSig = sig;
+
+                // 1. 濡れ路面反射ポリゴン（幹線道路・歩道・出入口・構内通路）
+                var roadW0 = (typeof V16_ROAD_W0 === "number") ? V16_ROAD_W0 - 1 : -4.2;
+                var roadEnd = (typeof V15_ROAD_END === "number") ? V15_ROAD_END + 1 : 25.0;
+                var swY = (typeof V16_SIDEWALK_GY === "number") ? V16_SIDEWALK_GY : 12;
+                var rY0 = (typeof V16_ROAD_GY0 === "number") ? V16_ROAD_GY0 : 13;
+                var rY1 = (typeof V16_ROAD_GY1 === "number") ? V16_ROAD_GY1 : 14.2;
+
+                var roadPoly = polyStr([[roadW0, rY0], [roadEnd, rY0], [roadEnd, rY1], [roadW0, rY1]]);
+                var swPoly   = polyStr([[roadW0, swY], [roadEnd, swY], [roadEnd, rY0], [roadW0, rY0]]);
+
+                var wetExtraPolys = "";
+                // p20 の自由道路
+                p20Roads.forEach(function (k) {
+                    var parts = k.split(",");
+                    var gx = parseInt(parts[0], 10), gy = parseInt(parts[1], 10);
+                    if (Number.isFinite(gx) && Number.isFinite(gy)) {
+                        wetExtraPolys += '<polygon points="' + polyStr([[gx, gy], [gx + 1, gy], [gx + 1, gy + 1], [gx, gy + 1]]) + '" fill="url(#p32_wet_sw)" />';
+                    }
+                });
+                // v16 の構内車道・歩道・ゲート
+                items.forEach(function (it) {
+                    if (!it) return;
+                    if (it.type === "road_tile" || it.type === "sidewalk_tile" || (typeof V16_GATE_TYPES !== "undefined" && V16_GATE_TYPES.includes(it.type))) {
+                        var w = it.w || 1, h = it.h || 1;
+                        wetExtraPolys += '<polygon points="' + polyStr([[it.gx, it.gy], [it.gx + w, it.gy], [it.gx + w, it.gy + h], [it.gx, it.gy + h]]) + '" fill="url(#p32_wet_sw)" />';
+                    }
+                });
+                // p17 の出入口スロープ
+                p17Gates.forEach(function (gx) {
+                    if (Number.isFinite(gx)) {
+                        wetExtraPolys += '<polygon points="' + polyStr([[gx + 0.05, swY - 0.02], [gx + 0.95, swY - 0.02], [gx + 0.95, rY0 + 0.02], [gx + 0.05, rY0 + 0.02]]) + '" fill="url(#p32_wet_road)" />';
+                    }
+                });
+
+                // 濡れた路面に映る街灯の縦長反射（夜間×雨天でさらに映える）
+                var lampCoords = [
+                    { gx: -1.6, gy: 12.85, big: true },
+                    { gx: 3.0,  gy: 12.85, big: true },
+                    { gx: 8.6,  gy: 12.85, big: true },
+                    { gx: 14.6, gy: 12.85, big: true },
+                    { gx: 20.4, gy: 12.85, big: true },
+                    { gx: -0.8, gy: 14.33, big: true },
+                    { gx: 11.2, gy: 14.33, big: true }
+                ];
+                items.forEach(function (it) {
+                    if (!it) return;
+                    if (it.type === "deco_lamp" || it.type === "deco_signtower" || it.type === "deco_neon") {
+                        lampCoords.push({ gx: it.gx + 0.5, gy: it.gy + 0.5, big: it.type !== "deco_lamp" });
+                    }
+                });
+
+                var wetRefHtml = "";
+                var poolsHtml = "";
+                lampCoords.forEach(function (lp) {
+                    var sc = isoToScreen(lp.gx, lp.gy);
+                    poolsHtml += '<div class="p32-lamp-pool' + (lp.big ? "" : " is-small") + '" style="left:' + sc.x + 'px; top:' + sc.y + 'px;"></div>';
+                    var rSc = isoToScreen(lp.gx + 0.15, Math.min(rY1 - 0.15, lp.gy + 0.65));
+                    wetRefHtml += '<ellipse cx="' + rSc.x + '" cy="' + rSc.y + '" rx="26" ry="7" fill="url(#p32_wet_lamp)" />';
+                });
+
+                // 店舗＆作業場の窓明かり漏れ（地面への暖かい光だまり）
+                var srItem = shopPos || (typeof v16FindItem === "function" ? v16FindItem("showroom") : null) || { gx: 1, gy: 1, w: 2, h: 2 };
+                var srW = srItem.w || 2, srH = srItem.h || 2;
+                var srFront = isoToScreen(srItem.gx + srW * 0.5, srItem.gy + srH + 0.25);
+                poolsHtml += '<div class="p32-window-pool" style="left:' + srFront.x + 'px; top:' + srFront.y + 'px;"></div>';
+
+                var pitItem = wsPos || (typeof v16FindItem === "function" ? v16FindItem("pit") : null);
+                if (pitItem) {
+                    var pW = pitItem.w || 2, pH = pitItem.h || 2;
+                    var pFront = isoToScreen(pitItem.gx + pW * 0.5, pitItem.gy + pH + 0.22);
+                    poolsHtml += '<div class="p32-window-pool" style="left:' + pFront.x + 'px; top:' + pFront.y + 'px;"></div>';
+                }
+
+                var svgHtml =
+                    '<svg id="p32-world-fx-svg" viewBox="0 0 2400 1420">' +
+                        '<defs>' +
+                            '<linearGradient id="p32_wet_road" x1="0%" y1="0%" x2="100%" y2="100%">' +
+                                '<stop offset="0%" stop-color="#bae6fd" stop-opacity="0.16" />' +
+                                '<stop offset="32%" stop-color="#ffffff" stop-opacity="0.24" />' +
+                                '<stop offset="65%" stop-color="#7dd3fc" stop-opacity="0.12" />' +
+                                '<stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.20" />' +
+                            '</linearGradient>' +
+                            '<linearGradient id="p32_wet_sw" x1="0%" y1="0%" x2="100%" y2="0%">' +
+                                '<stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.12" />' +
+                                '<stop offset="50%" stop-color="#ffffff" stop-opacity="0.18" />' +
+                                '<stop offset="100%" stop-color="#bae6fd" stop-opacity="0.12" />' +
+                            '</linearGradient>' +
+                            '<radialGradient id="p32_wet_lamp" cx="50%" cy="50%" r="50%">' +
+                                '<stop offset="0%" stop-color="#fef08a" stop-opacity="0.48" />' +
+                                '<stop offset="55%" stop-color="#f59e0b" stop-opacity="0.18" />' +
+                                '<stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />' +
+                            '</radialGradient>' +
+                        '</defs>' +
+                        '<g class="p32-wet-surface">' +
+                            '<polygon points="' + roadPoly + '" fill="url(#p32_wet_road)" />' +
+                            '<polygon points="' + swPoly + '" fill="url(#p32_wet_sw)" />' +
+                            wetExtraPolys +
+                            '<g class="p32-wet-night-sheen">' + wetRefHtml + '</g>' +
+                        '</g>' +
+                    '</svg>' +
+                    '<div class="p32-lamp-pool-wrap">' + poolsHtml + '</div>';
+
+                worldLayer.innerHTML = svgHtml;
+            } catch (e) {}
+        }
+
+        /* --------------------------------------------------------------------
+           B. 時間帯・天候・季節の統合更新（updateTimeAtmosphere ラップ）
+           -------------------------------------------------------------------- */
+        function computeNightAlpha(p) {
+            if (p < 0.58) return 0;
+            if (p < 0.72) return ((p - 0.58) / 0.14) * 0.45; // 夕方〜夜へなめらかに立ち上がり
+            if (p < 0.78) return 0.45 + ((p - 0.72) / 0.06) * 0.55; // 完全な夜へフェードイン
+            if (p < 0.94) return 1.0;
+            if (p <= 1.00) return Math.max(0, 1 - (p - 0.94) / 0.06); // 明け方にフェードアウト
+            return 0;
+        }
+
+        /* 単一CSS変数 --shadow-sun（-1.0: 朝の長い影 → 0: 昼の真下影 → +1.0: 夕方の長い影） */
+        function computeShadowSun(p) {
+            if (p < 0.12) {
+                // 朝（0.00〜0.12）: -1.0 → -0.65
+                return -1.0 + (p / 0.12) * 0.35;
+            }
+            if (p < 0.58) {
+                // 昼（0.12〜0.58）: -0.65 → 0（正午 p=0.35） → +0.65
+                return ((p - 0.35) / 0.23) * 0.65;
+            }
+            if (p < 0.72) {
+                // 夕方（0.58〜0.72）: +0.65 → +1.0
+                return 0.65 + ((p - 0.58) / 0.14) * 0.35;
+            }
+            // 夜（0.72〜1.00）: 街灯下の穏やかな影オフセット（+0.25）
+            return 0.25;
+        }
+
+        function syncTimeAndWeatherClasses() {
+            try {
+                if (typeof gameState === "undefined" || !gameState) return;
+                ensureLayers();
+
+                var p = (typeof getCyclePhase === "function") ? getCyclePhase() : 0.25;
+                var label = (typeof getTimeLabel === "function") ? getTimeLabel(p) : "昼";
+                var season = (typeof getSeason === "function") ? getSeason() : "spring";
+                var weather = gameState.weather || "clear";
+                var low = isLowFx();
+
+                var nightAlpha = low ? 0 : computeNightAlpha(p);
+                var shadowSun = low ? 0 : computeShadowSun(p);
+
+                var world = document.getElementById("iso-world");
+                if (world) {
+                    world.style.setProperty("--shadow-sun", shadowSun.toFixed(3));
+                    world.style.setProperty("--p32-night-alpha", nightAlpha.toFixed(3));
+                    world.classList.toggle("is-dusk", !low && p >= 0.58 && p < 0.70);
+                    world.classList.toggle("is-night", !low && p >= 0.70 && p < 0.98);
+                }
+                document.documentElement.style.setProperty("--shadow-sun", shadowSun.toFixed(3));
+
+                var stateKey = [label, season, weather, low ? 1 : 0].join("|");
+                if (stateKey !== lastStateKey) {
+                    lastStateKey = stateKey;
+                    var b = document.body;
+                    b.classList.toggle("p32-time-morning", label === "朝");
+                    b.classList.toggle("p32-time-day",     label === "昼");
+                    b.classList.toggle("p32-time-evening", label === "夕方");
+                    b.classList.toggle("p32-time-night",   label === "夜");
+                    b.classList.toggle("p32-season-spring", season === "spring");
+                    b.classList.toggle("p32-season-rainy",  season === "rainy");
+                    b.classList.toggle("p32-season-summer", season === "summer");
+                    b.classList.toggle("p32-season-autumn", season === "autumn");
+                    b.classList.toggle("p32-season-winter", season === "winter");
+                    b.classList.toggle("p32-weather-rain",  weather === "rain");
+                }
+
+                syncWorldFxLayer(false);
+            } catch (e) {}
+        }
+
+        if (typeof updateTimeAtmosphere === "function" && !window._p32WrappedAtmos) {
+            window._p32WrappedAtmos = true;
+            var origUpdateAtmos = updateTimeAtmosphere;
+            updateTimeAtmosphere = function () {
+                var r = origUpdateAtmos.apply(this, arguments);
+                syncTimeAndWeatherClasses();
+                return r;
+            };
+        }
+
+        /* --------------------------------------------------------------------
+           C. 雨パーティクル強化（雨粒の数・角度アップ、最大46個・50個以内）
+           -------------------------------------------------------------------- */
+        if (typeof updateWeatherFx === "function" && !window._p32WrappedWeatherFx) {
+            window._p32WrappedWeatherFx = true;
+            var origWeatherFx = updateWeatherFx;
+            updateWeatherFx = function () {
+                var r = origWeatherFx.apply(this, arguments);
+                try {
+                    syncTimeAndWeatherClasses();
+                    if (isLowFx()) return r;
+                    var layer = document.getElementById("weather-fx-layer");
+                    if (!layer || typeof gameState === "undefined" || !gameState) return r;
+
+                    if (gameState.weather === "rain") {
+                        // 既にp32雨粒を生成済みなら再生成しない
+                        if (!layer.querySelector(".p32-rain-drop")) {
+                            var rnd = function (a, b) { return a + Math.random() * (b - a); };
+                            var count = Math.min(MAX_WEATHER_PARTICLES, 46);
+                            var html = "";
+                            for (var i = 0; i < count; i++) {
+                                var h = rnd(14, 23).toFixed(1);
+                                var op = rnd(0.55, 0.90).toFixed(2);
+                                html += '<span class="fx-rain p32-rain-drop" style="left:' +
+                                    rnd(-4, 114).toFixed(1) + '%; height:' + h + 'px; opacity:' + op +
+                                    '; animation-duration:' + rnd(0.46, 0.74).toFixed(2) +
+                                    's; animation-delay:-' + rnd(0, 1.2).toFixed(2) + 's;"></span>';
+                            }
+                            layer.innerHTML = html;
+                        }
+                    }
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* --------------------------------------------------------------------
+           D. 車の足元影クラス付与 ＆ 夜間ヘッドライト／テールランプ常時スタンバイ化
+           -------------------------------------------------------------------- */
+        if (typeof renderIsoCarSVG === "function" && !window._p32WrappedCarSvg) {
+            window._p32WrappedCarSvg = true;
+            var origRenderCar = renderIsoCarSVG;
+            renderIsoCarSVG = function (car, dir, isMoving) {
+                var d = dir === false ? "SW" : (dir === true ? "SE" : (dir || "SW"));
+                var isRear = (d === "NW" || d === "NE");
+                var isFlipped = (d === "SW" || d === "NE");
+
+                // 停車中でも夜間ライト（ヘッドライト／テールランプ）が点灯できるよう isMoving=true で
+                // ライト要素を生成し、停車時はバウンドと排気だけを停止させる
+                var html = origRenderCar.call(this, car, d, true);
+                try {
+                    if (!html) return html;
+
+                    // 1. ミラー反転グループに .p32-flipped を付与（影の傾き方向を世界座標で統一）
+                    if (isFlipped) {
+                        html = html.replace(
+                            '<g transform="translate(160,0) scale(-1,1)">',
+                            '<g transform="translate(160,0) scale(-1,1)" class="p32-flipped">'
+                        );
+                    }
+
+                    // 2. 足元影2枚を <g class="p32-car-shadow"> で包む
+                    html = html.replace(
+                        /(<path d="[^"]*" fill="#0c0a09" opacity="0\.42" filter="url\(#[^"]+_blur\)"\/>\s*<path d="[^"]*" fill="#0c0a09" opacity="0\.35"\/>)/,
+                        '<g class="p32-car-shadow">$1</g>'
+                    );
+
+                    // 3. 後面視（NW / NE）のテールランプをより鮮明に強調
+                    if (isRear) {
+                        html = html.replace(
+                            /(<circle class="night-glow" cx="[^"]*" cy="[^"]*" r="6" fill="#ff4d4d" fill-opacity="0\.45"\/>\s*<circle class="night-glow" cx="[^"]*" cy="[^"]*" r="6" fill="#ff4d4d" fill-opacity="0\.45"\/>)/,
+                            '$1<g class="night-glow" opacity="0.85">$1</g>'
+                        );
+                    }
+
+                    // 4. 停車中は車体バウンドと排気煙を除去（ライト要素は残す）
+                    if (!isMoving) {
+                        html = html.replace('class="car-bounce"', 'class=""');
+                        html = html.replace(/<circle class="exhaust-puff"[^>]*\/>/g, "");
+                    }
+                } catch (e) {}
+                return html;
+            };
+        }
+
+        if (typeof renderCarrierTruckSVG === "function" && !window._p32WrappedTruckSvg) {
+            window._p32WrappedTruckSvg = true;
+            var origRenderTruck = renderCarrierTruckSVG;
+            renderCarrierTruckSVG = function (dir, opts) {
+                var d = dir || "SE";
+                var html = origRenderTruck.apply(this, arguments);
+                try {
+                    if (!html) return html;
+                    // 大型車の接地影ポリゴンに .p32-car-shadow を付与
+                    html = html.replace(
+                        /<polygon points="([^"]*)" fill="#000" opacity="\.3"\/>/,
+                        '<g class="p32-car-shadow"><polygon points="$1" fill="#000" opacity=".32"/></g>'
+                    );
+                    // 後面視（NW / NE）の大型車にも赤いテールランプ光を追加
+                    if (d === "NW" || d === "NE") {
+                        var rearGlow = d === "NW"
+                            ? '<circle class="night-glow" cx="56" cy="20" r="8" fill="#ff3b30" fill-opacity="0.72"/><circle class="night-glow" cx="34" cy="31" r="8" fill="#ff3b30" fill-opacity="0.72"/>'
+                            : '<circle class="night-glow" cx="-56" cy="20" r="8" fill="#ff3b30" fill-opacity="0.72"/><circle class="night-glow" cx="-34" cy="31" r="8" fill="#ff3b30" fill-opacity="0.72"/>';
+                        html = html.replace("</svg>", rearGlow + "</svg>");
+                    }
+                } catch (e) {}
+                return html;
+            };
+        }
+
+        /* --------------------------------------------------------------------
+           E. 建物・レイアウト更新フック ＆ 初期同期
+           -------------------------------------------------------------------- */
+        ["renderGroundAndRoads", "renderBuildings", "renderTilesAndCars", "v16RenderGridSvg"].forEach(function (fnName) {
+            if (typeof window[fnName] === "function" && !window["_p32Hooked_" + fnName]) {
+                window["_p32Hooked_" + fnName] = true;
+                var origFn = window[fnName];
+                window[fnName] = function () {
+                    var r = origFn.apply(this, arguments);
+                    try { syncWorldFxLayer(true); } catch (e) {}
+                    return r;
+                };
+            }
+        });
+
+        var boot32 = function () {
+            try {
+                ensureLayers();
+                _weatherFxKey = "";
+                if (typeof updateWeatherFx === "function") updateWeatherFx();
+                if (typeof updateTimeAtmosphere === "function") updateTimeAtmosphere();
+                syncWorldFxLayer(true);
+            } catch (e) {}
+        };
+        if (document.readyState === "complete") setTimeout(boot32, 360);
+        else window.addEventListener("load", function () { setTimeout(boot32, 360); });
+    })();
+</script>
+
+<style id="p33-style">
+/* ===== p33：prefers-reduced-motion による主要アニメーション確実停止 ===== */
+@media (prefers-reduced-motion: reduce) {
+  #traffic-layer .wheel-spin,
+  #traffic-layer .wheel-spin-rev,
+  #traffic-layer .car-bounce,
+  #traffic-layer .p30-pitch-target,
+  #traffic-layer .p30-big-bounce,
+  #traffic-layer .p30-brake-pitch .p30-pitch-target,
+  #traffic-layer .p30-accel-pitch .p30-pitch-target,
+  #traffic-layer .p26-brake-soft,
+  #traffic-layer .p26-accel-soft,
+  #traffic-layer .exhaust-puff,
+  #traffic-layer .v16-beacon,
+  #traffic-layer .v16-hazard,
+  #traffic-layer .v16-puff {
+    animation: none !important;
+    animation-play-state: paused !important;
+    transform: none !important;
+  }
+  #weather-fx-layer,
+  #weather-fx-layer > *,
+  #weather-fx-layer .fx-rain,
+  #weather-fx-layer .fx-petal,
+  #weather-fx-layer .fx-leaf,
+  #weather-fx-layer .fx-snow,
+  #weather-fx-layer .fx-heat {
+    animation: none !important;
+    animation-play-state: paused !important;
+  }
+  #weather-fx-layer .fx-heat {
+    opacity: 0 !important;
+  }
+  #iso-world .person-breathe,
+  #iso-world .p9-blink,
+  #iso-world .p9-hair-sway,
+  #iso-world .flag-wave,
+  #iso-world .led-pulse,
+  #iso-world .v16-turn,
+  #iso-world .v16-spray,
+  #iso-world .v16-ripple,
+  #iso-world .p27-balloon,
+  #iso-world .p27-balloon-alt,
+  #iso-world .p27-blimp-float,
+  #iso-world .p27-mon-glow,
+  #iso-world .p27-beam-l,
+  #iso-world .p27-beam-r,
+  #iso-world .p27-spin-emblem,
+  #iso-world .p32-lamp-pool-wrap,
+  #iso-world .p32-wet-surface,
+  #p32-screen-fx-layer .p32-winter-snow,
+  .toast-ribbon,
+  .sfx-pop,
+  .coin-pop,
+  .flying-coin-node,
+  .confetti-piece,
+  .screen-white-flash,
+  .shake-light,
+  .shake-medium,
+  .shake-heavy {
+    animation: none !important;
+    animation-play-state: paused !important;
+    transition: none !important;
+  }
+}
+</style>
+<script id="p33-script">
+(function p33Bootstrap() {
+        if (window._p33Installed) return;
+        window._p33Installed = true;
+
+        var seq = 1;
+        function nextId(prefix) {
+            return (prefix || "p33") + "_" + (seq++);
+        }
+
+        /* 同一SVG内の defs ID を一意化し、href / url(#...) / xlink:href 参照も同時に書き換える */
+        function uniquifySvgIds(svgHtml, prefix) {
+            if (!svgHtml || typeof svgHtml !== "string" || svgHtml.indexOf("<defs") === -1) return svgHtml;
+            var idMap = {};
+            var defsRe = /<defs\b[^>]*>([\s\S]*?)<\/defs>/gi;
+            var m;
+            while ((m = defsRe.exec(svgHtml)) !== null) {
+                var idRe = /\bid\s*=\s*["']([^"']+)["']/gi;
+                var im;
+                while ((im = idRe.exec(m[1])) !== null) {
+                    var oldId = im[1];
+                    if (!idMap[oldId]) {
+                        idMap[oldId] = nextId(prefix + "_" + oldId);
+                    }
+                }
+            }
+            var keys = Object.keys(idMap);
+            if (!keys.length) return svgHtml;
+
+            var out = svgHtml;
+            for (var i = 0; i < keys.length; i++) {
+                var k = keys[i];
+                var v = idMap[k];
+                var esc = k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                out = out.replace(new RegExp('(\\bid\\s*=\\s*["\'])' + esc + '(["\'])', "g"), "$1" + v + "$2");
+                out = out.replace(new RegExp("url\\(\\s*#?" + esc + "\\s*\\)", "g"), "url(#" + v + ")");
+                out = out.replace(new RegExp('(href\\s*=\\s*["\'])#' + esc + '(["\'])', "g"), "$1#" + v + "$2");
+            }
+            return out;
+        }
+
+        /* レイヤー（#buildings-layer / #p17-workshop-layer / #tiles-layer / #ground-svg）内の
+           重複SVG定義ID（srRoofGrad, bldBlurShadow, pitRoofGrad, pitWallLGrad, pitWallRGrad 等）を一意化 */
+        function dedupeLayerSvgDefs(container) {
+            if (!container) return;
+            try {
+                var svgs = container.querySelectorAll("svg");
+                for (var i = 0; i < svgs.length; i++) {
+                    var svg = svgs[i];
+                    if (!svg || !svg.querySelector("defs")) continue;
+                    var localMap = {};
+                    var idNodes = svg.querySelectorAll("defs [id]");
+                    for (var j = 0; j < idNodes.length; j++) {
+                        var oldId = idNodes[j].getAttribute("id");
+                        if (!oldId) continue;
+                        // 既に p33_ 付与済みで同一SVG内ユニークならスキップ
+                        if (oldId.indexOf("p33_u_") === 0 && svg.querySelectorAll('[id="' + oldId + '"]').length === 1) continue;
+                        var newId = "p33_u_" + oldId + "_" + (seq++);
+                        localMap[oldId] = newId;
+                        idNodes[j].setAttribute("id", newId);
+                    }
+                    var oldIds = Object.keys(localMap);
+                    if (!oldIds.length) continue;
+                    var allEls = svg.querySelectorAll("*");
+                    for (var k = 0; k < allEls.length; k++) {
+                        var el = allEls[k];
+                        for (var a = 0; a < el.attributes.length; a++) {
+                            var attr = el.attributes[a];
+                            var val = attr.value;
+                            if (!val || val.indexOf("#") === -1 && val.indexOf("url(") === -1) continue;
+                            var nextVal = val;
+                            for (var idx = 0; idx < oldIds.length; idx++) {
+                                var oid = oldIds[idx];
+                                var nid = localMap[oid];
+                                var esc = oid.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                                nextVal = nextVal.replace(new RegExp("url\\(\\s*#" + esc + "\\s*\\)", "g"), "url(#" + nid + ")");
+                                if (attr.name === "href" || attr.name === "xlink:href") {
+                                    nextVal = nextVal.replace(new RegExp("^#" + esc + "$"), "#" + nid);
+                                }
+                            }
+                            if (nextVal !== val) attr.value = nextVal;
+                        }
+                    }
+                }
+            } catch (e) {}
+        }
+
+        /* 描画完了後にレイヤー内の SVG ID 重複を掃除 */
+        ["renderBuildings", "renderTilesAndCars", "renderGroundAndRoads", "v16RenderGridSvg"].forEach(function (fnName) {
+            if (typeof window[fnName] === "function" && !window["_p33Hook_" + fnName]) {
+                window["_p33Hook_" + fnName] = true;
+                var orig = window[fnName];
+                window[fnName] = function () {
+                    var r = orig.apply(this, arguments);
+                    try {
+                        dedupeLayerSvgDefs(document.getElementById("buildings-layer"));
+                        dedupeLayerSvgDefs(document.getElementById("p17-workshop-layer"));
+                        dedupeLayerSvgDefs(document.getElementById("tiles-layer"));
+                    } catch (e) {}
+                    return r;
+                };
+            }
+        });
+
+        /* 車両SVG・人物SVGの最終有効実装を明示し、defs内IDを毎回一意化 */
+        window._p33ActiveRenderers = {
+            carPrimary: "renderIsoCarSVG(base:v7/v12/v21 + p30:pitchTarget + p32:carShadow/lights)",
+            personPrimary: "renderPersonSVG(base:v20/p9/p31:8-gait/transition/ellipseShadow + p12:fashion)"
+        };
+
+        if (typeof renderIsoCarSVG === "function" && !window._p33CarIdGuard) {
+            window._p33CarIdGuard = true;
+            var origCar = renderIsoCarSVG;
+            renderIsoCarSVG = function (car, dir, isMoving) {
+                var html = origCar.apply(this, arguments);
+                try {
+                    var prefix = "car" + (car && car.id ? ("_" + car.id) : "");
+                    return uniquifySvgIds(html, prefix);
+                } catch (e) {
+                    return html;
+                }
+            };
+        }
+
+        if (typeof renderPersonSVG === "function" && !window._p33PersonIdGuard) {
+            window._p33PersonIdGuard = true;
+            var origPerson = renderPersonSVG;
+            renderPersonSVG = function (p, isWalking, walkPhase, expression, facingLeft, opts) {
+                var html = origPerson.apply(this, arguments);
+                try {
+                    return uniquifySvgIds(html, "per");
+                } catch (e) {
+                    return html;
+                }
+            };
+        }
+
+        /* prefers-reduced-motion 変更時に天気パーティクル・大気演出を即時同期 */
+        try {
+            if (typeof window.matchMedia === "function") {
+                var mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+                var onMotionPrefChange = function () {
+                    try {
+                        if (mq.matches) {
+                            var wfx = document.getElementById("weather-fx-layer");
+                            if (wfx) wfx.innerHTML = "";
+                        } else if (typeof _weatherFxKey !== "undefined") {
+                            _weatherFxKey = "";
+                            if (typeof updateWeatherFx === "function") updateWeatherFx();
+                        }
+                        if (typeof updateTimeAtmosphere === "function") updateTimeAtmosphere();
+                    } catch (e) {}
+                };
+                if (typeof mq.addEventListener === "function") mq.addEventListener("change", onMotionPrefChange);
+                else if (typeof mq.addListener === "function") mq.addListener(onMotionPrefChange);
+            }
+        } catch (e) {}
+
+        setTimeout(function () {
+            dedupeLayerSvgDefs(document.getElementById("buildings-layer"));
+            dedupeLayerSvgDefs(document.getElementById("p17-workshop-layer"));
+            dedupeLayerSvgDefs(document.getElementById("tiles-layer"));
+        }, 500);
     })();
 </script>
 </body>
