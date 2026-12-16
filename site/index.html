@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p25">
+    <meta name="app-version" content="p26">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -40702,9 +40702,8 @@ body.p18-build-open .p18-shop-node { pointer-events: none !important; }
                     if (moved < 0.001 && !isBusServing) {
                         t._p22Stuck = (t._p22Stuck || 0) + 1;
                         // 赤信号サイクル（~11秒）を超えて16秒（480tick）以上微動だにしない車は解除
-                        if (t._p22Stuck > 480) {
-                            t.gx += t.dir * 0.45;
-                            t.curSpeed = t.baseSpeed;
+                        if (t._p22Stuck > 720) {
+                            // p26: 前方に空間がある時のみ安全に発進（車同士の重なりを防止）
                             t._p22Stuck = 0;
                         }
                     } else {
@@ -43960,43 +43959,41 @@ body.p25-placing-mode.p25-cam-locked #iso-viewport {
                 }
             });
 
-            // 3. 店舗(2×2)＆作業場(2×2)の4マス一体ブロック枠＆大型ラベル
-            const draw2x2Block = function (pos, borderCol, badgeBg, title, dirId) {
+            // 3. 店舗(2×2)＆作業場(2×2)の4マス一体ブロック枠＆スッキリした玄関矢印（p26統一デザイン）
+            const draw2x2Block = function (pos, borderCol, badgeBg, title, dirId, kind) {
                 if (!pos) return;
-                const dm = P25_DIR_META[p25NormDir(dirId)];
+                const dKey = p25NormDir(dirId);
+                const m = P25_DIR_META[dKey];
+                const ent = (typeof window.p22GetBuildingEntrance === "function") ? window.p22GetBuildingEntrance(kind) : null;
+                const blocked = !!(ent && ent.blockedFront);
                 html += '<polygon points="' + p25Poly([[pos.gx + 0.025, pos.gy + 0.025], [pos.gx + 1.975, pos.gy + 0.025], [pos.gx + 1.975, pos.gy + 1.975], [pos.gx + 0.025, pos.gy + 1.975]]) + '" ' +
-                    'fill="none" stroke="' + borderCol + '" stroke-width="3.6"/>';
+                    'fill="none" stroke="' + borderCol + '" stroke-width="3.2"/>';
+                // 玄関側の辺にスッキリとしたハイライトライン＆展示・駐車と同デザインの三角矢印を描画
+                const arrowCol = blocked ? "#f87171" : "#4ade80";
+                const edgeA = isoToScreen(pos.gx + 1.0 + m.dx * 0.98 - m.dy * 0.46, pos.gy + 1.0 + m.dy * 0.98 + m.dx * 0.46);
+                const edgeB = isoToScreen(pos.gx + 1.0 + m.dx * 0.98 + m.dy * 0.46, pos.gy + 1.0 + m.dy * 0.98 - m.dx * 0.46);
+                html += '<line x1="' + edgeA.x + '" y1="' + edgeA.y + '" x2="' + edgeB.x + '" y2="' + edgeB.y + '" stroke="' + arrowCol + '" stroke-width="4.2" stroke-linecap="round"/>';
+                const tip = isoToScreen(pos.gx + 1.0 + m.dx * 1.38, pos.gy + 1.0 + m.dy * 1.38);
+                const bL  = isoToScreen(pos.gx + 1.0 + m.dx * 0.94 - m.dy * 0.28, pos.gy + 1.0 + m.dy * 0.94 + m.dx * 0.28);
+                const bR  = isoToScreen(pos.gx + 1.0 + m.dx * 0.94 + m.dy * 0.28, pos.gy + 1.0 + m.dy * 0.94 - m.dx * 0.28);
+                html += '<polygon points="' + tip.x + ',' + tip.y + ' ' + bL.x + ',' + bL.y + ' ' + bR.x + ',' + bR.y + '" fill="' + arrowCol + '" stroke="#141210" stroke-width="1.8" stroke-linejoin="round"/>';
+                if (blocked) {
+                    const wc = isoToScreen(pos.gx + 1.0 + m.dx * 1.56, pos.gy + 1.0 + m.dy * 1.56);
+                    html += '<text x="' + wc.x + '" y="' + (wc.y + 3) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#fca5a5" stroke="#141210" stroke-width="2.6" paint-order="stroke">⚠</text>';
+                }
                 const mid = isoToScreen(pos.gx + 1.0, pos.gy + 1.0);
                 html += '<g transform="translate(' + mid.x + ',' + mid.y + ')">' +
-                    '<rect x="-48" y="-14" width="96" height="28" rx="9" fill="' + badgeBg + '" stroke="' + borderCol + '" stroke-width="2"/>' +
-                    '<text x="0" y="-2" text-anchor="middle" font-size="9.5" font-weight="900" fill="#ffffff">' + title + ' (2×2)</text>' +
-                    '<text x="0" y="9.5" text-anchor="middle" font-size="7.8" font-weight="900" fill="#fef08a">玄関 ' + dm.short + '・タップで🔄</text>' +
+                    '<rect x="-38" y="-12" width="76" height="24" rx="8" fill="' + badgeBg + '" stroke="' + borderCol + '" stroke-width="1.8"/>' +
+                    '<text x="0" y="-1" text-anchor="middle" font-size="9.2" font-weight="900" fill="#ffffff">' + title + '</text>' +
+                    '<text x="0" y="8.8" text-anchor="middle" font-size="7.4" font-weight="900" fill="#fef08a">タップで🔄回転</text>' +
                 '</g>';
             };
             if (p17 && p17.shopPos) {
-                draw2x2Block(p17.shopPos, "#fef08a", "rgba(146, 64, 14, 0.96)", "🏢 店舗", p22.shopDir);
+                draw2x2Block(p17.shopPos, "#fef08a", "rgba(146, 64, 14, 0.94)", "🏢 店舗", p22.shopDir, "shop");
             }
             if (p17 && p17.workshop) {
-                draw2x2Block(p17.workshop, "#bae6fd", "rgba(3, 105, 161, 0.96)", "🔧 作業場", p22.workshopDir);
+                draw2x2Block(p17.workshop, "#bae6fd", "rgba(3, 105, 161, 0.94)", "🔧 作業場", p22.workshopDir, "workshop");
             }
-
-            // 4. 店舗＆作業場の玄関前マス（通行OK＝緑／塞がり警告＝赤）
-            const drawEntranceCell = function (kind, label) {
-                if (typeof window.p22GetBuildingEntrance !== "function") return;
-                const ent = window.p22GetBuildingEntrance(kind);
-                if (!ent || !ent.cell) return;
-                const cx = ent.cell[0], cy = ent.cell[1];
-                const col = ent.blockedFront ? "#ef4444" : "#4ade80";
-                const c = isoToScreen(cx + 0.5, cy + 0.5);
-                html += '<polygon points="' + p25Poly([[cx + 0.07, cy + 0.07], [cx + 0.93, cy + 0.07], [cx + 0.93, cy + 0.93], [cx + 0.07, cy + 0.93]]) + '" ' +
-                    'fill="' + col + '" fill-opacity="0.34" stroke="' + col + '" stroke-width="2.6" stroke-dasharray="5,3"/>' +
-                    '<g transform="translate(' + c.x + ',' + (c.y - 10) + ')">' +
-                        '<rect x="-32" y="-8.5" width="64" height="16" rx="7" fill="#141210" stroke="' + col + '" stroke-width="1.6"/>' +
-                        '<text x="0" y="2.5" text-anchor="middle" font-size="8.2" font-weight="900" fill="' + (ent.blockedFront ? "#fca5a5" : "#dcfce7") + '">' + (ent.blockedFront ? "⚠入口塞がり" : (label + P25_DIR_META[ent.dir].arrow)) + '</text>' +
-                    '</g>';
-            };
-            drawEntranceCell("shop", "🚪店入口");
-            if (p17 && p17.workshop) drawEntranceCell("workshop", "🔧ピット");
 
             // 5. 各1×1パーツの向き矢印（展示車・駐車場・洗車・売店）
             const drawDirArrow = function (gx, gy, dir, col) {
@@ -44205,6 +44202,1096 @@ body.p25-placing-mode.p25-cam-locked #iso-viewport {
         };
         if (document.readyState === "complete") setTimeout(boot25, 320);
         else window.addEventListener("load", function () { setTimeout(boot25, 320); });
+    })();
+</script>
+
+<style id="p26-style">
+/* ===== p26：車両描画＆アニメーション自然化 ===== */
+/* 突然透けて見える原因だった mix-blend-mode: screen を無効化して自然な光沢へ */
+#traffic-layer g[style*='mix-blend-mode'],
+#tiles-layer g[style*='mix-blend-mode'],
+#modal-card g[style*='mix-blend-mode'] {
+  mix-blend-mode: normal !important;
+}
+#traffic-layer .p3-shimmer { opacity: 0.22 !important; }
+/* 停車中の小刻み振動・ボディがタイヤから浮く傾き・トラック前後分離を解消 */
+#traffic-layer [data-idle='1'] svg,
+#traffic-layer [data-pitch='go'] svg,
+#traffic-layer [data-pitch='stop'] svg,
+#traffic-layer .car-brake-dip svg > g > g[class],
+#traffic-layer .car-accel-squat svg > g > g[class],
+#traffic-layer .p3-big.car-brake-dip > svg,
+#traffic-layer .p3-big.car-accel-squat > svg {
+  animation: none !important;
+}
+/* 走行中のバウンドはタイヤが路面から浮かない自然な微振動へ */
+@keyframes p26SmoothRide {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-0.75px); }
+}
+#traffic-layer .car-bounce {
+  animation: p26SmoothRide 0.34s ease-in-out infinite !important;
+}
+/* 停止・発進時のごく自然な車体全体の微ピッチ（タイヤと一体） */
+@keyframes p26BrakeDip {
+  0%, 100% { transform: translate(-50%, -62%) translateY(0px); }
+  35%      { transform: translate(-50%, -62%) translateY(1.1px); }
+}
+@keyframes p26AccelLift {
+  0%, 100% { transform: translate(-50%, -62%) translateY(0px); }
+  35%      { transform: translate(-50%, -62%) translateY(-0.9px); }
+}
+#traffic-layer .p26-brake-soft { animation: p26BrakeDip 0.36s ease-out; }
+#traffic-layer .p26-accel-soft { animation: p26AccelLift 0.36s ease-out; }
+/* 実物確認モードで道路の車が薄く透けるのを防止 */
+body.p25-placing-mode:not(.p25-blueprint-on) #traffic-layer,
+body.p25-placing-mode:not(.p25-blueprint-on) #visitors-layer {
+  opacity: 0.96 !important;
+  visibility: visible !important;
+}
+/* ===== p26：スッキリ固定フェイス＆3タブ商談UI ===== */
+#modal-card.p26-nego-card {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  padding: 10px 11px 10px !important;
+  max-height: min(92dvh, 760px) !important;
+}
+#modal-card.p26-nego-card .v9-modal-x { display: none !important; }
+.p26-top-fixed { flex-shrink: 0; }
+.p26-head-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px;
+}
+.p26-head-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.p26-who-pill {
+  font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 9999px;
+  background: #141210; border: 1px solid #57534e; color: #e7e5e4;
+  white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis;
+}
+/* 常時表示の対面ステージ（表情がハッキリ見えて省スペース） */
+.p26-stage {
+  position: relative; border-radius: 14px; overflow: hidden;
+  border: 1.5px solid #57534e; margin-bottom: 6px; padding: 6px 8px 4px;
+  background: radial-gradient(circle at 50% 18%, rgba(251,191,36,0.20), transparent 64%),
+              linear-gradient(180deg, #2b323d 0%, #1d2229 60%, #151412 60%, #1e1b18 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 12px rgba(0,0,0,0.42);
+}
+.p26-stage.is-dusk {
+  background: radial-gradient(circle at 50% 18%, rgba(251,146,60,0.26), transparent 64%),
+              linear-gradient(180deg, #4a2e2b 0%, #261f26 60%, #161412 60%, #1f1b18 100%);
+}
+.p26-stage.is-night {
+  background: radial-gradient(circle at 50% 16%, rgba(125,211,252,0.20), transparent 60%),
+              linear-gradient(180deg, #131c2e 0%, #101622 60%, #121110 60%, #191715 100%);
+}
+.p26-stage-grid {
+  position: relative; z-index: 2; display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 70px; align-items: end; gap: 6px;
+  min-height: 82px;
+}
+.p26-actor { display: flex; flex-direction: column; align-items: center; position: relative; }
+.p26-actor-fig { width: 64px; height: 74px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5)); }
+.p26-actor-fig.is-pres { width: 58px; height: 68px; opacity: 0.94; }
+.p26-actor-name {
+  font-size: 9.5px; font-weight: 900; padding: 1px 6px; border-radius: 9999px;
+  background: rgba(20,18,16,0.88); border: 1px solid #57534e; color: #fafaf9;
+  max-width: 82px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin-top: -3px;
+}
+.p26-actor-name.is-pres { border-color: #d97706; color: #fde68a; }
+/* 中央コンパクトメーター（ステージ内なので高さを食わない） */
+.p26-mid-hud {
+  display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  padding: 5px 7px; border-radius: 10px; margin-bottom: 4px;
+  background: rgba(16, 14, 12, 0.78); border: 1px solid rgba(255,255,255,0.12);
+  backdrop-filter: blur(2px);
+}
+.p26-mini-bar-row { display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; font-weight: 900; }
+.p26-mini-track { height: 5px; border-radius: 999px; background: #262320; overflow: hidden; margin-top: 1px; }
+.p26-mini-fill { height: 100%; border-radius: 999px; transition: width 0.28s ease; }
+.p26-car-mini-title {
+  font-size: 10px; font-weight: 900; color: #fef9c3; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* お客さんの吹き出し（顔の真下に固定表示） */
+.p26-cust-bub {
+  position: relative; padding: 7px 10px; border-radius: 13px; margin-bottom: 7px;
+  background: linear-gradient(180deg, #fffdf5 0%, #f7efd9 100%);
+  color: #1c1917; border: 2px solid #ca8a04; border-top-left-radius: 4px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.34); cursor: pointer;
+}
+.p26-cust-bub::before {
+  content: ''; position: absolute; left: 26px; top: -7px;
+  border: 7px solid transparent; border-top: 0; border-bottom-color: #ca8a04;
+}
+.p26-cust-bub.is-happy { border-color: #16a34a; background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%); }
+.p26-cust-bub.is-happy::before { border-bottom-color: #16a34a; }
+.p26-cust-bub.is-trouble { border-color: #dc2626; background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%); }
+.p26-cust-bub.is-trouble::before { border-bottom-color: #dc2626; }
+.p26-cust-bub.is-chat { border-color: #0284c7; background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%); }
+.p26-cust-bub.is-chat::before { border-bottom-color: #0284c7; }
+.p26-bub-meta {
+  display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  font-size: 9.5px; font-weight: 900; margin-bottom: 2px; flex-wrap: wrap;
+}
+.p26-bub-text {
+  font-size: 12px; font-weight: 800; line-height: 1.42; color: #1c1917;
+  white-space: pre-line; word-break: break-word;
+  max-height: 68px; overflow-y: auto;
+}
+/* 3タブ切り替えバー */
+.p26-tabs {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px;
+  margin-bottom: 7px; flex-shrink: 0;
+}
+.p26-tab-btn {
+  min-height: 36px; border-radius: 10px; font-size: 11px; font-weight: 900;
+  background: #141210; color: #a8a29e; border: 1.5px solid #44403c;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  cursor: pointer; white-space: nowrap; transition: transform 0.08s ease;
+}
+.p26-tab-btn:active { transform: scale(0.97); }
+.p26-tab-btn.is-on {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  color: #1c1917; border-color: #fef08a;
+}
+.p26-tab-badge {
+  font-size: 9px; font-weight: 900; padding: 0 5px; border-radius: 999px;
+  background: rgba(0,0,0,0.22);
+}
+/* スクロール可能なタブ本体（顔は上に固定されたままここだけ動く） */
+.p26-tab-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding-right: 1px;
+}
+/* 自然なセリフ選択リスト（1列スッキリカード） */
+.p26-hint-line {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 4px 8px; border-radius: 9px; margin-bottom: 6px;
+  background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35);
+  font-size: 10.5px; font-weight: 800; color: #fde68a;
+}
+.p26-choice-list { display: flex; flex-direction: column; gap: 5px; }
+.p26-say-btn {
+  width: 100%; min-height: 44px !important; padding: 6px 10px !important;
+  text-align: left; justify-content: space-between !important; align-items: center !important;
+  gap: 6px; border-radius: 12px !important;
+  background: linear-gradient(180deg, #34302c 0%, #24211e 100%) !important;
+  border: 1.5px solid #57534e !important;
+}
+.p26-say-btn:hover { border-color: #fbbf24 !important; }
+.p26-say-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.p26-say-title { font-size: 11.5px; font-weight: 900; color: #fafaf9; line-height: 1.25; }
+.p26-say-sub { font-size: 9.5px; font-weight: 700; color: #a8a29e; line-height: 1.25; }
+.p26-say-arrow { font-size: 12px; color: #fbbf24; font-weight: 900; flex-shrink: 0; }
+/* 下部クイックフッター（会話中もいつでも価格・成約へ進める） */
+.p26-quick-foot {
+  flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 7px; padding-top: 7px; border-top: 1px solid #3f3a36;
+}
+/* 車・お客様情報タブ内のカード */
+.p26-info-card {
+  background: #141210; border: 1px solid #44403c; border-radius: 13px;
+  padding: 9px 10px; margin-bottom: 7px; font-size: 11px;
+}
+.p26-info-head { font-size: 10.5px; font-weight: 900; color: #fbbf24; margin-bottom: 5px; }
+.p26-kv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; font-size: 10.5px; }
+.p26-kv { display: flex; justify-content: space-between; gap: 4px; }
+.p26-kv span:first-child { color: #a8a29e; }
+.p26-kv span:last-child { font-weight: 800; color: #fafaf9; }
+@media (prefers-reduced-motion: reduce) {
+  #traffic-layer .car-bounce, #traffic-layer .p26-brake-soft, #traffic-layer .p26-accel-soft { animation: none !important; }
+}
+</style>
+<script id="p26-script">
+(function p26Bootstrap() {
+        if (window._p26Installed) return;
+        window._p26Installed = true;
+
+        function p26Esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
+        }
+        function p26StripTags(s) {
+            return String(s || "").replace(/<[^>]+>/g, "").trim();
+        }
+
+        /* ====================================================================
+           A. 道路車両の統一物理・車間距離・合流譲り・チラつき防止エンジン
+           ==================================================================== */
+        function p26HalfLen(kind, rawLen) {
+            if (kind === "bus") return 1.52;
+            if (kind === "carrier" || kind === "truck") return 1.24;
+            if (rawLen && rawLen > 1.5) return rawLen * 0.56;
+            return 0.74;
+        }
+
+        function p26CollectRoadVehicles() {
+            const east = [];
+            const west = [];
+            const pushLane = function (lane, entry) {
+                if (lane === 1) east.push(entry);
+                else west.push(entry);
+            };
+            const laneOfGy = function (gy) {
+                if (gy >= 12.92 && gy < 13.62) return 1;
+                if (gy >= 13.62 && gy <= 14.35) return -1;
+                return 0;
+            };
+
+            // 1. 一般道路車両（車・トラック・バス）
+            if (Array.isArray(roadTraffic)) {
+                roadTraffic.forEach(function (t) {
+                    if (!t || !Number.isFinite(t.gx) || !Number.isFinite(t.gy)) return;
+                    const kind = t.veh ? (t.veh.type === "bus" ? "bus" : "truck") : "car";
+                    pushLane(t.dir === -1 ? -1 : 1, {
+                        uid: "road-" + t.id,
+                        type: "road",
+                        obj: t,
+                        gx: t.gx,
+                        gy: t.gy,
+                        dir: t.dir === -1 ? -1 : 1,
+                        half: p26HalfLen(kind, t.len),
+                        speed: t.curSpeed || 0,
+                        baseSpeed: t.baseSpeed || 0.028,
+                        getX: function () { return t.gx; },
+                        setX: function (x) { t.gx = x; },
+                        setSpeed: function (sp) { t.curSpeed = sp; }
+                    });
+                });
+            }
+
+            // 2. 来店車（道路走行中）
+            if (Array.isArray(activeVisitors)) {
+                activeVisitors.forEach(function (v) {
+                    if (!v || (v.phase !== "driving_in" && v.phase !== "driving_out")) return;
+                    if (!Number.isFinite(v.carGx) || !Number.isFinite(v.carGy)) return;
+                    const ln = laneOfGy(v.carGy);
+                    if (!ln) return;
+                    pushLane(ln, {
+                        uid: "vis-" + v.id,
+                        type: "visitor",
+                        obj: v,
+                        gx: v.carGx,
+                        gy: v.carGy,
+                        dir: ln,
+                        half: p26HalfLen("car"),
+                        speed: v.curSpeed || 0,
+                        baseSpeed: 0.032,
+                        getX: function () { return v.carGx; },
+                        setX: function (x) { v.carGx = x; },
+                        setSpeed: function (sp) { v.curSpeed = sp; }
+                    });
+                });
+            }
+
+            // 3. 納車車両（道路合流後）
+            if (Array.isArray(activeDeliveries)) {
+                activeDeliveries.forEach(function (d) {
+                    if (!d || d.phase !== "driving_out") return;
+                    if (!Number.isFinite(d.carGx) || !Number.isFinite(d.carGy)) return;
+                    const ln = laneOfGy(d.carGy);
+                    if (!ln) return;
+                    pushLane(ln, {
+                        uid: "deliv-" + d.id,
+                        type: "delivery",
+                        obj: d,
+                        gx: d.carGx,
+                        gy: d.carGy,
+                        dir: ln,
+                        half: p26HalfLen("car"),
+                        speed: d.curSpeed || 0,
+                        baseSpeed: 0.034,
+                        getX: function () { return d.carGx; },
+                        setX: function (x) { d.carGx = x; },
+                        setSpeed: function (sp) { d.curSpeed = sp; }
+                    });
+                });
+            }
+
+            // 4. 積載車（道路走行中・荷下ろし停車中）
+            if (Array.isArray(carrierDeliveries)) {
+                carrierDeliveries.forEach(function (cd) {
+                    if (!cd || cd.phase === "queued") return;
+                    if (Number.isFinite(cd.tx) && Number.isFinite(cd.ty)) {
+                        const ln = laneOfGy(cd.ty);
+                        if (ln) {
+                            const fixed = (cd.phase !== "arrive" && cd.phase !== "leave");
+                            pushLane(ln, {
+                                uid: "carrier-" + cd.id,
+                                type: "carrier",
+                                obj: cd,
+                                fixed: fixed,
+                                gx: cd.tx,
+                                gy: cd.ty,
+                                dir: ln,
+                                half: p26HalfLen("carrier"),
+                                speed: fixed ? 0 : (cd.speed || 0),
+                                baseSpeed: 0.03,
+                                getX: function () { return cd.tx; },
+                                setX: function (x) { if (!fixed) cd.tx = x; },
+                                setSpeed: function (sp) { if (!fixed) cd.speed = sp; }
+                            });
+                        }
+                    }
+                    if (cd.carOnGround && Number.isFinite(cd.carGx) && Number.isFinite(cd.carGy)) {
+                        const ln2 = laneOfGy(cd.carGy);
+                        if (ln2) {
+                            pushLane(ln2, {
+                                uid: "ccar-" + cd.id,
+                                type: "ccar",
+                                obj: cd,
+                                fixed: true,
+                                gx: cd.carGx,
+                                gy: cd.carGy,
+                                dir: ln2,
+                                half: p26HalfLen("car"),
+                                speed: 0,
+                                baseSpeed: 0.02,
+                                getX: function () { return cd.carGx; },
+                                setX: function () {},
+                                setSpeed: function () {}
+                            });
+                        }
+                    }
+                });
+            }
+
+            return { east: east, west: west };
+        }
+
+        function p26CaptureSnapshot() {
+            const snap = new Map();
+            if (Array.isArray(roadTraffic)) {
+                roadTraffic.forEach(function (t) { if (t) snap.set("road-" + t.id, { gx: t.gx, gy: t.gy, sp: t.curSpeed || 0 }); });
+            }
+            if (Array.isArray(activeVisitors)) {
+                activeVisitors.forEach(function (v) { if (v) snap.set("vis-" + v.id, { gx: v.carGx, gy: v.carGy, pi: v.pi || 0, sp: v.curSpeed || 0 }); });
+            }
+            if (Array.isArray(activeDeliveries)) {
+                activeDeliveries.forEach(function (d) { if (d) snap.set("deliv-" + d.id, { gx: d.carGx, gy: d.carGy, pi: d.pi || 0, sp: d.curSpeed || 0 }); });
+            }
+            if (Array.isArray(carrierDeliveries)) {
+                carrierDeliveries.forEach(function (cd) { if (cd) snap.set("carrier-" + cd.id, { gx: cd.tx, gy: cd.ty, pi: cd.pi || 0, sp: cd.speed || 0 }); });
+            }
+            return snap;
+        }
+
+        function p26EnforceTrafficPhysics(prevSnap) {
+            const lanes = p26CollectRoadVehicles();
+
+            // 1. 歩道エッジから車道（V16_LANE_E）へ出る車：本線の車が目の前を通過中なら手前で一時停止して譲る
+            const holdExitIfBusy = function (uid, obj, xKey, yKey, spKey) {
+                const prev = prevSnap.get(uid);
+                if (!prev) return;
+                const curY = obj[yKey], curX = obj[xKey];
+                // 歩道帯（12.15〜13.02）から車道へ出ようとしている瞬間
+                if (prev.gy < 12.95 && curY >= 12.60 && curY < 13.12) {
+                    const oncoming = lanes.east.some(function (e) {
+                        if (e.uid === uid) return false;
+                        return e.gx > curX - (e.half + 1.55) && e.gx < curX + (e.half + 1.05);
+                    });
+                    if (oncoming && (obj._p26YieldTicks || 0) < 200) {
+                        obj[xKey] = prev.gx;
+                        obj[yKey] = prev.gy;
+                        obj.pi = prev.pi;
+                        obj[spKey] = 0;
+                        obj._p26YieldTicks = (obj._p26YieldTicks || 0) + 1;
+                    } else {
+                        obj._p26YieldTicks = 0;
+                    }
+                }
+            };
+            if (Array.isArray(activeVisitors)) {
+                activeVisitors.forEach(function (v) {
+                    if (v && v.phase === "driving_out") holdExitIfBusy("vis-" + v.id, v, "carGx", "carGy", "curSpeed");
+                });
+            }
+            if (Array.isArray(activeDeliveries)) {
+                activeDeliveries.forEach(function (d) {
+                    if (d && d.phase === "driving_out") holdExitIfBusy("deliv-" + d.id, d, "carGx", "carGy", "curSpeed");
+                });
+            }
+
+            // 2. 東向き・西向きの各車線で「前の車との安全な車間距離」を厳密に保つ（重なり・すり抜けゼロ！）
+            const enforceLane = function (list, dir) {
+                if (list.length < 2) return;
+                list.sort(function (a, b) { return dir === 1 ? (b.gx - a.gx) : (a.gx - b.gx); });
+
+                for (let i = 1; i < list.length; i++) {
+                    const lead = list[i - 1];
+                    const fol = list[i];
+                    if (fol.fixed) continue;
+
+                    const leadX = lead.getX();
+                    const folX = fol.getX();
+                    const prev = prevSnap.get(fol.uid);
+                    const minGap = lead.half + fol.half + 0.56;
+                    const slowGap = minGap + 1.15;
+                    const ahead = dir === 1 ? (leadX - folX) : (folX - leadX);
+
+                    if (ahead < minGap) {
+                        // 重なりを即座に防止（前の車の安全距離より先へ絶対に出ない）
+                        const safeX = leadX - dir * minGap;
+                        if (prev) {
+                            // すでに直前から詰まっていた場合でも、後ろへワープせず安全位置へ優しく収める
+                            const clampedX = dir === 1 ? Math.min(prev.gx, safeX) : Math.max(prev.gx, safeX);
+                            // 後ろへ大きく飛びすぎないよう1ティックの押し戻し幅を制限
+                            const gentleX = Math.abs(clampedX - prev.gx) > 0.12
+                                ? (prev.gx + Math.sign(clampedX - prev.gx) * 0.12)
+                                : clampedX;
+                            fol.setX(dir === 1 ? Math.min(folX, gentleX) : Math.max(folX, gentleX));
+                            if (fol.type === "visitor" || fol.type === "delivery" || fol.type === "carrier") {
+                                fol.obj.pi = prev.pi;
+                            }
+                        } else {
+                            fol.setX(safeX);
+                        }
+                        fol.setSpeed(0);
+                        fol.gx = fol.getX();
+                    } else if (ahead < slowGap && prev) {
+                        // スムーズに減速して前車のスピードへ合わせる
+                        const ratio = (ahead - minGap) / (slowGap - minGap);
+                        const allowedStep = Math.max(0.002, Math.min(fol.baseSpeed, lead.speed + (fol.baseSpeed - lead.speed) * ratio));
+                        const moved = dir === 1 ? (folX - prev.gx) : (prev.gx - folX);
+                        if (moved > allowedStep) {
+                            fol.setX(prev.gx + dir * allowedStep);
+                            fol.setSpeed(allowedStep);
+                            fol.gx = fol.getX();
+                        }
+                    }
+                }
+            };
+
+            enforceLane(lanes.east, 1);
+            enforceLane(lanes.west, -1);
+
+            // 3. 敷地内ゲート付近で2台の来店車・納車車がすれ違って重なるのを防ぐ
+            const yardMovers = [];
+            if (Array.isArray(activeVisitors)) {
+                activeVisitors.forEach(function (v) {
+                    if (v && (v.phase === "driving_in" || v.phase === "driving_out") && v.carGy < 12.85) {
+                        yardMovers.push({ uid: "vis-" + v.id, obj: v, xk: "carGx", yk: "carGy", sk: "curSpeed", prio: v.phase === "driving_out" ? 2 : 1 });
+                    }
+                });
+            }
+            if (Array.isArray(activeDeliveries)) {
+                activeDeliveries.forEach(function (d) {
+                    if (d && d.phase === "driving_out" && d.carGy < 12.85) {
+                        yardMovers.push({ uid: "deliv-" + d.id, obj: d, xk: "carGx", yk: "carGy", sk: "curSpeed", prio: 3 });
+                    }
+                });
+            }
+            for (let i = 0; i < yardMovers.length; i++) {
+                for (let j = i + 1; j < yardMovers.length; j++) {
+                    const a = yardMovers[i], b = yardMovers[j];
+                    const dist = Math.hypot(a.obj[a.xk] - b.obj[b.xk], a.obj[a.yk] - b.obj[b.yk]);
+                    if (dist < 1.35) {
+                        const yielder = a.prio >= b.prio ? b : a;
+                        const prev = prevSnap.get(yielder.uid);
+                        if (prev && (yielder.obj._p26YardYield || 0) < 90) {
+                            yielder.obj[yielder.xk] = prev.gx;
+                            yielder.obj[yielder.yk] = prev.gy;
+                            yielder.obj.pi = prev.pi;
+                            yielder.obj[yielder.sk] = 0;
+                            yielder.obj._p26YardYield = (yielder.obj._p26YardYield || 0) + 1;
+                        }
+                    }
+                }
+            }
+        }
+
+        // updateTrafficAndVisitors をラップして毎ステップ自然な車間物理を適用
+        if (typeof updateTrafficAndVisitors === "function") {
+            const origUpd26 = updateTrafficAndVisitors;
+            updateTrafficAndVisitors = function () {
+                if (window._p25IsTimeFrozen && window._p25IsTimeFrozen()) return;
+                const snap = p26CaptureSnapshot();
+                const r = origUpd26.apply(this, arguments);
+                try { p26EnforceTrafficPhysics(snap); } catch (e) {}
+                return r;
+            };
+        }
+
+        // スポーン時の安全間隔チェック（全車両を対象にして絶対重ねない）
+        if (typeof spawnRoadCar === "function") {
+            const origSpawnRoad26 = spawnRoadCar;
+            spawnRoadCar = function () {
+                if (window._p25IsTimeFrozen && window._p25IsTimeFrozen()) return;
+                const beforeLen = Array.isArray(roadTraffic) ? roadTraffic.length : 0;
+                const r = origSpawnRoad26.apply(this, arguments);
+                try {
+                    if (Array.isArray(roadTraffic) && roadTraffic.length > beforeLen) {
+                        const newest = roadTraffic[roadTraffic.length - 1];
+                        const lanes = p26CollectRoadVehicles();
+                        const list = newest.dir === -1 ? lanes.west : lanes.east;
+                        const clash = list.some(function (other) {
+                            if (other.uid === "road-" + newest.id) return false;
+                            return Math.abs(other.gx - newest.gx) < (other.half + p26HalfLen(newest.veh ? "truck" : "car", newest.len) + 1.2);
+                        });
+                        if (clash) roadTraffic.pop();
+                    }
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        // 来店車のスポーン位置が道路上の車と重ならないよう後方へずらす
+        if (typeof spawnVisitor === "function") {
+            const origSpawnVis26 = spawnVisitor;
+            spawnVisitor = function () {
+                const v = origSpawnVis26.apply(this, arguments);
+                try {
+                    if (v && v.phase === "driving_in") {
+                        const lanes = p26CollectRoadVehicles();
+                        let safeGx = v.carGx;
+                        lanes.east.forEach(function (other) {
+                            if (other.uid === "vis-" + v.id) return;
+                            if (other.gx < safeGx + 2.4 && other.gx > safeGx - 2.4) {
+                                safeGx = Math.min(safeGx, other.gx - (other.half + 1.55));
+                            }
+                        });
+                        v.carGx = safeGx;
+                    }
+                } catch (e) {}
+                return v;
+            };
+        }
+
+        // 描画後の z-index 正規化＆やさしい加減速フィードバック（チラつき防止）
+        const _p26SoftPitchMem = new Map();
+        if (typeof renderTrafficAndVisitors === "function") {
+            const origRenderTr26 = renderTrafficAndVisitors;
+            renderTrafficAndVisitors = function () {
+                const r = origRenderTr26.apply(this, arguments);
+                try {
+                    const tLayer = document.getElementById("traffic-layer");
+                    if (!tLayer) return r;
+                    const now = performance.now();
+
+                    // 全車DOMの z-index を正確なアイソメトリック深度（top座標）へ統一し、手前/奥の逆転を解消
+                    Array.from(tLayer.children).forEach(function (el) {
+                        const topVal = parseFloat(el.style.top);
+                        if (Number.isFinite(topVal) && topVal > 10) {
+                            const key = el.dataset.carkey || "";
+                            if (key.indexOf("v16-signal-") === 0 || key.indexOf("carrier-crew-") === 0) return;
+                            const isBig = key.indexOf("rtruck-") === 0 || key.indexOf("carrier-") === 0;
+                            el.style.zIndex = String(Math.round(topVal * 2) + (isBig ? 1 : 0));
+                        }
+                    });
+
+                    // 一般車・来店車の自然な微ピッチ（タイヤと一体、クールダウン付き）
+                    const applySoftPitch = function (key, spd) {
+                        const el = tLayer.querySelector('[data-carkey="' + key + '"]');
+                        if (!el) return;
+                        const moving = spd > 0.004;
+                        const m = _p26SoftPitchMem.get(key) || { moving: moving, until: 0 };
+                        if (m.moving !== moving && now > m.until) {
+                            el.classList.remove("p26-brake-soft", "p26-accel-soft");
+                            void el.offsetWidth;
+                            el.classList.add(moving ? "p26-accel-soft" : "p26-brake-soft");
+                            m.until = now + 900;
+                        }
+                        m.moving = moving;
+                        _p26SoftPitchMem.set(key, m);
+                    };
+                    if (Array.isArray(roadTraffic)) {
+                        roadTraffic.forEach(function (t) { if (t && !t.veh) applySoftPitch("road-" + t.id, t.curSpeed || 0); });
+                    }
+                    if (Array.isArray(activeVisitors)) {
+                        activeVisitors.forEach(function (v) {
+                            if (v && (v.phase === "driving_in" || v.phase === "driving_out")) {
+                                applySoftPitch("vcar-" + v.id, v.curSpeed || 0);
+                            }
+                        });
+                    }
+                    if (_p26SoftPitchMem.size > 120) _p26SoftPitchMem.clear();
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* ====================================================================
+           B. 建物出入り口（実物確認モード）の北・西ボックスも矢印へスッキリ化
+           ==================================================================== */
+        if (typeof window.p22BuildOrientedShopSVG === "function") {
+            const cleanApron = function (svgHtml, dir) {
+                // p22 の北/西向け黒箱「🚪 入口↑ / 入口←」をスッキリした三角矢印へ差し替え
+                if (dir !== "N" && dir !== "W") return svgHtml;
+                return svgHtml.replace(
+                    /<rect x="(172|50)" y="84" width="38" height="14"[\s\S]*?<\/text>/,
+                    dir === "N"
+                        ? '<polygon points="204,99 190,103 196,112" fill="#4ade80" stroke="#141210" stroke-width="1.6" stroke-linejoin="round"/>'
+                        : '<polygon points="56,99 70,103 64,112" fill="#4ade80" stroke="#141210" stroke-width="1.6" stroke-linejoin="round"/>'
+                );
+            };
+            const origShopSvg26 = window.p22BuildOrientedShopSVG;
+            window.p22BuildOrientedShopSVG = function (archId, uidTag, dir) {
+                return cleanApron(origShopSvg26.apply(this, arguments), dir);
+            };
+            if (typeof window.p22BuildOrientedWorkshopSVG === "function") {
+                const origWsSvg26 = window.p22BuildOrientedWorkshopSVG;
+                window.p22BuildOrientedWorkshopSVG = function (level, dir) {
+                    return cleanApron(origWsSvg26.apply(this, arguments), dir);
+                };
+            }
+        }
+
+        /* ====================================================================
+           C. 交渉画面の刷新：常時表示フェイス＆吹き出し ＋ 3タブ構成
+           ==================================================================== */
+        const P26_ACTION_COSTS = {
+            test_drive: 3000, coffee_break: 1500, family_doc: 1000,
+            total_cost_sheet: 1000, photo_spot: 3000,
+            clean_cabin_appeal: 4000, custom_proposal: 2000
+        };
+
+        let _p26NegoTab = "talk";       // "talk" | "price" | "info"
+        let _p26LastVisitorId = null;
+        let _p26LastWasFinal = false;
+        let _p26TypeTimer = null;
+
+        window.p26SwitchNegoTab = function (tab) {
+            _p26NegoTab = tab;
+            if (typeof playSound === "function") playSound("tap");
+            p26RenderNegotiationModal(false);
+        };
+
+        window.p26SkipType = function () {
+            if (_p26TypeTimer) { clearInterval(_p26TypeTimer); _p26TypeTimer = null; }
+            const el = document.getElementById("p26-type-target");
+            if (el && el.dataset.full) el.textContent = el.dataset.full;
+        };
+
+        function p26StartTypewriter(fullText) {
+            if (_p26TypeTimer) { clearInterval(_p26TypeTimer); _p26TypeTimer = null; }
+            const el = document.getElementById("p26-type-target");
+            if (!el) return;
+            const clean = String(fullText || "");
+            el.dataset.full = clean;
+            if ((typeof appSettings !== "undefined" && appSettings.lowFx) || clean.length <= 2) {
+                el.textContent = clean;
+                return;
+            }
+            let idx = 0;
+            el.textContent = "";
+            _p26TypeTimer = setInterval(function () {
+                idx += 2;
+                if (idx >= clean.length) {
+                    el.textContent = clean;
+                    clearInterval(_p26TypeTimer);
+                    _p26TypeTimer = null;
+                } else {
+                    el.textContent = clean.slice(0, idx);
+                }
+            }, 16);
+        }
+
+        function p26GetPresAvatar() {
+            if (typeof window.p12BuildPresidentAvatar === "function") {
+                try { return window.p12BuildPresidentAvatar(); } catch (e) {}
+            }
+            const p = (gameState && gameState.president) || { name: "社長", age: "30s" };
+            return {
+                name: p.name || "社長", gender: "M", job: "オーナー社長", isStaff: false,
+                skinCol: "#f7d6b5", hairCol: "#2b2623", outfitCol: "#1e3a5f",
+                outfitStyle: 0, hairStyle: 0, accessory: 0, hasGlasses: p.age === "40s" || p.age === "50s" || p.age === "60s"
+            };
+        }
+
+        function p26ApplyP12Interior(stageEl) {
+            if (!stageEl || !gameState || !gameState.p12 || !gameState.p12.intEq) return;
+            const eq = gameState.p12.intEq;
+            const wallCls = {
+                wall_brick: "p12-int-wall-brick", wall_marble: "p12-int-wall-marble",
+                wall_wa: "p12-int-wall-wa", wall_cyber: "p12-int-wall-cyber",
+                wall_botanical: "p12-int-wall-botanical"
+            }[eq.wall];
+            if (wallCls) stageEl.classList.add(wallCls);
+            const flCls = {
+                floor_checker: "p12-fl-checker", floor_wood: "p12-fl-wood",
+                floor_granite: "p12-fl-granite", floor_red: "p12-fl-red",
+                floor_tatami: "p12-fl-tatami"
+            }[eq.floor];
+            if (flCls) {
+                stageEl.insertAdjacentHTML("afterbegin", '<div class="p12-int-floor-layer ' + flCls + '"></div>');
+            }
+        }
+
+        function p26BuildTalkTabHTML(v, car, st, isFinal, isChat, prof) {
+            const div = negoSession.p11Divert;
+            if (div) {
+                const altCar = (gameState.inventory || []).find(function (c) { return c.id === div.carId; });
+                const altSvg = altCar ? renderIsoCarSVG(altCar, "SW", false) : "";
+                return '<div class="p11-divert-card" style="margin-bottom:4px;">' +
+                    '<div class="flex items-center gap-2.5 mb-2">' +
+                        '<div class="w-20 h-14 shrink-0">' + altSvg + '</div>' +
+                        '<div class="min-w-0 flex-1">' +
+                            '<div class="text-[10px] font-black" style="color:#fbbf24;">✨ 別の展示車に目が留まりました！</div>' +
+                            '<div class="text-xs font-black truncate">' + p26Esc(div.carName) + '</div>' +
+                            '<div class="text-[11px] font-bold num-tabular" style="color:#fef08a;">店頭価格 ' + fmtYen(div.altPrice) + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="p26-choice-list">' +
+                        '<button type="button" onclick="p11ChooseDivert(\'switch\')" class="ui-btn ui-btn-primary p26-say-btn" style="background:linear-gradient(180deg,#fbbf24,#d97706)!important;border-color:#fef08a!important;">' +
+                            '<span class="p26-say-main"><span class="p26-say-title" style="color:#1c1917;">「ぜひ『' + p26Esc(div.carName) + '』をご案内しましょう！」</span><span class="p26-say-sub" style="color:#451a03;">車を切り替え（成約率+10%・満足度+12%）</span></span>' +
+                            '<span class="p26-say-arrow" style="color:#1c1917;">›</span>' +
+                        '</button>' +
+                        '<button type="button" onclick="p11ChooseDivert(\'stay\')" class="ui-btn p26-say-btn">' +
+                            '<span class="p26-say-main"><span class="p26-say-title">「今の『' + p26Esc(car.name) + '』が一番お似合いですよ！」</span><span class="p26-say-sub">今の車を熱弁（成功で成約率+12%）</span></span>' +
+                            '<span class="p26-say-arrow">›</span>' +
+                        '</button>' +
+                        '<button type="button" onclick="p11ChooseDivert(\'compare\')" class="ui-btn p26-say-btn">' +
+                            '<span class="p26-say-main"><span class="p26-say-title">「2台並べてじっくり見比べましょう！」</span><span class="p26-say-sub">親切対応で安心感UP（満足度+10%・成約率+6%）</span></span>' +
+                            '<span class="p26-say-arrow">›</span>' +
+                        '</button>' +
+                    '</div>' +
+                '</div>';
+            }
+
+            if (isFinal) {
+                return '<div class="p26-info-card text-center" style="border-color:#d97706;">' +
+                    '<div class="text-xs font-black text-amber-300 mb-1">💬 商談トークが完了しました！</div>' +
+                    '<p class="text-[11px] mb-2.5" style="color:var(--text-secondary);">「💴 価格・成約」タブで最終価格を調整し、ご成約を申し込みましょう。</p>' +
+                    '<button type="button" onclick="p26SwitchNegoTab(\'price\')" class="ui-btn ui-btn-primary w-full text-xs">💴 価格・成約タブへ進む</button>' +
+                '</div>';
+            }
+
+            const hintLine = prof
+                ? '<div class="p26-hint-line">' +
+                    '<span class="truncate">🎯 希望：' + p26Esc(prof.wishLabel) + '</span>' +
+                    '<span class="shrink-0 num-tabular" style="color:' + ((prof.resolved || 0) >= 2 ? "#86efac" : "#fef08a") + ';">納得 ' + (prof.resolved || 0) + '/2</span>' +
+                  '</div>'
+                : "";
+
+            const offerIds = negoSession.offer || [];
+            const btns = offerIds.map(function (id) {
+                const a = (typeof V3_ACTIONS !== "undefined" && V3_ACTIONS[id]) || (typeof V14_CHAT_ACTIONS !== "undefined" && V14_CHAT_ACTIONS[id]);
+                if (!a) return "";
+                const cost = P26_ACTION_COSTS[id] || 0;
+                const costChip = cost > 0 ? '<span class="p13-cost-chip">実費 ' + fmtYen(cost) + '</span>' : "";
+                return '<button type="button" onclick="advanceNegotiation(\'' + id + '\')" class="ui-btn p26-say-btn">' +
+                    '<span class="p26-say-main">' +
+                        '<span class="p26-say-title">💬 ' + p26Esc(a.label) + costChip + '</span>' +
+                        (a.sub ? '<span class="p26-say-sub">' + p26Esc(a.sub) + '</span>' : '') +
+                    '</span>' +
+                    '<span class="p26-say-arrow">›</span>' +
+                '</button>';
+            }).join("");
+
+            const autoBtn = (typeof isRelax === "function" && isRelax())
+                ? '<button type="button" onclick="v8AutoNegotiate()" class="ui-btn ui-btn-ghost w-full !min-h-[34px] text-[11px] mt-2">🤝 おまかせ会話で進める</button>'
+                : "";
+
+            return hintLine +
+                '<div class="p26-choice-list">' + btns + '</div>' +
+                autoBtn;
+        }
+
+        function p26BuildPriceTabHTML(v, car, st, prof) {
+            const listPrice = calculateSellValue(car);
+            const svcCost = typeof v9NegoServiceCost === "function" ? v9NegoServiceCost() : 0;
+            const profit = st.price - car.buyCost - svcCost;
+            const unresolvedWarn = (prof && (prof.resolved || 0) === 0 && negoSession.turn <= negoSession.maxTurns)
+                ? '<div class="p13-warn-note" style="margin-bottom:7px;">💡 まだ希望が未解消です。「💬 返答を選ぶ」で応えてから申し込むと成約率が大きく上がります！</div>'
+                : "";
+
+            return unresolvedWarn +
+                '<div class="p26-info-card num-tabular">' +
+                    '<div class="grid grid-cols-3 gap-1.5 text-center mb-2">' +
+                        '<div class="p-1.5 rounded-lg bg-stone-900/90"><div class="text-[9.5px] text-stone-400">店頭定価</div><div class="text-[11px] font-black">' + fmtYen(listPrice) + '</div></div>' +
+                        '<div class="p-1.5 rounded-lg bg-stone-900/90"><div class="text-[9.5px] text-stone-400">予算目安</div><div class="text-[11px] font-black text-amber-200">' + fmtYen(negoSession.budget) + '</div></div>' +
+                        '<div class="p-1.5 rounded-lg bg-stone-900/90"><div class="text-[9.5px] text-stone-400">見込粗利</div><div class="text-[11px] font-black" style="color:' + (profit >= 0 ? "var(--color-inc)" : "var(--color-dec)") + ';">' + (profit >= 0 ? "+" : "") + fmtYen(profit) + '</div></div>' +
+                    '</div>' +
+                    '<div class="text-center mb-2">' +
+                        '<div class="text-[10px] text-stone-400">現在の提示価格（価格を変えると上のお客さんの表情が反応します）</div>' +
+                        '<div class="text-2xl font-black text-amber-300 leading-tight">' + fmtYen(st.price) + '</div>' +
+                        (svcCost > 0 ? '<div class="text-[9.5px] text-stone-400">※サービス経費 ' + fmtYen(svcCost) + ' 差し引き後の粗利</div>' : '') +
+                    '</div>' +
+                    '<div class="grid grid-cols-5 gap-1">' +
+                        '<button type="button" onclick="adjustNegoPrice(-50000)" class="ui-btn ui-btn-ghost !min-h-[38px] text-[11px] px-0">-5万</button>' +
+                        '<button type="button" onclick="adjustNegoPrice(-10000)" class="ui-btn ui-btn-ghost !min-h-[38px] text-[11px] px-0">-1万</button>' +
+                        '<button type="button" onclick="adjustNegoPrice(0)" class="ui-btn ui-btn-ghost !min-h-[38px] text-[10px] px-0">定価</button>' +
+                        '<button type="button" onclick="adjustNegoPrice(10000)" class="ui-btn ui-btn-ghost !min-h-[38px] text-[11px] px-0">+1万</button>' +
+                        '<button type="button" onclick="adjustNegoPrice(50000)" class="ui-btn ui-btn-ghost !min-h-[38px] text-[11px] px-0">+5万</button>' +
+                    '</div>' +
+                '</div>' +
+                '<button type="button" onclick="finalizeBuyDeal()" class="ui-btn ui-btn-primary w-full text-sm num-tabular mb-2" ' + (negoSession.p11Divert ? "disabled" : "") + '>' +
+                    '🤝 ' + fmtYen(st.price) + ' でご成約をお願いする（成約見込 ' + st.rate + '%）' +
+                '</button>' +
+                '<button type="button" onclick="v3NegoGiveUp()" class="ui-btn ui-btn-ghost w-full !min-h-[36px] text-[11px]">またのご来店をお待ちする（見送り）</button>';
+        }
+
+        function p26BuildInfoTabHTML(v, car, st, prof) {
+            const listPrice = calculateSellValue(car);
+            const equipShort = typeof v15EquipShortText === "function" ? v15EquipShortText(car) : "標準装備";
+            const persLabel = st.pers.id === "browser" ? (negoSession.browserRevealed ? "下見中" : "ふつう") : st.pers.label;
+            const jobObj = typeof ucp7JobOf === "function" ? ucp7JobOf(v.person) : null;
+            const logArr = Array.isArray(negoSession.p11Log) ? negoSession.p11Log : [];
+
+            const logHtml = logArr.length
+                ? '<div class="p26-info-card">' +
+                    '<div class="p26-info-head">💬 これまでの会話履歴（' + logArr.length + '件）</div>' +
+                    '<div class="space-y-1 text-[10.5px]">' +
+                    logArr.slice(-8).map(function (it) {
+                        return '<div style="color:' + (it.who === "pres" ? "#fde68a" : "#e7e5e4") + ';"><b>' + (it.who === "pres" ? "社長" : "お客様") + '：</b>' + p26Esc(it.text) + '</div>';
+                    }).join("") +
+                    '</div>' +
+                  '</div>'
+                : "";
+
+            return '<div class="p26-info-card">' +
+                    '<div class="p26-info-head">🚗 商談中の車両データ</div>' +
+                    '<div class="flex items-center gap-2.5 mb-2">' +
+                        '<div class="w-24 h-16 shrink-0">' + renderIsoCarSVG(car, "SW", false) + '</div>' +
+                        '<div class="min-w-0 flex-1">' +
+                            '<div class="text-xs font-black truncate">' + p26Esc(car.name) + ' ' + (typeof v9GradeBadge === "function" ? v9GradeBadge(car) : "") + '</div>' +
+                            '<div class="text-[10px] text-stone-400 num-tabular">' + car.year + '年式 / ' + car.mileage + '万km / ' + p26Esc((car.color && car.color.name) || "") + '</div>' +
+                            '<div class="text-[10px] text-amber-300 font-bold num-tabular">仕入 ' + fmtYen(car.buyCost) + ' → 定価 ' + fmtYen(listPrice) + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="p26-kv-grid num-tabular mb-1.5">' +
+                        '<div class="p26-kv"><span>外装ツヤ</span><span>' + (car.washProgress || 0) + '%</span></div>' +
+                        '<div class="p26-kv"><span>機関整備</span><span>' + (car.repairProgress || 0) + '%</span></div>' +
+                        '<div class="p26-kv"><span>内装</span><span>' + (car.interiorProgress || 65) + '%</span></div>' +
+                        '<div class="p26-kv"><span>修復歴</span><span>' + (car.accident ? "あり" : "なし") + '</span></div>' +
+                    '</div>' +
+                    '<div class="text-[10px] text-stone-300"><b>装備：</b>' + p26Esc(equipShort) + '</div>' +
+                '</div>' +
+
+                '<div class="p26-info-card">' +
+                    '<div class="p26-info-head">👤 お客様カルテ＆重視ポイント</div>' +
+                    '<div class="p26-kv-grid mb-1.5">' +
+                        '<div class="p26-kv"><span>お名前</span><span>' + p26Esc(v.person.name) + ' 様</span></div>' +
+                        '<div class="p26-kv"><span>属性</span><span>' + p26Esc(v.person.job) + '</span></div>' +
+                        '<div class="p26-kv"><span>性格</span><span>' + p26Esc(persLabel) + '</span></div>' +
+                        '<div class="p26-kv"><span>予算目安</span><span class="num-tabular">' + fmtYen(negoSession.budget) + '</span></div>' +
+                    '</div>' +
+                    (jobObj ? '<div class="text-[10px] text-amber-200 mb-1"><b>重視：</b>' + p26Esc(jobObj.trait) + '</div>' : '') +
+                    (prof
+                        ? '<div class="p-2 rounded-lg bg-stone-900/90 border border-stone-700 text-[10.5px]">' +
+                            '<div class="font-black text-amber-300">🎯 今回の希望：' + p26Esc(prof.wishLabel) + '（納得 ' + (prof.resolved || 0) + '/2）</div>' +
+                            '<div class="text-stone-300 mt-0.5">' + p26Esc(prof.wishHint) + '（' + p26Esc(prof.sens ? prof.sens.style : "") + '）</div>' +
+                          '</div>'
+                        : '') +
+                '</div>' +
+                logHtml;
+        }
+
+        function p26RenderNegotiationModal(animate) {
+            if (!negoSession) return;
+            const v = activeVisitors.find(function (x) { return x.id === negoSession.visitorId; });
+            const car = gameState.inventory.find(function (c) { return c.id === negoSession.carId; });
+            if (!v || !car) {
+                if (typeof v3NegoInterrupted === "function") v3NegoInterrupted(v);
+                else closeModal();
+                return;
+            }
+            if (typeof negoSession.turn !== "number" && typeof v3CreateBuySession === "function") {
+                v3CreateBuySession(v, car);
+            }
+
+            const isFinal = negoSession.turn > negoSession.maxTurns;
+            // 新規商談開始時は「💬 返答を選ぶ」からスタート
+            if (_p26LastVisitorId !== v.id) {
+                _p26LastVisitorId = v.id;
+                _p26NegoTab = isFinal ? "price" : "talk";
+                _p26LastWasFinal = isFinal;
+            } else {
+                // 最終ターンへ到達したら自然に「💴 価格・成約」タブへ移行
+                if (isFinal && !_p26LastWasFinal && !negoSession.p11Divert) {
+                    _p26NegoTab = "price";
+                }
+                _p26LastWasFinal = isFinal;
+                // 別車分岐が起きたら「💬 返答を選ぶ」タブへ
+                if (negoSession.p11Divert && _p26NegoTab !== "talk") {
+                    _p26NegoTab = "talk";
+                }
+            }
+
+            const st = computeNegoState(v, car);
+            const prof = negoSession.p13 || null;
+            const turnShown = Math.min(negoSession.turn, negoSession.maxTurns);
+            const isChat = !isFinal && !!negoSession.objection && negoSession.objection.type === "chat";
+            const rateCol = st.rate < 40 ? "var(--color-dec)" : (st.rate < 70 ? "var(--amber-bright)" : "var(--color-inc)");
+            const satVal = typeof st.sat === "number" ? st.sat : 60;
+            const satCol = satVal < 40 ? "var(--color-dec)" : (satVal < 70 ? "var(--amber-bright)" : "var(--color-inc)");
+            const svcCost = typeof v9NegoServiceCost === "function" ? v9NegoServiceCost() : 0;
+            const profit = st.price - car.buyCost - svcCost;
+
+            let timeCls = "";
+            if (typeof getCyclePhase === "function") {
+                const ph = getCyclePhase();
+                if (ph >= 0.72 && ph < 0.97) timeCls = "is-night";
+                else if (ph >= 0.60 && ph < 0.72) timeCls = "is-dusk";
+            }
+
+            const presPerson = p26GetPresAvatar();
+            const custMood = negoSession.p11Divert ? "happy" : (negoSession.mood || (st.rate >= 68 ? "happy" : st.rate < 35 ? "trouble" : "negotiate"));
+            const presMood = (negoSession.lastEffect && negoSession.lastEffect.dRate < 0) ? "negotiate" : "happy";
+            const custAnim = negoSession.p11LastAnim === "joy" ? "p11-anim-joy" : negoSession.p11LastAnim === "wince" ? "p11-anim-wince" : "p11-anim-speak";
+            const emoSym = custMood === "happy" ? (st.rate >= 78 ? "💖" : "✨") : custMood === "trouble" ? "💦" : (isChat ? "💬" : "💭");
+
+            const pips = Array.from({ length: negoSession.maxTurns }, function (_, i) {
+                const done = i < negoSession.turn - 1;
+                const cur = i === negoSession.turn - 1;
+                return '<i class="' + (done ? "done" : cur ? "cur" : "") + '"></i>';
+            }).join("");
+
+            const eff = negoSession.lastEffect;
+            const effPill = eff
+                ? '<span>' +
+                    '<span class="v3-eff ' + (eff.dRate >= 0 ? "up" : "down") + '">意欲 ' + (eff.dRate >= 0 ? "+" : "") + eff.dRate + '%</span>' +
+                    '<span class="v3-eff ' + (eff.dSat >= 0 ? "up" : "down") + '">満足 ' + (eff.dSat >= 0 ? "+" : "") + eff.dSat + '</span>' +
+                  '</span>'
+                : "";
+
+            const reactTag = (prof && prof.lastTag)
+                ? '<span class="p13-react-tag ' + prof.lastTag.cls + '" style="margin:0;">' + p26Esc(prof.lastTag.text) + '</span>'
+                : "";
+
+            let custMainLine = "";
+            let custToneCls = isChat ? "is-chat" : (custMood === "happy" ? "is-happy" : custMood === "trouble" ? "is-trouble" : "");
+            if (negoSession.p11Divert) {
+                custToneCls = "is-happy";
+                custMainLine = negoSession.p11Divert.line;
+            } else {
+                const replyTxt = p26StripTags(negoSession.lastReply || "");
+                const objTxt = negoSession.objection ? ("「" + negoSession.objection.text + "」") : "";
+                custMainLine = (replyTxt && objTxt && replyTxt !== objTxt)
+                    ? (replyTxt + "\n" + objTxt)
+                    : (objTxt || replyTxt);
+            }
+
+            const tabBody = _p26NegoTab === "price"
+                ? p26BuildPriceTabHTML(v, car, st, prof)
+                : (_p26NegoTab === "info"
+                    ? p26BuildInfoTabHTML(v, car, st, prof)
+                    : p26BuildTalkTabHTML(v, car, st, isFinal, isChat, prof));
+
+            const quickFoot = _p26NegoTab !== "price"
+                ? '<div class="p26-quick-foot num-tabular">' +
+                    '<div class="min-w-0">' +
+                        '<div class="text-[10px] text-stone-400">提示 <b class="text-amber-300">' + fmtYen(st.price) + '</b></div>' +
+                        '<div class="text-[10px] font-bold" style="color:' + (profit >= 0 ? "var(--color-inc)" : "var(--color-dec)") + ';">粗利 ' + (profit >= 0 ? "+" : "") + fmtYen(profit) + '</div>' +
+                    '</div>' +
+                    '<button type="button" onclick="p26SwitchNegoTab(\'price\')" class="ui-btn ui-btn-primary !min-h-[38px] px-3.5 text-xs shrink-0">🤝 価格・成約へ (' + st.rate + '%)</button>' +
+                  '</div>'
+                : "";
+
+            const genderIcon = (prof && prof.gender === "F") ? "👩 " : "👨 ";
+            const priceMan = Math.round(st.price / 10000) + "万";
+            const talkBadge = negoSession.p11Divert ? "!" : (isFinal ? "済" : (turnShown + "/" + negoSession.maxTurns));
+
+            const html =
+                '<div class="p26-top-fixed">' +
+                    '<div class="p26-head-row">' +
+                        '<div class="p26-head-left">' +
+                            '<span class="price-tag-plate text-[11px] font-black px-2 py-0.5 rounded num-tabular">' + (isFinal ? "最終提案" : ("商談 " + turnShown + "/" + negoSession.maxTurns)) + '</span>' +
+                            '<span class="v3-turn-pips">' + pips + '</span>' +
+                            '<span class="p26-who-pill">' + genderIcon + p26Esc(v.person.job) + '</span>' +
+                        '</div>' +
+                        '<button type="button" onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[32px] !min-w-[32px] px-1.5">' + svgIcon("x", 15) + '</button>' +
+                    '</div>' +
+
+                    /* 常時表示の対面ステージ（表情とゲージが一切隠れない） */
+                    '<div class="p26-stage ' + timeCls + '">' +
+                        '<div class="p26-stage-grid">' +
+                            '<div class="p26-actor">' +
+                                '<span class="p11-emo-burst">' + emoSym + '</span>' +
+                                '<div class="p26-actor-fig ' + custAnim + '">' + renderPersonSVG(v.person, false, 0, custMood, false) + '</div>' +
+                                '<span class="p26-actor-name">' + p26Esc(v.person.name) + '</span>' +
+                            '</div>' +
+                            '<div class="p26-mid-hud num-tabular">' +
+                                '<div class="p26-car-mini-title">' + p26Esc(car.name) + ' ' + (typeof v9GradeBadge === "function" ? v9GradeBadge(car) : "") + '</div>' +
+                                '<div>' +
+                                    '<div class="p26-mini-bar-row"><span style="color:#d6d3d1;">購入意欲</span><span style="color:' + rateCol + ';">' + st.rate + '%</span></div>' +
+                                    '<div class="p26-mini-track"><div class="p26-mini-fill" style="width:' + st.rate + '%;background:' + rateCol + ';"></div></div>' +
+                                '</div>' +
+                                '<div>' +
+                                    '<div class="p26-mini-bar-row"><span style="color:#d6d3d1;">満足度</span><span style="color:' + satCol + ';">' + satVal + '%</span></div>' +
+                                    '<div class="p26-mini-track"><div class="p26-mini-fill" style="width:' + satVal + '%;background:' + satCol + ';"></div></div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="p26-actor">' +
+                                '<div class="p26-actor-fig is-pres">' + renderPersonSVG(presPerson, false, 0, presMood, true) + '</div>' +
+                                '<span class="p26-actor-name is-pres">' + p26Esc(presPerson.name) + '</span>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+
+                    /* 顔のすぐ下に固定されたお客さんの吹き出し */
+                    '<div class="p26-cust-bub ' + custToneCls + '" onclick="p26SkipType()">' +
+                        '<div class="p26-bub-meta">' +
+                            '<div class="flex items-center gap-1 flex-wrap">' + reactTag + '</div>' +
+                            effPill +
+                        '</div>' +
+                        '<div id="p26-type-target" class="p26-bub-text">' + p26Esc(custMainLine) + '</div>' +
+                    '</div>' +
+                '</div>' +
+
+                /* 3タブ切り替え */
+                '<div class="p26-tabs">' +
+                    '<button type="button" onclick="p26SwitchNegoTab(\'talk\')" class="p26-tab-btn ' + (_p26NegoTab === "talk" ? "is-on" : "") + '">💬 返答 <span class="p26-tab-badge">' + talkBadge + '</span></button>' +
+                    '<button type="button" onclick="p26SwitchNegoTab(\'price\')" class="p26-tab-btn ' + (_p26NegoTab === "price" ? "is-on" : "") + '">💴 価格 <span class="p26-tab-badge num-tabular">' + priceMan + '</span></button>' +
+                    '<button type="button" onclick="p26SwitchNegoTab(\'info\')" class="p26-tab-btn ' + (_p26NegoTab === "info" ? "is-on" : "") + '">🚗 車・情報</button>' +
+                '</div>' +
+
+                /* スクロール領域（ここだけが動くので顔が絶対に見切れない） */
+                '<div class="p26-tab-body scroll-pane">' + tabBody + '</div>' +
+                quickFoot;
+
+            // openModal を経由して表示し、p26-nego-card クラスを付与
+            _p26OpeningNego = true;
+            try {
+                openModal(html, !!animate);
+                const card = document.getElementById("modal-card");
+                if (card) {
+                    card.classList.add("p26-nego-card");
+                    const stg = card.querySelector(".p26-stage");
+                    if (stg) p26ApplyP12Interior(stg);
+                }
+            } finally {
+                _p26OpeningNego = false;
+            }
+
+            p26StartTypewriter(custMainLine);
+            negoSession.p11LastAnim = "";
+        }
+
+        let _p26OpeningNego = false;
+        if (typeof openModal === "function") {
+            const origOpen26 = openModal;
+            openModal = function () {
+                const r = origOpen26.apply(this, arguments);
+                if (!_p26OpeningNego) {
+                    const card = document.getElementById("modal-card");
+                    if (card) card.classList.remove("p26-nego-card");
+                }
+                return r;
+            };
+        }
+        if (typeof closeModal === "function") {
+            const origClose26 = closeModal;
+            closeModal = function () {
+                if (_p26TypeTimer) { clearInterval(_p26TypeTimer); _p26TypeTimer = null; }
+                const card = document.getElementById("modal-card");
+                if (card) card.classList.remove("p26-nego-card");
+                _p26LastVisitorId = null;
+                return origClose26.apply(this, arguments);
+            };
+        }
+
+        // renderBuyNegoModal を p26 版へ差し替え（p12 の 300ms setInterval 後にも確実に勝つよう遅延再確認も実施）
+        const installNegoOverride = function () {
+            if (typeof renderBuyNegoModal === "function" && renderBuyNegoModal !== p26RenderNegotiationModal) {
+                renderBuyNegoModal = p26RenderNegotiationModal;
+            }
+        };
+        installNegoOverride();
+        setTimeout(installNegoOverride, 450);
+        setTimeout(installNegoOverride, 1000);
     })();
 </script>
 </body>
