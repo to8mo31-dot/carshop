@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p30">
+    <meta name="app-version" content="p31">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -48051,6 +48051,1288 @@ body.low-p2 #traffic-layer .p30-pitch-target {
                 };
             }
         }, 0);
+    })();
+</script>
+
+<style id="p31-style">
+/* ===== p31：建築・配置モードUI刷新 ===== */
+/* 上部の重なり整理：建築モード中は朝礼・ニュース帯と info トーストを一時非表示（warn は残す） */
+body.p31-build-active #p4-digest,
+body.p31-build-active .p4-digest,
+body.p31-build-active #next-goal-bar,
+body.p31-build-active #toast-container .toast-ribbon[data-p31-tone='info'] {
+  display: none !important;
+}
+/* 下部シート表示中は下端バナーと右下カメラボタンの干渉を回避 */
+body.p31-sheet-open #v16-build-banner {
+  display: none !important;
+}
+body.p31-sheet-open .v9-map-ctl {
+  bottom: calc(min(40dvh, 306px) + 8px) !important;
+}
+/* 建築バナーの1行化＆ボタンサイズ確保（44px以上・11px以上） */
+#v16-build-banner.p31-banner {
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 5px 6px 5px 10px !important;
+  left: 8px !important;
+  right: 68px !important;
+  bottom: 10px !important;
+}
+#v16-build-banner.p31-banner .p31-bb-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#v16-build-banner.p31-banner .p31-bb-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+#game-shell :is(main) #v16-build-banner.p31-banner .p31-bb-btn {
+  min-height: 44px !important;
+  min-width: 44px !important;
+  padding: 0 8px !important;
+  font-size: 11px !important;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+/* 専用マス目オーバーレイ（地面上）＆施設名ラベル（建物上） */
+#p31-grid-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+  overflow: visible;
+}
+#p31-label-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2540;
+  overflow: visible;
+}
+#iso-world.v16-building #labels-layer {
+  opacity: 0.15 !important;
+}
+/* ===== 下部シート（画面の40%以内・マップ上部を見せたまま操作） ===== */
+#p31-build-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 36;
+  max-height: 40vh;
+  max-height: 40dvh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #2a2f37 0%, #191d23 100%);
+  border-top: 2px solid var(--amber-main);
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.72);
+  color: var(--text-primary);
+  padding: 6px 8px 8px;
+  overflow: hidden;
+  pointer-events: auto;
+}
+#p31-build-sheet.hidden { display: none !important; }
+#p31-build-sheet .p31-sheet-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.p31-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 5px;
+  flex-shrink: 0;
+}
+.p31-sheet-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--amber-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.p31-dpad {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+#game-shell :is(main) .p31-dpad-btn,
+#game-shell :is(main) .p31-close-btn {
+  min-width: 44px !important;
+  min-height: 44px !important;
+  width: 44px;
+  height: 44px;
+  padding: 0 !important;
+  font-size: 14px !important;
+  font-weight: 900;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+/* カテゴリタブ（4等分・高さ44px以上・文字11px以上） */
+.p31-cat-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 5px;
+  flex-shrink: 0;
+}
+.p31-cat-btn {
+  min-height: 44px;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+  background: #14171c;
+  color: var(--text-secondary);
+  border: 1px solid #4a535e;
+  cursor: pointer;
+}
+.p31-cat-btn.is-on {
+  background: rgba(255, 186, 87, 0.22);
+  color: var(--amber-bright);
+  border-color: var(--amber-main);
+}
+/* 横スクロールのコンパクトカード列 */
+.p31-card-rail {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 1px 4px;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  scroll-snap-type: x proximity;
+  flex-shrink: 0;
+}
+.p31-card {
+  flex: 0 0 auto;
+  width: 118px;
+  min-height: 76px;
+  padding: 6px 7px;
+  border-radius: 10px;
+  background: #15181e;
+  border: 1.5px solid #4a535e;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2px;
+  scroll-snap-align: start;
+}
+.p31-card.is-selected {
+  border-color: var(--amber-bright);
+  background: rgba(255, 186, 87, 0.16);
+  box-shadow: 0 0 0 1px rgba(255, 209, 139, 0.45);
+}
+.p31-card.is-poor {
+  background: #1b1d21;
+  border-color: #3a4048;
+  color: #9ca3af;
+  opacity: 0.78;
+}
+.p31-card.is-ng {
+  border-color: rgba(239, 68, 68, 0.55);
+}
+.p31-card-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.p31-card-ico { font-size: 14px; line-height: 1; flex-shrink: 0; }
+.p31-card-name {
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.p31-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.p31-card-size {
+  font-size: 11px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #272c34;
+  color: var(--text-secondary);
+}
+.p31-card-price {
+  color: var(--amber-bright);
+  white-space: nowrap;
+}
+.p31-card.is-poor .p31-card-price { color: #9ca3af; }
+.p31-card-state {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.p31-card-state.is-ok { color: var(--color-inc); }
+.p31-card-state.is-poor { color: #fbbf24; }
+.p31-card-state.is-ng { color: var(--color-dec); }
+/* 選択中カードの説明（1行） */
+.p31-desc-line {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 2px 4px;
+  flex-shrink: 0;
+}
+/* 確定2ボタン行 */
+.p31-confirm-row {
+  display: grid;
+  grid-template-columns: minmax(84px, 0.34fr) 1fr;
+  gap: 6px;
+  flex-shrink: 0;
+}
+#game-shell :is(main) .p31-confirm-row .ui-btn {
+  min-height: 44px !important;
+  font-size: 12px !important;
+  padding: 0 10px;
+}
+/* 配置済み施設シート（移動・撤去横並び＋真下に1行理由＋折りたたみ） */
+.p31-item-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.p31-act-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+#game-shell :is(main) .p31-act-col .ui-btn {
+  width: 100%;
+  min-height: 46px !important;
+  font-size: 13px !important;
+}
+.p31-act-why {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  min-height: 14px;
+}
+.p31-item-status {
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 6px;
+  line-height: 1.35;
+}
+.p31-details {
+  border-radius: 10px;
+  border: 1px solid #4a535e;
+  background: #14171c;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+}
+.p31-details summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--amber-bright);
+  cursor: pointer;
+  list-style: none;
+}
+.p31-details summary::-webkit-details-marker { display: none; }
+#p31-build-sheet .v16-grade {
+  margin-top: 6px;
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+#p31-build-sheet .v16-grade p,
+#p31-build-sheet .v16-grade span {
+  font-size: 11px !important;
+}
+#p31-build-sheet .ui-btn {
+  min-height: 44px !important;
+  font-size: 12px !important;
+}
+/* 360px 狭幅スマホ向けの微調整（44px・11px以上を厳守） */
+@media (max-width: 380px) {
+  #p31-build-sheet { padding: 5px 6px 6px; }
+  .p31-sheet-title { font-size: 12px; }
+  .p31-card { width: 110px; padding: 5px 6px; }
+}
+/* 軽量モード・prefers-reduced-motion 尊重 */
+body.low-p2 #p31-build-sheet,
+body.low-p2 #p31-grid-svg,
+body.low-p2 #p31-label-svg {
+  transition: none !important;
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #p31-build-sheet,
+  #p31-grid-svg,
+  #p31-label-svg {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+</style>
+<script id="p31-script">
+(function p31Bootstrap() {
+        if (window._p31Installed) return;
+        window._p31Installed = true;
+
+        /* 元の関数を _orig として安全に保持（例外時のフォールバック用） */
+        var _orig = {
+            v16ToggleBuildMode: typeof window.v16ToggleBuildMode === "function" ? window.v16ToggleBuildMode : null,
+            v16UpdateBuildBanner: typeof window.v16UpdateBuildBanner === "function" ? window.v16UpdateBuildBanner : null,
+            v16OnBuildTap: typeof window.v16OnBuildTap === "function" ? window.v16OnBuildTap : null,
+            v16OpenBuildMenu: typeof window.v16OpenBuildMenu === "function" ? window.v16OpenBuildMenu : null,
+            v16OpenItemMenu: typeof window.v16OpenItemMenu === "function" ? window.v16OpenItemMenu : null,
+            v16StartMove: typeof window.v16StartMove === "function" ? window.v16StartMove : null,
+            v16CancelMove: typeof window.v16CancelMove === "function" ? window.v16CancelMove : null,
+            v16RenderGridSvg: typeof window.v16RenderGridSvg === "function" ? window.v16RenderGridSvg : null,
+            v16GhostCalc: typeof window.v16GhostCalc === "function" ? window.v16GhostCalc : null,
+            v16RenderGhost: typeof window.v16RenderGhost === "function" ? window.v16RenderGhost : null,
+            showToast: typeof window.showToast === "function" ? window.showToast : null
+        };
+        window._p31Orig = _orig;
+
+        /* 内部状態（セーブ構造には一切追加しない一時UI状態） */
+        var p31State = {
+            sheetMode: null,       // null | "build" | "item"
+            cat: "facility",       // "facility" | "path" | "gate" | "deco"
+            gx: 0,
+            gy: 0,
+            previewType: null,     // 選択中の建設カード type
+            itemUid: null,         // 選択中の配置済み施設 uid
+            dragActive: false,
+            dragPointerId: null,
+            dragStartX: 0,
+            dragStartY: 0,
+            dragMoved: false,
+            swallowClickUntil: 0
+        };
+        window._p31State = p31State;
+
+        var P31_ICONS = {
+            showroom: "🏢", pit: "🔧",
+            display: "🚗", parking: "🅿️", wash_bay: "🫧", garage: "🛠️", opt_pit: "⚙️", tire_storage: "🛞",
+            road_tile: "🛣️", sidewalk_tile: "🚶",
+            gate_normal: "🚧", gate_carrier: "🚛", gate_arch: "🏛️", gate_exit: "🚦",
+            deco_flag: "🚩", deco_planter: "🌷", deco_bench: "🥤", deco_lamp: "💡",
+            deco_signtower: "🪧", deco_fountain: "⛲", deco_tree: "🌳",
+            deco_fuel: "⛽", deco_palm: "🌴", deco_lantern: "🏮", deco_carpet: "🟥", deco_neon: "✨", deco_checker: "🏁"
+        };
+
+        var P31_SHORT_LABELS = {
+            showroom: "店舗", pit: "ピット",
+            display: "展示", parking: "駐車", wash_bay: "洗車", garage: "ガレージ", opt_pit: "取付", tire_storage: "タイヤ",
+            road_tile: "車道", sidewalk_tile: "歩道",
+            gate_normal: "出入口", gate_carrier: "搬入門", gate_arch: "アーチ", gate_exit: "出口",
+            deco_flag: "のぼり", deco_planter: "花壇", deco_bench: "ベンチ", deco_lamp: "照明",
+            deco_signtower: "看板塔", deco_fountain: "噴水", deco_tree: "木",
+            deco_fuel: "給油機", deco_palm: "ヤシ", deco_lantern: "灯籠", deco_carpet: "絨毯", deco_neon: "ネオン", deco_checker: "旗門"
+        };
+
+        function p31Esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
+        }
+
+        /* 自由建築（p17）やライブ初回配置（p23）が開いているときは干渉しない */
+        function p31IsOtherBuildOpen() {
+            return !!(document.getElementById("p17-build-hud") || window._p23SetupOpen);
+        }
+
+        function p31IconOf(type) {
+            return P31_ICONS[type] || "🏗️";
+        }
+
+        function p31ShortNameOf(type) {
+            if (P31_SHORT_LABELS[type]) return P31_SHORT_LABELS[type];
+            var d = typeof v16Def === "function" ? v16Def(type) : { name: type };
+            return String(d.name || type).replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\s]+/u, "").slice(0, 5);
+        }
+
+        function p31ShortReason(reason) {
+            var s = String(reason || "");
+            if (!s) return "";
+            if (s.indexOf("道路沿い") !== -1) return "道路沿いのみ";
+            if (s.indexOf("未購入") !== -1) return "未購入の土地";
+            if (s.indexOf("敷地の外") !== -1) return "敷地外";
+            if (s.indexOf("重なります") !== -1) return s.replace(/[「」]/g, "");
+            return s;
+        }
+
+        /* --------------------------------------------------------------------
+           A. 専用レイヤー（#p31-grid-svg / #p31-label-svg / #p31-build-sheet）生成
+           -------------------------------------------------------------------- */
+        function p31EnsureOverlaySvgs() {
+            var world = document.getElementById("iso-world");
+            if (!world) return { gridSvg: null, labelSvg: null };
+            var gSvg = document.getElementById("grid-svg");
+            var vb = (gSvg && gSvg.getAttribute("viewBox")) || "0 0 2400 1420";
+
+            var gridSvg = document.getElementById("p31-grid-svg");
+            if (!gridSvg) {
+                gridSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                gridSvg.setAttribute("id", "p31-grid-svg");
+                gridSvg.setAttribute("viewBox", vb);
+                if (gSvg && gSvg.nextSibling) world.insertBefore(gridSvg, gSvg.nextSibling);
+                else world.appendChild(gridSvg);
+            }
+
+            var labelSvg = document.getElementById("p31-label-svg");
+            if (!labelSvg) {
+                labelSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                labelSvg.setAttribute("id", "p31-label-svg");
+                labelSvg.setAttribute("viewBox", vb);
+                var ghostSvg = document.getElementById("v16-ghost-svg");
+                if (ghostSvg) world.insertBefore(labelSvg, ghostSvg);
+                else world.appendChild(labelSvg);
+            }
+
+            return { gridSvg: gridSvg, labelSvg: labelSvg };
+        }
+
+        function p31EnsureSheetEl() {
+            var showroom = document.getElementById("view-showroom");
+            if (!showroom) return null;
+            var el = document.getElementById("p31-build-sheet");
+            if (!el) {
+                el = document.createElement("div");
+                el.id = "p31-build-sheet";
+                el.className = "hidden";
+                el.setAttribute("role", "dialog");
+                el.setAttribute("aria-label", "建築・配置メニュー");
+                el.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+                el.addEventListener("click", function (e) { e.stopPropagation(); });
+                showroom.appendChild(el);
+            }
+            return el;
+        }
+
+        /* --------------------------------------------------------------------
+           B. 下部シート開閉・プレビュー操作（新規追加関数）
+           -------------------------------------------------------------------- */
+        window.p31CloseSheet = function (keepSel) {
+            p31State.sheetMode = null;
+            p31State.previewType = null;
+            p31State.itemUid = null;
+            if (!keepSel && typeof v16BuildMode === "object" && v16BuildMode) {
+                v16BuildMode.sel = null;
+                v16BuildMode.fxUid = null;
+            }
+            var el = document.getElementById("p31-build-sheet");
+            if (el) {
+                el.classList.add("hidden");
+                el.innerHTML = "";
+            }
+            document.body.classList.remove("p31-sheet-open");
+            if (typeof v16GhostClear === "function") v16GhostClear();
+            if (typeof v16RenderGridSvg === "function") v16RenderGridSvg();
+            if (typeof v16UpdateBuildBanner === "function") v16UpdateBuildBanner();
+        };
+
+        window.p31SelectCat = function (cat) {
+            p31State.cat = cat;
+            p31State.previewType = null;
+            if (typeof playSound === "function") playSound("tap");
+            if (typeof v16GhostClear === "function") v16GhostClear();
+            window.p31RenderBuildSheet();
+            if (typeof v16RenderGridSvg === "function") v16RenderGridSvg();
+        };
+
+        window.p31SelectCard = function (type) {
+            p31State.previewType = type;
+            if (typeof playSound === "function") playSound("tap");
+            window.p31SyncPreviewGhost();
+            window.p31RenderBuildSheet();
+            if (typeof v16RenderGridSvg === "function") v16RenderGridSvg();
+        };
+
+        /* 見た目の上下左右（▲:0,-1 / ▼:0,+1 / ◀:-1,0 / ▶:+1,0）に合わせて1マス移動 */
+        window.p31NudgePreview = function (dx, dy) {
+            if (p31State.sheetMode !== "build") return;
+            var nx = p31State.gx + dx;
+            var ny = p31State.gy + dy;
+            var b = typeof v16OwnedBounds === "function" ? v16OwnedBounds() : { x0: 0, x1: 12, y0: 0, y1: 12 };
+            nx = Math.max(b.x0, Math.min(b.x1 - 1, nx));
+            ny = Math.max(b.y0, Math.min(b.y1 - 1, ny));
+            window.p31MovePreviewTo(nx, ny, true);
+        };
+
+        window.p31MovePreviewTo = function (gx, gy, withSound) {
+            if (p31State.gx === gx && p31State.gy === gy) return;
+            p31State.gx = gx;
+            p31State.gy = gy;
+            if (typeof v16BuildMode === "object" && v16BuildMode) {
+                v16BuildMode.sel = { gx: gx, gy: gy };
+            }
+            if (withSound && typeof playSound === "function") playSound("tap");
+            window.p31SyncPreviewGhost();
+            window.p31RenderBuildSheet();
+            if (typeof v16RenderGridSvg === "function") v16RenderGridSvg();
+        };
+
+        window.p31SyncPreviewGhost = function () {
+            if (p31State.sheetMode === "build" && p31State.previewType) {
+                if (typeof v16GhostCalc === "function") {
+                    v16Ghost = v16GhostCalc({ gx: p31State.gx, gy: p31State.gy });
+                }
+                if (typeof v16RenderGhost === "function") v16RenderGhost();
+            } else if (typeof v16GhostClear === "function") {
+                v16GhostClear();
+            }
+        };
+
+        window.p31ConfirmBuild = function () {
+            if (p31State.sheetMode !== "build" || !p31State.previewType) return;
+            var type = p31State.previewType;
+            var gx = p31State.gx;
+            var gy = p31State.gy;
+            var uid = typeof v16PlaceNew === "function" ? v16PlaceNew(type, gx, gy) : false;
+            if (uid) {
+                window.p31CloseSheet(false);
+            } else {
+                window.p31SyncPreviewGhost();
+                window.p31RenderBuildSheet();
+            }
+        };
+
+        /* --------------------------------------------------------------------
+           C. 建設下部シート描画（高さ40%以内・4カテゴリ・横スクロールカード）
+           -------------------------------------------------------------------- */
+        window.p31RenderBuildSheet = function () {
+            var el = p31EnsureSheetEl();
+            if (!el || p31State.sheetMode !== "build") return;
+
+            var gx = p31State.gx;
+            var gy = p31State.gy;
+            var groups = {
+                facility: { label: "施設", types: typeof V16_TILE_TYPES !== "undefined" ? V16_TILE_TYPES : [] },
+                path:     { label: "通路", types: typeof V16_PATH_TYPES !== "undefined" ? V16_PATH_TYPES : [] },
+                gate:     { label: "入口ゲート", types: typeof V16_GATE_TYPES !== "undefined" ? V16_GATE_TYPES : [] },
+                deco:     { label: "装飾", types: typeof V16_DECO_TYPES !== "undefined" ? V16_DECO_TYPES : [] }
+            };
+            if (!groups[p31State.cat]) p31State.cat = "facility";
+            var curGroup = groups[p31State.cat];
+
+            var tabsHtml = Object.keys(groups).map(function (k) {
+                return '<button type="button" class="p31-cat-btn ' + (k === p31State.cat ? "is-on" : "") + '" onclick="p31SelectCat(\'' + k + '\')">' +
+                    p31Esc(groups[k].label) + '</button>';
+            }).join("");
+
+            var cardsHtml = curGroup.types.map(function (type) {
+                var d = v16Def(type);
+                var cost = d.cost || 0;
+                var chk = v16CanPlace(type, gx, gy);
+                var shortage = Math.max(0, cost - gameState.money);
+                var isPoor = shortage > 0;
+                var isSel = p31State.previewType === type;
+                var cls = "p31-card" + (isSel ? " is-selected" : "") + (isPoor ? " is-poor" : "") + (!chk.ok ? " is-ng" : "");
+
+                var stateHtml = "";
+                if (!chk.ok) {
+                    stateHtml = '<div class="p31-card-state is-ng">✕ ' + p31Esc(p31ShortReason(chk.reason)) + '</div>';
+                } else if (isPoor) {
+                    stateHtml = '<div class="p31-card-state is-poor num-tabular">あと' + fmtYen(shortage) + '</div>';
+                } else {
+                    stateHtml = '<div class="p31-card-state is-ok">✓ 置ける</div>';
+                }
+
+                return '<button type="button" class="' + cls + '" onclick="p31SelectCard(\'' + type + '\')">' +
+                    '<div class="p31-card-top">' +
+                        '<span class="p31-card-ico">' + p31IconOf(type) + '</span>' +
+                        '<span class="p31-card-name">' + p31Esc(d.name) + '</span>' +
+                    '</div>' +
+                    '<div class="p31-card-meta num-tabular">' +
+                        '<span class="p31-card-size">' + d.w + '×' + d.h + '</span>' +
+                        '<span class="p31-card-price">' + fmtYen(cost) + '</span>' +
+                    '</div>' +
+                    stateHtml +
+                '</button>';
+            }).join("");
+
+            var selDef = p31State.previewType ? v16Def(p31State.previewType) : null;
+            var selChk = selDef ? v16CanPlace(p31State.previewType, gx, gy) : null;
+            var selCost = selDef ? (selDef.cost || 0) : 0;
+            var selShort = selDef ? Math.max(0, selCost - gameState.money) : 0;
+            var canConfirm = !!(selDef && selChk && selChk.ok && selShort === 0);
+
+            var descText = "カードを選ぶとマップ上でプレビュー＆位置調整できます";
+            if (selDef) {
+                if (selChk && !selChk.ok) {
+                    descText = "✕ " + selChk.reason + "（◀▲▼▶ またはドラッグで移動できます）";
+                } else if (selShort > 0) {
+                    descText = "資金不足（あと" + fmtYen(selShort) + "）：" + (selDef.desc || "");
+                } else {
+                    descText = (selDef.desc || selDef.name) + (selDef.beauty ? ("（美観+" + selDef.beauty + "）") : "");
+                }
+            }
+
+            var confirmLabel = "カードを選択してください";
+            if (selDef) {
+                if (selChk && !selChk.ok) confirmLabel = "✕ ここには置けません";
+                else if (selShort > 0) confirmLabel = "資金不足（あと" + fmtYen(selShort) + "）";
+                else confirmLabel = "ここに建てる " + fmtYen(selCost);
+            }
+
+            // 見た目の上下左右：▲(0,-1) / ▼(0,+1) / ◀(-1,0) / ▶(+1,0)
+            var dpadHtml = selDef
+                ? '<div class="p31-dpad" role="group" aria-label="プレビュー位置を1マス移動">' +
+                    '<button type="button" class="ui-btn ui-btn-secondary p31-dpad-btn" onclick="p31NudgePreview(-1, 0)" aria-label="左へ1マス">◀</button>' +
+                    '<button type="button" class="ui-btn ui-btn-secondary p31-dpad-btn" onclick="p31NudgePreview(0, -1)" aria-label="上へ1マス">▲</button>' +
+                    '<button type="button" class="ui-btn ui-btn-secondary p31-dpad-btn" onclick="p31NudgePreview(0, 1)" aria-label="下へ1マス">▼</button>' +
+                    '<button type="button" class="ui-btn ui-btn-secondary p31-dpad-btn" onclick="p31NudgePreview(1, 0)" aria-label="右へ1マス">▶</button>' +
+                  '</div>'
+                : "";
+
+            el.innerHTML =
+                '<div class="p31-sheet-head">' +
+                    '<div class="p31-sheet-title">🏗️ ここに建てる</div>' +
+                    dpadHtml +
+                    '<button type="button" class="ui-btn ui-btn-ghost p31-close-btn" onclick="p31CloseSheet(false)" aria-label="閉じる">✕</button>' +
+                '</div>' +
+                '<div class="p31-sheet-scroll">' +
+                    '<div class="p31-cat-row">' + tabsHtml + '</div>' +
+                    '<div class="p31-card-rail">' + cardsHtml + '</div>' +
+                    '<div class="p31-desc-line">' + p31Esc(descText) + '</div>' +
+                    '<div class="p31-confirm-row">' +
+                        '<button type="button" class="ui-btn ui-btn-ghost" onclick="p31CloseSheet(false)">やめる</button>' +
+                        '<button type="button" class="ui-btn ui-btn-primary num-tabular" onclick="p31ConfirmBuild()" ' + (canConfirm ? "" : "disabled") + '>' + p31Esc(confirmLabel) + '</button>' +
+                    '</div>' +
+                '</div>';
+
+            el.classList.remove("hidden");
+            document.body.classList.add("p31-sheet-open");
+        };
+
+        /* --------------------------------------------------------------------
+           D. 配置済み施設の下部シート描画（「📦 移動」「🗑 撤去」横並び＋直下1行理由）
+           -------------------------------------------------------------------- */
+        window.p31RenderItemSheet = function (uid) {
+            var el = p31EnsureSheetEl();
+            var it = v16Items().find(function (x) { return x.uid === uid; });
+            if (!el || !it) { window.p31CloseSheet(false); return; }
+
+            var d = v16Def(it.type);
+            var rmWhy = v16RemoveBlockReason(it);
+            var mvWhy = v16MoveBlockReason(it);
+            var sz = v16ItemSize(it);
+            var isTile = it.tileId !== undefined && it.tileId !== null;
+            var connSt = v16Conn && v16Conn.status ? v16Conn.status[it.uid] : null;
+            var statusHtml = "";
+            if (connSt && !connSt.ok) {
+                var needMsg = connSt.need === "veh" ? "入口から車道がつながっていません" : "駐車場から歩道がつながっていません";
+                if (V16_GATE_TYPES.includes(it.type) && connSt.need === "veh") needMsg = "ゲートの奥に車道をつなげてください";
+                statusHtml = '<div class="p31-item-status" style="color: var(--color-dec);">✕ 通路未接続：' + p31Esc(needMsg) + '</div>';
+            } else if (!V16_PATH_TYPES.includes(it.type) && !V16_DECO_TYPES.includes(it.type)) {
+                statusHtml = '<div class="p31-item-status" style="color: var(--color-inc);">✓ 通路につながっています</div>';
+            }
+
+            var gradeHtml = typeof v16GradeCardHTML === "function" ? v16GradeCardHTML(it) : "";
+            var fxHtml = "";
+            if (typeof V16_DECO_FX !== "undefined" && V16_DECO_FX[it.type]) {
+                var fx = V16_DECO_FX[it.type];
+                var hits = v16Items().filter(function (o) {
+                    return o !== it && (o.type === "display" || (fx.wait && (o.type === "showroom" || o.type === "pit" || o.type === "sidewalk_tile" || o.type === "road_tile"))) && v16DecoNear(it, o);
+                }).length;
+                fxHtml = '<div class="v16-grade"><p style="color:#34d399; font-weight:800;">✨ ' + p31Esc(fx.text) + '</p><p style="color: var(--text-secondary);">効果範囲内の対象：' + hits + 'か所</p></div>';
+            }
+
+            var extraSection = "";
+            if (gradeHtml || fxHtml || isTile) {
+                var g = typeof v16Grade === "function" ? v16Grade(it) : null;
+                var lv = typeof v16Lv === "function" ? v16Lv(it) : 1;
+                var sumLabel = gradeHtml
+                    ? ("⬆️ グレードアップ・詳細（Lv." + lv + (lv < 5 && g ? (" → Lv." + (lv + 1)) : " MAX") + "）")
+                    : (fxHtml ? "✨ 効果範囲・詳細を見る" : "⚙️ 施設の種類を変更する");
+                // グレードアップや種類変更から離れるときはシートも閉じるようラップ
+                var safeGradeHtml = gradeHtml
+                    .replace(/onclick="v16UpgradeItem\(/g, 'onclick="p31CloseSheet(false); v16UpgradeItem(')
+                    .replace(/onclick="v16StartMove\(/g, 'onclick="p31CloseSheet(false); v16StartMove(');
+                extraSection =
+                    '<details class="p31-details">' +
+                        '<summary><span>' + p31Esc(sumLabel) + '</span><span>▾</span></summary>' +
+                        safeGradeHtml +
+                        fxHtml +
+                        (isTile ? '<button type="button" onclick="p31CloseSheet(false); openTileConfigModal(' + it.tileId + ')" class="ui-btn ui-btn-ghost w-full mt-1.5">施設の種類を変更する</button>' : '') +
+                    '</details>';
+            }
+
+            el.innerHTML =
+                '<div class="p31-sheet-head">' +
+                    '<div class="p31-sheet-title">' + p31IconOf(it.type) + ' ' + p31Esc(d.name) + '（' + sz[0] + '×' + sz[1] + '）</div>' +
+                    '<button type="button" class="ui-btn ui-btn-ghost p31-close-btn" onclick="p31CloseSheet(false)" aria-label="閉じる">✕</button>' +
+                '</div>' +
+                '<div class="p31-sheet-scroll">' +
+                    statusHtml +
+                    '<div class="p31-item-actions">' +
+                        '<div class="p31-act-col">' +
+                            '<button type="button" class="ui-btn ui-btn-secondary" onclick="v16StartMove(' + it.uid + ')" ' + (mvWhy ? "disabled" : "") + '>📦 移動</button>' +
+                            '<div class="p31-act-why">' + p31Esc(mvWhy || "別のマスへ移動") + '</div>' +
+                        '</div>' +
+                        '<div class="p31-act-col">' +
+                            '<button type="button" class="ui-btn ui-btn-secondary" style="color: var(--color-dec);" onclick="p31CloseSheet(false); v16RemoveItem(' + it.uid + ')" ' + (rmWhy ? "disabled" : "") + '>🗑 撤去</button>' +
+                            '<div class="p31-act-why">' + p31Esc(rmWhy || (d.beauty ? ("美観-" + d.beauty + "・返金なし") : "更地に戻す")) + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    extraSection +
+                '</div>';
+
+            el.classList.remove("hidden");
+            document.body.classList.add("p31-sheet-open");
+        };
+
+        /* --------------------------------------------------------------------
+           E. 建築モード中のマス色分け＆設置済み施設短縮名ラベル描画
+           -------------------------------------------------------------------- */
+        window.p31RenderGridOverlay = function () {
+            var svgs = p31EnsureOverlaySvgs();
+            var gridSvg = svgs.gridSvg;
+            var labelSvg = svgs.labelSvg;
+            if (!gridSvg || !labelSvg) return;
+
+            if (!v16BuildMode || !v16BuildMode.on || p31IsOtherBuildOpen()) {
+                if (gridSvg.innerHTML) gridSvg.innerHTML = "";
+                if (labelSvg.innerHTML) labelSvg.innerHTML = "";
+                return;
+            }
+
+            var items = v16Items();
+            var occ = v16BuildOcc(items);
+            var b = v16OwnedBounds();
+
+            // 建設プレビュー中 or 移動モード中の配置可否判定対象を決定
+            var checkType = null, checkIgnoreUid = null, checkW = null, checkH = null;
+            var mvItem = null;
+            if (v16BuildMode.moving) {
+                mvItem = items.find(function (x) { return x.uid === v16BuildMode.moving; }) || null;
+                if (mvItem) {
+                    var msz = v16ItemSize(mvItem);
+                    checkType = mvItem.type;
+                    checkIgnoreUid = mvItem.uid;
+                    checkW = msz[0];
+                    checkH = msz[1];
+                }
+            } else if (p31State.sheetMode === "build" && p31State.previewType) {
+                var pd = v16Def(p31State.previewType);
+                checkType = p31State.previewType;
+                checkW = pd.w;
+                checkH = pd.h;
+            }
+
+            var gHtml = "";
+            var lHtml = "";
+
+            // 1. 未所有マスの暗転（未購入の隣接区画を暗く区別）
+            if (typeof LAND_PARCELS !== "undefined") {
+                LAND_PARCELS.forEach(function (lp) {
+                    if (gameState.ownedParcels.includes(lp.id)) return;
+                    gHtml += '<polygon points="' + v16Poly(lp.cx0, lp.cy0, lp.cx1 + 1, lp.cy1 + 1) + '" fill="rgba(10, 12, 16, 0.36)" stroke="rgba(168, 162, 158, 0.32)" stroke-width="1" stroke-dasharray="5,5"/>';
+                });
+            }
+
+            // 2. 所有マス全体の描画（カード選択中／移動モード中は全マスを v16CanPlace で緑／薄い赤に色分け）
+            for (var y = b.y0; y < b.y1; y++) {
+                for (var x = b.x0; x < b.x1; x++) {
+                    if (!v16CellOwned(x, y)) continue;
+                    var key = v16Key(x, y);
+                    var hasItem = occ.has(key);
+                    var isGateRow = (y === V16_GATE_ROW);
+                    var fill = "";
+                    var stroke = "";
+                    var sw = "1.1";
+
+                    if (checkType) {
+                        var canOk = v16CanPlace(checkType, x, y, checkIgnoreUid, checkW, checkH).ok;
+                        if (canOk) {
+                            fill = isGateRow ? "rgba(34, 197, 94, 0.34)" : "rgba(34, 197, 94, 0.28)";
+                            stroke = isGateRow ? "#f59e0b" : "rgba(74, 222, 128, 0.85)";
+                            sw = isGateRow ? "1.6" : "1.2";
+                        } else {
+                            fill = "rgba(239, 68, 68, 0.16)";
+                            stroke = isGateRow ? "rgba(245, 158, 11, 0.55)" : "rgba(248, 113, 113, 0.45)";
+                            sw = "0.9";
+                        }
+                    } else {
+                        if (isGateRow && !hasItem) {
+                            fill = "rgba(245, 158, 11, 0.22)";
+                            stroke = "rgba(251, 191, 36, 0.85)";
+                            sw = "1.4";
+                        } else if (!hasItem) {
+                            fill = "rgba(255, 255, 255, 0.08)";
+                            stroke = "rgba(255, 255, 255, 0.46)";
+                            sw = "1.0";
+                        } else {
+                            fill = "none";
+                            stroke = "rgba(255, 255, 255, 0.30)";
+                            sw = "0.9";
+                        }
+                    }
+
+                    gHtml += '<polygon points="' + v16Poly(x + 0.03, y + 0.03, x + 0.97, y + 0.97) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
+
+                    // 色だけに頼らず、移動モード中・カード選択中の置ける空きマスには小さな「✓」記号を添える
+                    if (checkType && !hasItem && v16CanPlace(checkType, x, y, checkIgnoreUid, checkW, checkH).ok) {
+                        var cp = isoToScreen(x + 0.5, y + 0.5);
+                        gHtml += '<text x="' + cp.x + '" y="' + (cp.y + 3) + '" text-anchor="middle" font-size="9" font-weight="900" fill="#dcfce7" opacity="0.85">✓</text>';
+                    }
+                }
+            }
+
+            // 3. 選択枠（v16BuildMode.sel）・移動元の橙パルス（既存の演出を維持）・装飾の効果範囲
+            if (v16BuildMode.sel) {
+                var sel = v16BuildMode.sel;
+                gHtml += '<polygon points="' + v16Poly(sel.gx, sel.gy, sel.gx + 1, sel.gy + 1) + '" fill="rgba(56, 189, 248, 0.28)" stroke="#38bdf8" stroke-width="2.5"/>';
+            }
+            if (mvItem) {
+                var msz2 = v16ItemSize(mvItem);
+                gHtml += '<polygon class="v16-move-pulse" points="' + v16Poly(mvItem.gx, mvItem.gy, mvItem.gx + msz2[0], mvItem.gy + msz2[1]) + '" fill="rgba(245, 158, 11, 0.32)" stroke="#f59e0b" stroke-width="2.8" stroke-dasharray="6,4"/>';
+            }
+            if (v16BuildMode.fxUid && typeof V16_DECO_FX !== "undefined") {
+                var fxIt = items.find(function (x) { return x.uid === v16BuildMode.fxUid; });
+                if (fxIt && V16_DECO_FX[fxIt.type]) {
+                    var r = V16_DECO_FX[fxIt.type].r;
+                    gHtml += '<polygon points="' + v16Poly(fxIt.gx - r, fxIt.gy - r, fxIt.gx + 1 + r, fxIt.gy + 1 + r) + '" fill="rgba(52, 211, 153, 0.18)" stroke="#34d399" stroke-width="2" stroke-dasharray="6,4"/>';
+                }
+            }
+
+            // 4. 設置済み施設に短い名前ラベル＋接続記号（✓ / ✕）を重ねる（建物・施設の上で読みやすく）
+            items.forEach(function (it) {
+                if (!it || V16_PATH_TYPES.includes(it.type)) return;
+                var sz = v16ItemSize(it);
+                var ok = v16ItemOk(it);
+                var pt = isoToScreen(it.gx + sz[0] * 0.5, it.gy + sz[1] * 0.5);
+                var isCore = it.type === "showroom" || it.type === "pit";
+                var isDeco = V16_DECO_TYPES.includes(it.type);
+                var mark = isDeco ? "" : (ok ? "✓" : "✕");
+                var txt = (mark ? (mark + " ") : "") + p31ShortNameOf(it.type);
+                var bg = !ok ? "rgba(153, 27, 27, 0.92)" : (isCore ? "rgba(146, 64, 14, 0.90)" : "rgba(20, 23, 28, 0.86)");
+                var bd = !ok ? "#fca5a5" : (isCore ? "#fbbf24" : "#94a3b8");
+                var fc = !ok ? "#fef2f2" : "#f8fafc";
+                var wPx = Math.max(36, txt.length * 9.5 + 10);
+                var yOff = isCore ? -18 : -6;
+                lHtml += '<g transform="translate(' + pt.x + ',' + (pt.y + yOff) + ')">' +
+                    '<rect x="' + (-wPx * 0.5).toFixed(1) + '" y="-9" width="' + wPx.toFixed(1) + '" height="17" rx="5" fill="' + bg + '" stroke="' + bd + '" stroke-width="1.1"/>' +
+                    '<text x="0" y="3" text-anchor="middle" font-size="9.5" font-weight="900" fill="' + fc + '">' + p31Esc(txt) + '</text>' +
+                '</g>';
+            });
+
+            gridSvg.innerHTML = gHtml;
+            labelSvg.innerHTML = lHtml;
+        };
+
+        /* --------------------------------------------------------------------
+           F. ゴーストのドラッグ1マス移動（プレビュー中のみ・カメラパンと安全共存）
+           -------------------------------------------------------------------- */
+        function p31HitPreviewArea(cell) {
+            if (!cell || p31State.sheetMode !== "build" || !p31State.previewType) return false;
+            var d = v16Def(p31State.previewType);
+            return cell.gx >= p31State.gx && cell.gx < p31State.gx + d.w &&
+                   cell.gy >= p31State.gy && cell.gy < p31State.gy + d.h;
+        }
+
+        function p31BindGhostDrag() {
+            var vp = document.getElementById("iso-viewport");
+            if (!vp || vp.dataset.p31GhostDrag) return;
+            vp.dataset.p31GhostDrag = "1";
+
+            vp.addEventListener("pointerdown", function (e) {
+                if (!v16BuildMode || !v16BuildMode.on || p31IsOtherBuildOpen()) return;
+                if (p31State.sheetMode !== "build" || !p31State.previewType) return;
+                if (e.pointerType === "mouse" && e.button !== 0) return;
+                if (e.target && e.target.closest && e.target.closest("#p31-build-sheet, .v9-map-ctl, #v16-build-banner, button")) return;
+
+                var cell = typeof v16CellAt === "function" ? v16CellAt(e.clientX, e.clientY) : null;
+                if (!p31HitPreviewArea(cell)) return;
+
+                // ゴースト本体の上を掴んだときだけドラッグでゴーストを1マス単位に動かす
+                p31State.dragActive = true;
+                p31State.dragPointerId = e.pointerId;
+                p31State.dragStartX = e.clientX;
+                p31State.dragStartY = e.clientY;
+                p31State.dragMoved = false;
+                e.stopImmediatePropagation();
+                e.stopPropagation();
+                try { vp.setPointerCapture(e.pointerId); } catch (err) {}
+            }, true);
+
+            window.addEventListener("pointermove", function (e) {
+                if (!p31State.dragActive || e.pointerId !== p31State.dragPointerId) return;
+                if (Math.hypot(e.clientX - p31State.dragStartX, e.clientY - p31State.dragStartY) > 6) {
+                    p31State.dragMoved = true;
+                }
+                var cell = typeof v16CellAt === "function" ? v16CellAt(e.clientX, e.clientY) : null;
+                if (cell) {
+                    var b = v16OwnedBounds();
+                    var nx = Math.max(b.x0, Math.min(b.x1 - 1, cell.gx));
+                    var ny = Math.max(b.y0, Math.min(b.y1 - 1, cell.gy));
+                    window.p31MovePreviewTo(nx, ny, false);
+                }
+            });
+
+            var endGhostDrag = function (e) {
+                if (!p31State.dragActive || e.pointerId !== p31State.dragPointerId) return;
+                var wasMoved = p31State.dragMoved;
+                p31State.dragActive = false;
+                p31State.dragPointerId = null;
+                p31State.dragMoved = false;
+                try { vp.releasePointerCapture(e.pointerId); } catch (err) {}
+                if (wasMoved) {
+                    p31State.swallowClickUntil = performance.now() + 260;
+                    if (typeof playSound === "function") playSound("tap");
+                }
+            };
+            window.addEventListener("pointerup", endGhostDrag);
+            window.addEventListener("pointercancel", endGhostDrag);
+
+            vp.addEventListener("click", function (e) {
+                if (performance.now() < p31State.swallowClickUntil) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                }
+            }, true);
+        }
+
+        /* --------------------------------------------------------------------
+           G. 既存関数の安全な差し替え（try/catch で _orig へフォールバック）
+           -------------------------------------------------------------------- */
+
+        /* 1. showToast：トーン属性を付けて建築モード中の info のみ非表示に */
+        if (_orig.showToast) {
+            window.showToast = function (msg, tone) {
+                try {
+                    var r = _orig.showToast.apply(this, arguments);
+                    var box = document.getElementById("toast-container");
+                    if (box && box.lastElementChild) {
+                        box.lastElementChild.dataset.p31Tone = tone || "info";
+                    }
+                    return r;
+                } catch (e) {
+                    return _orig.showToast.apply(this, arguments);
+                }
+            };
+        }
+
+        /* 2. v16ToggleBuildMode：上部要素の非表示同期・終了時のシート掃除 */
+        if (_orig.v16ToggleBuildMode) {
+            window.v16ToggleBuildMode = function (force, ev) {
+                try {
+                    // 引数0呼び出し（p17 自由建築向け）は元の挙動へそのまま通す
+                    if (arguments.length === 0) return _orig.v16ToggleBuildMode.apply(this, arguments);
+                    var r = _orig.v16ToggleBuildMode.apply(this, arguments);
+                    var isOn = !!(v16BuildMode && v16BuildMode.on && !p31IsOtherBuildOpen());
+                    document.body.classList.toggle("p31-build-active", isOn);
+                    if (isOn) {
+                        // 開始前に残っていた info トーストにも属性を付けて一時非表示にする
+                        var box = document.getElementById("toast-container");
+                        if (box) {
+                            Array.from(box.children).forEach(function (node) {
+                                if (!node.dataset.p31Tone) {
+                                    var dot = node.querySelector("span");
+                                    var bg = dot ? (dot.style.background || "") : "";
+                                    if (bg.indexOf("amber") !== -1) node.dataset.p31Tone = "info";
+                                }
+                            });
+                        }
+                    } else {
+                        window.p31CloseSheet(false);
+                    }
+                    window.p31RenderGridOverlay();
+                    return r;
+                } catch (e) {
+                    console.warn("[p31] v16ToggleBuildMode fallback:", e);
+                    return _orig.v16ToggleBuildMode.apply(this, arguments);
+                }
+            };
+        }
+
+        /* 3. v16UpdateBuildBanner：説明1行化＆バナー内「完了」ボタン除去（完了は右マップボタンのみ） */
+        if (_orig.v16UpdateBuildBanner) {
+            window.v16UpdateBuildBanner = function () {
+                try {
+                    if (p31IsOtherBuildOpen()) return _orig.v16UpdateBuildBanner.apply(this, arguments);
+                    var el = document.getElementById("v16-build-banner");
+                    if (!el) return;
+                    if (!v16BuildMode || !v16BuildMode.on) {
+                        el.classList.add("hidden");
+                        el.classList.remove("p31-banner");
+                        return;
+                    }
+                    el.classList.remove("hidden");
+                    el.classList.add("p31-banner");
+
+                    var mv = v16BuildMode.moving ? v16Items().find(function (x) { return x.uid === v16BuildMode.moving; }) : null;
+                    var pt = v16BuildMode.paint;
+                    var last = Array.isArray(v16UndoStack) ? v16UndoStack[v16UndoStack.length - 1] : null;
+                    var undoBtn = '<button type="button" class="ui-btn ui-btn-secondary p31-bb-btn" onclick="v16Undo(event)" ' + (last ? "" : "disabled") + '>↩ 戻す</button>';
+                    var paintBtn = function (type, label) {
+                        return '<button type="button" class="ui-btn ' + (pt === type ? "ui-btn-primary v16-paint-on" : "ui-btn-secondary") + ' p31-bb-btn" onclick="p31CloseSheet(false); v16SetPaint(\'' + type + '\', event)" aria-pressed="' + (pt === type) + '">' + label + '</button>';
+                    };
+
+                    var text = "";
+                    var actions = "";
+                    if (mv) {
+                        text = "📦 " + v16Def(mv.type).name + "：緑のマスへ移動";
+                        actions = '<button type="button" class="ui-btn ui-btn-ghost p31-bb-btn" onclick="v16CancelMove(event)">やめる</button>';
+                    } else if (pt) {
+                        text = (pt === "road_tile" ? "🖌️ 車道" : "🚶 歩道") + "なぞり中（2本指で移動）";
+                        actions = paintBtn("road_tile", "🖌️ 車道") + paintBtn("sidewalk_tile", "🚶 歩道") + undoBtn;
+                    } else {
+                        text = "🏗️ 空きマス：建設 ／ 施設：移動・撤去";
+                        actions = paintBtn("road_tile", "🖌️ 車道") + paintBtn("sidewalk_tile", "🚶 歩道") + undoBtn;
+                    }
+                    el.innerHTML = '<span class="p31-bb-text">' + p31Esc(text) + '</span><div class="p31-bb-actions">' + actions + '</div>';
+                } catch (e) {
+                    console.warn("[p31] v16UpdateBuildBanner fallback:", e);
+                    return _orig.v16UpdateBuildBanner.apply(this, arguments);
+                }
+            };
+        }
+
+        /* 4. v16OnBuildTap：プレビュー中は別空きマスタップでゴースト移動、施設タップで施設シートへ */
+        if (_orig.v16OnBuildTap) {
+            window.v16OnBuildTap = function (e) {
+                try {
+                    if (!v16BuildMode || !v16BuildMode.on || p31IsOtherBuildOpen()) return;
+                    if (performance.now() < p31State.swallowClickUntil) {
+                        e.stopPropagation();
+                        return;
+                    }
+                    if (v16BuildMode.paint) return;
+                    if (v16BuildMode.moving) {
+                        return _orig.v16OnBuildTap.apply(this, arguments);
+                    }
+                    e.stopPropagation();
+                    var cell = v16CellFromEvent(e);
+                    if (!cell) return;
+                    var occ = v16BuildOcc();
+                    var it = occ.get(v16Key(cell.gx, cell.gy));
+                    if (it) {
+                        window.v16OpenItemMenu(it.uid);
+                        return;
+                    }
+                    if (!v16CellOwned(cell.gx, cell.gy)) {
+                        var pid = v16CellParcel(cell.gx, cell.gy);
+                        if (pid) {
+                            window.p31CloseSheet(false);
+                            openLandSheet(pid);
+                        } else {
+                            playSound("error");
+                            showToast("敷地の外です", "warn");
+                        }
+                        return;
+                    }
+                    // すでに建設シートが開いていてプレビュー中なら、選択カードを維持したままそのマスへ移動
+                    if (p31State.sheetMode === "build") {
+                        window.p31MovePreviewTo(cell.gx, cell.gy, true);
+                        return;
+                    }
+                    window.v16OpenBuildMenu(cell.gx, cell.gy);
+                } catch (err) {
+                    console.warn("[p31] v16OnBuildTap fallback:", err);
+                    return _orig.v16OnBuildTap.apply(this, arguments);
+                }
+            };
+        }
+
+        /* 5. v16OpenBuildMenu：全画面モーダルを下部シートへ差し替え */
+        if (_orig.v16OpenBuildMenu) {
+            window.v16OpenBuildMenu = function (gx, gy) {
+                try {
+                    if (p31IsOtherBuildOpen()) return _orig.v16OpenBuildMenu.apply(this, arguments);
+                    if (typeof playSound === "function") playSound("pop");
+                    p31State.sheetMode = "build";
+                    p31State.gx = gx;
+                    p31State.gy = gy;
+                    p31State.itemUid = null;
+                    p31State.cat = (gy === V16_GATE_ROW) ? "gate" : (p31State.cat || "facility");
+                    p31State.previewType = null;
+                    v16BuildMode.sel = { gx: gx, gy: gy };
+                    v16BuildMode.fxUid = null;
+                    window.p31SyncPreviewGhost();
+                    window.p31RenderBuildSheet();
+                    if (typeof v16RenderGridSvg === "function") v16RenderGridSvg();
+                } catch (e) {
+                    console.warn("[p31] v16OpenBuildMenu fallback:", e);
+                    return _orig.v16OpenBuildMenu.apply(this, arguments);
+                }
+            };
+        }
+
+        /* 6. v16OpenItemMenu：配置済み施設メニューを下部シートへ差し替え */
+        if (_orig.v16OpenItemMenu) {
+            window.v16OpenItemMenu = function (uid) {
+                try {
+                    if (p31IsOtherBuildOpen()) return _orig.v16OpenItemMenu.apply(this, arguments);
+                    var it = v16Items().find(function (x) { return x.uid === uid; });
+                    if (!it) return;
+                    if (typeof playSound === "function") playSound("pop");
+                    p31State.sheetMode = "item";
+                    p31State.itemUid = uid;
+                    p31State.previewType = null;
+                    v16BuildMode.sel = null;
+                    v16BuildMode.fxUid = (typeof V16_DECO_FX !== "undefined" && V16_DECO_FX[it.type]) ? it.uid : null;
+                    if (typeof v16GhostClear === "function") v16GhostClear();
+                    window.p31RenderItemSheet(uid);
+                    if (typeof v16RenderGridSvg === "function") v16RenderGridSvg();
+                } catch (e) {
+                    console.warn("[p31] v16OpenItemMenu fallback:", e);
+                    return _orig.v16OpenItemMenu.apply(this, arguments);
+                }
+            };
+        }
+
+        /* 7. v16StartMove / v16CancelMove：シート閉鎖＋移動可能全マス緑表示の同期 */
+        if (_orig.v16StartMove) {
+            window.v16StartMove = function (uid) {
+                try {
+                    window.p31CloseSheet(false);
+                    var r = _orig.v16StartMove.apply(this, arguments);
+                    document.body.classList.toggle("p31-build-active", !!(v16BuildMode && v16BuildMode.on && !p31IsOtherBuildOpen()));
+                    window.p31RenderGridOverlay();
+                    return r;
+                } catch (e) {
+                    console.warn("[p31] v16StartMove fallback:", e);
+                    return _orig.v16StartMove.apply(this, arguments);
+                }
+            };
+        }
+        if (_orig.v16CancelMove) {
+            window.v16CancelMove = function (ev) {
+                try {
+                    var r = _orig.v16CancelMove.apply(this, arguments);
+                    window.p31RenderGridOverlay();
+                    return r;
+                } catch (e) {
+                    return _orig.v16CancelMove.apply(this, arguments);
+                }
+            };
+        }
+
+        /* 8. v16RenderGridSvg：既存の最後の定義を呼んだうえで p31 色分け＆短縮名ラベルを重ねる */
+        if (_orig.v16RenderGridSvg) {
+            window.v16RenderGridSvg = function () {
+                var r;
+                try { r = _orig.v16RenderGridSvg.apply(this, arguments); } catch (e) {}
+                try { window.p31RenderGridOverlay(); } catch (e2) {
+                    console.warn("[p31] v16RenderGridSvg overlay error:", e2);
+                }
+                return r;
+            };
+        }
+
+        /* 9. v16GhostCalc / v16RenderGhost：カード選択中の半透明ゴースト（緑✓／赤✕）を追加 */
+        if (_orig.v16GhostCalc) {
+            window.v16GhostCalc = function (cell) {
+                try {
+                    if (cell && v16BuildMode && v16BuildMode.on && !v16BuildMode.moving && !v16BuildMode.paint &&
+                        p31State.sheetMode === "build" && p31State.previewType) {
+                        var type = p31State.previewType;
+                        var d = v16Def(type);
+                        var chk = v16CanPlace(type, cell.gx, cell.gy);
+                        var poor = gameState.money < (d.cost || 0);
+                        return {
+                            gx: cell.gx,
+                            gy: cell.gy,
+                            w: d.w,
+                            h: d.h,
+                            ok: chk.ok && !poor,
+                            skip: false,
+                            p31Type: type,
+                            p31Poor: chk.ok && poor
+                        };
+                    }
+                } catch (e) {}
+                return _orig.v16GhostCalc.apply(this, arguments);
+            };
+        }
+
+        if (_orig.v16RenderGhost) {
+            window.v16RenderGhost = function () {
+                try {
+                    var svg = document.getElementById("v16-ghost-svg");
+                    if (svg && v16Ghost && v16Ghost.p31Type && v16BuildMode && v16BuildMode.on) {
+                        var g = v16Ghost;
+                        var fill = g.ok ? "rgba(34, 197, 94, 0.42)" : "rgba(239, 68, 68, 0.42)";
+                        var stroke = g.ok ? "#4ade80" : "#f87171";
+                        var c = isoToScreen(g.gx + g.w * 0.5, g.gy + g.h * 0.5);
+                        var badgeTxt = g.ok ? ("✓ " + p31ShortNameOf(g.p31Type)) : (g.p31Poor ? "✕ 資金不足" : "✕ 置けない");
+                        var bw = Math.max(54, badgeTxt.length * 10 + 14);
+                        svg.innerHTML =
+                            '<g class="v16-ghost">' +
+                                '<polygon points="' + v16Poly(g.gx, g.gy, g.gx + g.w, g.gy + g.h) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+                                '<text x="' + c.x + '" y="' + (c.y - 10) + '" text-anchor="middle" font-size="20">' + p31IconOf(g.p31Type) + '</text>' +
+                                '<rect x="' + (c.x - bw * 0.5).toFixed(1) + '" y="' + (c.y + 1).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="19" rx="9" fill="' + (g.ok ? "#14532d" : "#7f1d1d") + '" stroke="' + stroke + '" stroke-width="1.4"/>' +
+                                '<text x="' + c.x + '" y="' + (c.y + 14) + '" text-anchor="middle" font-size="10.5" font-weight="900" fill="#ffffff">' + p31Esc(badgeTxt) + '</text>' +
+                            '</g>';
+                        return;
+                    }
+                } catch (e) {
+                    console.warn("[p31] v16RenderGhost fallback:", e);
+                }
+                return _orig.v16RenderGhost.apply(this, arguments);
+            };
+        }
+
+        /* 画面切替時に建築シートが残らないよう同期 */
+        if (typeof window.switchMainView === "function" && !window._p31HookSwitch) {
+            window._p31HookSwitch = true;
+            var origSwitch = window.switchMainView;
+            window.switchMainView = function (viewName) {
+                if (viewName !== "showroom" && p31State.sheetMode) {
+                    window.p31CloseSheet(false);
+                }
+                return origSwitch.apply(this, arguments);
+            };
+        }
+
+        p31BindGhostDrag();
     })();
 </script>
 </body>
