@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p27">
+    <meta name="app-version" content="p30">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -3452,18 +3452,29 @@ function v16MaybeSpawnBus() {
 /* 大型車を traffic-layer に置く（向き・積み荷・ハザードが変わったときだけ描き直す） */
 function v16PlaceBig(tLayer, keys, key, gx, gy, sig, htmlFn, zOff = 3) {
     keys.add(key);
-    const p = isoToScreen(gx, gy);
-    let el = tLayer.querySelector(`[data-carkey="${key}"]`);
+    const p = window._p28IsoPos ? window._p28IsoPos(gx, gy) : isoToScreen(gx, gy);
+    const nextZ = Math.round(p.y) + zOff;
+    const initBig = el => {
+        el.className = "absolute pointer-events-none";
+        el.style.left = "0px"; el.style.top = "0px";
+        el.style.width = "1px"; el.style.height = "1px";
+        el._p28Zeroed = true; el._p29s_width = "1px"; el._p29s_height = "1px";
+    };
+    let el = window._p29GetOrCreateCarEl ? window._p29GetOrCreateCarEl(tLayer, key, initBig) : tLayer.querySelector(`[data-carkey="${key}"]`);
     if (!el) {
         el = document.createElement("div");
         el.dataset.carkey = key;
-        el.className = "absolute pointer-events-none";
-        el.style.width = "1px"; el.style.height = "1px";
+        initBig(el);
         tLayer.appendChild(el);
     }
-    el.style.left = `${p.x}px`;
-    el.style.top = `${p.y}px`;
-    el.style.zIndex = Math.round(p.y) + zOff;
+    if (window._p28ApplyPos) {
+        window._p28ApplyPos(el, p.x, p.y, nextZ);
+    } else {
+        const lx = `${Math.round(p.x)}px`, ly = `${Math.round(p.y)}px`, zs = String(nextZ);
+        if (el._p29s_left !== lx) { el._p29s_left = lx; el.style.left = lx; }
+        if (el._p29s_top !== ly) { el._p29s_top = ly; el.style.top = ly; }
+        if (el.style.zIndex !== zs) el.style.zIndex = zs;
+    }
     if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.innerHTML = htmlFn(); }
     return el;
 }
@@ -3721,18 +3732,29 @@ function carrierRender(tLayer, placeCar, activeCarKeys) {
         }
         const key = `carrier-${cd.id}`;
         activeCarKeys.add(key);
-        const p = isoToScreen(cd.tx, cd.ty);
-        let el = tLayer.querySelector(`[data-carkey="${key}"]`);
+        const p = window._p28IsoPos ? window._p28IsoPos(cd.tx, cd.ty) : isoToScreen(cd.tx, cd.ty);
+        const nextZ = Math.round(p.y) + 3;
+        const initCarrier = node => {
+            node.className = "absolute pointer-events-none";
+            node.style.left = "0px"; node.style.top = "0px";
+            node.style.width = "1px"; node.style.height = "1px";
+            node._p28Zeroed = true; node._p29s_width = "1px"; node._p29s_height = "1px";
+        };
+        let el = window._p29GetOrCreateCarEl ? window._p29GetOrCreateCarEl(tLayer, key, initCarrier) : tLayer.querySelector(`[data-carkey="${key}"]`);
         if (!el) {
             el = document.createElement("div");
             el.dataset.carkey = key;
-            el.className = "absolute pointer-events-none";
-            el.style.width = "1px"; el.style.height = "1px";
+            initCarrier(el);
             tLayer.appendChild(el);
         }
-        el.style.left = `${p.x}px`;
-        el.style.top = `${p.y}px`;
-        el.style.zIndex = Math.round(p.y) + 3;
+        if (window._p28ApplyPos) {
+            window._p28ApplyPos(el, p.x, p.y, nextZ);
+        } else {
+            const lx = `${Math.round(p.x)}px`, ly = `${Math.round(p.y)}px`, zs = String(nextZ);
+            if (el._p29s_left !== lx) { el._p29s_left = lx; el.style.left = lx; }
+            if (el._p29s_top !== ly) { el._p29s_top = ly; el.style.top = ly; }
+            if (el.style.zIndex !== zs) el.style.zIndex = zs;
+        }
         const st = cd.style || { type: "flat", livery: V16_LIVERIES[0] };
         const working = ["ramp_down", "unload", "load", "ramp_up"].includes(cd.phase);
         const moving = cd.speed > 0.001;
@@ -3741,15 +3763,21 @@ function carrierRender(tLayer, placeCar, activeCarKeys) {
             el.dataset.sig = sig;
             el.innerHTML = renderCarrierTruckSVG(cd.tdir, { type: st.type, livery: st.livery, topCar: st.topCar, ramp: cd.ramp, car: cd.carOnTruck ? cd.car : null, moving, hazard: working });
         }
-        // 作業員と三角コーン（積み降ろし中だけ）
+        // 作業員と三角コーン（積み降ろし中だけ・200ms間隔で手振り更新）
         const crewKey = `carrier-crew-${cd.id}`;
         if (working) {
             activeCarKeys.add(crewKey);
             if (!cd.crew) cd.crew = generatePerson(true);
-            let ce = tLayer.querySelector(`[data-carkey="${crewKey}"]`);
-            if (!ce) { ce = document.createElement("div"); ce.dataset.carkey = crewKey; ce.className = "absolute pointer-events-none"; ce.style.left = "0px"; ce.style.top = "0px"; tLayer.appendChild(ce); }
-            const csig = `${cd.tdir}_${Math.floor(performance.now() / 500) % 2}`;
-            if (ce.dataset.sig !== csig) { ce.dataset.sig = csig; ce.innerHTML = v16CrewHTML(cd, cd.crew); }
+            const initCrew = node => { node.className = "absolute pointer-events-none"; node.style.left = "0px"; node.style.top = "0px"; node._p29s_left = "0px"; node._p29s_top = "0px"; };
+            let ce = window._p29GetOrCreateCarEl ? window._p29GetOrCreateCarEl(tLayer, crewKey, initCrew) : tLayer.querySelector(`[data-carkey="${crewKey}"]`);
+            if (!ce) { ce = document.createElement("div"); ce.dataset.carkey = crewKey; initCrew(ce); tLayer.appendChild(ce); }
+            const nowMs = performance.now();
+            if (!ce._p29CrewNext || nowMs >= ce._p29CrewNext || ce._p29CrewDir !== cd.tdir) {
+                ce._p29CrewNext = nowMs + 200;
+                ce._p29CrewDir = cd.tdir;
+                const csig = `${cd.tdir}_${Math.floor(nowMs / 500) % 2}`;
+                if (ce.dataset.sig !== csig) { ce.dataset.sig = csig; ce.innerHTML = v16CrewHTML(cd, cd.crew); }
+            }
         }
         if (cd.carOnGround) {
             // スロープ上（積み降ろし中）の車は積載車より手前に重ねる
@@ -8605,31 +8633,47 @@ function updateTrafficAndVisitors() {
     updatePedestrians();
 }
 
-function renderTrafficAndVisitors() {
-    const tLayer = document.getElementById("traffic-layer");
-    const vLayer = document.getElementById("visitors-layer");
+function _p29BaseRenderTrafficAndVisitors() {
+    const layers = window._p29GetLayers ? window._p29GetLayers() : { tLayer: document.getElementById("traffic-layer"), vLayer: document.getElementById("visitors-layer") };
+    const tLayer = layers.tLayer;
+    const vLayer = layers.vLayer;
     if (!tLayer || !vLayer) return;
 
     const activeCarKeys = new Set();
 
-    // 車の描画：位置は毎フレーム更新、SVGは「向き・走行中か」が変わったときだけ描き直す
+    // 車の描画（p29：Mapキャッシュ＋style差分書き込み＋translate指数補間＋SVG差分更新）
     const placeCar = (key, car, gx, gy, dir, isMoving, w, h, zOffset, liftPx = 0) => {
         activeCarKeys.add(key);
-        const pt = isoToScreen(gx, gy);
-        pt.y -= liftPx;   // v16.1：立体駐車場の上段
-        let el = tLayer.querySelector(`[data-carkey="${key}"]`);
+        const pt = window._p28IsoPos ? window._p28IsoPos(gx, gy) : isoToScreen(gx, gy);
+        const targetY = pt.y - liftPx;   // v16.1：立体駐車場の上段
+        const nextZ = Math.round(pt.y) + zOffset + (liftPx ? 2 : 0);
+        const initCar = node => {
+            node.className = "absolute pointer-events-none";
+            node.style.left = "0px";
+            node.style.top = "0px";
+            node.style.transform = "translate(-50%, -62%)";
+            node._p28Zeroed = true;
+            node._p29s_left = "0px";
+            node._p29s_top = "0px";
+        };
+        let el = window._p29GetOrCreateCarEl ? window._p29GetOrCreateCarEl(tLayer, key, initCar) : tLayer.querySelector(`[data-carkey="${key}"]`);
         if (!el) {
             el = document.createElement("div");
             el.dataset.carkey = key;
-            el.className = "absolute pointer-events-none";
-            el.style.width = `${w}px`;
-            el.style.height = `${h}px`;
-            el.style.transform = "translate(-50%, -62%)";
+            initCar(el);
             tLayer.appendChild(el);
         }
-        el.style.left = `${pt.x}px`;
-        el.style.top = `${pt.y}px`;
-        el.style.zIndex = Math.round(pt.y + liftPx) + zOffset + (liftPx ? 2 : 0);
+        const wPx = `${w}px`, hPx = `${h}px`;
+        if (el._p29s_width !== wPx) { el._p29s_width = wPx; el.style.width = wPx; }
+        if (el._p29s_height !== hPx) { el._p29s_height = hPx; el.style.height = hPx; }
+        if (window._p28ApplyPos) {
+            window._p28ApplyPos(el, pt.x, targetY, nextZ);
+        } else {
+            const lx = `${Math.round(pt.x)}px`, ly = `${Math.round(targetY)}px`, zs = String(nextZ);
+            if (el._p29s_left !== lx) { el._p29s_left = lx; el.style.left = lx; }
+            if (el._p29s_top !== ly) { el._p29s_top = ly; el.style.top = ly; }
+            if (el.style.zIndex !== zs) el.style.zIndex = zs;
+        }
         const sig = `${car.id}_${dir}_${isMoving ? 1 : 0}`;
         if (el.dataset.carsig !== sig) {
             el.dataset.carsig = sig;
@@ -8646,14 +8690,17 @@ function renderTrafficAndVisitors() {
         }
         placeCar(`road-${t.id}`, t.car, t.gx, t.gy, t.dir === -1 ? "NW" : "SE", t.curSpeed > 0.005, 92, 62, 0);
     });
-    // v16.3：信号機（灯火が変わったときだけ描き直す）
+    // v16.3：信号機（Mapキャッシュ＋灯火・zIndexが変わったときだけ更新）
+    const sigNowState = v16SignalState();
     [["a", isoToScreen(V16_SIGNAL.stopE, V16_SIDEWALK_GY + 0.82).y], ["b", isoToScreen(V16_SIGNAL.stopW, V16_ROAD_GY1 + 0.2).y]].forEach(([w, y]) => {
         const k = `v16-signal-${w}`;
         activeCarKeys.add(k);
-        let sigEl = tLayer.querySelector(`[data-carkey="${k}"]`);
-        if (!sigEl) { sigEl = document.createElement("div"); sigEl.dataset.carkey = k; sigEl.className = "absolute pointer-events-none"; sigEl.style.cssText = "left:0;top:0;width:1px;height:1px;"; tLayer.appendChild(sigEl); }
-        sigEl.style.zIndex = Math.round(y);
-        if (sigEl.dataset.sig !== v16SignalState()) { sigEl.dataset.sig = v16SignalState(); sigEl.innerHTML = v16SignalHTML(w); }
+        const initSig = node => { node.className = "absolute pointer-events-none"; node.style.cssText = "left:0;top:0;width:1px;height:1px;"; };
+        let sigEl = window._p29GetOrCreateCarEl ? window._p29GetOrCreateCarEl(tLayer, k, initSig) : tLayer.querySelector(`[data-carkey="${k}"]`);
+        if (!sigEl) { sigEl = document.createElement("div"); sigEl.dataset.carkey = k; initSig(sigEl); tLayer.appendChild(sigEl); }
+        if (window._p28SetZ) window._p28SetZ(sigEl, y);
+        else { const zs = String(Math.round(y)); if (sigEl.style.zIndex !== zs) sigEl.style.zIndex = zs; }
+        if (sigEl.dataset.sig !== sigNowState) { sigEl.dataset.sig = sigNowState; sigEl.innerHTML = v16SignalHTML(w); }
     });
     activeVisitors.forEach(v => {
         const isCarMoving = (v.phase === "driving_in" || v.phase === "driving_out") && (v.curSpeed > 0.005);
@@ -8666,46 +8713,64 @@ function renderTrafficAndVisitors() {
     // v16.2：積載車（キャリアカー）と、積み降ろし中の車
     carrierRender(tLayer, placeCar, activeCarKeys);
 
-    Array.from(tLayer.children).forEach(child => {
-        if (!activeCarKeys.has(child.dataset.carkey)) child.remove();
-    });
+    if (window._p29PruneCarEls) {
+        window._p29PruneCarEls(tLayer, activeCarKeys);
+    } else {
+        Array.from(tLayer.children).forEach(child => {
+            if (!activeCarKeys.has(child.dataset.carkey)) child.remove();
+        });
+    }
 
     const activeVisitorKeys = new Set();
 
-    // 人物の描画：歩幅のコマ・向き・表情が変わったときだけSVGを描き直す
+    // 人物の描画（p29：Mapキャッシュ＋style差分書き込み＋translate指数補間＋SVG差分更新）
     const placePerson = (key, person, gx, gy, isWalking, walkPhase, expr, facingLeft, opts) => {
         activeVisitorKeys.add(key);
-        const pt = isoToScreen(gx, gy);
+        const pt = window._p28IsoPos ? window._p28IsoPos(gx, gy) : isoToScreen(gx, gy);
+        const nextZ = Math.round(pt.y) + (opts.zOffset || 0);
         const stepIdx = isWalking ? (Math.floor((walkPhase || 0) * 4) % 16) : 1;
         const sig = `${isWalking ? 1 : 0}_${stepIdx}_${facingLeft ? 1 : 0}_${expr}`;
-        let el = vLayer.querySelector(`[data-viskey="${key}"]`);
-        if (!el) {
-            el = document.createElement("div");
-            el.dataset.viskey = key;
-            el.className = opts.className;
-            el.style.transform = "translate(-50%, -78%)";
+        const initPerson = node => {
+            node.className = opts.className;
+            node.style.left = "0px";
+            node.style.top = "0px";
+            node.style.transform = "translate(-50%, -78%)";
+            node._p28Zeroed = true;
+            node._p29s_left = "0px";
+            node._p29s_top = "0px";
             if (opts.minSize) {
-                el.style.minWidth = "44px";
-                el.style.minHeight = "44px";
+                node.style.minWidth = "44px";
+                node.style.minHeight = "44px";
             }
-            el.innerHTML = `<div class="person-sprite ${opts.spriteSize} drop-shadow"></div>`;
+            node.innerHTML = `<div class="person-sprite ${opts.spriteSize} drop-shadow"></div>`;
             if (opts.onClick) {
-                el.addEventListener("pointerdown", e => e.stopPropagation());
-                el.addEventListener("click", e => {
+                node.addEventListener("pointerdown", e => e.stopPropagation());
+                node.addEventListener("click", e => {
                     e.stopPropagation();
                     opts.onClick(e);
                 });
             }
+        };
+        let el = window._p29GetOrCreateVisEl ? window._p29GetOrCreateVisEl(vLayer, key, initPerson) : vLayer.querySelector(`[data-viskey="${key}"]`);
+        if (!el) {
+            el = document.createElement("div");
+            el.dataset.viskey = key;
+            initPerson(el);
             vLayer.appendChild(el);
         }
         if (el.dataset.psig !== sig) {
             el.dataset.psig = sig;
-            const spr = el.querySelector(".person-sprite");
+            const spr = el._p29Spr || (el._p29Spr = el.querySelector(".person-sprite"));
             if (spr) spr.innerHTML = renderPersonSVG(person, isWalking, walkPhase || 0, expr, facingLeft, { map: true });
         }
-        el.style.left = `${pt.x}px`;
-        el.style.top = `${pt.y}px`;
-        el.style.zIndex = Math.round(pt.y) + (opts.zOffset || 0);
+        if (window._p28ApplyPos) {
+            window._p28ApplyPos(el, pt.x, pt.y, nextZ);
+        } else {
+            const lx = `${Math.round(pt.x)}px`, ly = `${Math.round(pt.y)}px`, zs = String(nextZ);
+            if (el._p29s_left !== lx) { el._p29s_left = lx; el.style.left = lx; }
+            if (el._p29s_top !== ly) { el._p29s_top = ly; el.style.top = ly; }
+            if (el.style.zIndex !== zs) el.style.zIndex = zs;
+        }
     };
 
     // 1. 制服スタッフの巡回
@@ -8748,12 +8813,103 @@ function renderTrafficAndVisitors() {
         });
     });
 
-    Array.from(vLayer.children).forEach(child => {
-        if (!activeVisitorKeys.has(child.dataset.viskey)) child.remove();
-    });
+    if (window._p29PruneVisEls) {
+        window._p29PruneVisEls(vLayer, activeVisitorKeys);
+    } else {
+        Array.from(vLayer.children).forEach(child => {
+            if (!activeVisitorKeys.has(child.dataset.viskey)) child.remove();
+        });
+    }
 
     renderMapLabels(false);
 }
+
+/* ===== p29：多重ラップ（p2・p3・p22・p26）の解析・統合・間引きフック ===== */
+(function () {
+    if (window._p29ChainHooked) return;
+    window._p29ChainHooked = true;
+    var baseFn = _p29BaseRenderTrafficAndVisitors;
+    var currentFn = baseFn;
+    var p2LastRun = 0;
+    var p2LastSig = "";
+    window._p29WrapperLog = ["base:_p29BaseRenderTrafficAndVisitors"];
+
+    function buildP2StateSig() {
+        var vLen = Array.isArray(activeVisitors) ? activeVisitors.length : 0;
+        var rLen = Array.isArray(roadTraffic) ? roadTraffic.length : 0;
+        var sLen = Array.isArray(showroomStaffWalkers) ? showroomStaffWalkers.length : 0;
+        var dLen = Array.isArray(activeDeliveries) ? activeDeliveries.length : 0;
+        var sig = rLen + "_" + vLen + "_" + sLen + "_" + dLen + "_";
+        for (var r = 0; r < rLen; r++) {
+            var t = roadTraffic[r];
+            if (t) sig += t.id + ":" + ((t.curSpeed || 0) > 0.005 ? 1 : 0) + ",";
+        }
+        sig += "|";
+        for (var i = 0; i < vLen; i++) {
+            var v = activeVisitors[i];
+            if (v) sig += v.id + ":" + v.phase + ":" + (v.expression || "") + ":" + ((v.curSpeed || 0) > 0.005 ? 1 : 0) + ",";
+        }
+        sig += "|";
+        for (var j = 0; j < sLen; j++) {
+            var sw = showroomStaffWalkers[j];
+            if (sw) sig += sw.id + ":" + (sw.pauseTimer <= 0 ? 1 : 0) + ",";
+        }
+        var w = (typeof gameState !== "undefined" && gameState) ? (gameState.weather || "") : "";
+        return sig + "|" + w;
+    }
+
+    try {
+        Object.defineProperty(window, "renderTrafficAndVisitors", {
+            configurable: true,
+            enumerable: true,
+            get: function () { return currentFn; },
+            set: function (nextFn) {
+                if (typeof nextFn !== "function" || nextFn === currentFn) return;
+                var sid = (document.currentScript && document.currentScript.id) || "";
+                var src = "";
+                try { src = Function.prototype.toString.call(nextFn); } catch (e) {}
+
+                // 1. p3 ラッパー（data-idle / data-pitch / car-brake-dip）は p26 に統合済みのため無効化
+                if (sid === "p3-script" || src.indexOf("car-brake-dip") !== -1 || src.indexOf("data-pitch") !== -1 || src.indexOf("data-idle") !== -1) {
+                    window._p29WrapperLog.push("disabled:p3");
+                    return;
+                }
+                // 2. p22 ラッパー（冗長な try/catch のみ）は p28 フレーム例外ガードに統合済みのため無効化
+                if (sid === "p22-script" || src.indexOf("baseRenderT22") !== -1) {
+                    window._p29WrapperLog.push("disabled:p22");
+                    return;
+                }
+                // 3. p26 ラッパー（ソフト加減速アニメーション）は有効維持（Mapキャッシュ＆zIndex全走査廃止済み）
+                if (sid === "p26-script" || src.indexOf("_p26SoftPitchMem") !== -1) {
+                    window._p29WrapperLog.push("kept:p26");
+                    currentFn = nextFn;
+                    return;
+                }
+                // 4. p2 ラッパー（carState / mood / スタッフ巡回演出等）は状態変化時または200ms間隔に間引き
+                if (!window._p29Installed && (sid === "p2-script" || src.indexOf("carState") !== -1 || src.indexOf("mood") !== -1 || src.indexOf("p2") !== -1 || !sid)) {
+                    window._p29WrapperLog.push("throttled200ms:" + (sid || "p2"));
+                    var wrappedP2 = nextFn;
+                    currentFn = function () {
+                        var now = performance.now();
+                        var sig = buildP2StateSig();
+                        if (sig !== p2LastSig || (now - p2LastRun) >= 200) {
+                            p2LastSig = sig;
+                            p2LastRun = now;
+                            return wrappedP2.apply(this, arguments);
+                        }
+                        return baseFn.apply(this, arguments);
+                    };
+                    return;
+                }
+                // 5. 将来パッチ（p30以降）の追加ラップはそのまま通す
+                window._p29WrapperLog.push("passthrough:" + (sid || "ext"));
+                currentFn = nextFn;
+            }
+        });
+    } catch (e) {
+        window.renderTrafficAndVisitors = baseFn;
+    }
+})();
 
 function renderMapLabels(force = true) {
     const now = performance.now();
@@ -14721,19 +14877,40 @@ function bootGame() {
             showTitleScreen();
         }
 
-        // 描画＆交通・来客・納車移動ループ（約30fps）
-        let moveStepAcc = 0;
-        setInterval(() => {
-            if (!gameStarted || document.hidden || gameState.speed === 0) return;
-            // 速度に合わせて車や人の動きも進める（1.5倍などの端数は次のフレームへ繰り越し）
-            moveStepAcc += gameState.speed;
-            let guard = 0;
-            while (moveStepAcc >= 1 && guard++ < 4) {
-                updateTrafficAndVisitors();
-                moveStepAcc -= 1;
-            }
-            renderTrafficAndVisitors();
-        }, 33);
+        // 描画＆交通・来客・納車移動ループ（p28：rAF＋経過時間dt蓄積方式）
+        if (!window._p28LoopStarted) {
+            window._p28LoopStarted = true;
+            const P28_STEP_MS = 1000 / 30;
+            let moveStepAcc = 0;
+            let p28LastFrameTs = 0;
+            window._p28FrameDt = 16.6667;
+            const p28MainFrame = ts => {
+                try {
+                    if (!gameStarted || document.hidden || gameState.speed === 0) {
+                        p28LastFrameTs = 0;
+                        moveStepAcc = 0;
+                    } else {
+                        const rawDt = p28LastFrameTs ? (ts - p28LastFrameTs) : 16.6667;
+                        p28LastFrameTs = ts;
+                        // タブ非表示復帰やフレーム落ち時の暴走防止に dt を最大100msへクランプ
+                        const dt = Math.max(0, Math.min(100, rawDt));
+                        window._p28FrameDt = dt;
+                        moveStepAcc += (dt / P28_STEP_MS) * gameState.speed;
+                        let guard = 0;
+                        while (moveStepAcc >= 1 && guard++ < 4) {
+                            updateTrafficAndVisitors();
+                            moveStepAcc -= 1;
+                        }
+                        if (moveStepAcc >= 1) moveStepAcc = moveStepAcc % 1;
+                        renderTrafficAndVisitors();
+                    }
+                } catch (e) {
+                    console.warn("p28 frame guard:", e);
+                }
+                requestAnimationFrame(p28MainFrame);
+            };
+            requestAnimationFrame(p28MainFrame);
+        }
 
         // 日数進行タイマー（0.5秒ごと。p7：1x: 50秒=1日 / 2x: 25秒 / 4x: 約13秒）
         let dayTickAcc = 0;
@@ -44770,43 +44947,14 @@ body.p25-placing-mode:not(.p25-blueprint-on) #visitors-layer {
                     if (!tLayer) return r;
                     const now = performance.now();
 
-                    // 全車DOMの z-index を正確なアイソメトリック深度（top座標）へ統一し、手前/奥の逆転を解消
-                    Array.from(tLayer.children).forEach(function (el) {
-                        const topVal = parseFloat(el.style.top);
-                        if (Number.isFinite(topVal) && topVal > 10) {
-                            const key = el.dataset.carkey || "";
-                            if (key.indexOf("v16-signal-") === 0 || key.indexOf("carrier-crew-") === 0) return;
-                            const isBig = key.indexOf("rtruck-") === 0 || key.indexOf("carrier-") === 0;
-                            el.style.zIndex = String(Math.round(topVal * 2) + (isBig ? 1 : 0));
-                        }
-                    });
+                    // p29：z-index 更新は p28 の _p28SetZ（差分更新）に完全統合済みのため全走査ループを廃止
+                    const carMap = window._p29CarElMap;
 
-                    // 一般車・来店車の自然な微ピッチ（タイヤと一体、クールダウン付き）
-                    const applySoftPitch = function (key, spd) {
-                        const el = tLayer.querySelector('[data-carkey="' + key + '"]');
-                        if (!el) return;
-                        const moving = spd > 0.004;
-                        const m = _p26SoftPitchMem.get(key) || { moving: moving, until: 0 };
-                        if (m.moving !== moving && now > m.until) {
-                            el.classList.remove("p26-brake-soft", "p26-accel-soft");
-                            void el.offsetWidth;
-                            el.classList.add(moving ? "p26-accel-soft" : "p26-brake-soft");
-                            m.until = now + 900;
-                        }
-                        m.moving = moving;
-                        _p26SoftPitchMem.set(key, m);
-                    };
-                    if (Array.isArray(roadTraffic)) {
-                        roadTraffic.forEach(function (t) { if (t && !t.veh) applySoftPitch("road-" + t.id, t.curSpeed || 0); });
+                    // p30：普通車・大型車（トラック・バス・積載車）・来店車・納車車の速度連動＆前後ピッチ（p26-brake-soft / p26-accel-soft 統合）
+                    window._p30P26Integrated = true;
+                    if (typeof window._p30SyncAllVehicles === "function") {
+                        window._p30SyncAllVehicles(tLayer, false);
                     }
-                    if (Array.isArray(activeVisitors)) {
-                        activeVisitors.forEach(function (v) {
-                            if (v && (v.phase === "driving_in" || v.phase === "driving_out")) {
-                                applySoftPitch("vcar-" + v.id, v.curSpeed || 0);
-                            }
-                        });
-                    }
-                    if (_p26SoftPitchMem.size > 120) _p26SoftPitchMem.clear();
                 } catch (e) {}
                 return r;
             };
@@ -47316,6 +47464,593 @@ body.p25-placing-mode:not(.p25-blueprint-on) #visitors-layer {
         };
         if (document.readyState === "complete") setTimeout(boot27, 420);
         else window.addEventListener("load", function () { setTimeout(boot27, 420); });
+    })();
+</script>
+
+<style id="p28-style">
+/* ===== p28：車・人の滑らか移動（translate GPU合成ヒント） ===== */
+#traffic-layer > [data-carkey],
+#visitors-layer > [data-viskey] {
+  will-change: translate;
+}
+body.low-p2 #traffic-layer > [data-carkey],
+body.low-p2 #visitors-layer > [data-viskey] {
+  will-change: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  #traffic-layer > [data-carkey],
+  #visitors-layer > [data-viskey] {
+    will-change: auto;
+  }
+}
+</style>
+<script id="p28-script">
+(function p28Bootstrap() {
+        if (window._p28Installed) return;
+        window._p28Installed = true;
+
+        var supportsTranslate = true;
+        try {
+            if (typeof CSS !== "undefined" && typeof CSS.supports === "function") {
+                supportsTranslate = CSS.supports("translate", "1px 1px");
+            }
+        } catch (e) {
+            supportsTranslate = false;
+        }
+
+        var reducedMotionMQ = null;
+        try {
+            if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+                reducedMotionMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
+            }
+        } catch (e) {
+            reducedMotionMQ = null;
+        }
+
+        /* 浮動小数点のスクリーン座標算出（1px丸め由来の微小カクつきを解消） */
+        window._p28IsoPos = function (gx, gy) {
+            try {
+                if (typeof ISO_ORIGIN_X === "number" && typeof ISO_ORIGIN_Y === "number" &&
+                    typeof TILE_W === "number" && typeof TILE_H === "number") {
+                    return {
+                        x: ISO_ORIGIN_X + (gx - gy) * (TILE_W * 0.5),
+                        y: ISO_ORIGIN_Y + (gx + gy) * (TILE_H * 0.5)
+                    };
+                }
+            } catch (e) {}
+            return isoToScreen(gx, gy);
+        };
+
+        /* zIndex を値が変わったときだけ書き込む共通ヘルパー */
+        window._p28SetZ = function (el, zVal) {
+            if (!el || zVal === undefined || zVal === null) return;
+            var zs = String(Math.round(zVal));
+            if (el._p28z !== zs) {
+                el._p28z = zs;
+                el.style.zIndex = zs;
+            }
+        };
+
+        /* 指数補間＋独立 translate プロパティ適用＋zIndex差分書き込み */
+        window._p28ApplyPos = function (el, tx, ty, zVal) {
+            if (!el) return;
+            el._p28Managed = true;
+            try {
+                if (!Number.isFinite(tx) || !Number.isFinite(ty)) return;
+
+                var cx = el._p28x;
+                var cy = el._p28y;
+                var isNew = (typeof cx !== "number" || typeof cy !== "number");
+                var reduced = !!(reducedMotionMQ && reducedMotionMQ.matches);
+                var dist = isNew ? 0 : Math.hypot(tx - cx, ty - cy);
+
+                // 新規生成直後・80px以上の大移動（ワープ／立体駐車場出入り等）・微差収束・モーション軽減時は即スナップ
+                if (isNew || dist >= 80 || dist < 0.05 || reduced) {
+                    cx = tx;
+                    cy = ty;
+                } else {
+                    // 60fps(16.67ms)換算で差の35%近づくフレームレート非依存の指数補間
+                    var dt = (typeof window._p28FrameDt === "number" && window._p28FrameDt > 0)
+                        ? window._p28FrameDt
+                        : 16.6667;
+                    var alpha = 1 - Math.pow(1 - 0.35, dt / 16.6667);
+                    cx += (tx - cx) * alpha;
+                    cy += (ty - cy) * alpha;
+                }
+
+                el._p28x = cx;
+                el._p28y = cy;
+
+                if (supportsTranslate) {
+                    if (!el._p28Zeroed) {
+                        el.style.left = "0px";
+                        el.style.top = "0px";
+                        el._p28Zeroed = true;
+                    }
+                    var tStr = cx.toFixed(1) + "px " + cy.toFixed(1) + "px";
+                    if (el._p28t !== tStr) {
+                        el._p28t = tStr;
+                        el.style.translate = tStr;
+                    }
+                } else {
+                    var lx = Math.round(cx) + "px";
+                    var ly = Math.round(cy) + "px";
+                    if (el._p28lx !== lx) { el._p28lx = lx; el.style.left = lx; }
+                    if (el._p28ly !== ly) { el._p28ly = ly; el.style.top = ly; }
+                }
+
+                window._p28SetZ(el, zVal);
+            } catch (e) {
+                try {
+                    el.style.left = Math.round(tx) + "px";
+                    el.style.top = Math.round(ty) + "px";
+                    if (zVal !== undefined && zVal !== null) {
+                        var fz = String(Math.round(zVal));
+                        if (el.style.zIndex !== fz) el.style.zIndex = fz;
+                    }
+                } catch (e2) {}
+            }
+        };
+    })();
+</script>
+
+<script id="p29-script">
+(function p29Bootstrap() {
+        if (window._p29Installed) return;
+        window._p29Installed = true;
+
+        if (!(window._p29CarElMap instanceof Map)) window._p29CarElMap = new Map();
+        if (!(window._p29VisElMap instanceof Map)) window._p29VisElMap = new Map();
+
+        /* レイヤーDOM参照キャッシュ（再生成時のみ再取得） */
+        var _cachedTLayer = null;
+        var _cachedVLayer = null;
+        window._p29GetLayers = function () {
+            if (!_cachedTLayer || !_cachedTLayer.isConnected) {
+                _cachedTLayer = document.getElementById("traffic-layer");
+            }
+            if (!_cachedVLayer || !_cachedVLayer.isConnected) {
+                _cachedVLayer = document.getElementById("visitors-layer");
+            }
+            return { tLayer: _cachedTLayer, vLayer: _cachedVLayer };
+        };
+
+        /* 要素の style を値が変わったときだけ書き込む共通ヘルパー */
+        window._p29SetStyle = function (el, prop, val) {
+            if (!el) return;
+            var cacheKey = "_p29s_" + prop;
+            if (el[cacheKey] !== val) {
+                el[cacheKey] = val;
+                el.style[prop] = val;
+            }
+        };
+
+        /* Map キャッシュを使った車両・大型車・信号要素の取得／生成 */
+        window._p29GetOrCreateCarEl = function (tLayer, key, initFn) {
+            var map = window._p29CarElMap;
+            var el = map.get(key);
+            if (!el || !el.isConnected) {
+                el = tLayer.querySelector('[data-carkey="' + key + '"]');
+                if (!el) {
+                    el = document.createElement("div");
+                    el.dataset.carkey = key;
+                    if (typeof initFn === "function") initFn(el);
+                    tLayer.appendChild(el);
+                }
+                map.set(key, el);
+            }
+            return el;
+        };
+
+        /* Map キャッシュを使った人物要素の取得／生成 */
+        window._p29GetOrCreateVisEl = function (vLayer, key, initFn) {
+            var map = window._p29VisElMap;
+            var el = map.get(key);
+            if (!el || !el.isConnected) {
+                el = vLayer.querySelector('[data-viskey="' + key + '"]');
+                if (!el) {
+                    el = document.createElement("div");
+                    el.dataset.viskey = key;
+                    if (typeof initFn === "function") initFn(el);
+                    vLayer.appendChild(el);
+                }
+                map.set(key, el);
+            }
+            return el;
+        };
+
+        /* 不要になった車両DOMを削除し、同時に Map からも消去 */
+        window._p29PruneCarEls = function (tLayer, activeCarKeys) {
+            var map = window._p29CarElMap;
+            map.forEach(function (el, k) {
+                if (!activeCarKeys.has(k)) {
+                    if (el && el.parentNode) el.remove();
+                    map.delete(k);
+                }
+            });
+            // 万一 Map 外に孤立したDOMが存在する場合のみ掃除
+            if (tLayer && tLayer.childElementCount !== map.size) {
+                var children = tLayer.children;
+                for (var i = children.length - 1; i >= 0; i--) {
+                    var ch = children[i];
+                    var ck = ch.dataset ? ch.dataset.carkey : "";
+                    if (!ck || !activeCarKeys.has(ck)) {
+                        ch.remove();
+                        if (ck) map.delete(ck);
+                    } else if (!map.has(ck)) {
+                        map.set(ck, ch);
+                    }
+                }
+            }
+        };
+
+        /* 不要になった人物DOMを削除し、同時に Map からも消去 */
+        window._p29PruneVisEls = function (vLayer, activeVisitorKeys) {
+            var map = window._p29VisElMap;
+            map.forEach(function (el, k) {
+                if (!activeVisitorKeys.has(k)) {
+                    if (el && el.parentNode) el.remove();
+                    map.delete(k);
+                }
+            });
+            if (vLayer && vLayer.childElementCount !== map.size) {
+                var children = vLayer.children;
+                for (var i = children.length - 1; i >= 0; i--) {
+                    var ch = children[i];
+                    var vk = ch.dataset ? ch.dataset.viskey : "";
+                    if (!vk || !activeVisitorKeys.has(vk)) {
+                        ch.remove();
+                        if (vk) map.delete(vk);
+                    } else if (!map.has(vk)) {
+                        map.set(vk, ch);
+                    }
+                }
+            }
+        };
+
+        /* p28 の位置適用ヘルパーも style 差分チェックを強化 */
+        if (typeof window._p28ApplyPos === "function" && !window._p29WrappedP28Pos) {
+            window._p29WrappedP28Pos = true;
+            var origApplyPos = window._p28ApplyPos;
+            window._p28ApplyPos = function (el, tx, ty, zVal) {
+                if (!el) return;
+                if (el._p28Zeroed) {
+                    el._p29s_left = "0px";
+                    el._p29s_top = "0px";
+                }
+                return origApplyPos.apply(this, arguments);
+            };
+        }
+    })();
+</script>
+
+<style id="p30-style">
+/* ===== p30：車両の速度連動ホイール回転・車体上下動・前後加減速ピッチ ===== */
+#traffic-layer .wheel-spin,
+#traffic-layer .wheel-spin-rev {
+  animation-duration: var(--wheel-dur, 0.45s) !important;
+}
+#traffic-layer .p30-stopped .wheel-spin,
+#traffic-layer .p30-stopped .wheel-spin-rev,
+#traffic-layer.p30-world-paused .wheel-spin,
+#traffic-layer.p30-world-paused .wheel-spin-rev {
+  animation-play-state: paused !important;
+}
+/* 速度に応じた車体上下動（タイヤが路面から浮かない範囲で振幅・周期を連動） */
+@keyframes p30SpeedRide {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(var(--bounce-amp, -0.8px)); }
+}
+#traffic-layer .car-bounce {
+  animation: p30SpeedRide var(--bounce-dur, 0.34s) ease-in-out infinite !important;
+}
+#traffic-layer .p30-stopped .car-bounce,
+#traffic-layer.p30-world-paused .car-bounce {
+  animation-play-state: paused !important;
+}
+/* 加減速時の車体前後ピッチ（p26-brake-soft / p26-accel-soft を活かして1系統に整理） */
+#traffic-layer .p26-brake-soft,
+#traffic-layer .p26-accel-soft {
+  animation: none !important;
+}
+#traffic-layer .p30-pitch-target {
+  transform-box: fill-box;
+  transform-origin: 50% 74%;
+}
+#traffic-layer .p30-big-wrap {
+  position: relative;
+  transform-origin: 0px -14px;
+}
+@keyframes p30BrakePitch {
+  0%   { transform: rotate(0deg) translateY(0px); }
+  30%  { transform: rotate(calc(1.45deg * var(--pitch-sign, 1))) translateY(0.85px); }
+  70%  { transform: rotate(calc(-0.35deg * var(--pitch-sign, 1))) translateY(-0.2px); }
+  100% { transform: rotate(0deg) translateY(0px); }
+}
+@keyframes p30AccelPitch {
+  0%   { transform: rotate(0deg) translateY(0px); }
+  28%  { transform: rotate(calc(-1.35deg * var(--pitch-sign, 1))) translateY(-0.65px); }
+  70%  { transform: rotate(calc(0.28deg * var(--pitch-sign, 1))) translateY(0.15px); }
+  100% { transform: rotate(0deg) translateY(0px); }
+}
+#traffic-layer .p26-brake-soft .p30-pitch-target {
+  animation: p30BrakePitch 0.46s cubic-bezier(0.22, 0.85, 0.35, 1) !important;
+}
+#traffic-layer .p26-accel-soft .p30-pitch-target {
+  animation: p30AccelPitch 0.44s cubic-bezier(0.22, 0.85, 0.35, 1) !important;
+}
+/* 軽量モード・モーション軽減時はアニメーションを停止 */
+body.low-p2 #traffic-layer .wheel-spin,
+body.low-p2 #traffic-layer .wheel-spin-rev,
+body.low-p2 #traffic-layer .car-bounce,
+body.low-p2 #traffic-layer .p30-pitch-target {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #traffic-layer .wheel-spin,
+  #traffic-layer .wheel-spin-rev,
+  #traffic-layer .car-bounce,
+  #traffic-layer .p30-pitch-target {
+    animation: none !important;
+  }
+}
+</style>
+<script id="p30-script">
+(function p30Bootstrap() {
+        if (window._p30Installed) return;
+        window._p30Installed = true;
+
+        /* 5段階（＋停止）の速度量子化テーブル（effSpeed = curSpeed * gameState.speed） */
+        var SPEED_TIERS = [
+            { max: 0.002, wheelDur: "1.10s", bounceDur: "0.48s", bounceAmp: "0px",     bigAmp: "0px",     stopped: true  }, // 0: 停止
+            { max: 0.016, wheelDur: "0.92s", bounceDur: "0.46s", bounceAmp: "-0.35px", bigAmp: "-0.25px", stopped: false }, // 1: 徐行・発進直後・スロープ
+            { max: 0.028, wheelDur: "0.58s", bounceDur: "0.37s", bounceAmp: "-0.65px", bigAmp: "-0.40px", stopped: false }, // 2: 低速・構内・トラック
+            { max: 0.044, wheelDur: "0.38s", bounceDur: "0.30s", bounceAmp: "-0.95px", bigAmp: "-0.55px", stopped: false }, // 3: 通常巡航
+            { max: 0.082, wheelDur: "0.24s", bounceDur: "0.24s", bounceAmp: "-1.20px", bigAmp: "-0.70px", stopped: false }, // 4: 高速・2倍速
+            { max: 999,   wheelDur: "0.14s", bounceDur: "0.19s", bounceAmp: "-1.45px", bigAmp: "-0.85px", stopped: false }  // 5: 超高速・4倍速
+        ];
+
+        function resolveTier(effSpeed) {
+            if (!Number.isFinite(effSpeed) || effSpeed <= SPEED_TIERS[0].max) return 0;
+            for (var i = 1; i < SPEED_TIERS.length; i++) {
+                if (effSpeed <= SPEED_TIERS[i].max) return i;
+            }
+            return SPEED_TIERS.length - 1;
+        }
+
+        /* 1. 普通車SVG（renderIsoCarSVG）に .p30-pitch-target を付与（足元影は路面に固定） */
+        if (typeof renderIsoCarSVG === "function" && !window._p30WrappedCarSvg) {
+            window._p30WrappedCarSvg = true;
+            var origCarSvg = renderIsoCarSVG;
+            renderIsoCarSVG = function (car, dir, isMoving) {
+                var html = origCarSvg.apply(this, arguments);
+                try {
+                    if (!html || html.indexOf("p30-pitch-target") !== -1) return html;
+                    var defsEnd = html.indexOf("</defs>");
+                    if (defsEnd !== -1) {
+                        var gOpenEnd = html.indexOf(">", defsEnd + 7);
+                        var gCloseLast = html.lastIndexOf("</g>");
+                        if (gOpenEnd !== -1 && gCloseLast > gOpenEnd) {
+                            // 足元影2枚（opacity="0.35"/> の直後）は外に残して路面へ固定
+                            var shMark = 'opacity="0.35"/>';
+                            var shIdx = html.indexOf(shMark, gOpenEnd + 1);
+                            var wrapStart = (shIdx !== -1 && shIdx < gOpenEnd + 700)
+                                ? (shIdx + shMark.length)
+                                : (gOpenEnd + 1);
+                            return html.slice(0, wrapStart) +
+                                '<g class="p30-pitch-target">' +
+                                html.slice(wrapStart, gCloseLast) +
+                                "</g>" +
+                                html.slice(gCloseLast);
+                        }
+                    }
+                } catch (e) {}
+                return html;
+            };
+        }
+
+        /* 2. 大型車SVG（renderCarrierTruckSVG：キャリアカー・トラック・バス）に
+              回転ホイールスポーク・車体バウンド・前後ピッチターゲットを追加（地面影は固定） */
+        if (typeof renderCarrierTruckSVG === "function" && !window._p30WrappedTruckSvg) {
+            window._p30WrappedTruckSvg = true;
+            var origTruckSvg = renderCarrierTruckSVG;
+            renderCarrierTruckSVG = function (dir, opts) {
+                var html = origTruckSvg.apply(this, arguments);
+                try {
+                    if (!html || html.indexOf("p30-big-wrap") !== -1) return html;
+                    var o = opts || {};
+                    var d = dir || "SE";
+                    var moving = !!o.moving;
+                    // 大型車は画面座標直描き（右向きSE/NE=時計回りwheel-spin、左向きNW/SW=反時計回りwheel-spin-rev）
+                    var spinCls = moving ? ((d === "NW" || d === "SW") ? "wheel-spin-rev" : "wheel-spin") : "";
+
+                    if (spinCls) {
+                        html = html.replace(
+                            /<ellipse cx="([-\d.]+)" cy="([-\d.]+)" rx="3\.8" ry="4\.3" fill="#9ca3af" stroke="#4b5563" stroke-width="\.8"\/>/g,
+                            function (match, cxStr, cyStr) {
+                                var cx = parseFloat(cxStr);
+                                var cy = parseFloat(cyStr);
+                                var spokes =
+                                    '<g class="' + spinCls + '">' +
+                                        '<line x1="' + (cx - 3.1).toFixed(1) + '" y1="' + cy.toFixed(1) + '" x2="' + (cx + 3.1).toFixed(1) + '" y2="' + cy.toFixed(1) + '" stroke="#1f2937" stroke-width="1.05" stroke-linecap="round"/>' +
+                                        '<line x1="' + cx.toFixed(1) + '" y1="' + (cy - 3.5).toFixed(1) + '" x2="' + cx.toFixed(1) + '" y2="' + (cy + 3.5).toFixed(1) + '" stroke="#1f2937" stroke-width="1.05" stroke-linecap="round"/>' +
+                                    "</g>";
+                                return match + spokes;
+                            }
+                        );
+                    }
+
+                    // 地面の接地影ポリゴンを外側に分離し、車体・タイヤ・荷台を一体でピッチ＆バウンド
+                    var shadowLayer = "";
+                    var shRe = /<polygon points="([^"]+)" fill="#000" opacity="\.3"\/>/;
+                    var shMatch = shRe.exec(html);
+                    if (shMatch) {
+                        shadowLayer = '<svg width="1" height="1" style="position:absolute; left:0; top:0; overflow:visible;">' + shMatch[0] + "</svg>";
+                        html = html.replace(shRe, "");
+                    }
+
+                    var bounceCls = moving ? " car-bounce" : "";
+                    return shadowLayer +
+                        '<div class="p30-pitch-target p30-big-wrap"><div class="p30-big-bounce' + bounceCls + '">' +
+                        html +
+                        "</div></div>";
+                } catch (e) {}
+                return html;
+            };
+        }
+
+        /* 3. 車両ごとの速度量子化・CSS変数差分更新・加減速前後ピッチ統合コントローラ */
+        var pitchMem = new Map();
+
+        window._p30UpdateVehicle = function (tLayer, key, curSpeed, dir, isBig, skipPitch) {
+            try {
+                if (!tLayer || !key) return;
+                var map = window._p29CarElMap;
+                var el = (map && map.get(key)) || tLayer.querySelector('[data-carkey="' + key + '"]');
+                if (!el) return;
+
+                var lowFx = (typeof appSettings !== "undefined" && appSettings && !!appSettings.lowFx);
+                var gameSpd = (typeof gameState !== "undefined" && gameState && !document.hidden)
+                    ? (Number(gameState.speed) || 0)
+                    : 0;
+                var rawSpd = Math.max(0, Number(curSpeed) || 0);
+                var effSpd = lowFx ? 0 : (rawSpd * gameSpd);
+
+                // 進行方向に応じた前後ピッチ符号（減速でフロント沈み込み・加速でフロント持ち上げ）
+                // 普通車は内側グループがSW/NEでscale(-1,1)反転されるため NW/NE が -1、
+                // 大型車は画面座標直描きのため左向き NW/SW が -1
+                var sign = isBig
+                    ? ((dir === "NW" || dir === "SW") ? "-1" : "1")
+                    : ((dir === "NW" || dir === "NE") ? "-1" : "1");
+                if (el._p30Sign !== sign) {
+                    el._p30Sign = sign;
+                    el.style.setProperty("--pitch-sign", sign);
+                }
+
+                // 速度を5段階（＋停止）に量子化し、段階が変わったときだけ CSS 変数を更新
+                var tier = resolveTier(effSpd);
+                if (el._p30Tier !== tier) {
+                    el._p30Tier = tier;
+                    var spec = SPEED_TIERS[tier];
+                    el.style.setProperty("--wheel-dur", spec.wheelDur);
+                    el.style.setProperty("--bounce-dur", spec.bounceDur);
+                    el.style.setProperty("--bounce-amp", isBig ? spec.bigAmp : spec.bounceAmp);
+                    el.classList.toggle("p30-stopped", spec.stopped);
+                }
+
+                if (skipPitch || lowFx || gameSpd === 0) return;
+
+                // p26-brake-soft / p26-accel-soft クラスを活かして前後傾きピッチを発火
+                var now = performance.now();
+                var m = pitchMem.get(key);
+                if (!m) {
+                    pitchMem.set(key, { spd: rawSpd, moving: rawSpd > 0.004, until: 0 });
+                    return;
+                }
+
+                var moving = rawSpd > 0.004;
+                var delta = rawSpd - m.spd;
+                var action = null;
+
+                if (now >= m.until) {
+                    if (m.moving && !moving) {
+                        action = "brake"; // 停車した瞬間：ノーズダイブ
+                    } else if (!m.moving && moving) {
+                        action = "accel"; // 発進した瞬間：リアスクワット
+                    } else if (moving && delta <= -0.009) {
+                        action = "brake"; // 赤信号・前車接近の急減速：ノーズダイブ
+                    } else if (moving && m.spd <= 0.015 && delta >= 0.009) {
+                        action = "accel"; // 徐行からの再加速：リアスクワット
+                    }
+                }
+
+                if (action) {
+                    el.classList.remove("p26-brake-soft", "p26-accel-soft");
+                    if (el._p30LastPitch === action) {
+                        void el.offsetWidth;
+                    }
+                    el._p30LastPitch = action;
+                    el.classList.add(action === "brake" ? "p26-brake-soft" : "p26-accel-soft");
+                    m.until = now + 700;
+                }
+
+                m.spd = rawSpd;
+                m.moving = moving;
+                if (pitchMem.size > 160) pitchMem.clear();
+            } catch (e) {}
+        };
+
+        /* 全車両（普通車・大型車・来店車・納車車・積載車）へ一括適用する共通実行関数 */
+        window._p30SyncAllVehicles = function (tLayer, skipSmallPitch) {
+            if (!tLayer) return;
+            var paused = (typeof gameState === "undefined" || !gameState || (Number(gameState.speed) || 0) === 0);
+            tLayer.classList.toggle("p30-world-paused", paused);
+
+            if (Array.isArray(roadTraffic)) {
+                roadTraffic.forEach(function (t) {
+                    if (!t) return;
+                    var d = t.dir === -1 ? "NW" : "SE";
+                    if (t.veh) window._p30UpdateVehicle(tLayer, "rtruck-" + t.id, t.curSpeed || 0, d, true, false);
+                    else window._p30UpdateVehicle(tLayer, "road-" + t.id, t.curSpeed || 0, d, false, !!skipSmallPitch);
+                });
+            }
+            if (Array.isArray(activeVisitors)) {
+                activeVisitors.forEach(function (v) {
+                    if (v && !v.carHidden && (v.phase === "driving_in" || v.phase === "driving_out")) {
+                        window._p30UpdateVehicle(tLayer, "vcar-" + v.id, v.curSpeed || 0, v.carDir || "SE", false, !!skipSmallPitch);
+                    }
+                });
+            }
+            if (Array.isArray(activeDeliveries)) {
+                activeDeliveries.forEach(function (d) {
+                    if (d && d.phase === "driving_out") {
+                        window._p30UpdateVehicle(tLayer, "deliv-car-" + d.id, d.curSpeed || 0, d.carDir || "SE", false, false);
+                    }
+                });
+            }
+            if (Array.isArray(carrierDeliveries)) {
+                carrierDeliveries.forEach(function (cd) {
+                    if (!cd || cd.phase === "queued") return;
+                    window._p30UpdateVehicle(tLayer, "carrier-" + cd.id, cd.speed || 0, cd.tdir || "SE", true, false);
+                    if (cd.carOnGround) {
+                        var cSpd = cd.carMoving ? (cd.carStage === "ramp" ? 0.014 : 0.026) : 0;
+                        window._p30UpdateVehicle(tLayer, "carrier-car-" + cd.id, cSpd, cd.carDir || "SE", false, false);
+                    }
+                });
+            }
+        };
+
+        /* 一時停止ボタン押下時にも即座に全車の車輪回転・上下動を止める */
+        if (typeof v81SyncSpeedUI === "function" && !window._p30WrappedSpeedUi) {
+            window._p30WrappedSpeedUi = true;
+            var origSpeedUi = v81SyncSpeedUI;
+            v81SyncSpeedUI = function () {
+                var r = origSpeedUi.apply(this, arguments);
+                try {
+                    var tLayer = document.getElementById("traffic-layer");
+                    if (tLayer && typeof gameState !== "undefined" && gameState) {
+                        tLayer.classList.toggle("p30-world-paused", (Number(gameState.speed) || 0) === 0);
+                    }
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* フォールバック：p26 置換がスキップされた環境でも p29 パススルー経由で確実に動作させる */
+        setTimeout(function () {
+            if (!window._p30P26Integrated && typeof renderTrafficAndVisitors === "function" && !window._p30FallbackHooked) {
+                window._p30FallbackHooked = true;
+                var origRender = renderTrafficAndVisitors;
+                renderTrafficAndVisitors = function () {
+                    var r = origRender.apply(this, arguments);
+                    try {
+                        var tLayer = (window._p29GetLayers && window._p29GetLayers().tLayer) || document.getElementById("traffic-layer");
+                        window._p30SyncAllVehicles(tLayer, true);
+                    } catch (e) {}
+                    return r;
+                };
+            }
+        }, 0);
     })();
 </script>
 </body>
