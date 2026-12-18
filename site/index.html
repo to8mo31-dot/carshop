@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p34">
+    <meta name="app-version" content="p35">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -49926,6 +49926,64 @@ body.p31-build-active #grid-svg .p34-dup-hide {
         };
 
         p34InstallPinchSafeGhostDrag();
+    })();
+</script>
+
+<script id="p35-script">
+(function p35Bootstrap() {
+        if (window._p35Installed) return;
+        window._p35Installed = true;
+
+        var _added = [];
+
+        function p35Cleanup() {
+            try {
+                var gs = (typeof gameState !== "undefined") ? gameState : null;
+                var st = gs && gs.p15;
+                if (st && st.owned) {
+                    for (var i = 0; i < _added.length; i++) delete st.owned[_added[i]];
+                }
+            } catch (e) {}
+            _added = [];
+        }
+
+        function p35BeforeP15Guard(ev) {
+            try {
+                if (_added.length) p35Cleanup();
+                if (typeof v16BuildMode === "undefined" || !v16BuildMode || !v16BuildMode.on) return;
+                if (typeof v16CellOwned !== "function") return;
+                if (ev.target && ev.target.closest && ev.target.closest("button")) return;
+                var gs = (typeof gameState !== "undefined") ? gameState : null;
+                var st = gs && gs.p15;
+                if (!st || !st.owned) return;
+                var b = (typeof v16OwnedBounds === "function") ? v16OwnedBounds() : { x0: 0, x1: 12, y0: 0, y1: 12 };
+                for (var y = b.y0; y < b.y1; y++) {
+                    for (var x = b.x0; x < b.x1; x++) {
+                        var k = x + "," + y;
+                        if (st.owned[k]) continue;
+                        if (v16CellOwned(x, y)) {
+                            st.owned[k] = true;
+                            _added.push(k);
+                        }
+                    }
+                }
+                if (_added.length) {
+                    /* ガードが stopPropagation した場合でも必ず戻す */
+                    setTimeout(p35Cleanup, 0);
+                }
+            } catch (err) {
+                console.warn("[p35] sync fallback:", err);
+                p35Cleanup();
+            }
+        }
+
+        /* window キャプチャ → #iso-viewport キャプチャ（p15ガード）より前に実行される */
+        window.addEventListener("click", p35BeforeP15Guard, true);
+        /* 通常はバブリング到達時にも戻す（setTimeout との二重実行は安全） */
+        window.addEventListener("click", p35Cleanup, false);
+        /* セーブ直前に紛れ込まないよう、念のため pagehide / visibilitychange でも戻す */
+        window.addEventListener("pagehide", p35Cleanup, true);
+        document.addEventListener("visibilitychange", function () { if (document.hidden) p35Cleanup(); });
     })();
 </script>
 </body>
