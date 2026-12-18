@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p35">
+    <meta name="app-version" content="p36">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -49984,6 +49984,358 @@ body.p31-build-active #grid-svg .p34-dup-hide {
         /* セーブ直前に紛れ込まないよう、念のため pagehide / visibilitychange でも戻す */
         window.addEventListener("pagehide", p35Cleanup, true);
         document.addEventListener("visibilitychange", function () { if (document.hidden) p35Cleanup(); });
+    })();
+</script>
+
+<style id="p36-style">
+/* ===== p36：初回配置上部パネル重なり解消・回転コメント非表示 ===== */
+/* 1. ライブ初回配置中：背後の通常ヘッダー(#v9-hud)とチュートリアルを完全非表示にして重なりを防止 */
+body.p23-live-setup #v9-hud {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+body.p23-live-setup #tutorial-bubble,
+body.p23-live-setup #p4-digest,
+body.p23-live-setup .p4-digest {
+  display: none !important;
+}
+/* 2. ライブ初回配置の上部パネルをスリム化（下部HUDと重複するチップ行を整理） */
+#p23-setup-top {
+  top: max(6px, env(safe-area-inset-top, 6px)) !important;
+  width: min(96vw, 500px) !important;
+  z-index: 9945 !important;
+}
+#p23-setup-top .p23-top-card {
+  padding: 7px 10px !important;
+}
+#p23-setup-top .p23-top-hint {
+  font-size: 10px !important;
+  margin-top: 3px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#p23-setup-top .p23-stat-chips {
+  display: none !important;
+}
+#p23-setup-top .p25-bar-wrap {
+  margin-top: 4px !important;
+  padding-top: 4px !important;
+}
+#p23-setup-top .p25-legend {
+  gap: 3px 6px !important;
+  margin-top: 4px !important;
+  font-size: 9px !important;
+}
+/* 通知スタック（トースト等）が上部パネルの裏や上に重ならないよう下へ自動退避 */
+body.p23-live-setup #v9-notice-stack {
+  top: calc(var(--p36-setup-top-bottom, 124px) + 6px) !important;
+  z-index: 9940 !important;
+}
+/* 画面高さが狭い端末ではさらにコンパクトにしてマップ視界を確保 */
+@media (max-height: 700px) {
+  #p23-setup-top .p23-top-card { padding: 5px 8px !important; }
+  #p23-setup-top .p25-legend { display: none !important; }
+  #p23-setup-hud .p23-hud-card { padding: 7px 8px !important; }
+}
+/* STEP 1/2 の初回建物選択モーダル：自動挿入の閉じるボタンが右上テキストに被るのを防止 */
+#modal-card.p36-setup-step1 > .v9-modal-x {
+  display: none !important;
+}
+/* 3. 入り口・設備の回転時にマップ上へ出る吹き出しコメントを非表示 */
+#p23-rot-fx,
+.p23-rot-pop {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+</style>
+<script id="p36-script">
+(function p36Bootstrap() {
+        if (window._p36Installed) return;
+        window._p36Installed = true;
+
+        var _orig = {
+            updateGridConnectivity: typeof window.updateGridConnectivity === "function" ? window.updateGridConnectivity : null,
+            p31RenderGridOverlay: typeof window.p31RenderGridOverlay === "function" ? window.p31RenderGridOverlay : null,
+            showToast: typeof window.showToast === "function" ? window.showToast : null,
+            p22RotateShopNow: typeof window.p22RotateShopNow === "function" ? window.p22RotateShopNow : null,
+            p22RotateWorkshopNow: typeof window.p22RotateWorkshopNow === "function" ? window.p22RotateWorkshopNow : null,
+            p22CycleBuildDir: typeof window.p22CycleBuildDir === "function" ? window.p22CycleBuildDir : null,
+            openModal: typeof window.openModal === "function" ? window.openModal : null,
+            p23EnterLiveSetup: typeof window.p23EnterLiveSetup === "function" ? window.p23EnterLiveSetup : null,
+            p23ExitLiveSetup: typeof window.p23ExitLiveSetup === "function" ? window.p23ExitLiveSetup : null,
+            p25ToggleBlueprint: typeof window.p25ToggleBlueprint === "function" ? window.p25ToggleBlueprint : null,
+            p25ToggleCamLock: typeof window.p25ToggleCamLock === "function" ? window.p25ToggleCamLock : null
+        };
+        window._p36Orig = _orig;
+
+        /* ====================================================================
+           A. 建築モード「✕ 展示」赤ラベルの根本修正（所有ヤード通行仕様と整合）
+           ==================================================================== */
+        function p36Key(x, y) {
+            return Math.floor(x) + "," + Math.floor(y);
+        }
+
+        function p36InRect(x, y, rx, ry, w, h) {
+            return x >= rx && x < rx + w && y >= ry && y < ry + h;
+        }
+
+        function p36CellPassableYard(x, y, p15Owned, p15Blds, bldRects) {
+            var k = p36Key(x, y);
+            var owned = (typeof v16CellOwned === "function" && v16CellOwned(x, y)) || !!(p15Owned && p15Owned[k]);
+            if (!owned) return false;
+            if (p15Blds && p15Blds[k]) return false;
+            for (var i = 0; i < bldRects.length; i++) {
+                var r = bldRects[i];
+                if (p36InRect(x, y, r.gx, r.gy, r.w, r.h)) return false;
+            }
+            return true;
+        }
+
+        function p36SyncConnectivityWithYardRules() {
+            try {
+                if (typeof gameState === "undefined" || !gameState) return;
+                if (typeof v16Conn !== "object" || !v16Conn || !v16Conn.status) return;
+                // p15/p20 による自由ヤード通行が有効なときだけ再計算
+                if (!gameState.p15 || !gameState.p15.owned) return;
+                if (typeof v16Items !== "function" || typeof v16Cells !== "function" || typeof v16Neighbors !== "function") return;
+
+                var items = v16Items();
+                var p15Owned = gameState.p15.owned;
+                var p15Blds = gameState.p15.buildings || null;
+                var p17 = gameState.p17 || null;
+                var gateRow = (typeof V16_GATE_ROW === "number") ? V16_GATE_ROW : 11;
+
+                // 通り抜けできない大型建物（店舗・建設済み作業場）の矩形を収集
+                var bldRects = [];
+                for (var bi = 0; bi < items.length; bi++) {
+                    var bit = items[bi];
+                    if (!bit || bit.p20GhostPit) continue;
+                    if (bit.type === "showroom" || bit.type === "pit") {
+                        var bsz = (typeof v16ItemSize === "function") ? v16ItemSize(bit) : [bit.w || 2, bit.h || 2];
+                        bldRects.push({ gx: bit.gx, gy: bit.gy, w: bsz[0], h: bsz[1] });
+                    }
+                }
+
+                // 出入口ゲートから開始して、所有敷地内の通行可能マスをBFS探索
+                var starts = [];
+                var seen = new Set();
+                var q = [];
+                var pushStart = function (gx, gy) {
+                    var k = p36Key(gx, gy);
+                    if (seen.has(k)) return;
+                    if (!p36CellPassableYard(gx, gy, p15Owned, p15Blds, bldRects)) return;
+                    seen.add(k);
+                    q.push([gx, gy]);
+                    starts.push([gx, gy]);
+                };
+
+                for (var gi = 0; gi < items.length; gi++) {
+                    var git = items[gi];
+                    if (!git || typeof V16_GATE_TYPES === "undefined" || !V16_GATE_TYPES.includes(git.type)) continue;
+                    var gd = typeof v16Def === "function" ? v16Def(git.type) : { entry: true };
+                    if (!gd.entry) continue;
+                    var gCells = v16Cells(git);
+                    for (var c = 0; c < gCells.length; c++) pushStart(gCells[c][0], gCells[c][1]);
+                }
+                if (p17 && Array.isArray(p17.gates)) {
+                    for (var j = 0; j < p17.gates.length; j++) {
+                        pushStart(p17.gates[j], gateRow);
+                    }
+                }
+
+                var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+                var guard = 0;
+                while (q.length > 0 && guard++ < 2000) {
+                    var cur = q.shift();
+                    for (var di = 0; di < 4; di++) {
+                        var nx = cur[0] + dirs[di][0];
+                        var ny = cur[1] + dirs[di][1];
+                        var nk = p36Key(nx, ny);
+                        if (seen.has(nk)) continue;
+                        if (!p36CellPassableYard(nx, ny, p15Owned, p15Blds, bldRects)) continue;
+                        seen.add(nk);
+                        q.push([nx, ny]);
+                    }
+                }
+
+                // 各施設の到達判定を更新（自マスまたは隣接マスが到達可能なら OK）
+                var badCount = 0;
+                for (var ii = 0; ii < items.length; ii++) {
+                    var it = items[ii];
+                    if (!it) continue;
+                    if (it.p20GhostPit) {
+                        v16Conn.status[it.uid] = { ok: true, veh: true, ped: true, need: null };
+                        continue;
+                    }
+                    if (typeof V16_PATH_TYPES !== "undefined" && V16_PATH_TYPES.includes(it.type)) {
+                        v16Conn.status[it.uid] = { ok: true, veh: true, ped: true, need: null };
+                        continue;
+                    }
+                    if (typeof V16_DECO_TYPES !== "undefined" && V16_DECO_TYPES.includes(it.type)) {
+                        v16Conn.status[it.uid] = { ok: true, veh: true, ped: true, need: null };
+                        continue;
+                    }
+
+                    var cells = v16Cells(it);
+                    var nbrs = v16Neighbors(it);
+                    var reached = false;
+                    for (var a = 0; a < cells.length && !reached; a++) {
+                        if (seen.has(p36Key(cells[a][0], cells[a][1]))) reached = true;
+                    }
+                    for (var n = 0; n < nbrs.length && !reached; n++) {
+                        if (seen.has(p36Key(nbrs[n][0], nbrs[n][1]))) reached = true;
+                    }
+                    // 出入口ゲートが未検出だった場合の安全フォールバック
+                    if (!starts.length) reached = true;
+
+                    v16Conn.status[it.uid] = {
+                        ok: reached,
+                        veh: reached,
+                        ped: reached,
+                        need: reached ? null : (it.type === "showroom" ? "ped" : "veh")
+                    };
+                    if (!reached) badCount++;
+                }
+
+                v16Conn.veh = seen;
+                v16Conn.ped = seen;
+                v16Conn.sig = items.length + ":" + badCount;
+            } catch (err) {
+                console.warn("[p36] connectivity sync fallback:", err);
+            }
+        }
+
+        if (_orig.updateGridConnectivity) {
+            window.updateGridConnectivity = function () {
+                var r = _orig.updateGridConnectivity.apply(this, arguments);
+                p36SyncConnectivityWithYardRules();
+                return v16Conn || r;
+            };
+        }
+
+        /* 建築モードのオーバーレイ描画直前に接続状態を最新化＋未建設ピットの重複ラベルを除去 */
+        if (_orig.p31RenderGridOverlay) {
+            window.p31RenderGridOverlay = function () {
+                try {
+                    if (typeof window.updateGridConnectivity === "function") {
+                        window.updateGridConnectivity();
+                    }
+                } catch (e) {}
+
+                var r = _orig.p31RenderGridOverlay.apply(this, arguments);
+
+                try {
+                    // 未建設の作業場（p20GhostPit: true）が店舗の上に「✓ ピット」ラベルを重ねるのを防ぐ
+                    var labelSvg = document.getElementById("p31-label-svg");
+                    if (labelSvg && typeof v16Items === "function") {
+                        var hasGhostPit = v16Items().some(function (it) { return it && it.p20GhostPit; });
+                        if (hasGhostPit) {
+                            var gs = labelSvg.querySelectorAll("g");
+                            for (var i = 0; i < gs.length; i++) {
+                                var txt = (gs[i].textContent || "").trim();
+                                if (txt === "✓ ピット" || txt === "✕ ピット") {
+                                    gs[i].remove();
+                                }
+                            }
+                        }
+                    }
+                } catch (e2) {}
+                return r;
+            };
+        }
+
+        /* ====================================================================
+           B. 初回配置画面の上部パネル重なり解消（動的オフセット＆テキスト整理）
+           ==================================================================== */
+        function p36SyncSetupTopLayout() {
+            try {
+                var topEl = document.getElementById("p23-setup-top");
+                if (!topEl || !document.body.classList.contains("p23-live-setup")) {
+                    document.documentElement.style.removeProperty("--p36-setup-top-bottom");
+                    return;
+                }
+                // ヒント文を1行で収まる簡潔表現へ整理（折り返しによる高さ肥大化を防止）
+                var hint = topEl.querySelector(".p23-top-hint");
+                if (hint) {
+                    hint.textContent = "空きマスをタップ＝配置 ／ パーツをタップ＝🔄回転";
+                }
+                var rect = topEl.getBoundingClientRect();
+                if (rect && rect.bottom > 0) {
+                    document.documentElement.style.setProperty("--p36-setup-top-bottom", Math.ceil(rect.bottom) + "px");
+                }
+            } catch (e) {}
+        }
+
+        ["p23EnterLiveSetup", "p23ExitLiveSetup", "p25ToggleBlueprint", "p25ToggleCamLock"].forEach(function (fnName) {
+            if (_orig[fnName]) {
+                window[fnName] = function () {
+                    var r = _orig[fnName].apply(this, arguments);
+                    setTimeout(p36SyncSetupTopLayout, 40);
+                    return r;
+                };
+            }
+        });
+
+        window.addEventListener("resize", function () {
+            if (document.body.classList.contains("p23-live-setup")) {
+                setTimeout(p36SyncSetupTopLayout, 40);
+            }
+        });
+
+        /* STEP 1/2 初回建物選択モーダルの右上重なり防止 */
+        if (_orig.openModal) {
+            window.openModal = function () {
+                var r = _orig.openModal.apply(this, arguments);
+                try {
+                    var card = document.getElementById("modal-card");
+                    if (card) {
+                        var isStep1 = !!(card.querySelector(".p17-arch-grid") && !card.querySelector('button[onclick*="closeModal"]'));
+                        card.classList.toggle("p36-setup-step1", isStep1);
+                    }
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* ====================================================================
+           C. 建物の入り口・設備を回転したときの不要なコメント（トースト）を完全非表示
+           ==================================================================== */
+        var _p36MuteRotToast = false;
+        var P36_ROT_MSG_RE = /(?:出入り口を|の向きを|配置向きを|回転したい店舗)/;
+
+        if (_orig.showToast) {
+            window.showToast = function (msg) {
+                try {
+                    if (_p36MuteRotToast) return;
+                    if (typeof msg === "string" && P36_ROT_MSG_RE.test(msg)) return;
+                } catch (e) {}
+                return _orig.showToast.apply(this, arguments);
+            };
+        }
+
+        ["p22RotateShopNow", "p22RotateWorkshopNow", "p22CycleBuildDir"].forEach(function (fnName) {
+            if (_orig[fnName]) {
+                window[fnName] = function () {
+                    _p36MuteRotToast = true;
+                    try {
+                        return _orig[fnName].apply(this, arguments);
+                    } finally {
+                        _p36MuteRotToast = false;
+                    }
+                };
+            }
+        });
+
+        /* 起動時の初回同期 */
+        setTimeout(function () {
+            try {
+                if (typeof window.updateGridConnectivity === "function") window.updateGridConnectivity();
+                if (document.body.classList.contains("p23-live-setup")) p36SyncSetupTopLayout();
+            } catch (e) {}
+        }, 250);
     })();
 </script>
 </body>
