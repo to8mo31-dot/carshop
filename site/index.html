@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p37">
+    <meta name="app-version" content="p38">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -50435,6 +50435,84 @@ body.p23-live-setup #v9-notice-stack {
             };
         }
     })();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style id="p38-style">
+body,button,input,select{font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif!important}
+#game-shell .ui-btn{border-radius:999px!important}
+</style>
+<script id="p38-script">
+(function(){
+if(window._p38)return;window._p38=1;
+const INK="#4b342c";
+const P0=(u,v,z,s)=>[80+(u*s-v)*44,76+(u*s+v)*22-z*42];
+const f=p=>p[0].toFixed(1)+" "+p[1].toFixed(1);
+const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+const smooth=a=>"M"+f(mid(a[a.length-1],a[0]))+a.map((p,i)=>"Q"+f(p)+" "+f(mid(p,a[(i+1)%a.length]))).join("")+"Z";
+const soft=a=>{const L=(p,q)=>[p[0]+(q[0]-p[0])*.25,p[1]+(q[1]-p[1])*.25],n=a.length;return"M"+a.map((p,i)=>f(L(p,a[(i+n-1)%n]))+"Q"+f(p)+" "+f(L(p,a[(i+1)%n]))).join("L")+"Z";};
+function hull(p){p=p.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const x=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const half=l=>{const h=[];for(const q of l){while(h.length>1&&x(h[h.length-2],h[h.length-1],q)<=0)h.pop();h.push(q);}h.pop();return h;};return half(p).concat(half(p.slice().reverse()));}
+const path=(d,fill,sw=1.5,ex="")=>`<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round" ${ex}/>`;
+const SPEC={ /* 長さ 幅 底 ボンネット 屋根 窓下前後 屋根前後 */
+kei:[.76,.50,.14,.46,.92,.46,-.68,.26,-.64],compact:[.82,.52,.14,.44,.82,.42,-.70,.14,-.56],
+sedan:[.94,.52,.13,.43,.78,.42,-.62,.14,-.42],minivan:[.98,.55,.15,.48,.96,.58,-.90,.28,-.84],
+suv:[.90,.56,.20,.56,.94,.42,-.80,.16,-.72],sports:[.94,.54,.11,.38,.70,.30,-.66,0,-.42],
+supercar:[.98,.58,.10,.34,.64,.38,-.70,.02,-.46],camper:[1.0,.58,.17,.50,1.08,.62,-.94,.66,-.90],
+pickup:[1.0,.56,.20,.54,.92,.46,-.20,.22,-.16],roadster:[.88,.52,.11,.40,.64,.28,-.52,.14,-.34],
+retrovan:[.94,.54,.15,.52,.96,.82,-.86,.66,-.80]};
+renderIsoCarSVG=function(car,dir="SW",isMoving=false){
+ if(!car)return"";
+ if(dir===false)dir="SW";if(dir===true)dir="SE";
+ const rear=dir[0]==="N",s=rear?-1:1,mir=dir==="SW"||dir==="NE";
+ const bt=SPEC[car.bodyType]?car.bodyType:"sedan";
+ let[L,W,zB,deck,zR,cf,cr,rf,rr]=SPEC[bt];
+ const look=typeof v11Look==="function"?v11Look(car.modelId):{len:1,hgt:1};
+ const yr=car.year||2015,k=look.len||1;
+ L*=k;cf*=k;cr*=k;rf*=k;rr*=k;zR=deck+(zR-deck)*(look.hgt||1);
+ const col=(car.color&&car.color.hex)||"#e8806a";
+ const cus=car.customs||[];
+ const e=yr<1990?.3:yr>=2015?.65:.5; /* 昭和は角め、令和は丸め */
+ const P=(u,v,z)=>P0(u,v,z,s);
+ const ring=(a,b,w,z)=>Array.from({length:24},(_,i)=>{const t=i/24*Math.PI*2,c=Math.cos(t),n=Math.sin(t);return P((a+b)/2+(b-a)/2*Math.sign(c)*Math.abs(c)**e,w*Math.sign(n)*Math.abs(n)**e,z);});
+ const dot=(p,r,fill,sw=1)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${fill}" stroke="${INK}" stroke-width="${sw}"/>`;
+ const top=ring(-L*.95,L*.95,W*.93,deck);
+ let o=path(smooth(hull(ring(-L*.96,L*.96,W*.94,zB).concat(ring(-L,L,W,(zB+deck)/2),top))),col,1.8);
+ o+=`<path d="${smooth(top)}" fill="#fff" opacity=".3"/>`;
+ o+=`<path d="M${f(P(-L*.7,W,deck-.1))}L${f(P(L*.7,W,deck-.1))}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>`;
+ if(bt==="pickup")o+=path(smooth(ring(-L*.86,cr-.08,W*.75,deck)),"#6d5248",1.2);
+ /* 客室 */
+ const open=bt==="roadster";
+ const side=(u,t)=>P(u,W*(.92-.16*t),deck+(zR-deck)*t);
+ if(!open){
+  o+=path(smooth(hull(ring(cr,cf,W*.92,deck).concat(ring(rr,rf,W*.76,zR)))),col,1.8);
+  const g="#bfe6f2",m=(cf+cr)/2,mt=(rf+rr)/2;
+  o+=path(soft([side(cf-.08,.1),side(m+.03,.1),side(mt+.03,.82),side(rf-.03,.82)]),g,1.1);
+  o+=path(soft([side(m-.05,.1),side(cr+.09,.1),side(rr+.04,.82),side(mt-.05,.82)]),g,1.1);
+  const b=rear?cr:cf,t=rear?rr:rf,z1=deck+(zR-deck)*.12,z2=deck+(zR-deck)*.84;
+  o+=path(soft([P(b,W*.68,z1),P(b,-W*.68,z1),P(t,-W*.62,z2),P(t,W*.62,z2)]),g,1.1);
+  o+=`<path d="M${f(P(b,W*.4,z1+.04))}L${f(P(t,W*.15,z2-.05))}" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>`;
+  o+=path(smooth(ring(rr,rf,W*.74,zR+.02)),col,1.3)+`<path d="${smooth(ring(rr+.08,rf-.08,W*.4,zR+.04))}" fill="#fff" opacity=".35"/>`;
+ }else{
+  o+=path(smooth(ring(cr,cf,W*.72,deck)),"#8a5a44",1.2);
+  o+=path(soft([P(cf,W*.8,deck),P(cf,-W*.8,deck),P(rf,-W*.7,zR),P(rf,W*.7,zR)]),"#bfe6f2",1.3,'opacity=".85"');
+ }
+ /* 顔 */
+ const end=rear?-L:L,z=deck-.1;
+ [-1,1].forEach(n=>{const p=P(end*.97,n*W*.6,z);o+=rear?dot(p,3,"#ff6b5e"):dot(p,3.8,"#fff6c2",1.3)+dot([p[0]-1,p[1]-1],1.1,"#fff",0);});
+ if(!rear)o+=`<path d="M${f(P(L*1.01,W*.24,z-.05))}Q${f(P(L*1.02,0,z-.17))} ${f(P(L*1.01,-W*.24,z-.05))}" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`;
+ if(cus.includes("aero"))o+=path(soft([P(-L*.98,W*.8,deck+.14),P(-L*.98,-W*.8,deck+.14),P(-L*.76,-W*.8,deck+.16),P(-L*.76,W*.8,deck+.16)]),col,1.3);
+ /* タイヤ */
+ const r=.19*(bt==="suv"||bt==="pickup"?1.12:1),hub=cus.includes("wheel")?"#ffd25a":"#fff3e0";
+ const spin=isMoving?(rear?"wheel-spin":"wheel-spin-rev"):"";
+ [-.6,.62].forEach(a=>{const p=P(a*L,W,r*.95);o+=`<g transform="matrix(${44*r},${22*r},0,${-42*r},${f(p).replace(" ",",")})"><circle r="1.22" fill="${INK}"/><circle r="1" fill="#5a4a48"/><g class="${spin}"><circle r=".58" fill="${hub}"/><path d="M-.4 0H.4M0-.4V.4" stroke="${INK}" stroke-width=".16" stroke-linecap="round"/></g></g>`;});
+ if((car.washProgress??80)<45)[[-.3,.3],[.2,.26],[.45,.34]].forEach(d=>o+=`<ellipse cx="${P(d[0]*L,W,d[1])[0]}" cy="${P(d[0]*L,W,d[1])[1]}" rx="3.5" ry="2" fill="#8a6a48" opacity=".65"/>`);
+ if(cus.includes("coat")||car.p9ProFinish){const p=P(rf,W*.5,zR+.2);o+=`<path d="M${f(p)}q1 5 6 6q-5 1-6 6q-1-5-6-6q5-1 6-6z" fill="#fff" stroke="#f2b134"/>`;}
+ const sh=P(0,0,0);
+ return`<svg viewBox="0 0 160 112" class="w-full h-full overflow-visible"><g ${mir?'transform="translate(160,0) scale(-1,1)"':""}><ellipse cx="${sh[0]}" cy="${sh[1]+3}" rx="${(L*52).toFixed(0)}" ry="17" transform="rotate(${26.6*s} ${sh[0]} ${sh[1]})" fill="#4b342c" opacity=".22"/><g class="p30-pitch-target"><g class="${isMoving?"car-bounce":""}">${o}</g></g></g></svg>`;
+};
+/* 人物：頭を大きくして親しみやすい2.5頭身寄りに */
+const person=renderPersonSVG;
+renderPersonSVG=function(){return person.apply(this,arguments).replace(/scale\(1\.0\) translate\(-33\.4 -31\)/g,"scale(1.3) translate(-33.4 -31)");};
+})();
 </script>
 </body>
 </html>
