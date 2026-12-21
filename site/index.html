@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p36">
+    <meta name="app-version" content="p37">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -50336,6 +50336,104 @@ body.p23-live-setup #v9-notice-stack {
                 if (document.body.classList.contains("p23-live-setup")) p36SyncSetupTopLayout();
             } catch (e) {}
         }, 250);
+    })();
+</script>
+
+<style id="p37-style">
+/* ===== p37：キャラ名前プレート最前面化・重なり順整理・UI人物枠の安定化 ===== */
+/* 1. 商談（p26）・修理相談（p27）・会話ステージ（p11）：キャラを背面(z:1)、名前を最前面(z:10)へ */
+.p26-actor, .p27-actor, .p11-actor {
+  isolation: isolate;
+}
+.p26-actor-fig, .p27-actor-fig, .p11-actor-fig {
+  position: relative !important;
+  z-index: 1 !important;
+}
+.p26-actor-name, .p27-actor-name, .p11-actor-tag {
+  position: relative !important;
+  z-index: 10 !important;
+  margin-top: 1px !important;
+  max-width: 88px !important;
+  background: rgba(16, 14, 12, 0.94) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65) !important;
+}
+.p11-actor-tag {
+  max-width: 96px !important;
+}
+/* 感情ポップ（✨💖💦💭）がキャラの後ろに隠れたり上端で見切れるのを防止 */
+.p26-actor .p11-emo-burst,
+.p27-actor .p11-emo-burst,
+.p11-actor .p11-emo-burst {
+  z-index: 12 !important;
+  top: -2px !important;
+}
+/* 中央ゲージ（購入意欲・満足度／信頼度・解明度）も左右キャラより前面に保護 */
+.p26-mid-hud, .p27-mid-hud {
+  position: relative !important;
+  z-index: 6 !important;
+}
+/* 2. UI用バストアップ人物SVGのはみ出し防止（全身表示 viewBox='0 0 64 90' は除外） */
+.p26-actor-fig svg,
+.p27-actor-fig svg,
+.p11-actor-fig svg,
+#modal-card svg.p37-ui-portrait,
+#view-negotiation svg.p37-ui-portrait,
+#view-office svg.p37-ui-portrait {
+  overflow: hidden !important;
+}
+/* 3. その他UIで名前・ラベルが後ろに回りうる箇所の予防補正 */
+.v16-lv-chip {
+  z-index: 5 !important;
+}
+#p12-int-preview .p12-int-decor-layer {
+  z-index: 12 !important;
+}
+#p12-int-preview {
+  padding-bottom: 24px !important;
+}
+</style>
+<script id="p37-script">
+(function p37Bootstrap() {
+        if (window._p37Installed) return;
+        window._p37Installed = true;
+
+        var _orig = {
+            renderPersonSVG: typeof window.renderPersonSVG === "function" ? window.renderPersonSVG : null
+        };
+        window._p37Orig = _orig;
+
+        /* UI用のバストアップ人物SVGのみ viewBox と overflow を整えて、
+           下半身が枠外へはみ出して名前やボタンに被る不具合を全画面で解消 */
+        if (_orig.renderPersonSVG) {
+            window.renderPersonSVG = function (p, isWalking, walkPhase, expression, facingLeft, opts) {
+                var html = _orig.renderPersonSVG.apply(this, arguments);
+                try {
+                    if (!html || typeof html !== "string") return html;
+                    // マップ上の全身キャラ・全身試着プレビュー（opts.map === true）はそのまま維持
+                    if (opts && opts.map) return html;
+
+                    return html.replace(/<svg\b([^>]*)>/i, function (openTag, attrs) {
+                        var nextAttrs = attrs
+                            // 帽子・王冠の上端が切れず、腰位置で綺麗に収まるバストアップ範囲へ調整
+                            .replace(/viewBox="15 11\.5 34 42"/, 'viewBox="14 9 36 44"')
+                            // 下半身のはみ出しをSVG枠内で綺麗にクリップ
+                            .replace(/\boverflow-visible\b/, "overflow-hidden p37-ui-portrait");
+
+                        if (nextAttrs.indexOf("p37-ui-portrait") === -1) {
+                            if (/class="([^"]*)"/.test(nextAttrs)) {
+                                nextAttrs = nextAttrs.replace(/class="([^"]*)"/, 'class="$1 overflow-hidden p37-ui-portrait"');
+                            } else {
+                                nextAttrs += ' class="overflow-hidden p37-ui-portrait"';
+                            }
+                        }
+                        return "<svg" + nextAttrs + ">";
+                    });
+                } catch (err) {
+                    console.warn("[p37] renderPersonSVG fallback:", err);
+                    return html;
+                }
+            };
+        }
     })();
 </script>
 </body>
