@@ -1,16 +1,25 @@
 {
   "name": "まちかどカーショップ物語",
-  "short_name": "まちかどカーショップ",
-  "description": "街角の小さな中古車屋さんを、のんびり育てる経営ゲーム。",
-  "lang": "ja",
-  "start_url": "./index.html",
+  "short_name": "まちかどカーショップ物語",
+  "description": "街角の小さな中古車屋さんを育て、仕入れ・整備・商談・店舗拡張で名店を目指す経営シミュレーションゲームです。",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#141210",
-  "theme_color": "#1c1917",
+  "orientation": "portrait-primary",
+  "background_color": "#0f1729",
+  "theme_color": "#1e293b",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }

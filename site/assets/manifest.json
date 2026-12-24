@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "style": "anime_tycoon_v2",
+  "shops": {
+    "galva_wood": {
+      "src": "assets/shops/galva_wood.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 1,
+      "flipX": false
+    },
+    "workshop": {
+      "src": "assets/shops/workshop.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 1,
+      "flipX": false
+    }
+  },
+  "cars": {
+    "sports_sw": {
+      "src": "assets/cars/sports_sw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "suv_sw": {
+      "src": "assets/cars/suv_sw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "kei_sw": {
+      "src": "assets/cars/kei_sw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    }
+  },
+  "stalls": {},
+  "decos": {},
+  "tiles": {}
+}

@@ -1,6 +1,14 @@
+# Cloudflare Pages / Workers 向け HTTP レスポンスヘッダー設定
+/*
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/manifest.json
+  Cache-Control: public, max-age=0, must-revalidate
+
 /sw.js
-  Cache-Control: no-cache
-/index.html
-  Cache-Control: no-cache
-/manifest.webmanifest
-  Content-Type: application/manifest+json
+  Cache-Control: no-cache, no-store, must-revalidate
