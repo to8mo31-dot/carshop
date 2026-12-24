@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p45">
+    <meta name="app-version" content="p49">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -51086,6 +51086,3695 @@ body.low-p2 #p45-natural-layer .p45-grain-fill {
                 setTimeout(boot45, 700);
             });
         }
+    })();
+</script>
+
+<style id="p46-style">
+/* ===== p46：街の歩行者＆自転車レイヤー・建築シート道路デザイン選択UI ===== */
+#p46-street-life-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+#p46-street-life-layer > [data-p46key] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  will-change: translate;
+}
+body.p25-placing-mode.p25-blueprint-on #p46-street-life-layer {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+body.p25-placing-mode:not(.p25-blueprint-on) #p46-street-life-layer {
+  opacity: 0.72 !important;
+}
+body.low-p2 #p46-street-life-layer > [data-p46key] {
+  will-change: auto;
+}
+body.low-p2 #p46-street-life-layer .wheel-spin,
+body.low-p2 #p46-street-life-layer .wheel-spin-rev,
+body.low-p2 #p46-street-life-layer .p46-dog-bob {
+  animation: none !important;
+}
+@keyframes p46DogBob {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-1.8px); }
+}
+#p46-street-life-layer .p46-dog-bob {
+  animation: p46DogBob 0.34s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  #p46-street-life-layer > [data-p46key] { will-change: auto; }
+  #p46-street-life-layer .wheel-spin,
+  #p46-street-life-layer .wheel-spin-rev,
+  #p46-street-life-layer .p46-dog-bob {
+    animation: none !important;
+  }
+}
+/* 建築下部シート内の道路デザイン6種ミニ切替バー */
+.p46-rstyle-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 2px 1px 4px;
+  margin-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+  flex-shrink: 0;
+}
+.p46-rstyle-pill {
+  flex: 0 0 auto;
+  min-height: 28px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: #14171c;
+  border: 1px solid #4a535e;
+  color: #d6d3d1;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.p46-rstyle-pill.is-on {
+  border-color: #fbbf24;
+  background: rgba(245, 158, 11, 0.24);
+  color: #fef08a;
+}
+.p46-rstyle-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  display: inline-block;
+}
+</style>
+<script id="p46-script">
+(function p46Bootstrap() {
+        if (window._p46Installed) return;
+        window._p46Installed = true;
+
+        var _orig = {
+            v16CellOwned: typeof window.v16CellOwned === "function" ? window.v16CellOwned : null,
+            v16OwnedBounds: typeof window.v16OwnedBounds === "function" ? window.v16OwnedBounds : null,
+            v16PlaceNew: typeof window.v16PlaceNew === "function" ? window.v16PlaceNew : null,
+            v16RemoveItem: typeof window.v16RemoveItem === "function" ? window.v16RemoveItem : null,
+            v16MoveItem: typeof window.v16MoveItem === "function" ? window.v16MoveItem : null,
+            v16RenderGridSvg: typeof window.v16RenderGridSvg === "function" ? window.v16RenderGridSvg : null,
+            v16EntryRoute: typeof window.v16EntryRoute === "function" ? window.v16EntryRoute : null,
+            v16ExitRoute: typeof window.v16ExitRoute === "function" ? window.v16ExitRoute : null,
+            carrierPlan: typeof window.carrierPlan === "function" ? window.carrierPlan : null,
+            carrierRender: typeof window.carrierRender === "function" ? window.carrierRender : null,
+            updateTrafficAndVisitors: typeof window.updateTrafficAndVisitors === "function" ? window.updateTrafficAndVisitors : null,
+            renderTrafficAndVisitors: typeof window.renderTrafficAndVisitors === "function" ? window.renderTrafficAndVisitors : null,
+            p31RenderBuildSheet: typeof window.p31RenderBuildSheet === "function" ? window.p31RenderBuildSheet : null,
+            loadGame: typeof window.loadGame === "function" ? window.loadGame : null,
+            startGameSession: typeof window.startGameSession === "function" ? window.startGameSession : null
+        };
+        window._p46Orig = _orig;
+
+        var P46_ROAD_STYLES = [
+            { id: "asphalt",  label: "アスファルト", color: "#464442" },
+            { id: "gravel",   label: "砂利道",       color: "#b5ab99" },
+            { id: "cobble",   label: "石畳",         color: "#8a857c" },
+            { id: "sleeper",  label: "枕木",         color: "#7a5436" },
+            { id: "brick",    label: "レンガ",       color: "#a64b35" },
+            { id: "concrete", label: "コンクリ",     color: "#bebbb4" }
+        ];
+
+        function p46Key(gx, gy) { return Math.floor(gx) + "," + Math.floor(gy); }
+        function p46Parse(k) {
+            var p = String(k).split(",");
+            return { gx: parseInt(p[0], 10), gy: parseInt(p[1], 10) };
+        }
+        function p46RoadGy() {
+            return (typeof V16_SIDEWALK_GY === "number" && V16_SIDEWALK_GY >= 6) ? Math.round(V16_SIDEWALK_GY) : 12;
+        }
+        function p46PolyStr(pts) {
+            return pts.map(function (q) {
+                var p = isoToScreen(q[0], q[1]);
+                return p.x + "," + p.y;
+            }).join(" ");
+        }
+
+        function p46EnsureState() {
+            var gs = (typeof gameState !== "undefined") ? gameState : null;
+            if (!gs) return null;
+            if (!gs.p46 || typeof gs.p46 !== "object") {
+                gs.p46 = { sidewalks: {}, v16Gates: {}, v16Decos: {} };
+            }
+            if (!gs.p46.sidewalks || typeof gs.p46.sidewalks !== "object") gs.p46.sidewalks = {};
+            if (!gs.p46.v16Gates || typeof gs.p46.v16Gates !== "object") gs.p46.v16Gates = {};
+            if (!gs.p46.v16Decos || typeof gs.p46.v16Decos !== "object") gs.p46.v16Decos = {};
+            if (!gs.p20 || typeof gs.p20 !== "object") {
+                gs.p20 = { roads: {}, selectedStyle: "asphalt", migrated: true };
+            }
+            if (!gs.p20.roads || typeof gs.p20.roads !== "object") gs.p20.roads = {};
+            return gs.p46;
+        }
+        window.p46EnsureState = p46EnsureState;
+
+        function p46IsCellBuildable(gx, gy) {
+            var gs = (typeof gameState !== "undefined") ? gameState : null;
+            if (!gs) return false;
+            var fx = Math.floor(gx + 0.001), fy = Math.floor(gy + 0.001);
+            if (gs.p15 && gs.p15.owned) {
+                var k = fx + "," + fy;
+                return !!gs.p15.owned[k] && !(gs.p15.buildings && gs.p15.buildings[k]);
+            }
+            return _orig.v16CellOwned ? _orig.v16CellOwned(fx, fy) : (fx >= 0 && fx < 12 && fy >= 0 && fy < 12);
+        }
+
+        /* ====================================================================
+           PART 1：道路・歩道・ゲート・装飾が「🏗️ 建築」で消えずに確実に描画される修正
+           ==================================================================== */
+
+        /* v16CellOwned / v16OwnedBounds を p15.owned（6×6〜30×30の実所有敷地）へ完全同期 */
+        if (_orig.v16CellOwned) {
+            window.v16CellOwned = function (gx, gy) {
+                try {
+                    var gs = (typeof gameState !== "undefined") ? gameState : null;
+                    if (gs && gs.p15 && gs.p15.owned) {
+                        var k = Math.floor(gx + 0.001) + "," + Math.floor(gy + 0.001);
+                        return !!gs.p15.owned[k];
+                    }
+                } catch (e) {}
+                return _orig.v16CellOwned.apply(this, arguments);
+            };
+        }
+
+        if (_orig.v16OwnedBounds) {
+            window.v16OwnedBounds = function () {
+                try {
+                    var gs = (typeof gameState !== "undefined") ? gameState : null;
+                    if (gs && gs.p15 && gs.p15.owned) {
+                        var keys = Object.keys(gs.p15.owned);
+                        if (keys.length > 0) {
+                            var x0 = 999, x1 = -999, y0 = 999, y1 = -999;
+                            for (var i = 0; i < keys.length; i++) {
+                                var pt = p46Parse(keys[i]);
+                                if (!Number.isFinite(pt.gx) || !Number.isFinite(pt.gy)) continue;
+                                if (pt.gx < x0) x0 = pt.gx;
+                                if (pt.gx + 1 > x1) x1 = pt.gx + 1;
+                                if (pt.gy < y0) y0 = pt.gy;
+                                if (pt.gy + 1 > y1) y1 = pt.gy + 1;
+                            }
+                            if (x0 < x1 && y0 < y1) return { x0: x0, x1: x1, y0: y0, y1: y1 };
+                        }
+                    }
+                } catch (e) {}
+                return _orig.v16OwnedBounds.apply(this, arguments);
+            };
+        }
+
+        /* p20SyncGridItems 実行後に消されてしまう sidewalk_tile / gate_* / deco_* を gridItems へ復元 */
+        function p46RehydrateGridItems() {
+            var gs = (typeof gameState !== "undefined") ? gameState : null;
+            var st = p46EnsureState();
+            if (!gs || !st || !Array.isArray(gs.gridItems)) return;
+
+            var maxUid = 0;
+            var existingMap = new Map();
+            for (var i = 0; i < gs.gridItems.length; i++) {
+                var it = gs.gridItems[i];
+                if (!it) continue;
+                if ((it.uid || 0) > maxUid) maxUid = it.uid;
+                existingMap.set(it.type + ":" + it.gx + "," + it.gy, it);
+            }
+
+            // 1. 歩道（sidewalk_tile）
+            Object.keys(st.sidewalks).forEach(function (k) {
+                var pt = p46Parse(k);
+                if (!p46IsCellBuildable(pt.gx, pt.gy)) return;
+                if (!existingMap.has("sidewalk_tile:" + k)) {
+                    var item = { uid: ++maxUid, type: "sidewalk_tile", gx: pt.gx, gy: pt.gy, w: 1, h: 1 };
+                    gs.gridItems.push(item);
+                    existingMap.set("sidewalk_tile:" + k, item);
+                }
+            });
+
+            // 2. 建築モードから建てたゲート（gate_carrier / gate_arch / gate_exit 等）
+            Object.keys(st.v16Gates).forEach(function (k) {
+                var g = st.v16Gates[k];
+                if (!g || !g.type) return;
+                if (!p46IsCellBuildable(g.gx, g.gy)) return;
+                // 同座標に p20 が自動生成した gate_normal があれば差し替える
+                if (g.type !== "gate_normal") {
+                    gs.gridItems = gs.gridItems.filter(function (x) {
+                        return !(x && x.type === "gate_normal" && x.gx >= g.gx && x.gx < g.gx + (g.w || 1) && x.gy === g.gy);
+                    });
+                }
+                if (!existingMap.has(g.type + ":" + k)) {
+                    var gItem = { uid: ++maxUid, type: g.type, gx: g.gx, gy: g.gy, w: g.w || 1, h: g.h || 1 };
+                    gs.gridItems.push(gItem);
+                    existingMap.set(g.type + ":" + k, gItem);
+                }
+            });
+
+            // 3. 建築モードから建てた装飾（deco_*）
+            Object.keys(st.v16Decos).forEach(function (k) {
+                var dType = st.v16Decos[k];
+                var pt = p46Parse(k);
+                if (!dType || !p46IsCellBuildable(pt.gx, pt.gy)) return;
+                if (!existingMap.has(dType + ":" + k)) {
+                    var dItem = { uid: ++maxUid, type: dType, gx: pt.gx, gy: pt.gy, w: 1, h: 1 };
+                    gs.gridItems.push(dItem);
+                    existingMap.set(dType + ":" + k, dItem);
+                }
+            });
+        }
+
+        /* 歩道（sidewalk_tile）を #grid-svg へ美しくシームレス描画 */
+        function p46RenderSidewalksOnGridSvg() {
+            var svg = document.getElementById("grid-svg");
+            var st = p46EnsureState();
+            if (!svg || !st || typeof isoToScreen !== "function") return;
+
+            var old = svg.querySelector("#p46-sidewalks-layer");
+            if (old) old.remove();
+
+            var swKeys = Object.keys(st.sidewalks || {});
+            if (!swKeys.length) return;
+
+            var roads = (gameState && gameState.p20 && gameState.p20.roads) || {};
+            var gates = (gameState && gameState.p17 && gameState.p17.gates) || [];
+            var gateRow = p46RoadGy() - 1;
+            var isConnected = function (x, y) {
+                var k = p46Key(x, y);
+                return !!(st.sidewalks[k] || roads[k] || (y === gateRow && gates.includes(x)));
+            };
+
+            var isBuild = document.body.classList.contains("p45-build-mode");
+            var parts = [];
+            for (var i = 0; i < swKeys.length; i++) {
+                var k = swKeys[i];
+                var pt = p46Parse(k);
+                if (!p46IsCellBuildable(pt.gx, pt.gy)) continue;
+                var gx = pt.gx, gy = pt.gy;
+                var poly = p46PolyStr([[gx, gy], [gx + 1, gy], [gx + 1, gy + 1], [gx, gy + 1]]);
+                // 舗装タイル本体（p45 の通常モードでは継ぎ目が出ないよう同色ストローク）
+                parts.push(
+                    '<polygon class="p45-road-seamless" points="' + poly + '" fill="#d8d1c3" stroke="' + (isBuild ? "#a8a092" : "#d8d1c3") + '" stroke-width="' + (isBuild ? "0.9" : "1.7") + '"/>'
+                );
+                // 自然な石材ペービングの控えめなディテール（十字目地は薄めに）
+                var m1 = isoToScreen(gx + 0.5, gy + 0.08), m2 = isoToScreen(gx + 0.5, gy + 0.92);
+                var m3 = isoToScreen(gx + 0.08, gy + 0.5), m4 = isoToScreen(gx + 0.92, gy + 0.5);
+                parts.push(
+                    '<path d="M' + m1.x + ' ' + m1.y + 'L' + m2.x + ' ' + m2.y + 'M' + m3.x + ' ' + m3.y + 'L' + m4.x + ' ' + m4.y + '" stroke="#b8b0a2" stroke-width="0.65" opacity="0.32"/>'
+                );
+                // 未接続の外周だけ上品な白系縁石ライン
+                var edges = [
+                    { ok: isConnected(gx, gy - 1), a: [gx, gy], b: [gx + 1, gy] },
+                    { ok: isConnected(gx, gy + 1) || gy === gateRow, a: [gx, gy + 1], b: [gx + 1, gy + 1] },
+                    { ok: isConnected(gx - 1, gy), a: [gx, gy], b: [gx, gy + 1] },
+                    { ok: isConnected(gx + 1, gy), a: [gx + 1, gy], b: [gx + 1, gy + 1] }
+                ];
+                for (var e = 0; e < edges.length; e++) {
+                    if (edges[e].ok) continue;
+                    var pa = isoToScreen(edges[e].a[0], edges[e].a[1]);
+                    var pb = isoToScreen(edges[e].b[0], edges[e].b[1]);
+                    parts.push('<line x1="' + pa.x + '" y1="' + pa.y + '" x2="' + pb.x + '" y2="' + pb.y + '" stroke="#ebe5da" stroke-width="1.5" opacity="0.82"/>');
+                }
+            }
+
+            if (parts.length) {
+                var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("id", "p46-sidewalks-layer");
+                g.setAttribute("pointer-events", "none");
+                g.innerHTML = parts.join("");
+                svg.appendChild(g);
+            }
+        }
+
+        /* v16PlaceNew ラップ：建築モードで設置した道路・歩道・ゲート・装飾を永続同期！ */
+        if (_orig.v16PlaceNew) {
+            window.v16PlaceNew = function (type, gx, gy, opts) {
+                var st = p46EnsureState();
+                var k = p46Key(gx, gy);
+                var prevRoad = null, hadPrevRoad = false;
+                var prevSw = false;
+                var prevGate = null, addedP17Gate = [];
+                var prevDeco = null;
+
+                // 事前に p20.roads / p46 へ予約登録しておくことで、v16PlaceNew 内部の
+                // v16AfterGridChange() -> p20RenderGridSvg() -> p20SyncGridItems() が即座に描画する！
+                var preValid = false;
+                try {
+                    var d = typeof v16Def === "function" ? v16Def(type) : { cost: 0, w: 1, h: 1 };
+                    var chk = typeof v16CanPlace === "function" ? v16CanPlace(type, gx, gy) : { ok: true };
+                    preValid = !!(chk.ok && gameState && gameState.money >= (d.cost || 0));
+
+                    if (preValid && st) {
+                        if (type === "road_tile") {
+                            hadPrevRoad = Object.prototype.hasOwnProperty.call(gameState.p20.roads, k);
+                            prevRoad = gameState.p20.roads[k];
+                            gameState.p20.roads[k] = (gameState.p20.selectedStyle && P46_ROAD_STYLES.some(function (r) { return r.id === gameState.p20.selectedStyle; }))
+                                ? gameState.p20.selectedStyle : "asphalt";
+                            delete st.sidewalks[k];
+                        } else if (type === "sidewalk_tile") {
+                            prevSw = !!st.sidewalks[k];
+                            st.sidewalks[k] = 1;
+                            delete gameState.p20.roads[k];
+                        } else if (typeof V16_GATE_TYPES !== "undefined" && V16_GATE_TYPES.includes(type)) {
+                            prevGate = st.v16Gates[k] || null;
+                            st.v16Gates[k] = { type: type, gx: gx, gy: gy, w: d.w || 1, h: d.h || 1 };
+                            if (d.entry && gameState.p17 && Array.isArray(gameState.p17.gates)) {
+                                for (var dx = 0; dx < (d.w || 1); dx++) {
+                                    if (!gameState.p17.gates.includes(gx + dx)) {
+                                        gameState.p17.gates.push(gx + dx);
+                                        addedP17Gate.push(gx + dx);
+                                    }
+                                }
+                            }
+                        } else if (typeof V16_DECO_TYPES !== "undefined" && V16_DECO_TYPES.includes(type)) {
+                            prevDeco = st.v16Decos[k] || null;
+                            st.v16Decos[k] = type;
+                        }
+                    }
+                } catch (e) {}
+
+                var res = _orig.v16PlaceNew.apply(this, arguments);
+
+                if (!res && preValid && st) {
+                    // 万一失敗したらロールバック
+                    try {
+                        if (type === "road_tile") {
+                            if (hadPrevRoad) gameState.p20.roads[k] = prevRoad;
+                            else delete gameState.p20.roads[k];
+                        } else if (type === "sidewalk_tile") {
+                            if (!prevSw) delete st.sidewalks[k];
+                        } else if (typeof V16_GATE_TYPES !== "undefined" && V16_GATE_TYPES.includes(type)) {
+                            if (prevGate) st.v16Gates[k] = prevGate;
+                            else delete st.v16Gates[k];
+                            if (addedP17Gate.length && gameState.p17 && Array.isArray(gameState.p17.gates)) {
+                                gameState.p17.gates = gameState.p17.gates.filter(function (x) { return !addedP17Gate.includes(x); });
+                            }
+                        } else if (typeof V16_DECO_TYPES !== "undefined" && V16_DECO_TYPES.includes(type)) {
+                            if (prevDeco) st.v16Decos[k] = prevDeco;
+                            else delete st.v16Decos[k];
+                        }
+                    } catch (e2) {}
+                } else if (res) {
+                    // 成功時：p20SyncGridItems で UID が再採番された場合に備えて最新の UID を返す
+                    try {
+                        p46RehydrateGridItems();
+                        p46RenderSidewalksOnGridSvg();
+                        var matched = (typeof v16Items === "function")
+                            ? v16Items().find(function (x) { return x && x.type === type && x.gx === gx && x.gy === gy; })
+                            : null;
+                        if (matched && matched.uid && matched.uid !== res) {
+                            if (Array.isArray(v16UndoStack) && v16UndoStack.length) {
+                                var last = v16UndoStack[v16UndoStack.length - 1];
+                                if (last && Array.isArray(last.uids)) {
+                                    last.uids = last.uids.map(function (u) { return u === res ? matched.uid : u; });
+                                }
+                            }
+                            return matched.uid;
+                        }
+                    } catch (e3) {}
+                }
+                return res;
+            };
+        }
+
+        /* v16RemoveItem ラップ：撤去時に p20.roads / p46 側も確実に削除 */
+        if (_orig.v16RemoveItem) {
+            window.v16RemoveItem = function (uid, silent) {
+                var target = (typeof v16Items === "function") ? v16Items().find(function (x) { return x && x.uid === uid; }) : null;
+                var tInfo = target ? { type: target.type, gx: target.gx, gy: target.gy, w: target.w || 1 } : null;
+                var res = _orig.v16RemoveItem.apply(this, arguments);
+                if (res && tInfo) {
+                    try {
+                        var st = p46EnsureState();
+                        var k = p46Key(tInfo.gx, tInfo.gy);
+                        if (tInfo.type === "road_tile" && gameState.p20 && gameState.p20.roads) {
+                            delete gameState.p20.roads[k];
+                        } else if (tInfo.type === "sidewalk_tile" && st) {
+                            delete st.sidewalks[k];
+                        } else if (typeof V16_GATE_TYPES !== "undefined" && V16_GATE_TYPES.includes(tInfo.type)) {
+                            if (st) delete st.v16Gates[k];
+                            if (gameState.p17 && Array.isArray(gameState.p17.gates) && gameState.p17.gates.length > 1) {
+                                gameState.p17.gates = gameState.p17.gates.filter(function (x) { return x !== tInfo.gx; });
+                            }
+                        } else if (typeof V16_DECO_TYPES !== "undefined" && V16_DECO_TYPES.includes(tInfo.type) && st) {
+                            delete st.v16Decos[k];
+                        }
+                        if (typeof window.v16RenderGridSvg === "function") window.v16RenderGridSvg();
+                    } catch (e) {}
+                }
+                return res;
+            };
+        }
+
+        /* v16MoveItem ラップ：移動時に p20.roads / p46 / p17 座標も同期 */
+        if (_orig.v16MoveItem) {
+            window.v16MoveItem = function (uid, gx, gy) {
+                var target = (typeof v16Items === "function") ? v16Items().find(function (x) { return x && x.uid === uid; }) : null;
+                var oldInfo = target ? { type: target.type, gx: target.gx, gy: target.gy, w: target.w || 1, h: target.h || 1 } : null;
+                var res = _orig.v16MoveItem.apply(this, arguments);
+                if (res && oldInfo) {
+                    try {
+                        var st = p46EnsureState();
+                        var oldK = p46Key(oldInfo.gx, oldInfo.gy);
+                        var newK = p46Key(gx, gy);
+                        if (oldInfo.type === "road_tile" && gameState.p20 && gameState.p20.roads) {
+                            var style = gameState.p20.roads[oldK] || "asphalt";
+                            delete gameState.p20.roads[oldK];
+                            gameState.p20.roads[newK] = style;
+                        } else if (oldInfo.type === "sidewalk_tile" && st) {
+                            delete st.sidewalks[oldK];
+                            st.sidewalks[newK] = 1;
+                        } else if (typeof V16_GATE_TYPES !== "undefined" && V16_GATE_TYPES.includes(oldInfo.type) && st) {
+                            delete st.v16Gates[oldK];
+                            st.v16Gates[newK] = { type: oldInfo.type, gx: gx, gy: gy, w: oldInfo.w, h: oldInfo.h };
+                            if (gameState.p17 && Array.isArray(gameState.p17.gates)) {
+                                gameState.p17.gates = gameState.p17.gates.map(function (x) { return x === oldInfo.gx ? gx : x; });
+                            }
+                        } else if (typeof V16_DECO_TYPES !== "undefined" && V16_DECO_TYPES.includes(oldInfo.type) && st) {
+                            delete st.v16Decos[oldK];
+                            st.v16Decos[newK] = oldInfo.type;
+                        } else if (oldInfo.type === "showroom" && gameState.p17 && gameState.p17.shopPos) {
+                            gameState.p17.shopPos.gx = gx;
+                            gameState.p17.shopPos.gy = gy;
+                        } else if (oldInfo.type === "pit" && gameState.p17 && gameState.p17.workshop) {
+                            gameState.p17.workshop.gx = gx;
+                            gameState.p17.workshop.gy = gy;
+                        }
+                        if (typeof window.v16RenderGridSvg === "function") window.v16RenderGridSvg();
+                    } catch (e) {}
+                }
+                return res;
+            };
+        }
+
+        if (_orig.v16RenderGridSvg) {
+            window.v16RenderGridSvg = function () {
+                var r = _orig.v16RenderGridSvg.apply(this, arguments);
+                try {
+                    p46RehydrateGridItems();
+                    p46RenderSidewalksOnGridSvg();
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* 建築下部シート（p31/p34）：「通路」タブで構内車道を選択したときに6種デザイン切替バーを追加 */
+        window.p46PickRoadStyle = function (styleId) {
+            p46EnsureState();
+            if (gameState && gameState.p20) gameState.p20.selectedStyle = styleId;
+            if (typeof playSound === "function") playSound("tap");
+            if (typeof window.p31RenderBuildSheet === "function") window.p31RenderBuildSheet();
+        };
+
+        if (_orig.p31RenderBuildSheet) {
+            window.p31RenderBuildSheet = function () {
+                var r = _orig.p31RenderBuildSheet.apply(this, arguments);
+                try {
+                    var st31 = window._p31State;
+                    var sheet = document.getElementById("p31-build-sheet");
+                    if (!sheet || !st31 || st31.sheetMode !== "build" || st31.cat !== "path") return r;
+                    var rail = sheet.querySelector(".p31-card-rail");
+                    if (!rail || sheet.querySelector(".p46-rstyle-bar")) return r;
+
+                    p46EnsureState();
+                    var curStyle = (gameState && gameState.p20 && gameState.p20.selectedStyle) || "asphalt";
+                    var bar = document.createElement("div");
+                    bar.className = "p46-rstyle-bar";
+                    bar.innerHTML = '<span style="font-size:10px;font-weight:900;color:#fbbf24;white-space:nowrap;">道デザイン:</span>' +
+                        P46_ROAD_STYLES.map(function (rs) {
+                            return '<button type="button" class="p46-rstyle-pill ' + (rs.id === curStyle ? "is-on" : "") + '" onclick="p46PickRoadStyle(\'' + rs.id + '\')">' +
+                                '<i class="p46-rstyle-dot" style="background:' + rs.color + ';"></i>' +
+                                '<span>' + rs.label + '</span>' +
+                            '</button>';
+                        }).join("");
+                    rail.insertAdjacentElement("afterend", bar);
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* ====================================================================
+           PART 2：搬入車（積載車）＆敷地内車両の重なり完全解消
+           ==================================================================== */
+
+        /* 敷地内マスの占有マップ（展示枠・駐車枠・設備・売店・装飾を回避するためのコスト判定） */
+        function p46CellObstacleCost(gx, gy, targetRect) {
+            if (!p46IsCellBuildable(gx, gy)) return 9999;
+            if (targetRect && gx >= targetRect.x && gx < targetRect.x + targetRect.w && gy >= targetRect.y && gy < targetRect.y + targetRect.h) {
+                return 1;
+            }
+            var gs = (typeof gameState !== "undefined") ? gameState : null;
+            if (!gs) return 4;
+
+            // 大型建物（店舗・建設済み作業場）は通行不可
+            if (typeof window.p27GetBuildingRect === "function") {
+                var sr = window.p27GetBuildingRect("shop");
+                if (sr && gx >= sr.gx && gx < sr.gx + sr.w && gy >= sr.gy && gy < sr.gy + sr.h) return 9999;
+                var ws = window.p27GetBuildingRect("workshop");
+                if (ws && gx >= ws.gx && gx < ws.gx + ws.w && gy >= ws.gy && gy < ws.gy + ws.h) return 9999;
+            } else if (gs.p17) {
+                if (gs.p17.shopPos && gx >= gs.p17.shopPos.gx && gx < gs.p17.shopPos.gx + 2 && gy >= gs.p17.shopPos.gy && gy < gs.p17.shopPos.gy + 2) return 9999;
+                if (gs.p17.workshop && gx >= gs.p17.workshop.gx && gx < gs.p17.workshop.gx + 2 && gy >= gs.p17.workshop.gy && gy < gs.p17.workshop.gy + 2) return 9999;
+            }
+
+            var k = p46Key(gx, gy);
+            // 他の展示枠・駐車枠・洗車機・ガレージ・売店の上は極力通らない（高コストで自然に迂回！）
+            var tiles = gs.tiles || [];
+            for (var i = 0; i < tiles.length; i++) {
+                var t = tiles[i];
+                if (t && t.type && t.type !== "empty" && Math.floor(Number(t.gx) + 0.01) === gx && Math.floor(Number(t.gy) + 0.01) === gy) {
+                    var hasCar = (gs.inventory || []).some(function (c) { return c.tileId === t.id; }) ||
+                                 (typeof activeVisitors !== "undefined" && activeVisitors.some(function (v) { return v.parkingTileId === t.id; }));
+                    return hasCar ? 180 : 65;
+                }
+            }
+            if (gs.p18 && gs.p18.shops && gs.p18.shops[k]) return 160;
+            if (gs.p17 && gs.p17.decos && gs.p17.decos[k]) return 55;
+            if (gs.p46 && gs.p46.v16Decos && gs.p46.v16Decos[k]) return 55;
+
+            // ユーザー敷設の車道＆ゲート＝最優先（コスト1）、空きヤード＝コスト4
+            var roads = (gs.p20 && gs.p20.roads) || {};
+            var gates = (gs.p17 && gs.p17.gates) || [];
+            var gateRow = p46RoadGy() - 1;
+            if (roads[k] || (gy === gateRow && gates.includes(gx))) return 1;
+            return 4;
+        }
+
+        function p46FindCleanVehiclePath(startCells, isGoal, targetRect) {
+            var dist = new Map();
+            var prev = new Map();
+            var pq = [];
+            for (var s = 0; s < startCells.length; s++) {
+                var sc = startCells[s];
+                var sk = p46Key(sc[0], sc[1]);
+                if (!dist.has(sk)) {
+                    dist.set(sk, 0);
+                    prev.set(sk, null);
+                    pq.push({ x: sc[0], y: sc[1], d: 0 });
+                }
+            }
+            var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            var guard = 0;
+            while (pq.length > 0 && guard++ < 2200) {
+                pq.sort(function (a, b) { return a.d - b.d; });
+                var cur = pq.shift();
+                var ck = p46Key(cur.x, cur.y);
+                if (cur.d > dist.get(ck)) continue;
+                if (isGoal(cur.x, cur.y)) {
+                    var out = [];
+                    var k = ck;
+                    while (k) {
+                        var pt = p46Parse(k);
+                        out.unshift([pt.gx, pt.gy]);
+                        k = prev.get(k);
+                    }
+                    return out;
+                }
+                for (var i = 0; i < 4; i++) {
+                    var nx = cur.x + dirs[i][0], ny = cur.y + dirs[i][1];
+                    var stepCost = p46CellObstacleCost(nx, ny, targetRect);
+                    if (stepCost >= 9999) continue;
+                    var nk = p46Key(nx, ny);
+                    var nd = cur.d + stepCost;
+                    if (!dist.has(nk) || nd < dist.get(nk)) {
+                        dist.set(nk, nd);
+                        prev.set(nk, ck);
+                        pq.push({ x: nx, y: ny, d: nd });
+                    }
+                }
+            }
+            return null;
+        }
+
+        /* 車両入庫・出庫経路を「展示車・駐車車両を回避するクリーン経路」へ強化 */
+        if (_orig.v16EntryRoute) {
+            window.v16EntryRoute = function (target, onlyGate) {
+                try {
+                    if (!target) return null;
+                    var gateRow = p46RoadGy() - 1;
+                    var starts = [];
+                    if (onlyGate && typeof v16Items === "function") {
+                        v16Items().forEach(function (it) {
+                            if (it && it.type === onlyGate && p46IsCellBuildable(it.gx, it.gy)) {
+                                starts.push([it.gx, it.gy]);
+                            }
+                        });
+                        if (!starts.length) return null;
+                    } else {
+                        var gates = (gameState && gameState.p17 && gameState.p17.gates) || [];
+                        gates.forEach(function (gx) {
+                            if (p46IsCellBuildable(gx, gateRow)) starts.push([gx, gateRow]);
+                        });
+                    }
+                    if (!starts.length) return _orig.v16EntryRoute.apply(this, arguments);
+
+                    var tr = { x: Math.floor(target.gx), y: Math.floor(target.gy), w: target.w || 1, h: target.h || 1 };
+                    var cells = p46FindCleanVehiclePath(starts, function (x, y) {
+                        return x >= tr.x && x < tr.x + tr.w && y >= tr.y && y < tr.y + tr.h;
+                    }, tr);
+                    if (!cells || !cells.length) return _orig.v16EntryRoute.apply(this, arguments);
+                    var gx0 = cells[0][0] + 0.5;
+                    var pts = [{ gx: gx0, gy: V16_LANE_E }, { gx: gx0, gy: V16_SIDEWALK_GY + 0.45 }];
+                    cells.forEach(function (c) { pts.push({ gx: c[0] + 0.5, gy: c[1] + 0.5 }); });
+                    return pts;
+                } catch (e) {
+                    return _orig.v16EntryRoute.apply(this, arguments);
+                }
+            };
+        }
+
+        if (_orig.v16ExitRoute) {
+            window.v16ExitRoute = function (source) {
+                try {
+                    if (!source) return null;
+                    var gateRow = p46RoadGy() - 1;
+                    var gates = (gameState && gameState.p17 && gameState.p17.gates) || [];
+                    if (!gates.length) return _orig.v16ExitRoute.apply(this, arguments);
+
+                    var sr = { x: Math.floor(source.gx), y: Math.floor(source.gy), w: source.w || 1, h: source.h || 1 };
+                    var cells = p46FindCleanVehiclePath([[sr.x, sr.y]], function (x, y) {
+                        return y === gateRow && gates.includes(x);
+                    }, sr);
+                    if (!cells || !cells.length) return _orig.v16ExitRoute.apply(this, arguments);
+                    var pts = cells.map(function (c) { return { gx: c[0] + 0.5, gy: c[1] + 0.5 }; });
+                    var gxEnd = cells[cells.length - 1][0] + 0.5;
+                    pts.push(
+                        { gx: gxEnd, gy: V16_SIDEWALK_GY + 0.45 },
+                        { gx: gxEnd, gy: V16_LANE_E },
+                        { gx: V15_ROAD_END + 1.0, gy: V16_LANE_E }
+                    );
+                    return pts;
+                } catch (e) {
+                    return _orig.v16ExitRoute.apply(this, arguments);
+                }
+            };
+        }
+
+        /* 搬入車の停車位置最適化：敷地内最前列の車と重ならない位置を選び、構内狭い場合は安全に道路脇停車 */
+        function p46ScoreRoadsideStop(stopX, gateRow) {
+            var score = 0;
+            var gs = (typeof gameState !== "undefined") ? gameState : null;
+            if (!gs) return 0;
+            // 積載車（長さ約2.2マス・高さ約60px）は視覚的に [stopX - 0.8 .. stopX + 1.4] の北側最前列（gateRow, gateRow-1）に投影される
+            var checkCols = [Math.floor(stopX - 0.5), Math.floor(stopX + 0.3), Math.floor(stopX + 1.0)];
+            var tiles = gs.tiles || [];
+            for (var i = 0; i < tiles.length; i++) {
+                var t = tiles[i];
+                if (!t || !t.type || t.type === "empty") continue;
+                var tx = Math.floor(Number(t.gx) + 0.01);
+                var ty = Math.floor(Number(t.gy) + 0.01);
+                if (ty < gateRow - 1 || ty > gateRow) continue;
+                var weight = (ty === gateRow) ? 10 : 4;
+                if (checkCols.indexOf(tx) !== -1) {
+                    var hasCar = (gs.inventory || []).some(function (c) { return c.tileId === t.id; }) ||
+                                 (typeof activeVisitors !== "undefined" && activeVisitors.some(function (v) { return v.parkingTileId === t.id; }));
+                    score += hasCar ? (weight * 3) : weight;
+                }
+            }
+            // 信号停止線（V16_SIGNAL.stopE = 12.5）を跨ぐ停車は避ける
+            var sigStop = (typeof V16_SIGNAL === "object" && V16_SIGNAL) ? V16_SIGNAL.stopE : 12.5;
+            if (stopX + 1.1 > sigStop - 0.4 && stopX - 1.1 < sigStop + 1.4) score += 80;
+            return score;
+        }
+
+        if (_orig.carrierPlan) {
+            window.carrierPlan = function (cd) {
+                var r = _orig.carrierPlan.apply(this, arguments);
+                try {
+                    if (!cd) return r;
+                    var gateRow = p46RoadGy() - 1;
+
+                    // 1. 構内搬入（yard）モード時：停車マスやその前後1マスに他車・建物・設備があるなら
+                    //    車体が被ってしまうため、安全に道路脇荷下ろしへ切替
+                    if (cd.mode === "yard" && cd.stopCell) {
+                        var sx = cd.stopCell[0], sy = cd.stopCell[1];
+                        var crowded = false;
+                        for (var dx = -1; dx <= 1 && !crowded; dx++) {
+                            for (var dy = -1; dy <= 1 && !crowded; dy++) {
+                                if (dx === 0 && dy === 0) continue;
+                                var cx = sx + dx, cy = sy + dy;
+                                // 自分の対象展示枠だけはOK
+                                if (cd.item && cx === Math.floor(cd.item.gx) && cy === Math.floor(cd.item.gy)) continue;
+                                if (p46CellObstacleCost(cx, cy, null) >= 65) crowded = true;
+                            }
+                        }
+                        if (crowded) {
+                            cd.mode = "roadside";
+                            cd.carRoute = cd.item && typeof v16EntryRoute === "function" ? v16EntryRoute(cd.item) : null;
+                            cd.stopCell = null;
+                        }
+                    }
+
+                    // 2. 道路脇荷下ろし（roadside）時：敷地最前列の車と被らない最適停車X位置を選定＋車線中央寄りへ停車
+                    if (cd.mode === "roadside") {
+                        var gateX = (cd.carRoute && cd.carRoute[0]) ? cd.carRoute[0].gx : 6.5;
+                        var offsets = [1.45, 2.35, -0.45, 0.55, 3.25, -1.35, -2.15];
+                        var bestX = gateX + 1.45;
+                        var bestScore = Infinity;
+                        for (var oi = 0; oi < offsets.length; oi++) {
+                            var candX = gateX + offsets[oi];
+                            if (candX < (typeof V16_ROAD_W0 === "number" ? V16_ROAD_W0 + 1.6 : -1.5)) continue;
+                            if (candX > (typeof V15_ROAD_END === "number" ? V15_ROAD_END - 2.5 : 21.0)) continue;
+                            var sc = p46ScoreRoadsideStop(candX, gateRow) + oi * 0.6;
+                            if (sc < bestScore) {
+                                bestScore = sc;
+                                bestX = candX;
+                            }
+                        }
+                        var stopY = (typeof V16_LANE_E === "number" ? V16_LANE_E : 13.3) + 0.16;
+                        cd.path = [{ gx: bestX, gy: stopY }];
+                        cd.pi = 0;
+                    }
+                } catch (e) {
+                    console.warn("[p46] carrierPlan fallback:", e);
+                }
+                return r;
+            };
+        }
+
+        /* 道路上の搬入車の zIndex を前端基準で引き上げ、敷地内の車が搬入車の前面にめり込むのを完全防止 */
+        if (_orig.carrierRender) {
+            window.carrierRender = function (tLayer, placeCar, activeCarKeys) {
+                var r = _orig.carrierRender.apply(this, arguments);
+                try {
+                    if (!Array.isArray(carrierDeliveries) || typeof isoToScreen !== "function") return r;
+                    var carMap = window._p29CarElMap;
+                    for (var i = 0; i < carrierDeliveries.length; i++) {
+                        var cd = carrierDeliveries[i];
+                        if (!cd || cd.phase === "queued") continue;
+                        var key = "carrier-" + cd.id;
+                        var el = (carMap && carMap.get(key)) || (tLayer && tLayer.querySelector('[data-carkey="' + key + '"]'));
+                        if (!el) continue;
+                        // 道路上の搬入車は敷地内のどの車（gy <= 11.9）よりも確実に手前になるよう前端基準で計算
+                        if (cd.ty >= p46RoadGy() + 0.6) {
+                            var frontPt = isoToScreen(cd.tx + 1.15, cd.ty + 0.35);
+                            var zVal = Math.round(frontPt.y) + 12;
+                            if (typeof window._p28SetZ === "function") window._p28SetZ(el, zVal);
+                            else if (el.style.zIndex !== String(zVal)) el.style.zIndex = String(zVal);
+                        }
+                    }
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        /* ====================================================================
+           PART 3：お客さん以外の街の歩行者＆自転車・犬の散歩・ジョギング追加
+           ==================================================================== */
+        var p46Passers = [];
+        var p46PasserSeq = 1;
+        var p46PasserElMap = new Map();
+        window._p46PasserMap = p46PasserElMap;
+        var p46SpawnAcc = 0;
+
+        var BIKE_COLORS = [
+            { frame: "#ef4444", dark: "#991b1b" },
+            { frame: "#10b981", dark: "#065f46" },
+            { frame: "#3b82f6", dark: "#1e40af" },
+            { frame: "#f59e0b", dark: "#92400e" },
+            { frame: "#f8fafc", dark: "#94a3b8" },
+            { frame: "#ec4899", dark: "#9d174d" }
+        ];
+        var DOG_BREEDS = [
+            { body: "#d98a41", ear: "#9a541c", belly: "#fef3c7", tail: "#d98a41" }, // 柴犬
+            { body: "#e8a75d", ear: "#a16227", belly: "#ffffff", tail: "#e8a75d" }, // コーギー
+            { body: "#f5f0e6", ear: "#d6cfc2", belly: "#ffffff", tail: "#f5f0e6" }, // 白プードル
+            { body: "#5c4033", ear: "#36231a", belly: "#8c624d", tail: "#5c4033" }  // ダックス
+        ];
+        var UMBRELLA_COLS = ["#38bdf8", "#f472b6", "#fbbf24", "#e2e8f0", "#34d399", "#a78bfa"];
+
+        function p46IsLowFx() {
+            return (typeof appSettings !== "undefined" && appSettings && !!appSettings.lowFx) ||
+                document.body.classList.contains("low-p2");
+        }
+
+        function p46GetStreetLayer() {
+            var world = document.getElementById("iso-world");
+            if (!world) return null;
+            var layer = document.getElementById("p46-street-life-layer");
+            if (!layer) {
+                layer = document.createElement("div");
+                layer.id = "p46-street-life-layer";
+                layer.setAttribute("aria-hidden", "true");
+                var vLayer = document.getElementById("visitors-layer");
+                if (vLayer && vLayer.nextSibling) world.insertBefore(layer, vLayer.nextSibling);
+                else world.appendChild(layer);
+            }
+            return layer;
+        }
+
+        /* 2.5D 自転車＆ライダー SVG（ママチャリ／ロードバイク対応・回転ホイール＆ペダル漕ぎ・夜間ライト） */
+        function p46RenderCyclistSVG(item) {
+            var p = item.person;
+            var bc = item.bikeCol || BIKE_COLORS[0];
+            var isRoad = item.kind === "bike_road";
+            var facingLeft = item.dir < 0;
+            var pedalIdx = Math.floor((item.phase || 0) * 3.5) % 4;
+            var legA = [0, 3, 0, -3][pedalIdx];
+            var legB = [0, -3, 0, 3][pedalIdx];
+            var spinCls = p46IsLowFx() ? "" : (facingLeft ? "wheel-spin-rev" : "wheel-spin");
+            var flip = facingLeft ? 'transform="translate(80,0) scale(-1,1)"' : "";
+            var outfit = p.outfitCol || "#3b82f6";
+            var hair = p.hairCol || "#2b2623";
+            var skin = p.skinCol || "#f7d6b5";
+
+            // 自転車フレーム＆回転スポーク車輪（右向きを基本として左向きは反転）
+            var wheel = function (cx, cy) {
+                return '<g transform="translate(' + cx + ',' + cy + ')">' +
+                    '<circle r="11" fill="none" stroke="#1e293b" stroke-width="2.6"/>' +
+                    '<circle r="8.6" fill="none" stroke="#cbd5e1" stroke-width="0.9"/>' +
+                    '<g class="' + spinCls + '">' +
+                        '<line x1="-8" y1="0" x2="8" y2="0" stroke="#94a3b8" stroke-width="0.9"/>' +
+                        '<line x1="0" y1="-8" x2="0" y2="8" stroke="#94a3b8" stroke-width="0.9"/>' +
+                        '<line x1="-5.6" y1="-5.6" x2="5.6" y2="5.6" stroke="#94a3b8" stroke-width="0.8"/>' +
+                        '<line x1="-5.6" y1="5.6" x2="5.6" y2="-5.6" stroke="#94a3b8" stroke-width="0.8"/>' +
+                    '</g>' +
+                    '<circle r="2" fill="#475569"/>' +
+                '</g>';
+            };
+
+            var basket = !isRoad
+                ? '<path d="M56 36 L66 36 L64 44 L57 44 Z" fill="#94a3b8" stroke="#475569" stroke-width="1"/>' +
+                  '<rect x="58" y="34" width="5" height="4" rx="1" fill="#fef3c7"/>'
+                : '';
+
+            var helmet = isRoad
+                ? '<path d="M36 16 Q44 9 52 16 L49 19 L37 19 Z" fill="' + bc.frame + '" stroke="#1e293b" stroke-width="0.9"/>'
+                : '<path d="M34 19 C34 12 45 12 45 19 Z" fill="' + hair + '"/>';
+
+            var leanX = isRoad ? 5 : 0;
+            var leanY = isRoad ? 3 : 0;
+
+            return '<svg viewBox="0 0 80 76" class="w-full h-full overflow-visible">' +
+                '<g ' + flip + '>' +
+                    '<ellipse cx="40" cy="64" rx="26" ry="7" fill="#0c0a09" opacity="0.34"/>' +
+                    wheel(22, 54) +
+                    wheel(58, 54) +
+                    '<!-- 自転車フレーム -->' +
+                    '<path d="M22 54 L36 42 L53 40 L58 54 M36 42 L38 54 L22 54 M36 42 L33 35 M53 40 L52 33" fill="none" stroke="' + bc.frame + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+                    '<path d="M50 32 L56 33' + (isRoad ? ' Q59 36 55 39' : '') + '" fill="none" stroke="#334155" stroke-width="2.2" stroke-linecap="round"/>' +
+                    '<rect x="29" y="34" width="8" height="2.6" rx="1.2" fill="#1e293b"/>' +
+                    basket +
+                    '<!-- 夜間ヘッドライト＆テール反射 -->' +
+                    '<circle cx="59" cy="39" r="2.2" fill="#fef9c3" stroke="#64748b" stroke-width="0.7"/>' +
+                    '<polygon class="night-glow" points="60,38 88,33 88,52 60,42" fill="#fef08a" fill-opacity="0.32"/>' +
+                    '<circle cx="15" cy="48" r="1.6" fill="#ef4444"/>' +
+                    '<!-- ライダー（ペダルを漕ぐ脚・上体・腕・頭） -->' +
+                    '<path d="M35 37 L' + (39 + legB) + ' ' + (46 - legB * 0.5) + ' L' + (38 + legB) + ' ' + (54 - legB * 0.6) + '" fill="none" stroke="#1f2937" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+                    '<path d="M35 37 L' + (40 + legA) + ' ' + (46 + legA * 0.5) + ' L' + (39 + legA) + ' ' + (54 + legA * 0.6) + '" fill="none" stroke="#334155" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+                    '<path d="M34 36 L' + (40 + leanX) + ' ' + (23 + leanY) + '" stroke="' + outfit + '" stroke-width="8.5" stroke-linecap="round"/>' +
+                    '<path d="M' + (40 + leanX) + ' ' + (25 + leanY) + ' L52 33" fill="none" stroke="' + outfit + '" stroke-width="3.6" stroke-linecap="round"/>' +
+                    '<circle cx="' + (41 + leanX) + '" cy="' + (18 + leanY) + '" r="6.2" fill="' + skin + '" stroke="#5c4033" stroke-width="0.7"/>' +
+                    '<g transform="translate(' + (leanX + 1) + ',' + leanY + ')">' + helmet + '</g>' +
+                    '<circle cx="' + (44 + leanX) + '" cy="' + (18 + leanY) + '" r="0.9" fill="#1e293b"/>' +
+                '</g>' +
+            '</svg>';
+        }
+
+        /* 2.5D 犬の散歩 SVG（飼い主＋リード＋トコトコ歩く可愛い犬） */
+        function p46RenderDogWalkerSVG(item) {
+            var dog = item.dog || DOG_BREEDS[0];
+            var facingLeft = item.dir < 0;
+            var ownerSvg = (typeof renderPersonSVG === "function")
+                ? renderPersonSVG(item.person, true, item.phase || 0, "happy", facingLeft, { map: true })
+                : "";
+            var dogFlip = facingLeft ? 'transform="translate(36,0) scale(-1,1)"' : "";
+            var dogOffX = facingLeft ? -24 : 24;
+            var leashX1 = facingLeft ? 10 : 28;
+            var leashX2 = facingLeft ? -14 : 52;
+
+            return '<div style="position:relative; width:38px; height:52px;">' +
+                ownerSvg +
+                '<svg viewBox="-26 0 92 60" style="position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none;">' +
+                    '<path d="M' + leashX1 + ' 34 Q' + ((leashX1 + leashX2) * 0.5) + ' 43 ' + leashX2 + ' 44" fill="none" stroke="#b91c1c" stroke-width="1.3" stroke-linecap="round"/>' +
+                '</svg>' +
+                '<div class="p46-dog-bob" style="position:absolute; left:' + dogOffX + 'px; top:30px; width:28px; height:22px;">' +
+                    '<svg viewBox="0 0 36 28" class="w-full h-full overflow-visible">' +
+                        '<g ' + dogFlip + '>' +
+                            '<ellipse cx="18" cy="24" rx="10" ry="3.2" fill="#0c0a09" opacity="0.32"/>' +
+                            '<path d="M7 15 Q3 9 6 7" fill="none" stroke="' + dog.tail + '" stroke-width="2.4" stroke-linecap="round"/>' +
+                            '<rect x="9" y="12" width="15" height="8" rx="4" fill="' + dog.body + '" stroke="#3b2618" stroke-width="0.9"/>' +
+                            '<ellipse cx="17" cy="18" rx="5.5" ry="2.2" fill="' + dog.belly + '"/>' +
+                            '<line x1="11" y1="19" x2="10" y2="24" stroke="' + dog.body + '" stroke-width="2.2" stroke-linecap="round"/>' +
+                            '<line x1="14" y1="19" x2="15" y2="24" stroke="' + dog.ear + '" stroke-width="2.0" stroke-linecap="round"/>' +
+                            '<line x1="20" y1="19" x2="21" y2="24" stroke="' + dog.body + '" stroke-width="2.2" stroke-linecap="round"/>' +
+                            '<line x1="22" y1="19" x2="24" y2="23" stroke="' + dog.ear + '" stroke-width="2.0" stroke-linecap="round"/>' +
+                            '<circle cx="25" cy="11" r="4.8" fill="' + dog.body + '" stroke="#3b2618" stroke-width="0.9"/>' +
+                            '<polygon points="22,8 23.5,3.5 26,7.5" fill="' + dog.ear + '"/>' +
+                            '<circle cx="27.2" cy="10.5" r="0.9" fill="#1c1917"/>' +
+                            '<circle cx="29.6" cy="11.8" r="1.1" fill="#1c1917"/>' +
+                            '<rect x="21" y="13.5" width="4" height="1.8" rx="0.8" fill="#dc2626"/>' +
+                        '</g>' +
+                    '</svg>' +
+                '</div>' +
+            '</div>';
+        }
+
+        /* 一般歩行者＆ランナー（雨天時はカラフルな傘を差す） */
+        function p46RenderWalkerSVG(item) {
+            var isWalking = item.pauseTicks <= 0;
+            var facingLeft = item.pauseTicks > 0 ? false : (item.dir < 0);
+            var expr = item.pauseTicks > 0 ? "happy" : "normal";
+            var personHtml = (typeof renderPersonSVG === "function")
+                ? renderPersonSVG(item.person, isWalking, item.phase || 0, expr, facingLeft, { map: true })
+                : "";
+            var isRain = (typeof gameState !== "undefined" && gameState && gameState.weather === "rain");
+            if (!isRain) return personHtml;
+
+            var uCol = item.umbrellaCol || "#38bdf8";
+            return '<div style="position:relative; width:100%; height:100%;">' +
+                personHtml +
+                '<svg viewBox="0 0 64 90" style="position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none;">' +
+                    '<line x1="34" y1="38" x2="34" y2="7" stroke="#475569" stroke-width="1.6"/>' +
+                    '<path d="M12 18 Q34 -2 56 18 Q45 14 34 17 Q23 14 12 18 Z" fill="' + uCol + '" stroke="#1e293b" stroke-width="1.1" opacity="0.94"/>' +
+                '</svg>' +
+            '</div>';
+        }
+
+        function p46SpawnOnePasser(initialMode) {
+            if (typeof gameState === "undefined" || !gameState) return;
+            var isRain = gameState.weather === "rain";
+            var isNight = !!(document.getElementById("iso-world") && document.getElementById("iso-world").classList.contains("is-night"));
+            var maxCount = p46IsLowFx() ? 3 : (isRain ? 3 : (isNight ? 4 : 7));
+            if (p46Passers.length >= maxCount) return;
+
+            var b = (typeof window.v16OwnedBounds === "function") ? window.v16OwnedBounds() : { x0: 3, x1: 9, y0: 6, y1: 12 };
+            var roadL = (typeof V16_ROAD_W0 === "number") ? V16_ROAD_W0 : -3.2;
+            var roadR = (typeof V15_ROAD_END === "number") ? V15_ROAD_END : 24.0;
+            var minSpanX = Math.max(roadL, b.x0 - 5.5);
+            var maxSpanX = Math.min(roadR - 0.4, b.x1 + 5.5);
+
+            // 種別をバランスよく選出（自転車2種・犬の散歩・ジョギング・一般歩行者）
+            var kind = initialMode;
+            if (!kind) {
+                var roll = Math.random();
+                if (isRain) {
+                    kind = roll < 0.16 ? "bike_city" : "stroller";
+                } else {
+                    if (roll < 0.24) kind = "bike_city";
+                    else if (roll < 0.36) kind = "bike_road";
+                    else if (roll < 0.54) kind = "dog_walk";
+                    else if (roll < 0.68) kind = "jogger";
+                    else kind = "stroller";
+                }
+            }
+
+            var isBike = (kind === "bike_city" || kind === "bike_road");
+            var side = (kind === "dog_walk" || Math.random() < 0.62) ? "north" : "south";
+            var dir = isBike
+                ? (side === "north" ? 1 : -1) // 自転車は道路沿いを左側通行っぽく自然に流す
+                : (Math.random() < 0.5 ? 1 : -1);
+
+            var swY = p46RoadGy(); // 12
+            var gy;
+            if (isBike) {
+                gy = side === "north" ? (swY + 0.78) : (swY + 2.34);
+            } else {
+                gy = side === "north"
+                    ? (swY + 0.24 + Math.random() * 0.32)
+                    : (swY + 2.48 + Math.random() * 0.30);
+            }
+
+            var gx = initialMode
+                ? (minSpanX + 1.5 + Math.random() * Math.max(2, (maxSpanX - minSpanX - 3)))
+                : (dir === 1 ? minSpanX : maxSpanX);
+
+            // 近い位置に同じ種類の通行人が固まらないようチェック
+            if (p46Passers.some(function (o) { return Math.abs(o.gy - gy) < 0.35 && Math.abs(o.gx - gx) < 2.4; })) {
+                return;
+            }
+
+            var person = (typeof generatePerson === "function") ? generatePerson(false) : { name: "通行人", outfitCol: "#3b82f6", hairCol: "#2b2623", skinCol: "#f7d6b5" };
+            var speed = kind === "bike_road" ? (0.030 + Math.random() * 0.006)
+                      : kind === "bike_city" ? (0.022 + Math.random() * 0.005)
+                      : kind === "jogger"    ? (0.017 + Math.random() * 0.004)
+                      : kind === "dog_walk"  ? (0.009 + Math.random() * 0.003)
+                      : (0.010 + Math.random() * 0.004);
+
+            // 店舗側歩道の一般歩行者・犬の散歩は、たまにお店の前で展示車を眺めて立ち止まる
+            var admireGx = null;
+            if ((kind === "stroller" || kind === "dog_walk") && side === "north" && Math.random() < 0.38) {
+                admireGx = b.x0 + 0.6 + Math.random() * Math.max(1, (b.x1 - b.x0 - 1.2));
+            }
+
+            p46Passers.push({
+                id: p46PasserSeq++,
+                kind: kind,
+                person: person,
+                bikeCol: BIKE_COLORS[Math.floor(Math.random() * BIKE_COLORS.length)],
+                dog: DOG_BREEDS[Math.floor(Math.random() * DOG_BREEDS.length)],
+                umbrellaCol: UMBRELLA_COLS[Math.floor(Math.random() * UMBRELLA_COLS.length)],
+                gx: gx,
+                gy: gy,
+                minX: minSpanX - 1.2,
+                maxX: maxSpanX + 1.2,
+                dir: dir,
+                speed: speed,
+                phase: Math.random() * 4,
+                admireGx: admireGx,
+                admired: false,
+                pauseTicks: 0
+            });
+        }
+
+        function p46UpdateStreetLife() {
+            if (typeof gameStarted !== "undefined" && !gameStarted) return;
+            if (window._p25IsTimeFrozen && window._p25IsTimeFrozen()) return;
+
+            p46SpawnAcc++;
+            if (p46SpawnAcc >= 38) {
+                p46SpawnAcc = 0;
+                if (Math.random() < 0.45) p46SpawnOnePasser(null);
+            }
+
+            for (var i = p46Passers.length - 1; i >= 0; i--) {
+                var it = p46Passers[i];
+                if (it.pauseTicks > 0) {
+                    it.pauseTicks--;
+                    continue;
+                }
+
+                // 展示車をちらっと眺めるほっこり立ち止まり
+                if (!it.admired && it.admireGx !== null && Math.abs(it.gx - it.admireGx) < 0.14) {
+                    if (gameState && Array.isArray(gameState.inventory) && gameState.inventory.length > 0) {
+                        it.admired = true;
+                        it.pauseTicks = 55 + Math.floor(Math.random() * 50);
+                        continue;
+                    }
+                    it.admired = true;
+                }
+
+                it.gx += it.dir * it.speed;
+                it.phase += (it.kind === "jogger" ? 0.32 : (it.kind === "bike_city" || it.kind === "bike_road") ? 0.30 : 0.20);
+
+                if (it.gx < it.minX || it.gx > it.maxX) {
+                    p46Passers.splice(i, 1);
+                }
+            }
+        }
+
+        function p46RenderStreetLife() {
+            var layer = p46GetStreetLayer();
+            if (!layer || typeof isoToScreen !== "function") return;
+
+            var activeKeys = new Set();
+            var isRain = (typeof gameState !== "undefined" && gameState && gameState.weather === "rain");
+
+            for (var i = 0; i < p46Passers.length; i++) {
+                var it = p46Passers[i];
+                var key = "p46-" + it.id;
+                activeKeys.add(key);
+
+                var isBike = (it.kind === "bike_city" || it.kind === "bike_road");
+                var isDog = (it.kind === "dog_walk");
+                var pt = window._p28IsoPos ? window._p28IsoPos(it.gx, it.gy) : isoToScreen(it.gx, it.gy);
+                var nextZ = Math.round(pt.y) + (isBike ? 2 : 0);
+
+                var el = p46PasserElMap.get(key);
+                if (!el || !el.isConnected) {
+                    el = document.createElement("div");
+                    el.dataset.p46key = key;
+                    el.style.left = "0px";
+                    el.style.top = "0px";
+                    el._p28Zeroed = true;
+                    if (isBike) {
+                        el.style.width = "52px";
+                        el.style.height = "50px";
+                        el.style.transform = "translate(-50%, -80%)";
+                    } else if (isDog) {
+                        el.style.width = "38px";
+                        el.style.height = "52px";
+                        el.style.transform = "translate(-50%, -78%)";
+                    } else {
+                        el.style.width = "32px";
+                        el.style.height = "44px";
+                        el.style.transform = "translate(-50%, -78%)";
+                    }
+                    layer.appendChild(el);
+                    p46PasserElMap.set(key, el);
+                }
+
+                // SVG再描画はコマ・状態が変わったときだけ実行
+                var frameStep = isBike
+                    ? (Math.floor((it.phase || 0) * 3.5) % 4)
+                    : (it.pauseTicks > 0 ? 99 : (Math.floor((it.phase || 0) * 4) % 16));
+                var sig = it.kind + "_" + frameStep + "_" + (it.dir < 0 ? 1 : 0) + "_" + (isRain ? 1 : 0) + "_" + (it.pauseTicks > 0 ? 1 : 0);
+                if (el.dataset.p46sig !== sig) {
+                    el.dataset.p46sig = sig;
+                    if (isBike) el.innerHTML = p46RenderCyclistSVG(it);
+                    else if (isDog) el.innerHTML = p46RenderDogWalkerSVG(it);
+                    else el.innerHTML = p46RenderWalkerSVG(it);
+                }
+
+                if (typeof window._p28ApplyPos === "function") {
+                    window._p28ApplyPos(el, pt.x, pt.y, nextZ);
+                } else {
+                    el.style.left = Math.round(pt.x) + "px";
+                    el.style.top = Math.round(pt.y) + "px";
+                    if (el.style.zIndex !== String(nextZ)) el.style.zIndex = String(nextZ);
+                }
+            }
+
+            // 画面外へ去った要素を即削除
+            p46PasserElMap.forEach(function (el, k) {
+                if (!activeKeys.has(k)) {
+                    if (el && el.parentNode) el.remove();
+                    p46PasserElMap.delete(k);
+                }
+            });
+        }
+
+        if (_orig.updateTrafficAndVisitors) {
+            window.updateTrafficAndVisitors = function () {
+                var r = _orig.updateTrafficAndVisitors.apply(this, arguments);
+                try { if (!window._p47StreetActive) p46UpdateStreetLife(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (_orig.renderTrafficAndVisitors) {
+            window.renderTrafficAndVisitors = function () {
+                var r = _orig.renderTrafficAndVisitors.apply(this, arguments);
+                try { if (!window._p47StreetActive) p46RenderStreetLife(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (_orig.loadGame) {
+            window.loadGame = function () {
+                var r = _orig.loadGame.apply(this, arguments);
+                try { p46EnsureState(); p46RehydrateGridItems(); } catch (e) {}
+                return r;
+            };
+        }
+
+        function p46SeedInitialStreetLife() {
+            if (p46Passers.length > 0) return;
+            p46SpawnOnePasser("bike_city");
+            p46SpawnOnePasser("dog_walk");
+            p46SpawnOnePasser("stroller");
+        }
+
+        if (_orig.startGameSession) {
+            window.startGameSession = function () {
+                var r = _orig.startGameSession.apply(this, arguments);
+                try {
+                    p46EnsureState();
+                    p46RehydrateGridItems();
+                    if (typeof window.v16RenderGridSvg === "function") window.v16RenderGridSvg();
+                    p46SeedInitialStreetLife();
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        var boot46 = function () {
+            try {
+                p46EnsureState();
+                p46RehydrateGridItems();
+                if (typeof window.v16RenderGridSvg === "function") window.v16RenderGridSvg();
+                p46SeedInitialStreetLife();
+                p46RenderStreetLife();
+            } catch (e) {}
+        };
+        if (document.readyState === "complete") setTimeout(boot46, 300);
+        else window.addEventListener("load", function () { setTimeout(boot46, 300); });
+    })();
+</script>
+
+<style id="p47-style">
+/* ===== p47：犬＆自転車60fpsアニメ・街＆展示場の環境アニメーション全面強化 ===== */
+/* p46 の旧通行人レイヤーは p47 の60fpsエンジンへ安全に引き継ぎ */
+#p46-street-life-layer {
+  display: none !important;
+  visibility: hidden !important;
+}
+#p47-street-life-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+#p47-street-life-layer > [data-p47key] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  will-change: translate;
+}
+body.p25-placing-mode.p25-blueprint-on #p47-street-life-layer,
+body.p25-placing-mode.p25-blueprint-on #p47-ambient-layer {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+body.p25-placing-mode:not(.p25-blueprint-on) #p47-street-life-layer {
+  opacity: 0.72 !important;
+}
+/* 1. 街の木々・雑木林のやさしい風ゆらぎ（根元固定で樹冠がそよそよ揺れる） */
+@keyframes p47TreeSwayA {
+  0%, 100% { transform: rotate(0deg) skewX(0deg); }
+  35%      { transform: rotate(1.7deg) skewX(1.1deg); }
+  70%      { transform: rotate(-1.2deg) skewX(-0.8deg); }
+}
+@keyframes p47TreeSwayB {
+  0%, 100% { transform: rotate(0deg) skewX(0deg); }
+  42%      { transform: rotate(-1.6deg) skewX(-1.0deg); }
+  78%      { transform: rotate(1.4deg) skewX(0.9deg); }
+}
+#ground-svg .p47-tree-sway-a,
+#p17-deco-layer .p47-tree-sway-a {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: p47TreeSwayA 4.6s ease-in-out infinite;
+}
+#ground-svg .p47-tree-sway-b,
+#p17-deco-layer .p47-tree-sway-b {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: p47TreeSwayB 5.4s ease-in-out infinite;
+}
+/* 2. 店舗煙突・作業場からのほわほわ白い煙＆湯気 */
+#p47-ambient-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2490;
+  overflow: visible;
+}
+@keyframes p47SmokeRise {
+  0%   { opacity: 0; transform: translate(0px, 0px) scale(0.45); }
+  20%  { opacity: 0.52; transform: translate(4px, -11px) scale(0.85); }
+  65%  { opacity: 0.28; transform: translate(12px, -30px) scale(1.35); }
+  100% { opacity: 0; transform: translate(20px, -48px) scale(1.85); }
+}
+.p47-smoke-puff {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.78) 0%, rgba(226,232,240,0.34) 55%, rgba(255,255,255,0) 76%);
+  animation: p47SmokeRise 3.6s ease-out infinite;
+}
+/* 3. 展示車のボディ光沢キラリ演出（ツヤの高い車に上品な星閃き） */
+@keyframes p47CarGlint {
+  0%, 76%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.2) rotate(0deg); }
+  84%           { opacity: 0.95; transform: translate(-50%, -50%) scale(1.15) rotate(35deg); }
+  92%           { opacity: 0.35; transform: translate(-50%, -50%) scale(0.7) rotate(68deg); }
+}
+.p47-car-glint {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  animation: p47CarGlint 4.8s ease-in-out infinite;
+}
+/* 4. ランナーの足元ステップ砂埃＆雨傘のしずく揺れ＆犬のハート演出 */
+@keyframes p47DustPuff {
+  0%   { opacity: 0.65; transform: translate(0px, 0px) scale(0.5); }
+  100% { opacity: 0; transform: translate(var(--dx, -10px), -7px) scale(1.55); }
+}
+.p47-dust {
+  position: absolute;
+  width: 7px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(236, 229, 214, 0.72);
+  animation: p47DustPuff 0.52s ease-out forwards;
+}
+@keyframes p47HeartRise {
+  0%   { opacity: 0; transform: translate(-50%, 4px) scale(0.5); }
+  25%  { opacity: 1; transform: translate(-50%, -4px) scale(1.08); }
+  80%  { opacity: 0.9; transform: translate(-50%, -14px) scale(0.95); }
+  100% { opacity: 0; transform: translate(-50%, -20px) scale(0.8); }
+}
+.p47-dog-heart {
+  position: absolute;
+  font-size: 11px;
+  line-height: 1;
+  pointer-events: none;
+  animation: p47HeartRise 1.6s ease-out infinite;
+}
+/* 5. 商談待ちのお客さんの自然な頷き＆体重移動（棒立ち感を解消） */
+@keyframes p47VisitorIdle {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  35%      { transform: translateY(-1.4px) rotate(1.1deg); }
+  70%      { transform: translateY(-0.5px) rotate(-1.0deg); }
+}
+#visitors-layer > [data-viskey^='vis-'] .person-sprite {
+  transform-origin: 50% 90%;
+  animation: p47VisitorIdle 3.1s ease-in-out infinite;
+}
+/* 6. 冬の雪粒＆春の花びらがふんわり左右に揺れながら舞う強化 */
+@keyframes p47SnowDrift {
+  0%   { transform: translate(0px, -16px); }
+  25%  { transform: translate(14px, 26vh); }
+  50%  { transform: translate(-10px, 54vh); }
+  75%  { transform: translate(12px, 82vh); }
+  100% { transform: translate(-6px, 110vh); }
+}
+#weather-fx-layer .fx-snow {
+  animation-name: p47SnowDrift !important;
+  animation-timing-function: ease-in-out !important;
+}
+/* 7. 搬入車（積載車）の荷下ろし作業中エンジン微振動 */
+@keyframes p47TruckIdle {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-0.65px); }
+}
+#traffic-layer [data-carkey^='carrier-'] .p30-big-wrap {
+  animation: p47TruckIdle 0.24s ease-in-out infinite;
+}
+/* 8. 軽量モード・モーション軽減時はすべて安全にオフ */
+body.low-p2 #p47-street-life-layer > [data-p47key] { will-change: auto; }
+body.low-p2 .p47-tree-sway-a,
+body.low-p2 .p47-tree-sway-b,
+body.low-p2 .p47-smoke-puff,
+body.low-p2 .p47-car-glint,
+body.low-p2 .p47-dog-heart,
+body.low-p2 #visitors-layer .person-sprite,
+body.low-p2 #traffic-layer [data-carkey^='carrier-'] .p30-big-wrap {
+  animation: none !important;
+}
+body.low-p2 #p47-ambient-layer { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  #p47-street-life-layer > [data-p47key] { will-change: auto; }
+  .p47-tree-sway-a, .p47-tree-sway-b, .p47-smoke-puff, .p47-car-glint,
+  .p47-dog-heart, .p47-dust, #visitors-layer .person-sprite,
+  #traffic-layer [data-carkey^='carrier-'] .p30-big-wrap {
+    animation: none !important;
+  }
+}
+</style>
+<script id="p47-script">
+(function p47Bootstrap() {
+        if (window._p47Installed) return;
+        window._p47Installed = true;
+        window._p47StreetActive = true;
+
+        var _orig = {
+            updateTrafficAndVisitors: typeof window.updateTrafficAndVisitors === "function" ? window.updateTrafficAndVisitors : null,
+            renderTrafficAndVisitors: typeof window.renderTrafficAndVisitors === "function" ? window.renderTrafficAndVisitors : null,
+            renderGroundAndRoads: typeof window.renderGroundAndRoads === "function" ? window.renderGroundAndRoads : null,
+            renderBuildings: typeof window.renderBuildings === "function" ? window.renderBuildings : null,
+            renderTilesAndCars: typeof window.renderTilesAndCars === "function" ? window.renderTilesAndCars : null,
+            startGameSession: typeof window.startGameSession === "function" ? window.startGameSession : null
+        };
+        window._p47Orig = _orig;
+
+        var passers = [];
+        var passerSeq = 1;
+        var elMap = new Map();
+        window._p47PasserMap = elMap;
+        var spawnAcc = 0;
+
+        var BIKE_COLORS = [
+            { frame: "#ef4444", dark: "#991b1b", accent: "#fecaca" },
+            { frame: "#10b981", dark: "#065f46", accent: "#a7f3d0" },
+            { frame: "#3b82f6", dark: "#1e40af", accent: "#bfdbfe" },
+            { frame: "#f59e0b", dark: "#92400e", accent: "#fde68a" },
+            { frame: "#f8fafc", dark: "#64748b", accent: "#e2e8f0" },
+            { frame: "#ec4899", dark: "#9d174d", accent: "#fbcfe8" }
+        ];
+        var DOG_BREEDS = [
+            { name: "柴犬",       body: "#d98a41", dark: "#a1581c", ear: "#9a541c", belly: "#fef3c7", collar: "#dc2626", earType: "point", tailType: "curl",  scale: 1.00 },
+            { name: "コーギー",   body: "#e39c52", dark: "#ad6824", ear: "#b46c24", belly: "#ffffff", collar: "#2563eb", earType: "big",   tailType: "short", scale: 0.96 },
+            { name: "白プードル", body: "#f8f4ec", dark: "#d6cfc2", ear: "#e5dfd3", belly: "#ffffff", collar: "#ec4899", earType: "flop",  tailType: "pom",   scale: 0.94 },
+            { name: "ダックス",   body: "#5c4033", dark: "#36231a", ear: "#3d281e", belly: "#8c624d", collar: "#ef4444", earType: "flop",  tailType: "long",  scale: 0.92 },
+            { name: "黒柴",       body: "#332f2c", dark: "#1a1816", ear: "#1c1917", belly: "#d9a066", collar: "#16a34a", earType: "point", tailType: "curl",  scale: 1.00 }
+        ];
+        var UMBRELLA_COLS = ["#38bdf8", "#f472b6", "#fbbf24", "#e2e8f0", "#34d399", "#a78bfa"];
+
+        function isLowFx() {
+            return (typeof appSettings !== "undefined" && appSettings && !!appSettings.lowFx) ||
+                document.body.classList.contains("low-p2");
+        }
+        function isReducedMotion() {
+            try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; }
+        }
+        function roadGy() {
+            return (typeof V16_SIDEWALK_GY === "number" && V16_SIDEWALK_GY >= 6) ? Math.round(V16_SIDEWALK_GY) : 12;
+        }
+        function isWorldPaused() {
+            if (typeof gameState === "undefined" || !gameState) return true;
+            if ((Number(gameState.speed) || 0) === 0) return true;
+            if (window._p25IsTimeFrozen && window._p25IsTimeFrozen()) return true;
+            return false;
+        }
+
+        function getStreetLayer() {
+            var world = document.getElementById("iso-world");
+            if (!world) return null;
+            // 旧p46レイヤーが残っていれば空にしておく
+            var old46 = document.getElementById("p46-street-life-layer");
+            if (old46 && old46.childElementCount > 0) old46.innerHTML = "";
+
+            var layer = document.getElementById("p47-street-life-layer");
+            if (!layer) {
+                layer = document.createElement("div");
+                layer.id = "p47-street-life-layer";
+                layer.setAttribute("aria-hidden", "true");
+                var vLayer = document.getElementById("visitors-layer");
+                if (vLayer && vLayer.nextSibling) world.insertBefore(layer, vLayer.nextSibling);
+                else world.appendChild(layer);
+            }
+            return layer;
+        }
+
+        /* 2関節逆運動学（自転車の腰→膝→ペダルを物理的に自然な角度で解く） */
+        function solveKnee(hx, hy, px, py, l1, l2) {
+            var dx = px - hx, dy = py - hy;
+            var d = Math.max(2.0, Math.min(l1 + l2 - 0.4, Math.hypot(dx, dy)));
+            var a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+            var h = Math.sqrt(Math.max(0.05, l1 * l1 - a * a));
+            var mx = hx + (dx * a) / d;
+            var my = hy + (dy * a) / d;
+            // 右向き基準で膝を前方（+x, -y側）へ出す
+            return { x: mx + (dy * h) / d, y: my - (dx * h) / d };
+        }
+
+        /* ====================================================================
+           PART 1：自転車 60fps DOM再利用アニメーション（車輪・クランク・2関節ペダリング・上体揺れ）
+           ==================================================================== */
+        function createCyclistDOM(it) {
+            var p = it.person;
+            var bc = it.bikeCol || BIKE_COLORS[0];
+            var isRoad = it.kind === "bike_road";
+            var facingLeft = it.dir < 0;
+            var outfit = p.outfitCol || "#3b82f6";
+            var hair = p.hairCol || "#2b2623";
+            var skin = p.skinCol || "#f7d6b5";
+
+            // アイソメ歩道（右下がり/左上がり）に自然になじむ角度
+            var slopeTilt = facingLeft ? "translate(84,0) scale(-1,1) rotate(11 42 56)" : "rotate(11 42 56)";
+            var basket = !isRoad
+                ? '<g class="p47-basket"><path d="M56 36 L67 36 L65 44 L57 44 Z" fill="#94a3b8" stroke="#475569" stroke-width="1"/><rect x="59" y="33.5" width="5" height="4.2" rx="1" fill="#fef3c7" stroke="#d97706" stroke-width="0.6"/></g>'
+                : '';
+            var helmet = isRoad
+                ? '<path d="M-7 -3 Q1 -10 10 -3 L7 1 L-6 1 Z" fill="' + bc.frame + '" stroke="#1e293b" stroke-width="0.9"/><line x1="-2" y1="-6" x2="5" y2="-4" stroke="' + bc.accent + '" stroke-width="1.2"/>'
+                : '<path d="M-7 0 C-7 -8 6 -8 6 0 Z" fill="' + hair + '"/>';
+
+            var wheelGroup = function (cx, cy, cls) {
+                return '<g transform="translate(' + cx + ',' + cy + ')">' +
+                    '<circle r="11.4" fill="none" stroke="#1e293b" stroke-width="2.8"/>' +
+                    '<circle r="8.8" fill="none" stroke="#e2e8f0" stroke-width="1.0"/>' +
+                    '<g class="' + cls + '">' +
+                        '<line x1="-8.5" y1="0" x2="8.5" y2="0" stroke="#94a3b8" stroke-width="0.95"/>' +
+                        '<line x1="0" y1="-8.5" x2="0" y2="8.5" stroke="#94a3b8" stroke-width="0.95"/>' +
+                        '<line x1="-6" y1="-6" x2="6" y2="6" stroke="#cbd5e1" stroke-width="0.85"/>' +
+                        '<line x1="-6" y1="6" x2="6" y2="-6" stroke="#cbd5e1" stroke-width="0.85"/>' +
+                        '<circle cx="7.4" cy="0" r="1.4" fill="#fbbf24"/>' +
+                    '</g>' +
+                    '<circle r="2.2" fill="#475569"/>' +
+                '</g>';
+            };
+
+            var el = document.createElement("div");
+            el.dataset.p47key = "p47-" + it.id;
+            el.style.left = "0px";
+            el.style.top = "0px";
+            el.style.width = "58px";
+            el.style.height = "54px";
+            el.style.transform = "translate(-50%, -82%)";
+            el._p28Zeroed = true;
+
+            el.innerHTML =
+                '<svg viewBox="0 0 84 78" class="w-full h-full overflow-visible">' +
+                    '<g transform="' + slopeTilt + '">' +
+                        '<ellipse class="p47-bshadow" cx="41" cy="65" rx="27" ry="6.8" fill="#0c0a09" opacity="0.34"/>' +
+                        '<g class="p47-bike-body">' +
+                            '<!-- 奥側の脚（左脚）＆奥クランク -->' +
+                            '<path class="p47-leg-far" d="M34 36 L41 45 L38 54" fill="none" stroke="#1e293b" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+                            '<line class="p47-crank-far" x1="38" y1="54" x2="34" y2="54" stroke="#64748b" stroke-width="1.8" stroke-linecap="round"/>' +
+                            '<rect class="p47-ped-far" x="31" y="53" width="4.6" height="1.8" rx="0.8" fill="#0f172a"/>' +
+                            wheelGroup(22, 54, "p47-w1") +
+                            wheelGroup(60, 54, "p47-w2") +
+                            '<!-- 自転車フレーム＆ハンドル＆サドル -->' +
+                            '<path d="M22 54 L36 41 L54 39 L60 54 M36 41 L38 54 L22 54 M36 41 L33 34 M54 39 L53 31" fill="none" stroke="' + bc.frame + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+                            '<path d="M51 30 L57 31' + (isRoad ? ' Q61 35 56 38' : ' Q58 31 59 33') + '" fill="none" stroke="#334155" stroke-width="2.3" stroke-linecap="round"/>' +
+                            '<rect x="28.5" y="33" width="8.5" height="2.6" rx="1.2" fill="#1e293b"/>' +
+                            basket +
+                            '<!-- 夜間ヘッドライト＆テールランプ -->' +
+                            '<circle cx="60" cy="39" r="2.2" fill="#fef9c3" stroke="#64748b" stroke-width="0.7"/>' +
+                            '<polygon class="night-glow" points="61,38 92,33 92,53 61,42" fill="#fef08a" fill-opacity="0.34"/>' +
+                            '<circle cx="15" cy="48" r="1.7" fill="#ef4444"/>' +
+                            '<!-- ライダー上体（ペダリングに合わせて揺れる） -->' +
+                            '<g class="p47-rider-upper">' +
+                                '<path class="p47-scarf" d="M35 25 Q26 24 20 27" fill="none" stroke="' + bc.accent + '" stroke-width="2.6" stroke-linecap="round" opacity="0.88"/>' +
+                                '<path class="p47-torso" d="M34 36 L' + (isRoad ? 45 : 40) + ' ' + (isRoad ? 25 : 22) + '" stroke="' + outfit + '" stroke-width="8.6" stroke-linecap="round"/>' +
+                                '<path class="p47-arm" d="M' + (isRoad ? 44 : 40) + ' ' + (isRoad ? 26 : 24) + ' L54 32" fill="none" stroke="' + outfit + '" stroke-width="3.6" stroke-linecap="round"/>' +
+                                '<g class="p47-head" transform="translate(' + (isRoad ? 47 : 41) + ',' + (isRoad ? 21 : 17) + ')">' +
+                                    '<circle cx="0" cy="0" r="6.2" fill="' + skin + '" stroke="#5c4033" stroke-width="0.7"/>' +
+                                    helmet +
+                                    '<circle cx="3" cy="-0.4" r="0.95" fill="#1e293b"/>' +
+                                '</g>' +
+                            '</g>' +
+                            '<!-- 手前側の脚（右脚）＆手前クランク＆ペダル -->' +
+                            '<circle cx="38" cy="54" r="3.4" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>' +
+                            '<path class="p47-leg-near" d="M34 36 L41 45 L42 54" fill="none" stroke="#334155" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+                            '<line class="p47-crank-near" x1="38" y1="54" x2="43" y2="54" stroke="#94a3b8" stroke-width="2.0" stroke-linecap="round"/>' +
+                            '<rect class="p47-ped-near" x="41" y="53" width="4.8" height="2.0" rx="0.8" fill="#1e293b"/>' +
+                        '</g>' +
+                    '</g>' +
+                '</svg>';
+
+            // 毎フレーム高速更新用にノード参照をキャッシュ
+            el._p47Refs = {
+                w1: el.querySelector(".p47-w1"),
+                w2: el.querySelector(".p47-w2"),
+                body: el.querySelector(".p47-bike-body"),
+                upper: el.querySelector(".p47-rider-upper"),
+                scarf: el.querySelector(".p47-scarf"),
+                legNear: el.querySelector(".p47-leg-near"),
+                legFar: el.querySelector(".p47-leg-far"),
+                crankNear: el.querySelector(".p47-crank-near"),
+                crankFar: el.querySelector(".p47-crank-far"),
+                pedNear: el.querySelector(".p47-ped-near"),
+                pedFar: el.querySelector(".p47-ped-far"),
+                basket: el.querySelector(".p47-basket")
+            };
+            return el;
+        }
+
+        function updateCyclistDOM(el, it) {
+            var r = el._p47Refs;
+            if (!r) return;
+            var isRoad = it.kind === "bike_road";
+            var theta = it.animPhase || 0;
+            // 車輪はクランクより速く回転（ギア比2.4倍）
+            var wheelDeg = (theta * 138) % 360;
+            var cr = 5.4;
+            var cx = 38, cy = 54;
+
+            var pxN = cx + Math.cos(theta) * cr;
+            var pyN = cy + Math.sin(theta) * cr;
+            var pxF = cx - Math.cos(theta) * cr;
+            var pyF = cy - Math.sin(theta) * cr;
+
+            // サドル上の腰（ペダル踏み込みに合わせて軽く上下）
+            var bob = Math.sin(theta * 2) * (isRoad ? 1.1 : 0.75);
+            var hx = 33.5, hy = 35.5 + bob * 0.5;
+            var knN = solveKnee(hx, hy, pxN, pyN, 11.2, 11.2);
+            var knF = solveKnee(hx, hy, pxF, pyF, 11.2, 11.2);
+
+            if (r.w1) r.w1.setAttribute("transform", "rotate(" + wheelDeg.toFixed(1) + ")");
+            if (r.w2) r.w2.setAttribute("transform", "rotate(" + wheelDeg.toFixed(1) + ")");
+            if (r.body) r.body.setAttribute("transform", "translate(0," + (Math.sin(theta * 2) * 0.65).toFixed(2) + ")");
+            if (r.upper) r.upper.setAttribute("transform", "translate(0," + bob.toFixed(2) + ") rotate(" + (Math.cos(theta * 2) * (isRoad ? 2.4 : 1.5)).toFixed(2) + " 35 35)");
+            if (r.scarf) {
+                var flap = Math.sin(theta * 3.1) * 3.2;
+                r.scarf.setAttribute("d", "M35 25 Q26 " + (23.5 + flap * 0.5).toFixed(1) + " 19 " + (26.5 + flap).toFixed(1));
+            }
+            if (r.basket) {
+                r.basket.setAttribute("transform", "translate(0," + (Math.sin(theta * 2 + 0.6) * 0.45).toFixed(2) + ")");
+            }
+
+            if (r.legNear) r.legNear.setAttribute("d", "M" + hx.toFixed(1) + " " + hy.toFixed(1) + " L" + knN.x.toFixed(1) + " " + knN.y.toFixed(1) + " L" + pxN.toFixed(1) + " " + pyN.toFixed(1));
+            if (r.legFar)  r.legFar.setAttribute("d",  "M" + hx.toFixed(1) + " " + hy.toFixed(1) + " L" + knF.x.toFixed(1) + " " + knF.y.toFixed(1) + " L" + pxF.x.toFixed(1) + " " + pyF.toFixed(1));
+
+            if (r.crankNear) { r.crankNear.setAttribute("x2", pxN.toFixed(1)); r.crankNear.setAttribute("y2", pyN.toFixed(1)); }
+            if (r.crankFar)  { r.crankFar.setAttribute("x2", pxF.toFixed(1));  r.crankFar.setAttribute("y2", pyF.toFixed(1)); }
+            if (r.pedNear)   { r.pedNear.setAttribute("x", (pxN - 2.4).toFixed(1)); r.pedNear.setAttribute("y", (pyN - 1.0).toFixed(1)); }
+            if (r.pedFar)    { r.pedFar.setAttribute("x",  (pxF - 2.3).toFixed(1)); r.pedFar.setAttribute("y",  (pyF - 0.9).toFixed(1)); }
+        }
+
+        /* ====================================================================
+           PART 2：犬の散歩 60fps DOM再利用アニメーション（4本脚トロット・しっぽ・耳・おすわり・リード追従）
+           ==================================================================== */
+        function createDogWalkerDOM(it) {
+            var dog = it.dog || DOG_BREEDS[0];
+            var facingLeft = it.dir < 0;
+
+            var el = document.createElement("div");
+            el.dataset.p47key = "p47-" + it.id;
+            el.style.left = "0px";
+            el.style.top = "0px";
+            el.style.width = "40px";
+            el.style.height = "54px";
+            el.style.transform = "translate(-50%, -78%)";
+            el._p28Zeroed = true;
+
+            // 歩道の斜め方向（右下がり/左上がり）に合わせて犬を飼い主の斜め前へ配置！
+            var dogLeft = facingLeft ? -25 : 23;
+            var dogTop = facingLeft ? 21 : 34;
+            var dogTransform = facingLeft
+                ? ("translate(44,0) scale(-" + dog.scale + "," + dog.scale + ") rotate(10 22 24)")
+                : ("scale(" + dog.scale + ") rotate(10 22 24)");
+
+            var earPath = dog.earType === "flop"
+                ? '<path class="p47-dog-ear" d="M26 11 Q23 15 24 19 Q27 18 28 13 Z" fill="' + dog.ear + '" stroke="#291d14" stroke-width="0.7"/>'
+                : (dog.earType === "big"
+                    ? '<polygon class="p47-dog-ear" points="24.5,9.5 23.5,2.5 28.5,8" fill="' + dog.ear + '" stroke="#291d14" stroke-width="0.7"/>'
+                    : '<polygon class="p47-dog-ear" points="25,9.5 26.2,4.2 29,8.5" fill="' + dog.ear + '" stroke="#291d14" stroke-width="0.7"/>');
+
+            var tailShape = dog.tailType === "pom"
+                ? '<circle cx="8" cy="14" r="3.4" fill="' + dog.body + '" stroke="#3b2618" stroke-width="0.8"/>'
+                : (dog.tailType === "short"
+                    ? '<path d="M10 16 Q6 12 8 10" fill="none" stroke="' + dog.body + '" stroke-width="3.2" stroke-linecap="round"/>'
+                    : '<path d="M10 16 Q4 10 8 6.5" fill="none" stroke="' + dog.body + '" stroke-width="2.6" stroke-linecap="round"/>');
+
+            el.innerHTML =
+                '<div style="position:relative; width:40px; height:54px;">' +
+                    '<div class="p47-owner-slot" style="position:absolute; inset:0;"></div>' +
+                    '<!-- 飼い主の手と犬の首輪を結ぶしなやかなリード -->' +
+                    '<svg viewBox="-34 0 112 72" style="position:absolute; left:-34px; top:0; width:112px; height:72px; overflow:visible; pointer-events:none;">' +
+                        '<path class="p47-leash" d="M60 34 Q72 44 82 44" fill="none" stroke="#b91c1c" stroke-width="1.35" stroke-linecap="round"/>' +
+                    '</svg>' +
+                    '<!-- 60fps 独立アニメーションする可愛い犬 -->' +
+                    '<div style="position:absolute; left:' + dogLeft + 'px; top:' + dogTop + 'px; width:34px; height:26px; overflow:visible;">' +
+                        '<span class="p47-dog-heart" style="display:none; left:52%; top:-6px; color:#f43f5e;">♥</span>' +
+                        '<svg viewBox="0 0 44 34" class="w-full h-full overflow-visible">' +
+                            '<g transform="' + dogTransform + '">' +
+                                '<ellipse class="p47-dshadow" cx="20" cy="28.5" rx="11.5" ry="3.4" fill="#0c0a09" opacity="0.34"/>' +
+                                '<g class="p47-dog-torso">' +
+                                    '<!-- 奥側の2本脚（左前・左後） -->' +
+                                    '<path class="p47-dl-bl" d="M13 20 L12 24 L11 28" fill="none" stroke="' + dog.dark + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+                                    '<path class="p47-dl-fl" d="M24 20 L25 24 L26 28" fill="none" stroke="' + dog.dark + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+                                    '<!-- 元気に振るしっぽ -->' +
+                                    '<g class="p47-dog-tail" transform-origin="10 16">' + tailShape + '</g>' +
+                                    '<!-- 胴体＆お腹 -->' +
+                                    '<rect x="10" y="13.5" width="16.5" height="8.5" rx="4.2" fill="' + dog.body + '" stroke="#3b2618" stroke-width="0.9"/>' +
+                                    '<ellipse cx="18.5" cy="20.0" rx="5.8" ry="2.2" fill="' + dog.belly + '"/>' +
+                                    '<!-- 手前側の2本脚（右後・右前） -->' +
+                                    '<path class="p47-dl-br" d="M12 20 L11 24 L10 28" fill="none" stroke="' + dog.body + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+                                    '<path class="p47-dl-fr" d="M25 20 L26 24 L27 28" fill="none" stroke="' + dog.body + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+                                    '<!-- 首輪 -->' +
+                                    '<rect x="23" y="14.2" width="4.4" height="2.2" rx="0.9" fill="' + dog.collar + '"/>' +
+                                    '<!-- 頭・マズル・耳・舌（おすわり時にペロッと揺れる） -->' +
+                                    '<g class="p47-dog-head">' +
+                                        '<circle cx="28" cy="12" r="5.2" fill="' + dog.body + '" stroke="#3b2618" stroke-width="0.9"/>' +
+                                        '<ellipse cx="32.4" cy="13.0" rx="2.7" ry="2.0" fill="' + dog.belly + '" stroke="#3b2618" stroke-width="0.6"/>' +
+                                        '<circle cx="34.4" cy="12.4" r="1.15" fill="#1c1917"/>' +
+                                        '<ellipse class="p47-dog-tongue" cx="32.4" cy="15.0" rx="1.1" ry="1.5" fill="#fb7185" opacity="0"/>' +
+                                        '<circle cx="30.2" cy="11.2" r="1.05" fill="#1c1917"/>' +
+                                        '<circle cx="30.5" cy="10.9" r="0.35" fill="#ffffff"/>' +
+                                        earPath +
+                                    '</g>' +
+                                '</g>' +
+                            '</g>' +
+                        '</svg>' +
+                    '</div>' +
+                '</div>';
+
+            el._p47Refs = {
+                ownerSlot: el.querySelector(".p47-owner-slot"),
+                leash: el.querySelector(".p47-leash"),
+                heart: el.querySelector(".p47-dog-heart"),
+                shadow: el.querySelector(".p47-dshadow"),
+                torso: el.querySelector(".p47-dog-torso"),
+                tail: el.querySelector(".p47-dog-tail"),
+                head: el.querySelector(".p47-dog-head"),
+                ear: el.querySelector(".p47-dog-ear"),
+                tongue: el.querySelector(".p47-dog-tongue"),
+                dlFL: el.querySelector(".p47-dl-fl"),
+                dlFR: el.querySelector(".p47-dl-fr"),
+                dlBL: el.querySelector(".p47-dl-bl"),
+                dlBR: el.querySelector(".p47-dl-br")
+            };
+            return el;
+        }
+
+        function dogLegPath(hx, hy, phi, isFront) {
+            // 歩幅スイング＋地面を離れるときの膝曲げ（足先がふわっと持ち上がるトロット歩容）
+            var s = Math.sin(phi);
+            var lift = Math.max(0, -Math.cos(phi)) * 4.0;
+            var stride = isFront ? 4.4 : 4.2;
+            var fx = hx + s * stride;
+            var fy = 28.2 - lift;
+            var bend = isFront ? 1.8 : -1.8;
+            var kx = (hx + fx) * 0.5 + bend + (lift * 0.35);
+            var ky = (hy + fy) * 0.5 - (lift * 0.25);
+            return "M" + hx.toFixed(1) + " " + hy.toFixed(1) + " L" + kx.toFixed(1) + " " + ky.toFixed(1) + " L" + fx.toFixed(1) + " " + fy.toFixed(1);
+        }
+
+        function updateDogWalkerDOM(el, it) {
+            var r = el._p47Refs;
+            if (!r) return;
+            var sitting = it.pauseTicks > 0;
+            var facingLeft = it.dir < 0;
+            var phi = it.animPhase || 0;
+
+            // 1. 飼い主のSVGは歩幅コマが変わったときだけ差し替え（犬側SVGには一切触らない！）
+            var ownerStep = sitting ? 99 : (Math.floor((it.walkPhase || 0) * 4) % 16);
+            var ownerSig = ownerStep + "_" + (sitting ? 1 : 0) + "_" + (facingLeft ? 1 : 0);
+            if (el._p47OwnerSig !== ownerSig && r.ownerSlot) {
+                el._p47OwnerSig = ownerSig;
+                if (typeof renderPersonSVG === "function") {
+                    r.ownerSlot.innerHTML = renderPersonSVG(it.person, !sitting, it.walkPhase || 0, sitting ? "happy" : "normal", facingLeft, { map: true });
+                }
+            }
+
+            // 2. 犬の60fpsアニメーション（歩行トロット vs おすわり＆しっぽ高速フリフリ）
+            if (sitting) {
+                var wagSit = Math.sin(phi * 2.4) * 28;
+                var pant = Math.sin(phi * 2.0) * 0.6;
+                if (r.torso)  r.torso.setAttribute("transform", "translate(0, 2.2) rotate(-18 20 22)");
+                if (r.head)   r.head.setAttribute("transform", "translate(-1," + (-1.0 + pant * 0.6).toFixed(2) + ") rotate(14 28 12)");
+                if (r.tail)   r.tail.setAttribute("transform", "rotate(" + wagSit.toFixed(1) + " 10 16)");
+                if (r.ear)    r.ear.setAttribute("transform", "rotate(" + (Math.sin(phi * 1.4) * 5).toFixed(1) + " 26 10)");
+                if (r.tongue) r.tongue.setAttribute("opacity", "0.92");
+                if (r.heart)  r.heart.style.display = "block";
+                if (r.shadow) { r.shadow.setAttribute("rx", "9.6"); r.shadow.setAttribute("opacity", "0.36"); }
+                // おすわり脚（前脚ピンッ・後ろ脚折りたたみ）
+                if (r.dlFR) r.dlFR.setAttribute("d", "M25 19.5 L26.5 23.5 L27.5 27.2");
+                if (r.dlFL) r.dlFL.setAttribute("d", "M23.5 19.5 L25.0 23.5 L26.0 27.2");
+                if (r.dlBR) r.dlBR.setAttribute("d", "M12 20.5 L15.5 24.0 L13.5 26.8");
+                if (r.dlBL) r.dlBL.setAttribute("d", "M13.5 20.5 L16.5 24.0 L14.8 26.8");
+            } else {
+                var bob = -Math.abs(Math.sin(phi)) * 2.3;
+                var pitch = Math.sin(phi) * 3.6;
+                var headBob = Math.sin(phi - 0.55) * 1.1;
+                var wagWalk = Math.sin(phi * 1.65) * 24;
+                var earFlap = Math.sin(phi * 2.0 - 0.4) * 11;
+
+                if (r.torso)  r.torso.setAttribute("transform", "translate(0," + bob.toFixed(2) + ") rotate(" + pitch.toFixed(2) + " 19 20)");
+                if (r.head)   r.head.setAttribute("transform", "translate(0," + headBob.toFixed(2) + ") rotate(" + (-pitch * 0.55).toFixed(2) + " 28 12)");
+                if (r.tail)   r.tail.setAttribute("transform", "rotate(" + wagWalk.toFixed(1) + " 10 16)");
+                if (r.ear)    r.ear.setAttribute("transform", "rotate(" + earFlap.toFixed(1) + " 26 10)");
+                if (r.tongue) r.tongue.setAttribute("opacity", (Math.sin(phi * 0.5) > 0.2) ? "0.85" : "0");
+                if (r.heart)  r.heart.style.display = "none";
+                if (r.shadow) {
+                    var shScale = 1 - Math.abs(bob) * 0.055;
+                    r.shadow.setAttribute("rx", (11.5 * shScale).toFixed(1));
+                    r.shadow.setAttribute("opacity", (0.34 * shScale).toFixed(2));
+                }
+
+                // 対角トロット歩容（右前＆左後が同位相、左前＆右後が逆位相）
+                if (r.dlFR) r.dlFR.setAttribute("d", dogLegPath(24.8, 20.0, phi, true));
+                if (r.dlBL) r.dlBL.setAttribute("d", dogLegPath(13.2, 20.0, phi, false));
+                if (r.dlFL) r.dlFL.setAttribute("d", dogLegPath(23.6, 20.0, phi + Math.PI, true));
+                if (r.dlBR) r.dlBR.setAttribute("d", dogLegPath(12.0, 20.0, phi + Math.PI, false));
+            }
+
+            // 3. リード曲線（飼い主の手の動き＋犬の首輪の上下に自然追従）
+            if (r.leash) {
+                var handSwing = sitting ? 0 : Math.sin(phi) * 2.2;
+                var hx = (facingLeft ? 44 : 62) + handSwing;
+                var hy = 33.5 + (sitting ? 0 : Math.abs(Math.sin(phi)) * 0.8);
+                var collarX = facingLeft ? 22 : 76;
+                var collarY = (facingLeft ? 34 : 47) + (sitting ? 2.5 : (-Math.abs(Math.sin(phi)) * 1.6));
+                var midX = (hx + collarX) * 0.5;
+                var sag = sitting ? 9.5 : (5.8 + Math.cos(phi) * 1.6);
+                var midY = Math.max(hy, collarY) + sag;
+                r.leash.setAttribute("d", "M" + hx.toFixed(1) + " " + hy.toFixed(1) + " Q" + midX.toFixed(1) + " " + midY.toFixed(1) + " " + collarX.toFixed(1) + " " + collarY.toFixed(1));
+            }
+        }
+
+        /* ====================================================================
+           PART 3：一般歩行者＆ジョギングランナー（傘揺れ・ステップ砂埃・立ち止まり頷き）
+           ==================================================================== */
+        function createWalkerDOM(it) {
+            var el = document.createElement("div");
+            el.dataset.p47key = "p47-" + it.id;
+            el.style.left = "0px";
+            el.style.top = "0px";
+            el.style.width = "34px";
+            el.style.height = "46px";
+            el.style.transform = "translate(-50%, -78%)";
+            el._p28Zeroed = true;
+            el.innerHTML =
+                '<div class="p47-walker-wrap" style="position:relative; width:100%; height:100%; transform-origin:50% 90%;">' +
+                    '<div class="p47-walker-slot" style="position:absolute; inset:0;"></div>' +
+                    '<svg class="p47-umb-svg" viewBox="0 0 64 90" style="display:none; position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none;">' +
+                        '<g class="p47-umb-g">' +
+                            '<line x1="34" y1="38" x2="34" y2="7" stroke="#475569" stroke-width="1.6"/>' +
+                            '<path d="M12 18 Q34 -2 56 18 Q45 14 34 17 Q23 14 12 18 Z" fill="' + (it.umbrellaCol || "#38bdf8") + '" stroke="#1e293b" stroke-width="1.1" opacity="0.94"/>' +
+                            '<circle class="p47-umb-drop" cx="14" cy="21" r="1.3" fill="#bae6fd" opacity="0.8"/>' +
+                        '</g>' +
+                    '</svg>' +
+                '</div>';
+            el._p47Refs = {
+                wrap: el.querySelector(".p47-walker-wrap"),
+                slot: el.querySelector(".p47-walker-slot"),
+                umbSvg: el.querySelector(".p47-umb-svg"),
+                umbG: el.querySelector(".p47-umb-g"),
+                umbDrop: el.querySelector(".p47-umb-drop")
+            };
+            return el;
+        }
+
+        function spawnRunnerDust(layer, x, y, dir) {
+            if (isLowFx() || isReducedMotion() || !layer) return;
+            var d = document.createElement("div");
+            d.className = "p47-dust";
+            d.style.left = Math.round(x) + "px";
+            d.style.top = Math.round(y + 1) + "px";
+            d.style.setProperty("--dx", (dir > 0 ? "-11px" : "11px"));
+            layer.appendChild(d);
+            setTimeout(function () { if (d.parentNode) d.remove(); }, 540);
+        }
+
+        function updateWalkerDOM(el, it, layer, screenX, screenY) {
+            var r = el._p47Refs;
+            if (!r) return;
+            var paused = it.pauseTicks > 0;
+            var facingLeft = paused ? false : (it.dir < 0);
+            var isRain = (typeof gameState !== "undefined" && gameState && gameState.weather === "rain");
+            var isJog = it.kind === "jogger";
+            var phi = it.animPhase || 0;
+
+            var stepIdx = paused ? 99 : (Math.floor((it.walkPhase || 0) * 4) % 16);
+            var sig = stepIdx + "_" + (paused ? 1 : 0) + "_" + (facingLeft ? 1 : 0);
+            if (el._p47WalkerSig !== sig && r.slot) {
+                el._p47WalkerSig = sig;
+                if (typeof renderPersonSVG === "function") {
+                    r.slot.innerHTML = renderPersonSVG(it.person, !paused, it.walkPhase || 0, paused ? "happy" : "normal", facingLeft, { map: true });
+                }
+            }
+
+            if (r.wrap) {
+                if (paused) {
+                    // 展示車を眺めて感心して軽くうなずく動き
+                    var nod = Math.sin(phi * 0.7) * 1.4;
+                    r.wrap.style.transform = "translateY(" + (nod * 0.5).toFixed(2) + "px) rotate(" + nod.toFixed(2) + "deg)";
+                } else if (isJog) {
+                    // ランナーは前傾＆弾むストライド
+                    var lean = facingLeft ? -6.5 : 6.5;
+                    var hop = -Math.abs(Math.sin(phi)) * 3.0;
+                    r.wrap.style.transform = "translateY(" + hop.toFixed(2) + "px) rotate(" + lean + "deg)";
+                    // 着地タイミングで軽く砂埃パフ
+                    var halfCycle = Math.floor(phi / Math.PI);
+                    if (it._p47LastDustStep !== halfCycle) {
+                        it._p47LastDustStep = halfCycle;
+                        spawnRunnerDust(layer, screenX, screenY, it.dir);
+                    }
+                } else {
+                    var sway = Math.sin(phi) * 1.2;
+                    r.wrap.style.transform = "translateY(" + (-Math.abs(Math.sin(phi)) * 0.9).toFixed(2) + "px) rotate(" + sway.toFixed(2) + "deg)";
+                }
+            }
+
+            if (r.umbSvg) {
+                r.umbSvg.style.display = isRain ? "block" : "none";
+                if (isRain && r.umbG) {
+                    var uRot = Math.sin(phi) * 4.2;
+                    r.umbG.setAttribute("transform", "rotate(" + uRot.toFixed(1) + " 34 38)");
+                    if (r.umbDrop) {
+                        var dropY = 19 + ((phi * 4) % 14);
+                        r.umbDrop.setAttribute("cy", dropY.toFixed(1));
+                        r.umbDrop.setAttribute("opacity", Math.max(0, 1 - (dropY - 19) / 14).toFixed(2));
+                    }
+                }
+            }
+        }
+
+        /* ====================================================================
+           PART 4：街の通行人＆自転車＆犬の散歩のスポーン・更新・60fps描画ループ
+           ==================================================================== */
+        function spawnOnePasser(initialKind) {
+            if (typeof gameState === "undefined" || !gameState) return;
+            var isRain = gameState.weather === "rain";
+            var isNight = !!(document.getElementById("iso-world") && document.getElementById("iso-world").classList.contains("is-night"));
+            var maxCount = isLowFx() ? 3 : (isRain ? 4 : (isNight ? 4 : 7));
+            if (passers.length >= maxCount) return;
+
+            var b = (typeof window.v16OwnedBounds === "function") ? window.v16OwnedBounds() : { x0: 3, x1: 9, y0: 6, y1: 12 };
+            var roadL = (typeof V16_ROAD_W0 === "number") ? V16_ROAD_W0 : -3.2;
+            var roadR = (typeof V15_ROAD_END === "number") ? V15_ROAD_END : 24.0;
+            var minSpanX = Math.max(roadL, b.x0 - 5.5);
+            var maxSpanX = Math.min(roadR - 0.4, b.x1 + 5.5);
+
+            var kind = initialKind;
+            if (kind === "dog_walk" || kind === "bike_city" || kind === "bike_road") kind = "stroller";
+            if (!kind) {
+                var roll = Math.random();
+                kind = isRain ? "stroller" : (roll < 0.22 ? "jogger" : "stroller");
+            }
+
+            var isBike = (kind === "bike_city" || kind === "bike_road");
+            var side = (kind === "dog_walk" || Math.random() < 0.64) ? "north" : "south";
+            var dir = isBike ? (side === "north" ? 1 : -1) : (Math.random() < 0.5 ? 1 : -1);
+
+            var swY = roadGy();
+            var gy;
+            if (isBike) {
+                gy = side === "north" ? (swY + 0.76) : (swY + 2.34);
+            } else {
+                gy = side === "north"
+                    ? (swY + 0.24 + Math.random() * 0.30)
+                    : (swY + 2.48 + Math.random() * 0.28);
+            }
+
+            var gx = initialKind
+                ? (minSpanX + 1.5 + Math.random() * Math.max(2, (maxSpanX - minSpanX - 3)))
+                : (dir === 1 ? minSpanX : maxSpanX);
+
+            if (passers.some(function (o) { return Math.abs(o.gy - gy) < 0.38 && Math.abs(o.gx - gx) < 2.5; })) return;
+
+            var person = (typeof generatePerson === "function")
+                ? generatePerson(false)
+                : { name: "通行人", outfitCol: "#3b82f6", hairCol: "#2b2623", skinCol: "#f7d6b5" };
+
+            var speed = kind === "bike_road" ? (0.031 + Math.random() * 0.006)
+                      : kind === "bike_city" ? (0.022 + Math.random() * 0.005)
+                      : kind === "jogger"    ? (0.017 + Math.random() * 0.004)
+                      : kind === "dog_walk"  ? (0.0095 + Math.random() * 0.003)
+                      : (0.0105 + Math.random() * 0.0035);
+
+            var admireGx = null;
+            if ((kind === "stroller" || kind === "dog_walk") && side === "north" && Math.random() < 0.42) {
+                admireGx = b.x0 + 0.6 + Math.random() * Math.max(1, (b.x1 - b.x0 - 1.2));
+            }
+
+            passers.push({
+                id: passerSeq++,
+                kind: kind,
+                person: person,
+                bikeCol: BIKE_COLORS[Math.floor(Math.random() * BIKE_COLORS.length)],
+                dog: DOG_BREEDS[Math.floor(Math.random() * DOG_BREEDS.length)],
+                umbrellaCol: UMBRELLA_COLS[Math.floor(Math.random() * UMBRELLA_COLS.length)],
+                gx: gx,
+                gy: gy,
+                minX: minSpanX - 1.2,
+                maxX: maxSpanX + 1.2,
+                dir: dir,
+                speed: speed,
+                walkPhase: Math.random() * 4,
+                animPhase: Math.random() * 6.28,
+                admireGx: admireGx,
+                admired: false,
+                pauseTicks: 0
+            });
+        }
+
+        function updateStreetLifeStep() {
+            if (typeof gameStarted !== "undefined" && !gameStarted) return;
+            if (isWorldPaused()) return;
+
+            spawnAcc++;
+            if (spawnAcc >= 36) {
+                spawnAcc = 0;
+                if (Math.random() < 0.48) spawnOnePasser(null);
+            }
+
+            for (var i = passers.length - 1; i >= 0; i--) {
+                var it = passers[i];
+                if (it.pauseTicks > 0) {
+                    it.pauseTicks--;
+                    continue;
+                }
+                if (!it.admired && it.admireGx !== null && Math.abs(it.gx - it.admireGx) < 0.14) {
+                    if (gameState && Array.isArray(gameState.inventory) && gameState.inventory.length > 0) {
+                        it.admired = true;
+                        it.pauseTicks = 65 + Math.floor(Math.random() * 55);
+                        continue;
+                    }
+                    it.admired = true;
+                }
+                it.gx += it.dir * it.speed;
+                it.walkPhase += (it.kind === "jogger" ? 0.34 : 0.21);
+                if (it.gx < it.minX || it.gx > it.maxX) {
+                    passers.splice(i, 1);
+                }
+            }
+        }
+
+        function renderStreetLife60fps() {
+            var layer = getStreetLayer();
+            if (!layer || typeof isoToScreen !== "function") return;
+
+            var paused = isWorldPaused();
+            var dtSec = (typeof window._p28FrameDt === "number" && window._p28FrameDt > 0)
+                ? Math.min(0.06, window._p28FrameDt / 1000)
+                : 0.0167;
+            var spdMult = (typeof gameState !== "undefined" && gameState) ? Math.min(3.5, Math.max(0.5, Number(gameState.speed) || 1)) : 1;
+            var activeKeys = new Set();
+
+            for (var i = 0; i < passers.length; i++) {
+                var it = passers[i];
+                var key = "p47-" + it.id;
+                activeKeys.add(key);
+
+                // 60fpsで滑らかにアニメーション位相を進める（停車・ポーズ時はしっかり停止）
+                if (!paused && !isReducedMotion()) {
+                    var rate = it.kind === "bike_road" ? 9.8
+                             : it.kind === "bike_city" ? 7.4
+                             : it.kind === "dog_walk"  ? (it.pauseTicks > 0 ? 5.2 : 10.6)
+                             : it.kind === "jogger"    ? 10.5
+                             : 6.4;
+                    it.animPhase = (it.animPhase || 0) + dtSec * rate * spdMult;
+                }
+
+                var isBike = (it.kind === "bike_city" || it.kind === "bike_road");
+                var isDog = (it.kind === "dog_walk");
+                var pt = window._p28IsoPos ? window._p28IsoPos(it.gx, it.gy) : isoToScreen(it.gx, it.gy);
+                var nextZ = Math.round(pt.y) + (isBike ? 2 : 0);
+
+                var el = elMap.get(key);
+                if (!el || !el.isConnected) {
+                    if (isBike) el = createCyclistDOM(it);
+                    else if (isDog) el = createDogWalkerDOM(it);
+                    else el = createWalkerDOM(it);
+                    layer.appendChild(el);
+                    elMap.set(key, el);
+                }
+
+                // DOM再利用＋属性のみ更新（innerHTML 再生成しないので60fpsで超なめらか！）
+                if (isBike) updateCyclistDOM(el, it);
+                else if (isDog) updateDogWalkerDOM(el, it);
+                else updateWalkerDOM(el, it, layer, pt.x, pt.y);
+
+                if (typeof window._p28ApplyPos === "function") {
+                    window._p28ApplyPos(el, pt.x, pt.y, nextZ);
+                } else {
+                    el.style.left = Math.round(pt.x) + "px";
+                    el.style.top = Math.round(pt.y) + "px";
+                    if (el.style.zIndex !== String(nextZ)) el.style.zIndex = String(nextZ);
+                }
+            }
+
+            elMap.forEach(function (el, k) {
+                if (!activeKeys.has(k)) {
+                    if (el && el.parentNode) el.remove();
+                    elMap.delete(k);
+                }
+            });
+        }
+
+        /* ====================================================================
+           PART 5：街＆展示場の環境アニメーション強化（木々の風揺れ・煙突の煙・展示車キラリ）
+           ==================================================================== */
+        function applyTreeWindSway() {
+            if (isLowFx() || isReducedMotion()) return;
+            try {
+                // 1. 地面SVG内の木々・雑木林グループに時間差の風揺れを付与
+                var gSvg = document.getElementById("ground-svg");
+                if (gSvg) {
+                    var groups = gSvg.querySelectorAll("g[transform^='translate']");
+                    var idx = 0;
+                    for (var i = 0; i < groups.length; i++) {
+                        var g = groups[i];
+                        if (g.dataset.p47Sway) continue;
+                        // 幹（茶色 rect）と樹冠（緑 circle）を持つ木・雑木林だけを対象
+                        var hasTrunk = g.querySelector('rect[fill="#6b5142"], rect[fill="#5c4033"], rect[fill="#6b4c3b"]');
+                        var hasCrown = g.querySelector('circle[fill="#4c6e49"], circle[fill="#3a5f38"], circle[fill="#355b33"], circle[fill="#467342"]');
+                        if (hasTrunk && hasCrown) {
+                            g.dataset.p47Sway = "1";
+                            var crowns = g.querySelectorAll("circle");
+                            for (var c = 0; c < crowns.length; c++) {
+                                crowns[c].classList.add((idx % 2 === 0) ? "p47-tree-sway-a" : "p47-tree-sway-b");
+                                crowns[c].style.animationDelay = (-((idx * 0.73) % 4.5)).toFixed(2) + "s";
+                            }
+                            idx++;
+                        }
+                    }
+                }
+                // 2. 自由配置デコレーションの木・ヤシの木にも風揺れ
+                var decoLayer = document.getElementById("p17-deco-layer");
+                if (decoLayer) {
+                    var svgs = decoLayer.querySelectorAll("svg");
+                    for (var j = 0; j < svgs.length; j++) {
+                        if (svgs[j].dataset.p47Sway) continue;
+                        var treeCrown = svgs[j].querySelector('circle[fill="#2e6b36"], circle[fill="#4ade80"]');
+                        if (treeCrown) {
+                            svgs[j].dataset.p47Sway = "1";
+                            svgs[j].classList.add((j % 2 === 0) ? "p47-tree-sway-a" : "p47-tree-sway-b");
+                            svgs[j].style.animationDelay = (-((j * 0.9) % 4.0)).toFixed(2) + "s";
+                        }
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function syncAmbientLayer() {
+            if (isLowFx() || isReducedMotion()) return;
+            var world = document.getElementById("iso-world");
+            if (!world || typeof isoToScreen !== "function" || typeof gameState === "undefined" || !gameState) return;
+
+            var layer = document.getElementById("p47-ambient-layer");
+            if (!layer) {
+                layer = document.createElement("div");
+                layer.id = "p47-ambient-layer";
+                layer.setAttribute("aria-hidden", "true");
+                world.appendChild(layer);
+            }
+
+            var html = "";
+
+            // 1. 煙突付き店舗（ブルックリン赤レンガ工房・北欧切妻ハウス等）や作業場からほわほわ白い煙
+            var p17 = gameState.p17;
+            if (p17 && p17.shopPos && (p17.archStyle === "brooklyn_brick" || p17.archStyle === "nordic_gable")) {
+                var srR = (typeof window.p27GetBuildingRect === "function") ? window.p27GetBuildingRect("shop") : { gx: p17.shopPos.gx, gy: p17.shopPos.gy, w: 2, h: 2 };
+                var chPt = isoToScreen(srR.gx + 0.35, srR.gy + 0.35);
+                var chY = chPt.y - 78;
+                for (var s = 0; s < 3; s++) {
+                    html += '<div class="p47-smoke-puff" style="left:' + Math.round(chPt.x - 16) + 'px; top:' + Math.round(chY) + 'px; animation-delay:' + (-(s * 1.2)).toFixed(1) + 's;"></div>';
+                }
+            }
+            if (p17 && p17.workshop) {
+                var wsR = (typeof window.p27GetBuildingRect === "function") ? window.p27GetBuildingRect("workshop") : { gx: p17.workshop.gx, gy: p17.workshop.gy, w: 2, h: 2 };
+                var wsPt = isoToScreen(wsR.gx + wsR.w * 0.72, wsR.gy + wsR.h * 0.28);
+                for (var w = 0; w < 2; w++) {
+                    html += '<div class="p47-smoke-puff" style="left:' + Math.round(wsPt.x) + 'px; top:' + Math.round(wsPt.y - 62) + 'px; animation-delay:' + (-(w * 1.8)).toFixed(1) + 's;"></div>';
+                }
+            }
+
+            // 2. ツヤツヤに磨かれた展示車（ツヤ80%以上・最大6台）に上品な光沢キラリ✦
+            var inv = gameState.inventory || [];
+            var tiles = gameState.tiles || [];
+            var glintCount = 0;
+            for (var i = 0; i < inv.length && glintCount < 6; i++) {
+                var car = inv[i];
+                if (!car || car.tileId === null || car.tileId === undefined) continue;
+                if ((car.washProgress || 0) < 80 && !(car.customs && car.customs.includes("coat"))) continue;
+                var tile = tiles.find(function (t) { return t && t.id === car.tileId; });
+                if (!tile) continue;
+                var pt = isoToScreen(tile.gx + 0.5, tile.gy + 0.5);
+                var delay = -((car.id * 1.37) % 4.8);
+                html += '<div class="p47-car-glint" style="left:' + Math.round(pt.x - 6) + 'px; top:' + Math.round(pt.y - 26) + 'px; animation-delay:' + delay.toFixed(2) + 's;">' +
+                    '<svg viewBox="0 0 20 20" class="w-full h-full"><path d="M10 1 L12 8 L19 10 L12 12 L10 19 L8 12 L1 10 L8 8 Z" fill="#ffffff" stroke="#fef08a" stroke-width="0.8"/></svg>' +
+                '</div>';
+                glintCount++;
+            }
+
+            if (layer.dataset.p47Sig !== html) {
+                layer.dataset.p47Sig = html;
+                layer.innerHTML = html;
+            }
+        }
+
+        /* ====================================================================
+           PART 6：既存ループ・描画関数への安全な接続
+           ==================================================================== */
+        if (_orig.updateTrafficAndVisitors) {
+            window.updateTrafficAndVisitors = function () {
+                var r = _orig.updateTrafficAndVisitors.apply(this, arguments);
+                try { if (!window._p48Active) updateStreetLifeStep(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (_orig.renderTrafficAndVisitors) {
+            window.renderTrafficAndVisitors = function () {
+                var r = _orig.renderTrafficAndVisitors.apply(this, arguments);
+                try { if (!window._p48Active) renderStreetLife60fps(); } catch (e) {}
+                return r;
+            };
+        }
+
+        ["renderGroundAndRoads", "renderBuildings", "renderTilesAndCars"].forEach(function (fnName) {
+            if (_orig[fnName]) {
+                window[fnName] = function () {
+                    var r = _orig[fnName].apply(this, arguments);
+                    try {
+                        applyTreeWindSway();
+                        syncAmbientLayer();
+                    } catch (e) {}
+                    return r;
+                };
+            }
+        });
+
+        function seedInitialPassers() {
+            if (passers.length > 0) return;
+            spawnOnePasser("stroller");
+            spawnOnePasser("stroller");
+            spawnOnePasser("jogger");
+        }
+
+        if (_orig.startGameSession) {
+            window.startGameSession = function () {
+                var r = _orig.startGameSession.apply(this, arguments);
+                try {
+                    seedInitialPassers();
+                    applyTreeWindSway();
+                    syncAmbientLayer();
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        var boot47 = function () {
+            try {
+                seedInitialPassers();
+                applyTreeWindSway();
+                syncAmbientLayer();
+                renderStreetLife60fps();
+            } catch (e) {}
+        };
+        if (document.readyState === "complete") setTimeout(boot47, 320);
+        else window.addEventListener("load", function () { setTimeout(boot47, 320); });
+    })();
+</script>
+
+<style id="p48-style">
+/* ===== p48：プロ品質ジオラマ・アニメーション全面刷新 ===== */
+/* 旧 p46 / p47 レイヤーは p48 統合エンジンへ安全に引き継ぎ（二重描画防止） */
+#p46-street-life-layer,
+#p47-street-life-layer,
+#p47-ambient-layer {
+  display: none !important;
+  visibility: hidden !important;
+}
+/* ===== 1. 建物（店舗・作業場・近隣住宅）の高級アニメーション ===== */
+/* 窓・天窓の室内灯ブレス＆ガラス反射の繊細なきらめき */
+@keyframes p48WindowWarmBreath {
+  0%, 100% { filter: brightness(1.00); }
+  50%      { filter: brightness(1.13) saturate(1.08); }
+}
+@keyframes p48SkylightShimmer {
+  0%, 100% { filter: brightness(1.00); }
+  40%      { filter: brightness(1.18) contrast(1.04); }
+  68%      { filter: brightness(0.97); }
+}
+#buildings-layer .p48-win-warm,
+#p17-workshop-layer .p48-win-warm {
+  animation: p48WindowWarmBreath 4.2s ease-in-out infinite;
+}
+#buildings-layer .p48-win-sky,
+#p17-workshop-layer .p48-win-sky {
+  animation: p48SkylightShimmer 5.6s ease-in-out infinite;
+}
+/* ガラス＆天窓を斜めに横切る空反射ライトスイープ */
+@keyframes p48GlassSweep {
+  0%, 62%  { transform: translate(-110%, -20%) rotate(22deg); opacity: 0; }
+  72%      { opacity: 0.72; }
+  88%      { transform: translate(150%, 25%) rotate(22deg); opacity: 0.65; }
+  94%, 100%{ transform: translate(175%, 30%) rotate(22deg); opacity: 0; }
+}
+.p48-glass-sweep-bar {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: p48GlassSweep 6.4s cubic-bezier(0.35, 0.05, 0.25, 1) infinite;
+}
+/* 店舗看板のプレミアム光沢スイープ＆夜間マーキー電球 */
+@keyframes p48SignSheen {
+  0%, 68%  { opacity: 0; transform: translateX(-80px); }
+  78%      { opacity: 0.85; }
+  92%      { opacity: 0; transform: translateX(120px); }
+  100%     { opacity: 0; transform: translateX(120px); }
+}
+.p48-sign-sheen {
+  animation: p48SignSheen 5.2s ease-in-out infinite;
+}
+@keyframes p48BulbBlinkA {
+  0%, 49%  { opacity: 1; }
+  50%, 100%{ opacity: 0.35; }
+}
+@keyframes p48BulbBlinkB {
+  0%, 49%  { opacity: 0.35; }
+  50%, 100%{ opacity: 1; }
+}
+.p48-bulb-a { animation: p48BulbBlinkA 1.1s ease-in-out infinite; }
+.p48-bulb-b { animation: p48BulbBlinkB 1.1s ease-in-out infinite; }
+/* 店舗・作業場の換気扇＆室外機ファン回転 */
+@keyframes p48FanSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+.p48-fan-blades {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: p48FanSpin 1.35s linear infinite;
+}
+/* 店内で動くスタッフ・お客様のほのかな影シルエット */
+@keyframes p48IndoorWalk {
+  0%, 100% { transform: translate(0px, 0px); opacity: 0.22; }
+  28%      { transform: translate(11px, 5px); opacity: 0.34; }
+  55%      { transform: translate(6px, 2.5px); opacity: 0.26; }
+  82%      { transform: translate(-8px, -3.5px); opacity: 0.32; }
+}
+.p48-indoor-sil {
+  animation: p48IndoorWalk 7.2s ease-in-out infinite;
+}
+/* 煙突からの立体多層スモーク（風になびいて拡散） */
+@keyframes p48SmokeFloat {
+  0%   { opacity: 0; transform: translate(0px, 2px) scale(0.32); }
+  16%  { opacity: 0.62; transform: translate(5px, -10px) scale(0.76); }
+  54%  { opacity: 0.36; transform: translate(16px, -32px) scale(1.38); }
+  85%  { opacity: 0.14; transform: translate(28px, -52px) scale(1.95); }
+  100% { opacity: 0; transform: translate(36px, -64px) scale(2.35); }
+}
+.p48-smoke-wisp {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 36%, rgba(255,255,255,0.88) 0%, rgba(226,232,240,0.48) 46%, rgba(203,213,225,0.14) 72%, rgba(255,255,255,0) 100%);
+  animation: p48SmokeFloat 4.1s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  pointer-events: none;
+}
+/* 作業場稼働時の溶接ブルー閃光＆ウェルカムドア光 */
+@keyframes p48WeldFlash {
+  0%, 72%, 100% { opacity: 0; transform: scale(0.5); }
+  75%           { opacity: 0.95; transform: scale(1.25); }
+  78%           { opacity: 0.15; transform: scale(0.75); }
+  81%           { opacity: 0.88; transform: scale(1.15); }
+  85%           { opacity: 0; transform: scale(0.4); }
+}
+.p48-weld-spark {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #7dd3fc 38%, rgba(56,189,248,0) 74%);
+  animation: p48WeldFlash 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+/* ===== 2. 展示車のプレミアム・クリアコート光沢スイープ＆星キラメキ ===== */
+@keyframes p48CarSheenSweep {
+  0%, 66%  { opacity: 0; transform: translate(-42px, 12px) rotate(-26deg); }
+  76%      { opacity: 0.72; }
+  88%      { opacity: 0.58; transform: translate(48px, -14px) rotate(-26deg); }
+  94%, 100%{ opacity: 0; transform: translate(58px, -18px) rotate(-26deg); }
+}
+.p48-car-sheen-wrap {
+  position: absolute;
+  width: 90px;
+  height: 54px;
+  transform: translate(-50%, -68%);
+  overflow: hidden;
+  border-radius: 46%;
+  pointer-events: none;
+}
+.p48-car-sheen-band {
+  position: absolute;
+  left: 24px;
+  top: -12px;
+  width: 16px;
+  height: 82px;
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.68) 48%, rgba(254,249,195,0.45) 60%, rgba(255,255,255,0) 100%);
+  animation: p48CarSheenSweep 5.4s ease-in-out infinite;
+}
+@keyframes p48CarStarGlint {
+  0%, 74%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.15) rotate(0deg); }
+  82%           { opacity: 1; transform: translate(-50%, -50%) scale(1.18) rotate(36deg); }
+  90%           { opacity: 0.3; transform: translate(-50%, -50%) scale(0.65) rotate(72deg); }
+}
+.p48-car-star {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+  animation: p48CarStarGlint 4.6s ease-in-out infinite;
+}
+/* ===== 3. 遮断機ゲートの滑らか開閉＆警告ビーコン ===== */
+.p48-gate-bar {
+  transform-box: fill-box;
+  transform-origin: 12% 88%;
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.p48-gate-bar.is-open {
+  transform: rotate(-42deg);
+}
+@keyframes p48GateBeacon {
+  0%, 100% { opacity: 0.25; transform: scale(0.85); }
+  50%      { opacity: 1; transform: scale(1.35); }
+}
+.p48-gate-beacon {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, #fef08a 0%, #f59e0b 55%, rgba(245,158,11,0) 100%);
+  animation: p48GateBeacon 0.55s ease-in-out infinite;
+  pointer-events: none;
+}
+/* ===== 4. 信号機LEDグロー＆木々の多層風揺れ＆雲の影（ジオラマ大気） ===== */
+@keyframes p48SignalBloom {
+  0%, 100% { filter: drop-shadow(0 0 3px currentColor); }
+  50%      { filter: drop-shadow(0 0 7px currentColor); }
+}
+#traffic-layer [data-carkey^='v16-signal-'] circle[fill='#22c55e'],
+#traffic-layer [data-carkey^='v16-signal-'] circle[fill='#ef4444'],
+#traffic-layer [data-carkey^='v16-signal-'] circle[fill='#f59e0b'] {
+  animation: p48SignalBloom 1.8s ease-in-out infinite;
+}
+@keyframes p48TreeLayerA {
+  0%, 100% { transform: rotate(0deg) translate(0px, 0px); }
+  32%      { transform: rotate(2.1deg) translate(0.7px, -0.3px); }
+  68%      { transform: rotate(-1.5deg) translate(-0.5px, 0.2px); }
+}
+@keyframes p48TreeLayerB {
+  0%, 100% { transform: rotate(0deg) translate(0px, 0px); }
+  40%      { transform: rotate(-1.8deg) translate(-0.6px, -0.2px); }
+  76%      { transform: rotate(1.7deg) translate(0.6px, 0.2px); }
+}
+@keyframes p48TreeHighlight {
+  0%, 100% { transform: translate(0px, 0px) scale(1); opacity: 0.55; }
+  48%      { transform: translate(1.2px, -0.7px) scale(1.06); opacity: 0.72; }
+}
+#ground-svg .p48-tree-a, #p17-deco-layer .p48-tree-a {
+  transform-box: fill-box; transform-origin: 50% 94%;
+  animation: p48TreeLayerA 4.4s ease-in-out infinite;
+}
+#ground-svg .p48-tree-b, #p17-deco-layer .p48-tree-b {
+  transform-box: fill-box; transform-origin: 50% 94%;
+  animation: p48TreeLayerB 5.2s ease-in-out infinite;
+}
+#ground-svg .p48-tree-hi {
+  transform-box: fill-box; transform-origin: center;
+  animation: p48TreeHighlight 3.8s ease-in-out infinite;
+}
+/* 地面をゆっくり横切る柔らかな雲の影（ジオラマに立体的な奥行きを生む） */
+#p48-cloud-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2510;
+  overflow: hidden;
+}
+@keyframes p48CloudDrift {
+  0%   { transform: translate(-420px, -120px) rotate(-18deg); opacity: 0; }
+  12%  { opacity: 0.11; }
+  85%  { opacity: 0.11; }
+  100% { transform: translate(2350px, 520px) rotate(-18deg); opacity: 0; }
+}
+.p48-cloud-shadow {
+  position: absolute;
+  width: 460px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.75) 0%, rgba(15, 23, 42, 0.32) 48%, rgba(15, 23, 42, 0) 74%);
+  animation: p48CloudDrift 34s linear infinite;
+}
+/* 街の生き物（スズメ・蝶）＆ 60fps ストリートライフ層 */
+#p48-bld-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2495;
+  overflow: visible;
+}
+#p48-street-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+#p48-street-layer > [data-p48key] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  will-change: translate;
+}
+@keyframes p48BirdFly {
+  0%   { transform: translate(-40px, 0px) scale(0.9); opacity: 0; }
+  10%  { opacity: 0.92; }
+  50%  { transform: translate(180px, -46px) scale(1.0); opacity: 0.92; }
+  90%  { opacity: 0.85; }
+  100% { transform: translate(420px, -18px) scale(0.85); opacity: 0; }
+}
+@keyframes p48WingBeat {
+  0%, 100% { transform: scaleY(1); }
+  50%      { transform: scaleY(0.28); }
+}
+.p48-bird-wrap { position: absolute; pointer-events: none; animation: p48BirdFly 9.5s ease-in-out forwards; }
+.p48-bird-wing { transform-box: fill-box; transform-origin: center; animation: p48WingBeat 0.28s ease-in-out infinite; }
+/* ステップ砂埃＆ハート＆待機客の生き生き仕草 */
+@keyframes p48DustPuff {
+  0%   { opacity: 0.65; transform: translate(0px, 0px) scale(0.45); }
+  100% { opacity: 0; transform: translate(var(--dx, -10px), -8px) scale(1.6); }
+}
+.p48-dust {
+  position: absolute; width: 7px; height: 5px; border-radius: 50%;
+  background: rgba(241, 236, 224, 0.78);
+  animation: p48DustPuff 0.52s ease-out forwards;
+}
+@keyframes p48HeartFloat {
+  0%   { opacity: 0; transform: translate(-50%, 3px) scale(0.45); }
+  25%  { opacity: 1; transform: translate(-50%, -5px) scale(1.12); }
+  80%  { opacity: 0.9; transform: translate(-50%, -16px) scale(0.96); }
+  100% { opacity: 0; transform: translate(-50%, -22px) scale(0.8); }
+}
+.p48-heart {
+  position: absolute; font-size: 11px; line-height: 1; pointer-events: none;
+  animation: p48HeartFloat 1.5s ease-out infinite;
+}
+@keyframes p48VisitorBob {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  32%      { transform: translateY(-1.8px) rotate(1.3deg); }
+  68%      { transform: translateY(-0.6px) rotate(-1.2deg); }
+}
+#visitors-layer > [data-viskey^='vis-'] .person-sprite {
+  transform-origin: 50% 92%;
+  animation: p48VisitorBob 2.9s ease-in-out infinite;
+}
+/* 建築マス目モード中は環境演出をスッキリ隠す */
+body.p25-placing-mode.p25-blueprint-on #p48-street-layer,
+body.p25-placing-mode.p25-blueprint-on #p48-bld-fx-layer,
+body.p25-placing-mode.p25-blueprint-on #p48-cloud-layer {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+body.p25-placing-mode:not(.p25-blueprint-on) #p48-street-layer {
+  opacity: 0.72 !important;
+}
+/* 軽量モード・モーション軽減時はすべて安全に停止 */
+body.low-p2 #p48-bld-fx-layer,
+body.low-p2 #p48-cloud-layer { display: none !important; }
+body.low-p2 #p48-street-layer > [data-p48key] { will-change: auto; }
+body.low-p2 .p48-win-warm, body.low-p2 .p48-win-sky, body.low-p2 .p48-glass-sweep-bar,
+body.low-p2 .p48-sign-sheen, body.low-p2 .p48-bulb-a, body.low-p2 .p48-bulb-b,
+body.low-p2 .p48-fan-blades, body.low-p2 .p48-indoor-sil, body.low-p2 .p48-tree-a,
+body.low-p2 .p48-tree-b, body.low-p2 .p48-tree-hi, body.low-p2 #visitors-layer .person-sprite {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #p48-bld-fx-layer, #p48-cloud-layer { display: none !important; }
+  #p48-street-layer > [data-p48key] { will-change: auto; }
+  .p48-win-warm, .p48-win-sky, .p48-glass-sweep-bar, .p48-sign-sheen,
+  .p48-bulb-a, .p48-bulb-b, .p48-fan-blades, .p48-indoor-sil,
+  .p48-tree-a, .p48-tree-b, .p48-tree-hi, .p48-heart, .p48-dust,
+  #visitors-layer .person-sprite { animation: none !important; }
+}
+</style>
+<script id="p48-script">
+(function p48Bootstrap() {
+        if (window._p48Installed) return;
+        window._p48Installed = true;
+        window._p48Active = true;
+        window._p47StreetActive = true; // p46旧ループも確実に停止
+
+        var _orig = {
+            updateTrafficAndVisitors: typeof window.updateTrafficAndVisitors === "function" ? window.updateTrafficAndVisitors : null,
+            renderTrafficAndVisitors: typeof window.renderTrafficAndVisitors === "function" ? window.renderTrafficAndVisitors : null,
+            renderGroundAndRoads: typeof window.renderGroundAndRoads === "function" ? window.renderGroundAndRoads : null,
+            renderBuildings: typeof window.renderBuildings === "function" ? window.renderBuildings : null,
+            renderTilesAndCars: typeof window.renderTilesAndCars === "function" ? window.renderTilesAndCars : null,
+            startGameSession: typeof window.startGameSession === "function" ? window.startGameSession : null
+        };
+        window._p48Orig = _orig;
+
+        var SVG_NS = "http://www.w3.org/2000/svg";
+        var passers = [];
+        var passerSeq = 1;
+        var elMap = new Map();
+        window._p48PasserMap = elMap;
+        var spawnAcc = 0;
+        var birdAcc = 0;
+        var gateOpenState = new Map();
+
+        var BIKE_COLORS = [
+            { frame: "#ef4444", dark: "#991b1b", accent: "#fecaca", jersey: "#dc2626" },
+            { frame: "#10b981", dark: "#065f46", accent: "#a7f3d0", jersey: "#059669" },
+            { frame: "#3b82f6", dark: "#1e40af", accent: "#bfdbfe", jersey: "#2563eb" },
+            { frame: "#f59e0b", dark: "#92400e", accent: "#fde68a", jersey: "#d97706" },
+            { frame: "#f8fafc", dark: "#475569", accent: "#38bdf8", jersey: "#0f172a" },
+            { frame: "#ec4899", dark: "#9d174d", accent: "#fbcfe8", jersey: "#db2777" }
+        ];
+        var DOG_BREEDS = [
+            { name: "柴犬",       body: "#dc8a3e", dark: "#9e5519", shadow: "#7c3f11", ear: "#8f4914", belly: "#fff3d1", collar: "#dc2626", earType: "point", tailType: "curl",  scale: 1.04 },
+            { name: "コーギー",   body: "#e69e4f", dark: "#ad671f", shadow: "#854d14", ear: "#b46c22", belly: "#ffffff", collar: "#2563eb", earType: "big",   tailType: "short", scale: 0.98 },
+            { name: "白プードル", body: "#faf6ee", dark: "#d6cec0", shadow: "#b8afa0", ear: "#e8e1d5", belly: "#ffffff", collar: "#ec4899", earType: "flop",  tailType: "pom",   scale: 0.96 },
+            { name: "ダックス",   body: "#634334", dark: "#3d261b", shadow: "#291810", ear: "#3e271c", belly: "#9e7159", collar: "#ef4444", earType: "flop",  tailType: "long",  scale: 0.96 },
+            { name: "黒柴",       body: "#34302d", dark: "#1a1816", shadow: "#0f0e0d", ear: "#1c1917", belly: "#dfa466", collar: "#16a34a", earType: "point", tailType: "curl",  scale: 1.04 }
+        ];
+        var UMBRELLA_COLS = ["#38bdf8", "#f472b6", "#fbbf24", "#e2e8f0", "#34d399", "#a78bfa"];
+
+        function isLowFx() {
+            return (typeof appSettings !== "undefined" && appSettings && !!appSettings.lowFx) ||
+                document.body.classList.contains("low-p2");
+        }
+        function isReducedMotion() {
+            try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; }
+        }
+        function roadGy() {
+            return (typeof V16_SIDEWALK_GY === "number" && V16_SIDEWALK_GY >= 6) ? Math.round(V16_SIDEWALK_GY) : 12;
+        }
+        function isWorldPaused() {
+            if (typeof gameState === "undefined" || !gameState) return true;
+            if ((Number(gameState.speed) || 0) === 0) return true;
+            if (window._p25IsTimeFrozen && window._p25IsTimeFrozen()) return true;
+            return false;
+        }
+
+        function cleanupOldLayers() {
+            ["p46-street-life-layer", "p47-street-life-layer", "p47-ambient-layer"].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el && el.childElementCount > 0) el.innerHTML = "";
+            });
+        }
+
+        /* ====================================================================
+           PART 1：建物（店舗・作業場・近隣建物）へのリッチSVGアニメーション注入
+           ==================================================================== */
+        function enhanceSingleBuildingSVG(svg, isWorkshop) {
+            if (!svg || svg.dataset.p48Enhanced === "1") return;
+            svg.dataset.p48Enhanced = "1";
+            if (isLowFx() || isReducedMotion()) return;
+
+            try {
+                // 1. ガラス窓・天窓・暖色窓を自動検出して呼吸＆空反射シマーを付与
+                var polys = svg.querySelectorAll("polygon, path, rect");
+                var skyWinCount = 0;
+                var warmWinCount = 0;
+                var signRect = null;
+
+                for (var i = 0; i < polys.length; i++) {
+                    var node = polys[i];
+                    var fill = (node.getAttribute("fill") || "").toLowerCase();
+
+                    // 天窓・ガラス窓（url(#..._gl) / #7dd3fc / #bae6fd / #38bdf8 / #93c5fd 等）
+                    if (fill.indexOf("_gl") !== -1 || fill === "#7dd3fc" || fill === "#bae6fd" || fill === "#60a5fa" || fill === "#93c5fd" || fill === "#8cd6ff") {
+                        node.classList.add("p48-win-sky");
+                        node.style.animationDelay = (-((skyWinCount * 0.85) % 5.0)).toFixed(2) + "s";
+                        skyWinCount++;
+                    }
+                    // 暖色の室内窓（#fde68a / #fef08a / #facc15 / #ffe066 / #fcd34d 等）
+                    else if (fill === "#fde68a" || fill === "#fef08a" || fill === "#ffe066" || fill === "#fcd34d" || fill === "#f8d468") {
+                        node.classList.add("p48-win-warm");
+                        node.style.animationDelay = (-((warmWinCount * 0.7) % 3.8)).toFixed(2) + "s";
+                        warmWinCount++;
+                    }
+                    // 看板の黒枠 rect を検出して光沢スイープ＆マーキー電球を付与
+                    if (node.tagName.toLowerCase() === "rect") {
+                        var rw = parseFloat(node.getAttribute("width") || "0");
+                        var rh = parseFloat(node.getAttribute("height") || "0");
+                        if (rw >= 68 && rw <= 165 && rh >= 14 && rh <= 34 && (fill === "#18181b" || fill === "#1c1917" || fill === "#0f172a" || fill === "#292524" || fill === "#083344" || fill === "#14261c" || fill === "#090d14")) {
+                            signRect = node;
+                        }
+                    }
+                }
+
+                var vb = (svg.getAttribute("viewBox") || "0 0 260 205").split(/\s+/).map(Number);
+                var vbW = vb[2] || 260;
+                var vbH = vb[3] || 205;
+                var fxId = "p48bfx_" + Math.floor(Math.random() * 999999);
+
+                var fxGroup = document.createElementNS(SVG_NS, "g");
+                fxGroup.setAttribute("class", "p48-bld-internal-fx");
+                fxGroup.setAttribute("pointer-events", "none");
+
+                var fxHtml = "";
+
+                // 2. 建物上部〜ガラス面をすーっと撫でる高級斜め光沢スイープ
+                fxHtml +=
+                    '<defs>' +
+                        '<clipPath id="' + fxId + '_clip">' +
+                            '<rect x="' + (vbW * 0.12).toFixed(0) + '" y="' + (vbH * 0.14).toFixed(0) + '" width="' + (vbW * 0.76).toFixed(0) + '" height="' + (vbH * 0.64).toFixed(0) + '" rx="12"/>' +
+                        '</clipPath>' +
+                        '<linearGradient id="' + fxId + '_sheen" x1="0%" y1="0%" x2="100%" y2="0%">' +
+                            '<stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>' +
+                            '<stop offset="45%" stop-color="#ffffff" stop-opacity="0.34"/>' +
+                            '<stop offset="55%" stop-color="#e0f2fe" stop-opacity="0.28"/>' +
+                            '<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>' +
+                        '</linearGradient>' +
+                    '</defs>' +
+                    '<g clip-path="url(#' + fxId + '_clip)">' +
+                        '<rect class="p48-glass-sweep-bar" x="0" y="0" width="' + Math.round(vbW * 0.22) + '" height="' + Math.round(vbH * 1.1) + '" fill="url(#' + fxId + '_sheen)"/>' +
+                    '</g>';
+
+                // 3. 外壁側面に取り付ける回転換気扇（店舗・作業場が稼働しているリアル感！）
+                var fanX = Math.round(vbW * (isWorkshop ? 0.74 : 0.72));
+                var fanY = Math.round(vbH * 0.62);
+                fxHtml +=
+                    '<g transform="translate(' + fanX + ',' + fanY + ')">' +
+                        '<circle r="6.8" fill="#1e293b" stroke="#64748b" stroke-width="1.2"/>' +
+                        '<g class="p48-fan-blades">' +
+                            '<path d="M0,-5.2 C2.2,-3.8 2.2,-1.2 0,0 C-2.2,1.2 -2.2,3.8 0,5.2" fill="#cbd5e1"/>' +
+                            '<path d="M-5.2,0 C-3.8,-2.2 -1.2,-2.2 0,0 C1.2,2.2 3.8,2.2 5.2,0" fill="#94a3b8"/>' +
+                        '</g>' +
+                        '<circle r="1.6" fill="#475569" stroke="#e2e8f0" stroke-width="0.5"/>' +
+                    '</g>';
+
+                // 4. 店舗ウィンドウ内で人が動くほのかな室内シルエット（営業時間中の活気！）
+                if (!isWorkshop) {
+                    var silX = Math.round(vbW * 0.44);
+                    var silY = Math.round(vbH * 0.68);
+                    fxHtml +=
+                        '<g class="p48-indoor-sil" transform="translate(' + silX + ',' + silY + ')">' +
+                            '<circle cx="0" cy="-7" r="2.8" fill="#1e293b"/>' +
+                            '<path d="M-3.5,-3 Q0,-5 3.5,-3 L2.8,5 L-2.8,5 Z" fill="#1e293b"/>' +
+                        '</g>';
+                }
+
+                // 5. 看板のプレミアム光沢スイープ＋交互に点滅するマーキー電球
+                if (signRect) {
+                    var sx = parseFloat(signRect.getAttribute("x") || "0");
+                    var sy = parseFloat(signRect.getAttribute("y") || "0");
+                    var sw = parseFloat(signRect.getAttribute("width") || "90");
+                    var sh = parseFloat(signRect.getAttribute("height") || "20");
+                    var parentG = signRect.parentNode;
+                    if (parentG) {
+                        var sClip = fxId + "_sclip";
+                        var bulbHtml =
+                            '<defs><clipPath id="' + sClip + '"><rect x="' + sx + '" y="' + sy + '" width="' + sw + '" height="' + sh + '" rx="5"/></clipPath></defs>' +
+                            '<g clip-path="url(#' + sClip + ')" pointer-events="none">' +
+                                '<polygon class="p48-sign-sheen" points="' + (sx + 10) + ',' + (sy - 4) + ' ' + (sx + 26) + ',' + (sy - 4) + ' ' + (sx + 14) + ',' + (sy + sh + 4) + ' ' + (sx - 2) + ',' + (sy + sh + 4) + '" fill="#ffffff" opacity="0.45"/>' +
+                            '</g>';
+                        // 上辺に等間隔のマーキー豆電球
+                        var step = Math.max(14, Math.floor(sw / 7));
+                        var bIdx = 0;
+                        for (var bx = sx + 7; bx <= sx + sw - 7; bx += step) {
+                            bulbHtml += '<circle class="' + (bIdx % 2 === 0 ? "p48-bulb-a" : "p48-bulb-b") + '" cx="' + bx.toFixed(1) + '" cy="' + (sy + 1.8).toFixed(1) + '" r="1.4" fill="#fef08a"/>';
+                            bIdx++;
+                        }
+                        var sg = document.createElementNS(SVG_NS, "g");
+                        sg.setAttribute("pointer-events", "none");
+                        sg.innerHTML = bulbHtml;
+                        parentG.appendChild(sg);
+                    }
+                }
+
+                fxGroup.innerHTML = fxHtml;
+                svg.appendChild(fxGroup);
+            } catch (e) {}
+        }
+
+        function enhanceAllBuildings() {
+            if (isLowFx() || isReducedMotion()) return;
+            try {
+                var bLayer = document.getElementById("buildings-layer");
+                if (bLayer) {
+                    bLayer.querySelectorAll("svg").forEach(function (svg) { enhanceSingleBuildingSVG(svg, false); });
+                }
+                var wLayer = document.getElementById("p17-workshop-layer");
+                if (wLayer) {
+                    wLayer.querySelectorAll("svg").forEach(function (svg) { enhanceSingleBuildingSVG(svg, true); });
+                }
+            } catch (e) {}
+        }
+
+        /* ====================================================================
+           PART 2：ジオラマ環境エフェクト層（煙突の煙・展示車光沢帯・雲影・木々多層揺れ・小鳥）
+           ==================================================================== */
+        function ensureCloudLayer() {
+            if (isLowFx() || isReducedMotion()) return;
+            var world = document.getElementById("iso-world");
+            if (!world) return;
+            if (!document.getElementById("p48-cloud-layer")) {
+                var cl = document.createElement("div");
+                cl.id = "p48-cloud-layer";
+                cl.setAttribute("aria-hidden", "true");
+                cl.innerHTML =
+                    '<div class="p48-cloud-shadow" style="top:8%; animation-delay:-4s; animation-duration:36s;"></div>' +
+                    '<div class="p48-cloud-shadow" style="top:42%; animation-delay:-19s; animation-duration:42s; width:540px; height:250px;"></div>';
+                world.appendChild(cl);
+            }
+        }
+
+        function applyMultiLayerTreeWind() {
+            if (isLowFx() || isReducedMotion()) return;
+            try {
+                var gSvg = document.getElementById("ground-svg");
+                if (gSvg) {
+                    var groups = gSvg.querySelectorAll("g[transform^='translate']");
+                    var idx = 0;
+                    for (var i = 0; i < groups.length; i++) {
+                        var g = groups[i];
+                        if (g.dataset.p48Tree) continue;
+                        var trunk = g.querySelector('rect[fill="#6b5142"], rect[fill="#5c4033"], rect[fill="#6b4c3b"]');
+                        var circles = g.querySelectorAll("circle");
+                        if (trunk && circles.length > 0) {
+                            g.dataset.p48Tree = "1";
+                            for (var c = 0; c < circles.length; c++) {
+                                var r = parseFloat(circles[c].getAttribute("r") || "0");
+                                if (r <= 5.2) {
+                                    circles[c].classList.add("p48-tree-hi");
+                                    circles[c].style.animationDelay = (-((idx * 0.61 + c * 0.4) % 3.8)).toFixed(2) + "s";
+                                } else {
+                                    circles[c].classList.add(((idx + c) % 2 === 0) ? "p48-tree-a" : "p48-tree-b");
+                                    circles[c].style.animationDelay = (-((idx * 0.77 + c * 0.55) % 4.8)).toFixed(2) + "s";
+                                }
+                            }
+                            idx++;
+                        }
+                    }
+                }
+                var decoLayer = document.getElementById("p17-deco-layer");
+                if (decoLayer) {
+                    var svgs = decoLayer.querySelectorAll("svg");
+                    for (var j = 0; j < svgs.length; j++) {
+                        if (svgs[j].dataset.p48Tree) continue;
+                        if (svgs[j].querySelector('circle[fill="#2e6b36"], circle[fill="#4ade80"]')) {
+                            svgs[j].dataset.p48Tree = "1";
+                            svgs[j].classList.add((j % 2 === 0) ? "p48-tree-a" : "p48-tree-b");
+                            svgs[j].style.animationDelay = (-((j * 0.85) % 4.4)).toFixed(2) + "s";
+                        }
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function syncBuildingAndCarFxLayer() {
+            if (isLowFx() || isReducedMotion()) return;
+            var world = document.getElementById("iso-world");
+            if (!world || typeof isoToScreen !== "function" || typeof gameState === "undefined" || !gameState) return;
+
+            var layer = document.getElementById("p48-bld-fx-layer");
+            if (!layer) {
+                layer = document.createElement("div");
+                layer.id = "p48-bld-fx-layer";
+                layer.setAttribute("aria-hidden", "true");
+                world.appendChild(layer);
+            }
+
+            var html = "";
+            var p17 = gameState.p17;
+
+            // 1. 店舗の煙突スモーク（赤レンガ工房・北欧ハウス等：煙突位置にピタッと合わせて多層スモーク！）
+            if (p17 && p17.shopPos) {
+                var srR = (typeof window.p27GetBuildingRect === "function")
+                    ? window.p27GetBuildingRect("shop")
+                    : { gx: p17.shopPos.gx, gy: p17.shopPos.gy, w: 2, h: 2, lv: 1 };
+                var style = p17.archStyle || "galva_wood";
+                if (style === "brooklyn_brick" || style === "nordic_gable" || style === "wa_kura") {
+                    // 赤レンガ工房の煙突は建物奥側（スクリーン上では建物中心よりやや右・高所）
+                    var smkPt = isoToScreen(srR.gx + srR.w * 0.25, srR.gy + srR.h * 0.25);
+                    var smkX = Math.round(smkPt.x + (style === "brooklyn_brick" ? 28 : 4));
+                    var smkY = Math.round(smkPt.y - (style === "brooklyn_brick" ? 86 : 78) - ((srR.lv || 1) - 1) * 14);
+                    for (var s = 0; s < 4; s++) {
+                        html += '<div class="p48-smoke-wisp" style="left:' + smkX + 'px; top:' + smkY + 'px; animation-delay:' + (-(s * 1.02)).toFixed(2) + 's;"></div>';
+                    }
+                }
+            }
+
+            // 2. 作業場の煙＆整備稼働中の溶接ブルー閃光
+            if (p17 && p17.workshop) {
+                var wsR = (typeof window.p27GetBuildingRect === "function")
+                    ? window.p27GetBuildingRect("workshop")
+                    : { gx: p17.workshop.gx, gy: p17.workshop.gy, w: 2, h: 2, lv: 1 };
+                var wsTop = isoToScreen(wsR.gx + wsR.w * 0.72, wsR.gy + wsR.h * 0.26);
+                for (var w = 0; w < 3; w++) {
+                    html += '<div class="p48-smoke-wisp" style="left:' + Math.round(wsTop.x) + 'px; top:' + Math.round(wsTop.y - 64) + 'px; animation-delay:' + (-(w * 1.35)).toFixed(2) + 's;"></div>';
+                }
+                if (Array.isArray(gameState.serviceRequests) && gameState.serviceRequests.length > 0) {
+                    var wsBay = isoToScreen(wsR.gx + wsR.w * 0.5, wsR.gy + wsR.h * 0.85);
+                    html += '<div class="p48-weld-spark" style="left:' + Math.round(wsBay.x - 12) + 'px; top:' + Math.round(wsBay.y - 24) + 'px;"></div>';
+                }
+            }
+
+            // 3. 展示車のプレミアム・クリアコート光沢スイープ＆星キラメキ（最大8台）
+            var inv = gameState.inventory || [];
+            var tiles = gameState.tiles || [];
+            var sheenCount = 0;
+            for (var i = 0; i < inv.length && sheenCount < 8; i++) {
+                var car = inv[i];
+                if (!car || car.tileId === null || car.tileId === undefined) continue;
+                var tile = tiles.find(function (t) { return t && t.id === car.tileId; });
+                if (!tile) continue;
+                var pt = isoToScreen(tile.gx + 0.5, tile.gy + 0.5);
+                var delay = -((car.id * 1.13) % 5.4);
+                var isShiny = (car.washProgress || 0) >= 75 || (car.customs && car.customs.includes("coat"));
+
+                // 全展示車に上品なボディ光沢帯スイープ
+                html += '<div class="p48-car-sheen-wrap" style="left:' + Math.round(pt.x) + 'px; top:' + Math.round(pt.y - 6) + 'px;">' +
+                    '<div class="p48-car-sheen-band" style="animation-delay:' + delay.toFixed(2) + 's; opacity:' + (isShiny ? "0.95" : "0.52") + ';"></div>' +
+                '</div>';
+
+                // キレイに磨いた車にはさらに星キラメキ✦
+                if (isShiny) {
+                    html += '<div class="p48-car-star" style="left:' + Math.round(pt.x - 8) + 'px; top:' + Math.round(pt.y - 24) + 'px; animation-delay:' + (delay - 0.8).toFixed(2) + 's;">' +
+                        '<svg viewBox="0 0 20 20" class="w-full h-full"><path d="M10 1 L12.2 7.8 L19 10 L12.2 12.2 L10 19 L7.8 12.2 L1 10 L7.8 7.8 Z" fill="#ffffff" stroke="#fef08a" stroke-width="0.9"/></svg>' +
+                    '</div>';
+                }
+                sheenCount++;
+            }
+
+            if (layer.dataset.p48Sig !== html) {
+                layer.dataset.p48Sig = html;
+                layer.innerHTML = html;
+            }
+        }
+
+        /* 遮断機ゲート（赤白バー）の車接近連動・滑らか開閉アニメーション */
+        function updateGateBarAnimations() {
+            if (isLowFx() || isReducedMotion()) return;
+            try {
+                var tLayer = document.getElementById("tiles-layer");
+                if (!tLayer || typeof gameState === "undefined" || !gameState) return;
+                var gateRow = roadGy() - 1;
+                var gates = (gameState.p17 && Array.isArray(gameState.p17.gates)) ? gameState.p17.gates : [];
+                if (!gates.length) return;
+
+                // ゲート付近を通過中の車を判定
+                var carNearGate = function (gx) {
+                    var cx = gx + 0.5, cy = gateRow + 0.6;
+                    if (Array.isArray(activeVisitors)) {
+                        for (var i = 0; i < activeVisitors.length; i++) {
+                            var v = activeVisitors[i];
+                            if (v && (v.phase === "driving_in" || v.phase === "driving_out")) {
+                                if (Math.hypot(v.carGx - cx, v.carGy - cy) < 2.2) return true;
+                            }
+                        }
+                    }
+                    if (Array.isArray(activeDeliveries)) {
+                        for (var j = 0; j < activeDeliveries.length; j++) {
+                            var d = activeDeliveries[j];
+                            if (d && d.phase === "driving_out" && Math.hypot(d.carGx - cx, d.carGy - cy) < 2.2) return true;
+                        }
+                    }
+                    if (Array.isArray(carrierDeliveries)) {
+                        for (var k = 0; k < carrierDeliveries.length; k++) {
+                            var cd = carrierDeliveries[k];
+                            if (cd && cd.carOnGround && Math.hypot(cd.carGx - cx, cd.carGy - cy) < 2.2) return true;
+                        }
+                    }
+                    return false;
+                };
+
+                // #tiles-layer 内の遮断機バー（赤白ライン／矩形を含む要素）へ開閉クラスを同期
+                var anyOpen = gates.some(carNearGate);
+                var bars = tLayer.querySelectorAll('line[stroke="#ef4444"], path[stroke="#ef4444"], rect[fill="#ef4444"]');
+                for (var b = 0; b < bars.length; b++) {
+                    var parentG = bars[b].closest("g") || bars[b];
+                    if (parentG.tagName.toLowerCase() === "g" && parentG.querySelector('[stroke="#ffffff"], [fill="#ffffff"], [stroke="#fef2f2"]')) {
+                        parentG.classList.add("p48-gate-bar");
+                        parentG.classList.toggle("is-open", anyOpen);
+                    }
+                }
+            } catch (e) {}
+        }
+
+        /* ときどき空を横切る可愛い小鳥（スズメ2羽ペア） */
+        function spawnPassingBirds() {
+            if (isLowFx() || isReducedMotion() || isWorldPaused()) return;
+            var world = document.getElementById("iso-world");
+            if (!world || typeof isoToScreen !== "function") return;
+            var isNight = world.classList.contains("is-night");
+            if (isNight || (gameState && gameState.weather === "rain")) return;
+
+            var b = (typeof window.v16OwnedBounds === "function") ? window.v16OwnedBounds() : { x0: 3, x1: 9, y0: 6, y1: 12 };
+            var pt = isoToScreen(b.x0 - 1.5, b.y0 + 1 + Math.random() * 4);
+
+            var wrap = document.createElement("div");
+            wrap.className = "p48-bird-wrap";
+            wrap.style.left = Math.round(pt.x) + "px";
+            wrap.style.top = Math.round(pt.y - 70 - Math.random() * 60) + "px";
+            wrap.style.zIndex = "2525";
+            wrap.innerHTML =
+                '<svg width="46" height="24" viewBox="0 0 46 24" class="overflow-visible">' +
+                    '<g class="p48-bird-wing"><path d="M4 12 Q10 4 15 11 Q20 4 26 12" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round"/></g>' +
+                    '<g class="p48-bird-wing" style="animation-delay:0.11s"><path d="M22 18 Q27 12 31 17 Q35 12 40 18" fill="none" stroke="#475569" stroke-width="1.7" stroke-linecap="round"/></g>' +
+                '</svg>';
+            world.appendChild(wrap);
+            setTimeout(function () { if (wrap.parentNode) wrap.remove(); }, 9800);
+        }
+
+        /* ====================================================================
+           PART 3：60fps 歩道傾斜完全整合・立体パーツの犬の散歩＆自転車＆歩行者
+           ==================================================================== */
+        function getStreetLayer() {
+            var world = document.getElementById("iso-world");
+            if (!world) return null;
+            cleanupOldLayers();
+            var layer = document.getElementById("p48-street-layer");
+            if (!layer) {
+                layer = document.createElement("div");
+                layer.id = "p48-street-layer";
+                layer.setAttribute("aria-hidden", "true");
+                var vLayer = document.getElementById("visitors-layer");
+                if (vLayer && vLayer.nextSibling) world.insertBefore(layer, vLayer.nextSibling);
+                else world.appendChild(layer);
+            }
+            return layer;
+        }
+
+        /* 2関節逆運動学（腰→膝→ペダル） */
+        function solveKnee(hx, hy, px, py, l1, l2) {
+            var dx = px - hx, dy = py - hy;
+            var d = Math.max(2.0, Math.min(l1 + l2 - 0.35, Math.hypot(dx, dy)));
+            var a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+            var h = Math.sqrt(Math.max(0.05, l1 * l1 - a * a));
+            var mx = hx + (dx * a) / d;
+            var my = hy + (dy * a) / d;
+            return { x: mx + (dy * h) / d, y: my - (dx * h) / d };
+        }
+
+        /* 自転車：外側で歩道角度 rotate(24deg) を掛け、内側で左向き反転することで
+           右下がり（東行き）も左上がり（西行き）も歩道にピッタリ平行走行！ */
+        function createCyclistDOM(it) {
+            var p = it.person;
+            var bc = it.bikeCol || BIKE_COLORS[0];
+            var isRoad = it.kind === "bike_road";
+            var facingLeft = it.dir < 0;
+            var outfit = isRoad ? bc.jersey : (p.outfitCol || "#3b82f6");
+            var hair = p.hairCol || "#2b2623";
+            var skin = p.skinCol || "#f7d6b5";
+
+            // 外側で歩道の傾き(+23度)を適用し、内側で向き反転する（これがアイソメの正解！）
+            var innerFlip = facingLeft ? 'translate(88,0) scale(-1,1)' : '';
+
+            var basket = !isRoad
+                ? '<g class="p48-basket"><path d="M58 37 L70 37 L68 46 L59 46 Z" fill="#94a3b8" stroke="#334155" stroke-width="1.1"/><rect x="61" y="34" width="6" height="5" rx="1.2" fill="#fef3c7" stroke="#d97706" stroke-width="0.7"/></g>'
+                : '';
+            var helmet = isRoad
+                ? '<path d="M-7.5 -3 Q1 -11 10.5 -3 L7.5 1.5 L-6.5 1.5 Z" fill="' + bc.frame + '" stroke="#0f172a" stroke-width="1"/><path d="M-3 -6.5 Q2 -8 6.5 -4.5" fill="none" stroke="' + bc.accent + '" stroke-width="1.4" stroke-linecap="round"/>'
+                : '<path d="M-7.5 0.5 C-7.5 -8.5 6.5 -8.5 6.5 0.5 Z" fill="' + hair + '" stroke="#1c1917" stroke-width="0.6"/>';
+
+            var wheelGroup = function (cx, cy, cls) {
+                return '<g transform="translate(' + cx + ',' + cy + ')">' +
+                    '<circle r="12.2" fill="none" stroke="#18181b" stroke-width="3.2"/>' +
+                    '<circle r="9.4" fill="none" stroke="#e2e8f0" stroke-width="1.1"/>' +
+                    '<g class="' + cls + '">' +
+                        '<line x1="-9" y1="0" x2="9" y2="0" stroke="#94a3b8" stroke-width="1"/>' +
+                        '<line x1="0" y1="-9" x2="0" y2="9" stroke="#94a3b8" stroke-width="1"/>' +
+                        '<line x1="-6.4" y1="-6.4" x2="6.4" y2="6.4" stroke="#cbd5e1" stroke-width="0.9"/>' +
+                        '<line x1="-6.4" y1="6.4" x2="6.4" y2="-6.4" stroke="#cbd5e1" stroke-width="0.9"/>' +
+                        '<rect x="5.8" y="-1.3" width="3.0" height="2.6" rx="1" fill="#fbbf24"/>' +
+                    '</g>' +
+                    '<circle r="2.4" fill="#475569" stroke="#e2e8f0" stroke-width="0.6"/>' +
+                '</g>';
+            };
+
+            var el = document.createElement("div");
+            el.dataset.p48key = "p48-" + it.id;
+            el.style.left = "0px";
+            el.style.top = "0px";
+            el.style.width = "64px";
+            el.style.height = "58px";
+            el.style.transform = "translate(-50%, -82%)";
+            el._p28Zeroed = true;
+
+            el.innerHTML =
+                '<svg viewBox="0 0 88 82" class="w-full h-full overflow-visible">' +
+                    '<g transform="rotate(23 44 58)">' +
+                        '<g transform="' + innerFlip + '">' +
+                            '<ellipse cx="43" cy="68" rx="30" ry="6.2" fill="#090a0c" opacity="0.34"/>' +
+                            '<g class="p48-bike-body">' +
+                                '<path class="p48-leg-far" d="M35 37 L42 46 L39 56" fill="none" stroke="#1e293b" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+                                '<line class="p48-crank-far" x1="39" y1="56" x2="34" y2="56" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>' +
+                                '<rect class="p48-ped-far" x="31" y="55" width="5.2" height="2.0" rx="0.9" fill="#0f172a"/>' +
+                                wheelGroup(22, 56, "p48-w1") +
+                                wheelGroup(63, 56, "p48-w2") +
+                                '<!-- フレーム＆チェーン＆ハンドル -->' +
+                                '<path d="M22 56 L37 42 L56 40 L63 56 M37 42 L39 56 L22 56 M37 42 L34 34 M56 40 L55 31" fill="none" stroke="' + bc.frame + '" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+                                '<path d="M53 30 L59 31' + (isRoad ? ' Q64 35 58 39' : ' Q60 31 61 33') + '" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>' +
+                                '<rect x="29" y="33" width="9.5" height="2.8" rx="1.3" fill="#18181b"/>' +
+                                basket +
+                                '<!-- ライト＆テール -->' +
+                                '<circle cx="62" cy="40" r="2.4" fill="#fef9c3" stroke="#64748b" stroke-width="0.7"/>' +
+                                '<polygon class="night-glow" points="64,39 98,32 98,54 64,43" fill="#fef08a" fill-opacity="0.38"/>' +
+                                '<circle cx="14.5" cy="50" r="1.9" fill="#ef4444"/>' +
+                                '<!-- ライダー上体（重心揺れ・なびくスカーフ） -->' +
+                                '<g class="p48-rider-upper">' +
+                                    '<path class="p48-scarf" d="M36 25 Q26 24 18 28" fill="none" stroke="' + bc.accent + '" stroke-width="3.0" stroke-linecap="round" opacity="0.92"/>' +
+                                    '<path d="M35 37 L' + (isRoad ? 47 : 41) + ' ' + (isRoad ? 25 : 22) + '" stroke="' + outfit + '" stroke-width="9.4" stroke-linecap="round"/>' +
+                                    '<path d="M' + (isRoad ? 46 : 41) + ' ' + (isRoad ? 26 : 24) + ' L56 32" fill="none" stroke="' + outfit + '" stroke-width="4.0" stroke-linecap="round"/>' +
+                                    '<g transform="translate(' + (isRoad ? 50 : 42) + ',' + (isRoad ? 21 : 17) + ')">' +
+                                        '<circle cx="0" cy="0" r="6.6" fill="' + skin + '" stroke="#5c4033" stroke-width="0.8"/>' +
+                                        helmet +
+                                        '<circle cx="3.2" cy="-0.4" r="1.05" fill="#1e293b"/>' +
+                                    '</g>' +
+                                '</g>' +
+                                '<!-- 手前クランク＆2関節右脚＆靴 -->' +
+                                '<circle cx="39" cy="56" r="3.8" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>' +
+                                '<path class="p48-leg-near" d="M35 37 L42 46 L44 56" fill="none" stroke="#334155" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+                                '<ellipse class="p48-shoe-near" cx="44" cy="56" rx="3.4" ry="1.8" fill="#f8fafc" stroke="#1e293b" stroke-width="0.8"/>' +
+                                '<line class="p48-crank-near" x1="39" y1="56" x2="45" y2="56" stroke="#94a3b8" stroke-width="2.1" stroke-linecap="round"/>' +
+                                '<rect class="p48-ped-near" x="42" y="55" width="5.4" height="2.2" rx="0.9" fill="#18181b"/>' +
+                            '</g>' +
+                        '</g>' +
+                    '</g>' +
+                '</svg>';
+
+            el._p48Refs = {
+                w1: el.querySelector(".p48-w1"),
+                w2: el.querySelector(".p48-w2"),
+                body: el.querySelector(".p48-bike-body"),
+                upper: el.querySelector(".p48-rider-upper"),
+                scarf: el.querySelector(".p48-scarf"),
+                legNear: el.querySelector(".p48-leg-near"),
+                legFar: el.querySelector(".p48-leg-far"),
+                shoeNear: el.querySelector(".p48-shoe-near"),
+                crankNear: el.querySelector(".p48-crank-near"),
+                crankFar: el.querySelector(".p48-crank-far"),
+                pedNear: el.querySelector(".p48-ped-near"),
+                pedFar: el.querySelector(".p48-ped-far"),
+                basket: el.querySelector(".p48-basket")
+            };
+            return el;
+        }
+
+        function updateCyclistDOM(el, it) {
+            var r = el._p48Refs;
+            if (!r) return;
+            var isRoad = it.kind === "bike_road";
+            var theta = it.animPhase || 0;
+            var wheelDeg = (theta * 145) % 360;
+            var cr = 5.8, cx = 39, cy = 56;
+
+            var pxN = cx + Math.cos(theta) * cr;
+            var pyN = cy + Math.sin(theta) * cr;
+            var pxF = cx - Math.cos(theta) * cr;
+            var pyF = cy - Math.sin(theta) * cr;
+
+            var bob = Math.sin(theta * 2) * (isRoad ? 1.35 : 0.9);
+            var hx = 34.5, hy = 36.2 + bob * 0.55;
+            var knN = solveKnee(hx, hy, pxN, pyN, 11.8, 11.8);
+            var knF = solveKnee(hx, hy, pxF, pyF, 11.8, 11.8);
+
+            if (r.w1) r.w1.setAttribute("transform", "rotate(" + wheelDeg.toFixed(1) + ")");
+            if (r.w2) r.w2.setAttribute("transform", "rotate(" + wheelDeg.toFixed(1) + ")");
+            if (r.body) r.body.setAttribute("transform", "translate(0," + (Math.sin(theta * 2) * 0.8).toFixed(2) + ")");
+            if (r.upper) r.upper.setAttribute("transform", "translate(0," + bob.toFixed(2) + ") rotate(" + (Math.cos(theta * 2) * (isRoad ? 3.0 : 1.9)).toFixed(2) + " 36 36)");
+            if (r.scarf) {
+                var f1 = Math.sin(theta * 3.4) * 3.8;
+                var f2 = Math.cos(theta * 3.4) * 2.2;
+                r.scarf.setAttribute("d", "M36 25 Q26 " + (23.5 + f2).toFixed(1) + " 17 " + (27 + f1).toFixed(1));
+            }
+            if (r.basket) r.basket.setAttribute("transform", "translate(0," + (Math.sin(theta * 2 + 0.7) * 0.55).toFixed(2) + ")");
+            if (r.legNear) r.legNear.setAttribute("d", "M" + hx.toFixed(1) + " " + hy.toFixed(1) + " L" + knN.x.toFixed(1) + " " + knN.y.toFixed(1) + " L" + pxN.toFixed(1) + " " + pyN.toFixed(1));
+            if (r.legFar)  r.legFar.setAttribute("d",  "M" + hx.toFixed(1) + " " + hy.toFixed(1) + " L" + knF.x.toFixed(1) + " " + knF.y.toFixed(1) + " L" + pxF.x.toFixed(1) + " " + pyF.toFixed(1));
+            if (r.shoeNear) { r.shoeNear.setAttribute("cx", (pxN + 1.2).toFixed(1)); r.shoeNear.setAttribute("cy", (pyN - 0.8).toFixed(1)); }
+            if (r.crankNear) { r.crankNear.setAttribute("x2", pxN.toFixed(1)); r.crankNear.setAttribute("y2", pyN.toFixed(1)); }
+            if (r.crankFar)  { r.crankFar.setAttribute("x2", pxF.toFixed(1));  r.crankFar.setAttribute("y2", pyF.toFixed(1)); }
+            if (r.pedNear)   { r.pedNear.setAttribute("x", (pxN - 2.7).toFixed(1)); r.pedNear.setAttribute("y", (pyN - 1.1).toFixed(1)); }
+            if (r.pedFar)    { r.pedFar.setAttribute("x",  (pxF - 2.6).toFixed(1)); r.pedFar.setAttribute("y",  (pyF - 1.0).toFixed(1)); }
+        }
+
+        /* 立体塗り（太もも〜すね〜足先）の犬パーツ＆歩道傾斜完全一致 */
+        function createDogWalkerDOM(it) {
+            var dog = it.dog || DOG_BREEDS[0];
+            var facingLeft = it.dir < 0;
+
+            var el = document.createElement("div");
+            el.dataset.p48key = "p48-" + it.id;
+            el.style.left = "0px";
+            el.style.top = "0px";
+            el.style.width = "40px";
+            el.style.height = "54px";
+            el.style.transform = "translate(-50%, -78%)";
+            el._p28Zeroed = true;
+
+            // 歩道方向（右下 / 左上）に正確に犬を前方配置
+            var dogLeft = facingLeft ? -28 : 24;
+            var dogTop  = facingLeft ? 16 : 36;
+            var innerFlip = facingLeft ? ('translate(48,0) scale(-' + dog.scale + ',' + dog.scale + ')') : ('scale(' + dog.scale + ')');
+
+            var earShape = dog.earType === "flop"
+                ? '<path class="p48-dog-ear" d="M29 12 Q25.5 16.5 26.8 21.2 Q30.2 20 31.2 14 Z" fill="' + dog.ear + '" stroke="#291d14" stroke-width="0.8"/>'
+                : (dog.earType === "big"
+                    ? '<path class="p48-dog-ear" d="M27.5 10.5 L25.8 2.2 L32 8.8 Z" fill="' + dog.ear + '" stroke="#291d14" stroke-width="0.8" stroke-linejoin="round"/>'
+                    : '<path class="p48-dog-ear" d="M28 10.2 L29.5 4.0 L32.6 9.0 Z" fill="' + dog.ear + '" stroke="#291d14" stroke-width="0.8" stroke-linejoin="round"/>');
+
+            var tailShape = dog.tailType === "pom"
+                ? '<circle cx="8" cy="14" r="3.8" fill="' + dog.body + '" stroke="#3b2618" stroke-width="0.9"/>'
+                : (dog.tailType === "short"
+                    ? '<path d="M11 17 Q6 12 8.5 9.5" fill="none" stroke="' + dog.body + '" stroke-width="3.6" stroke-linecap="round"/>'
+                    : '<path d="M11 17 Q3.5 10.5 8.5 6" fill="none" stroke="' + dog.body + '" stroke-width="3.0" stroke-linecap="round"/>');
+
+            // 立体塗り脚パーツ（根元回転の太もも＋足先）
+            var makeLeg = function (cls, hx, hy, col) {
+                return '<g class="' + cls + '" transform="translate(' + hx + ',' + hy + ')">' +
+                    '<path d="M-2.0,0 L2.2,0 L1.8,5.6 L-1.2,5.6 Z" fill="' + col + '" stroke="#291d14" stroke-width="0.65" stroke-linejoin="round"/>' +
+                    '<g class="' + cls + '-low" transform="translate(0.3, 5.2)">' +
+                        '<path d="M-1.5,0 L1.6,0 L1.8,5.0 L-1.0,5.0 Z" fill="' + col + '" stroke="#291d14" stroke-width="0.6" stroke-linejoin="round"/>' +
+                        '<ellipse cx="1.0" cy="5.2" rx="2.1" ry="1.2" fill="' + dog.belly + '" stroke="#291d14" stroke-width="0.55"/>' +
+                    '</g>' +
+                '</g>';
+            };
+
+            el.innerHTML =
+                '<div style="position:relative; width:40px; height:54px;">' +
+                    '<div class="p48-owner-slot" style="position:absolute; inset:0;"></div>' +
+                    '<svg viewBox="-38 0 120 76" style="position:absolute; left:-38px; top:0; width:120px; height:76px; overflow:visible; pointer-events:none;">' +
+                        '<path class="p48-leash" d="M62 34 Q74 44 84 46" fill="none" stroke="#b91c1c" stroke-width="1.45" stroke-linecap="round"/>' +
+                    '</svg>' +
+                    '<div style="position:absolute; left:' + dogLeft + 'px; top:' + dogTop + 'px; width:38px; height:30px; overflow:visible;">' +
+                        '<span class="p48-heart" style="display:none; left:54%; top:-8px; color:#f43f5e;">♥</span>' +
+                        '<svg viewBox="0 0 48 38" class="w-full h-full overflow-visible">' +
+                            '<g transform="rotate(22 24 28)">' +
+                                '<g transform="' + innerFlip + '">' +
+                                    '<ellipse class="p48-dshadow" cx="22" cy="31.5" rx="13.5" ry="3.8" fill="#090a0c" opacity="0.34"/>' +
+                                    '<g class="p48-dog-torso">' +
+                                        makeLeg("p48-dl-bl", 13.5, 20.5, dog.shadow) +
+                                        makeLeg("p48-dl-fl", 26.2, 20.5, dog.shadow) +
+                                        '<g class="p48-dog-tail">' + tailShape + '</g>' +
+                                        '<!-- 立体胴体（背中・お腹・胸毛） -->' +
+                                        '<path d="M10 18 C10 13.2 15 13 21 13.5 C27 14 30.5 15 30.5 19 C30.5 22.8 26.5 23.8 20.5 23.8 C13.5 23.8 10 22.2 10 18 Z" fill="' + dog.body + '" stroke="#3b2618" stroke-width="0.95"/>' +
+                                        '<ellipse cx="20.5" cy="21.5" rx="7.2" ry="2.4" fill="' + dog.belly + '"/>' +
+                                        makeLeg("p48-dl-br", 12.2, 20.5, dog.body) +
+                                        makeLeg("p48-dl-fr", 27.6, 20.5, dog.body) +
+                                        '<!-- 首輪＆小さな鈴 -->' +
+                                        '<rect x="26" y="14.5" width="4.8" height="2.6" rx="1.1" fill="' + dog.collar + '" stroke="#1c1917" stroke-width="0.4"/>' +
+                                        '<circle cx="30.2" cy="17.4" r="1.25" fill="#fde047" stroke="#92400e" stroke-width="0.4"/>' +
+                                        '<!-- 頭・マズル・耳・舌・目ハイライト -->' +
+                                        '<g class="p48-dog-head">' +
+                                            '<circle cx="31.5" cy="12.5" r="5.8" fill="' + dog.body + '" stroke="#3b2618" stroke-width="0.95"/>' +
+                                            '<ellipse cx="36.2" cy="13.6" rx="3.1" ry="2.3" fill="' + dog.belly + '" stroke="#3b2618" stroke-width="0.65"/>' +
+                                            '<ellipse cx="38.6" cy="12.9" rx="1.4" ry="1.1" fill="#18181b"/>' +
+                                            '<ellipse class="p48-dog-tongue" cx="36.2" cy="16.0" rx="1.2" ry="1.8" fill="#fb7185" opacity="0"/>' +
+                                            '<circle cx="33.8" cy="11.6" r="1.2" fill="#18181b"/>' +
+                                            '<circle cx="34.2" cy="11.2" r="0.42" fill="#ffffff"/>' +
+                                            earShape +
+                                        '</g>' +
+                                    '</g>' +
+                                '</g>' +
+                            '</g>' +
+                        '</svg>' +
+                    '</div>' +
+                '</div>';
+
+            el._p48Refs = {
+                ownerSlot: el.querySelector(".p48-owner-slot"),
+                leash: el.querySelector(".p48-leash"),
+                heart: el.querySelector(".p48-heart"),
+                shadow: el.querySelector(".p48-dshadow"),
+                torso: el.querySelector(".p48-dog-torso"),
+                tail: el.querySelector(".p48-dog-tail"),
+                head: el.querySelector(".p48-dog-head"),
+                ear: el.querySelector(".p48-dog-ear"),
+                tongue: el.querySelector(".p48-dog-tongue"),
+                fl: el.querySelector(".p48-dl-fl"), flL: el.querySelector(".p48-dl-fl-low"),
+                fr: el.querySelector(".p48-dl-fr"), frL: el.querySelector(".p48-dl-fr-low"),
+                bl: el.querySelector(".p48-dl-bl"), blL: el.querySelector(".p48-dl-bl-low"),
+                br: el.querySelector(".p48-dl-br"), brL: el.querySelector(".p48-dl-br-low")
+            };
+            return el;
+        }
+
+        function setDogLegPose(upEl, lowEl, hx, hy, phi, isFront) {
+            if (!upEl || !lowEl) return;
+            var swing = Math.sin(phi) * (isFront ? 36 : 34);
+            var lift = Math.max(0, -Math.cos(phi));
+            var kneeBend = isFront ? (-lift * 46) : (lift * 42);
+            upEl.setAttribute("transform", "translate(" + hx + "," + hy + ") rotate(" + swing.toFixed(1) + ")");
+            lowEl.setAttribute("transform", "translate(0.3, 5.2) rotate(" + kneeBend.toFixed(1) + ")");
+        }
+
+        function updateDogWalkerDOM(el, it) {
+            var r = el._p48Refs;
+            if (!r) return;
+            var sitting = it.pauseTicks > 0;
+            var facingLeft = it.dir < 0;
+            var phi = it.animPhase || 0;
+
+            var ownerStep = sitting ? 99 : (Math.floor((it.walkPhase || 0) * 4) % 16);
+            var ownerSig = ownerStep + "_" + (sitting ? 1 : 0) + "_" + (facingLeft ? 1 : 0);
+            if (el._p48OwnerSig !== ownerSig && r.ownerSlot) {
+                el._p48OwnerSig = ownerSig;
+                if (typeof renderPersonSVG === "function") {
+                    r.ownerSlot.innerHTML = renderPersonSVG(it.person, !sitting, it.walkPhase || 0, sitting ? "happy" : "normal", facingLeft, { map: true });
+                }
+            }
+
+            if (sitting) {
+                var wagSit = Math.sin(phi * 2.8) * 32;
+                var pant = Math.sin(phi * 2.2) * 0.7;
+                if (r.torso)  r.torso.setAttribute("transform", "translate(0, 2.5) rotate(-20 22 22)");
+                if (r.head)   r.head.setAttribute("transform", "translate(-1," + (-1.0 + pant * 0.6).toFixed(2) + ") rotate(16 31 12)");
+                if (r.tail)   r.tail.setAttribute("transform", "rotate(" + wagSit.toFixed(1) + " 11 17)");
+                if (r.ear)    r.ear.setAttribute("transform", "rotate(" + (Math.sin(phi * 1.5) * 7).toFixed(1) + " 29 10)");
+                if (r.tongue) r.tongue.setAttribute("opacity", "0.95");
+                if (r.heart)  r.heart.style.display = "block";
+                if (r.shadow) { r.shadow.setAttribute("rx", "11.0"); r.shadow.setAttribute("opacity", "0.38"); }
+                if (r.fr) { r.fr.setAttribute("transform", "translate(27.6,20.5) rotate(-14)"); r.frL.setAttribute("transform", "translate(0.3,5.2) rotate(12)"); }
+                if (r.fl) { r.fl.setAttribute("transform", "translate(26.2,20.5) rotate(-10)"); r.flL.setAttribute("transform", "translate(0.3,5.2) rotate(10)"); }
+                if (r.br) { r.br.setAttribute("transform", "translate(12.2,20.5) rotate(48)");  r.brL.setAttribute("transform", "translate(0.3,5.2) rotate(-65)"); }
+                if (r.bl) { r.bl.setAttribute("transform", "translate(13.5,20.5) rotate(44)");  r.blL.setAttribute("transform", "translate(0.3,5.2) rotate(-60)"); }
+            } else {
+                var bob = -Math.abs(Math.sin(phi)) * 2.8;
+                var pitch = Math.sin(phi) * 4.5;
+                var headBob = Math.sin(phi - 0.5) * 1.3;
+                var wagWalk = Math.sin(phi * 1.8) * 28;
+                var earFlap = Math.sin(phi * 2.0 - 0.4) * 14;
+
+                if (r.torso)  r.torso.setAttribute("transform", "translate(0," + bob.toFixed(2) + ") rotate(" + pitch.toFixed(2) + " 21 20)");
+                if (r.head)   r.head.setAttribute("transform", "translate(0," + headBob.toFixed(2) + ") rotate(" + (-pitch * 0.5).toFixed(2) + " 31 12)");
+                if (r.tail)   r.tail.setAttribute("transform", "rotate(" + wagWalk.toFixed(1) + " 11 17)");
+                if (r.ear)    r.ear.setAttribute("transform", "rotate(" + earFlap.toFixed(1) + " 29 10)");
+                if (r.tongue) r.tongue.setAttribute("opacity", (Math.sin(phi * 0.45) > 0.15) ? "0.9" : "0");
+                if (r.heart)  r.heart.style.display = "none";
+                if (r.shadow) {
+                    var shScale = 1 - Math.abs(bob) * 0.055;
+                    r.shadow.setAttribute("rx", (13.5 * shScale).toFixed(1));
+                    r.shadow.setAttribute("opacity", (0.34 * shScale).toFixed(2));
+                }
+
+                // 対角トロット（右前＆左後が同位相・左前＆右後が逆位相）
+                setDogLegPose(r.fr, r.frL, 27.6, 20.5, phi, true);
+                setDogLegPose(r.bl, r.blL, 13.5, 20.5, phi, false);
+                setDogLegPose(r.fl, r.flL, 26.2, 20.5, phi + Math.PI, true);
+                setDogLegPose(r.br, r.brL, 12.2, 20.5, phi + Math.PI, false);
+            }
+
+            // しなやかなリード曲線（飼い主の手⇔犬の首輪）
+            if (r.leash) {
+                var handSwing = sitting ? 0 : Math.sin(phi) * 2.4;
+                var hx = (facingLeft ? 48 : 66) + handSwing;
+                var hy = 33.5 + (sitting ? 0 : Math.abs(Math.sin(phi)) * 0.9);
+                var collarX = facingLeft ? 24 : 84;
+                var collarY = (facingLeft ? 31 : 50) + (sitting ? 2.8 : (-Math.abs(Math.sin(phi)) * 1.9));
+                var midX = (hx + collarX) * 0.5;
+                var sag = sitting ? 9.5 : (5.5 + Math.cos(phi) * 1.8);
+                var midY = Math.max(hy, collarY) + sag;
+                r.leash.setAttribute("d", "M" + hx.toFixed(1) + " " + hy.toFixed(1) + " Q" + midX.toFixed(1) + " " + midY.toFixed(1) + " " + collarX.toFixed(1) + " " + collarY.toFixed(1));
+            }
+        }
+
+        function createWalkerDOM(it) {
+            var el = document.createElement("div");
+            el.dataset.p48key = "p48-" + it.id;
+            el.style.left = "0px";
+            el.style.top = "0px";
+            el.style.width = "34px";
+            el.style.height = "46px";
+            el.style.transform = "translate(-50%, -78%)";
+            el._p28Zeroed = true;
+            el.innerHTML =
+                '<div class="p48-walker-wrap" style="position:relative; width:100%; height:100%; transform-origin:50% 90%;">' +
+                    '<div class="p48-walker-slot" style="position:absolute; inset:0;"></div>' +
+                    '<svg class="p48-umb-svg" viewBox="0 0 64 90" style="display:none; position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none;">' +
+                        '<g class="p48-umb-g">' +
+                            '<line x1="34" y1="38" x2="34" y2="7" stroke="#475569" stroke-width="1.6"/>' +
+                            '<path d="M12 18 Q34 -2 56 18 Q45 14 34 17 Q23 14 12 18 Z" fill="' + (it.umbrellaCol || "#38bdf8") + '" stroke="#1e293b" stroke-width="1.1" opacity="0.94"/>' +
+                            '<circle class="p48-umb-drop" cx="14" cy="21" r="1.4" fill="#bae6fd" opacity="0.8"/>' +
+                        '</g>' +
+                    '</svg>' +
+                '</div>';
+            el._p48Refs = {
+                wrap: el.querySelector(".p48-walker-wrap"),
+                slot: el.querySelector(".p48-walker-slot"),
+                umbSvg: el.querySelector(".p48-umb-svg"),
+                umbG: el.querySelector(".p48-umb-g"),
+                umbDrop: el.querySelector(".p48-umb-drop")
+            };
+            return el;
+        }
+
+        function spawnDust(layer, x, y, dir) {
+            if (isLowFx() || isReducedMotion() || !layer) return;
+            var d = document.createElement("div");
+            d.className = "p48-dust";
+            d.style.left = Math.round(x) + "px";
+            d.style.top = Math.round(y + 1) + "px";
+            d.style.setProperty("--dx", (dir > 0 ? "-11px" : "11px"));
+            layer.appendChild(d);
+            setTimeout(function () { if (d.parentNode) d.remove(); }, 540);
+        }
+
+        function updateWalkerDOM(el, it, layer, sx, sy) {
+            var r = el._p48Refs;
+            if (!r) return;
+            var paused = it.pauseTicks > 0;
+            var facingLeft = paused ? false : (it.dir < 0);
+            var isRain = (typeof gameState !== "undefined" && gameState && gameState.weather === "rain");
+            var isJog = it.kind === "jogger";
+            var phi = it.animPhase || 0;
+
+            var stepIdx = paused ? 99 : (Math.floor((it.walkPhase || 0) * 4) % 16);
+            var sig = stepIdx + "_" + (paused ? 1 : 0) + "_" + (facingLeft ? 1 : 0);
+            if (el._p48WalkerSig !== sig && r.slot) {
+                el._p48WalkerSig = sig;
+                if (typeof renderPersonSVG === "function") {
+                    r.slot.innerHTML = renderPersonSVG(it.person, !paused, it.walkPhase || 0, paused ? "happy" : "normal", facingLeft, { map: true });
+                }
+            }
+
+            if (r.wrap) {
+                if (paused) {
+                    var nod = Math.sin(phi * 0.75) * 1.6;
+                    r.wrap.style.transform = "translateY(" + (nod * 0.5).toFixed(2) + "px) rotate(" + nod.toFixed(2) + "deg)";
+                } else if (isJog) {
+                    var lean = facingLeft ? -7.2 : 7.2;
+                    var hop = -Math.abs(Math.sin(phi)) * 3.2;
+                    r.wrap.style.transform = "translateY(" + hop.toFixed(2) + "px) rotate(" + lean + "deg)";
+                    var halfCycle = Math.floor(phi / Math.PI);
+                    if (it._p48LastDust !== halfCycle) {
+                        it._p48LastDust = halfCycle;
+                        spawnDust(layer, sx, sy, it.dir);
+                    }
+                } else {
+                    var sway = Math.sin(phi) * 1.3;
+                    r.wrap.style.transform = "translateY(" + (-Math.abs(Math.sin(phi)) * 1.0).toFixed(2) + "px) rotate(" + sway.toFixed(2) + "deg)";
+                }
+            }
+
+            if (r.umbSvg) {
+                r.umbSvg.style.display = isRain ? "block" : "none";
+                if (isRain && r.umbG) {
+                    r.umbG.setAttribute("transform", "rotate(" + (Math.sin(phi) * 4.5).toFixed(1) + " 34 38)");
+                    if (r.umbDrop) {
+                        var dropY = 19 + ((phi * 4.2) % 14);
+                        r.umbDrop.setAttribute("cy", dropY.toFixed(1));
+                        r.umbDrop.setAttribute("opacity", Math.max(0, 1 - (dropY - 19) / 14).toFixed(2));
+                    }
+                }
+            }
+        }
+
+        function spawnOnePasser(initialKind) {
+            if (typeof gameState === "undefined" || !gameState) return;
+            var isRain = gameState.weather === "rain";
+            var isNight = !!(document.getElementById("iso-world") && document.getElementById("iso-world").classList.contains("is-night"));
+            var maxCount = isLowFx() ? 3 : (isRain ? 4 : (isNight ? 4 : 7));
+            if (passers.length >= maxCount) return;
+
+            var b = (typeof window.v16OwnedBounds === "function") ? window.v16OwnedBounds() : { x0: 3, x1: 9, y0: 6, y1: 12 };
+            var roadL = (typeof V16_ROAD_W0 === "number") ? V16_ROAD_W0 : -3.2;
+            var roadR = (typeof V15_ROAD_END === "number") ? V15_ROAD_END : 24.0;
+            var minSpanX = Math.max(roadL, b.x0 - 5.5);
+            var maxSpanX = Math.min(roadR - 0.4, b.x1 + 5.5);
+
+            var kind = initialKind;
+            if (kind === "dog_walk" || kind === "bike_city" || kind === "bike_road") kind = "stroller";
+            if (!kind) {
+                var roll = Math.random();
+                if (isRain) {
+                    kind = "stroller";
+                } else {
+                    kind = roll < 0.22 ? "jogger" : "stroller";
+                }
+            }
+
+            var isBike = (kind === "bike_city" || kind === "bike_road");
+            var side = (kind === "dog_walk" || Math.random() < 0.64) ? "north" : "south";
+            var dir = isBike ? (side === "north" ? 1 : -1) : (Math.random() < 0.5 ? 1 : -1);
+
+            var swY = roadGy();
+            var gy = isBike
+                ? (side === "north" ? (swY + 0.74) : (swY + 2.34))
+                : (side === "north" ? (swY + 0.24 + Math.random() * 0.28) : (swY + 2.48 + Math.random() * 0.28));
+
+            var gx = initialKind
+                ? (minSpanX + 1.5 + Math.random() * Math.max(2, (maxSpanX - minSpanX - 3)))
+                : (dir === 1 ? minSpanX : maxSpanX);
+
+            if (passers.some(function (o) { return Math.abs(o.gy - gy) < 0.38 && Math.abs(o.gx - gx) < 2.6; })) return;
+
+            var person = (typeof generatePerson === "function")
+                ? generatePerson(false)
+                : { name: "通行人", outfitCol: "#3b82f6", hairCol: "#2b2623", skinCol: "#f7d6b5" };
+
+            var speed = kind === "bike_road" ? (0.032 + Math.random() * 0.006)
+                      : kind === "bike_city" ? (0.023 + Math.random() * 0.005)
+                      : kind === "jogger"    ? (0.017 + Math.random() * 0.004)
+                      : kind === "dog_walk"  ? (0.0095 + Math.random() * 0.003)
+                      : (0.0105 + Math.random() * 0.0035);
+
+            var admireGx = null;
+            if ((kind === "stroller" || kind === "dog_walk") && side === "north" && Math.random() < 0.42) {
+                admireGx = b.x0 + 0.6 + Math.random() * Math.max(1, (b.x1 - b.x0 - 1.2));
+            }
+
+            passers.push({
+                id: passerSeq++,
+                kind: kind,
+                person: person,
+                bikeCol: BIKE_COLORS[Math.floor(Math.random() * BIKE_COLORS.length)],
+                dog: DOG_BREEDS[Math.floor(Math.random() * DOG_BREEDS.length)],
+                umbrellaCol: UMBRELLA_COLS[Math.floor(Math.random() * UMBRELLA_COLS.length)],
+                gx: gx, gy: gy,
+                minX: minSpanX - 1.2, maxX: maxSpanX + 1.2,
+                dir: dir, speed: speed,
+                walkPhase: Math.random() * 4,
+                animPhase: Math.random() * 6.28,
+                admireGx: admireGx, admired: false, pauseTicks: 0
+            });
+        }
+
+        function updateWorldStep() {
+            if (typeof gameStarted !== "undefined" && !gameStarted) return;
+            if (isWorldPaused()) return;
+
+            spawnAcc++;
+            if (spawnAcc >= 36) {
+                spawnAcc = 0;
+                if (Math.random() < 0.48) spawnOnePasser(null);
+            }
+
+            birdAcc++;
+            if (birdAcc >= 240) {
+                birdAcc = 0;
+                if (Math.random() < 0.42) spawnPassingBirds();
+            }
+
+            for (var i = passers.length - 1; i >= 0; i--) {
+                var it = passers[i];
+                if (it.pauseTicks > 0) {
+                    it.pauseTicks--;
+                    continue;
+                }
+                if (!it.admired && it.admireGx !== null && Math.abs(it.gx - it.admireGx) < 0.14) {
+                    if (gameState && Array.isArray(gameState.inventory) && gameState.inventory.length > 0) {
+                        it.admired = true;
+                        it.pauseTicks = 65 + Math.floor(Math.random() * 55);
+                        continue;
+                    }
+                    it.admired = true;
+                }
+                it.gx += it.dir * it.speed;
+                it.walkPhase += (it.kind === "jogger" ? 0.34 : 0.21);
+                if (it.gx < it.minX || it.gx > it.maxX) {
+                    passers.splice(i, 1);
+                }
+            }
+        }
+
+        function renderWorld60fps() {
+            var layer = getStreetLayer();
+            if (!layer || typeof isoToScreen !== "function") return;
+
+            var paused = isWorldPaused();
+            var dtSec = (typeof window._p28FrameDt === "number" && window._p28FrameDt > 0)
+                ? Math.min(0.06, window._p28FrameDt / 1000)
+                : 0.0167;
+            var spdMult = (typeof gameState !== "undefined" && gameState) ? Math.min(3.5, Math.max(0.5, Number(gameState.speed) || 1)) : 1;
+            var activeKeys = new Set();
+
+            for (var i = 0; i < passers.length; i++) {
+                var it = passers[i];
+                var key = "p48-" + it.id;
+                activeKeys.add(key);
+
+                if (!paused && !isReducedMotion()) {
+                    var rate = it.kind === "bike_road" ? 10.2
+                             : it.kind === "bike_city" ? 7.8
+                             : it.kind === "dog_walk"  ? (it.pauseTicks > 0 ? 5.6 : 11.4)
+                             : it.kind === "jogger"    ? 10.8
+                             : 6.6;
+                    it.animPhase = (it.animPhase || 0) + dtSec * rate * spdMult;
+                }
+
+                var isBike = (it.kind === "bike_city" || it.kind === "bike_road");
+                var isDog = (it.kind === "dog_walk");
+                var pt = window._p28IsoPos ? window._p28IsoPos(it.gx, it.gy) : isoToScreen(it.gx, it.gy);
+                var nextZ = Math.round(pt.y) + (isBike ? 2 : 0);
+
+                var el = elMap.get(key);
+                if (!el || !el.isConnected) {
+                    if (isBike) el = createCyclistDOM(it);
+                    else if (isDog) el = createDogWalkerDOM(it);
+                    else el = createWalkerDOM(it);
+                    layer.appendChild(el);
+                    elMap.set(key, el);
+                }
+
+                if (isBike) updateCyclistDOM(el, it);
+                else if (isDog) updateDogWalkerDOM(el, it);
+                else updateWalkerDOM(el, it, layer, pt.x, pt.y);
+
+                if (typeof window._p28ApplyPos === "function") {
+                    window._p28ApplyPos(el, pt.x, pt.y, nextZ);
+                } else {
+                    el.style.left = Math.round(pt.x) + "px";
+                    el.style.top = Math.round(pt.y) + "px";
+                    if (el.style.zIndex !== String(nextZ)) el.style.zIndex = String(nextZ);
+                }
+            }
+
+            elMap.forEach(function (el, k) {
+                if (!activeKeys.has(k)) {
+                    if (el && el.parentNode) el.remove();
+                    elMap.delete(k);
+                }
+            });
+
+            updateGateBarAnimations();
+        }
+
+        /* ====================================================================
+           PART 4：既存フックへの安全な接続＆初期化
+           ==================================================================== */
+        if (_orig.updateTrafficAndVisitors) {
+            window.updateTrafficAndVisitors = function () {
+                var r = _orig.updateTrafficAndVisitors.apply(this, arguments);
+                try { updateWorldStep(); } catch (e) {}
+                return r;
+            };
+        }
+
+        if (_orig.renderTrafficAndVisitors) {
+            window.renderTrafficAndVisitors = function () {
+                var r = _orig.renderTrafficAndVisitors.apply(this, arguments);
+                try { renderWorld60fps(); } catch (e) {}
+                return r;
+            };
+        }
+
+        ["renderGroundAndRoads", "renderBuildings", "renderTilesAndCars"].forEach(function (fnName) {
+            if (_orig[fnName]) {
+                window[fnName] = function () {
+                    var r = _orig[fnName].apply(this, arguments);
+                    try {
+                        ensureCloudLayer();
+                        applyMultiLayerTreeWind();
+                        enhanceAllBuildings();
+                        syncBuildingAndCarFxLayer();
+                    } catch (e) {}
+                    return r;
+                };
+            }
+        });
+
+        function seedInitialPassers() {
+            if (passers.length > 0) return;
+            spawnOnePasser("stroller");
+            spawnOnePasser("stroller");
+            spawnOnePasser("jogger");
+        }
+
+        if (_orig.startGameSession) {
+            window.startGameSession = function () {
+                var r = _orig.startGameSession.apply(this, arguments);
+                try {
+                    cleanupOldLayers();
+                    ensureCloudLayer();
+                    applyMultiLayerTreeWind();
+                    enhanceAllBuildings();
+                    syncBuildingAndCarFxLayer();
+                    seedInitialPassers();
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        var boot48 = function () {
+            try {
+                cleanupOldLayers();
+                ensureCloudLayer();
+                applyMultiLayerTreeWind();
+                enhanceAllBuildings();
+                syncBuildingAndCarFxLayer();
+                seedInitialPassers();
+                renderWorld60fps();
+            } catch (e) {}
+        };
+        if (document.readyState === "complete") setTimeout(boot48, 320);
+        else window.addEventListener("load", function () { setTimeout(boot48, 320); });
+    })();
+</script>
+
+<script id="p49-script">
+(function p49Bootstrap() {
+        if (window._p49Installed) return;
+        window._p49Installed = true;
+
+        // 念のため既存レイヤーに犬・自転車DOMが残っていれば即掃除
+        function cleanNonWalkers() {
+            try {
+                ["p48-street-layer", "p47-street-life-layer", "p46-street-life-layer"].forEach(function (id) {
+                    var layer = document.getElementById(id);
+                    if (!layer) return;
+                    Array.from(layer.children).forEach(function (el) {
+                        if (el.querySelector(".p48-dog-torso, .p48-bike-body, .p47-dog-torso, .p47-bike-body, .p46-dog-bob")) {
+                            el.remove();
+                        }
+                    });
+                });
+            } catch (e) {}
+        }
+
+        if (document.readyState === "complete") setTimeout(cleanNonWalkers, 380);
+        else window.addEventListener("load", function () { setTimeout(cleanNonWalkers, 380); });
     })();
 </script>
 </body>
