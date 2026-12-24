@@ -43,6 +43,30 @@
       "oy": 0,
       "shadow": 0.9,
       "flipX": false
+    },
+    "sports_nw": {
+      "src": "assets/cars/sports_nw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "suv_nw": {
+      "src": "assets/cars/suv_nw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "kei_nw": {
+      "src": "assets/cars/kei_nw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
     }
   },
   "stalls": {},
