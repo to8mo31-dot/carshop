@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p51">
+    <meta name="app-version" content="p52">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -56258,6 +56258,35 @@ body.p25-placing-mode.p25-blueprint-on .p50-sprite-host {
                 '</div>';
 
             if (typeof openModal === "function") openModal(html, !!animate);
+        }
+    })();
+</script>
+
+<style id="p52-style">
+/* ===== p52：ゲーム内の開発用画像スタジオ導線を完全非表示 ===== */
+[data-p50-studio-btn='1'] {
+  display: none !important;
+}
+</style>
+<script id="p52-script">
+(function p52Bootstrap() {
+        if (window._p52Installed) return;
+        window._p52Installed = true;
+
+        // ゲーム内からのスタジオ起動関数を無効化（開発ツール側でのみ編集する設計へ統一）
+        window.p50OpenAssetStudio = function () {};
+
+        // 設定画面が開かれた際、万一ボタンが生成されても即座に削除
+        if (typeof window.openSettingsModal === "function") {
+            var origSettings = window.openSettingsModal;
+            window.openSettingsModal = function () {
+                var r = origSettings.apply(this, arguments);
+                try {
+                    var btn = document.querySelector('#modal-card [data-p50-studio-btn="1"]');
+                    if (btn) btn.remove();
+                } catch (e) {}
+                return r;
+            };
         }
     })();
 </script>
