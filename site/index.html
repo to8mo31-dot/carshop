@@ -24,7 +24,7 @@
         adConfig({ preloadAdBreaks: "on", sound: "on" });
     </script>
     -->
-    <meta name="app-version" content="p49">
+    <meta name="app-version" content="p51">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="カーショップ">
     <link rel="manifest" href="manifest.webmanifest">
@@ -54775,6 +54775,1490 @@ body.low-p2 .p48-tree-b, body.low-p2 .p48-tree-hi, body.low-p2 #visitors-layer .
 
         if (document.readyState === "complete") setTimeout(cleanNonWalkers, 380);
         else window.addEventListener("load", function () { setTimeout(cleanNonWalkers, 380); });
+    })();
+</script>
+
+<style id="p50-style">
+/* ===== p50：道A 画像アセットハイブリッド描画＆調整スタジオ ===== */
+.p50-sprite-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.p50-sprite-shadow {
+  position: absolute;
+  left: 50%;
+  top: 76%;
+  transform: translate(-50%, -50%) scaleY(0.46);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.44) 0%, rgba(15, 23, 42, 0.18) 54%, rgba(15, 23, 42, 0) 76%);
+  pointer-events: none;
+}
+.p50-sprite-img {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  max-width: none;
+  height: auto;
+  transform-origin: 50% 92%;
+  image-rendering: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 4px rgba(15, 23, 42, 0.24));
+  transition: filter 1.2s ease;
+}
+/* 時間帯に合わせた自然な環境光トーン調和 */
+#iso-world.is-dusk .p50-sprite-img {
+  filter: sepia(0.18) saturate(1.12) brightness(0.95) drop-shadow(0 3px 5px rgba(28, 18, 12, 0.34));
+}
+#iso-world.is-night .p50-sprite-img {
+  filter: brightness(0.76) contrast(1.06) saturate(0.94) drop-shadow(0 4px 8px rgba(4, 8, 18, 0.56));
+}
+/* 走行中の画像車に心地よい微バウンド＆夜間ライト */
+@keyframes p50CarRoll {
+  0%, 100% { translate: 0px 0px; }
+  50%      { translate: 0px -1.1px; }
+}
+.p50-car-moving .p50-sprite-img {
+  animation: p50CarRoll 0.28s ease-in-out infinite;
+}
+.p50-car-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.p50-car-hl-glow {
+  position: absolute;
+  width: 44px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(254, 249, 195, 0.65) 0%, rgba(254, 240, 138, 0) 72%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.1s ease;
+}
+#iso-world.is-night #traffic-layer .p50-car-hl-glow {
+  opacity: 0.9;
+}
+/* 建築マス目図モード中は建物・装飾スプライトも既存ルールと合わせて透過/非表示 */
+body.p25-placing-mode.p25-blueprint-on .p50-sprite-host {
+  opacity: 0 !important;
+}
+/* 調整スタジオUI（モーダル内） */
+.p50-studio-row {
+  display: grid;
+  grid-template-columns: 78px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+.p50-studio-range {
+  width: 100%;
+  accent-color: #f59e0b;
+}
+.p50-studio-preview {
+  position: relative;
+  height: 148px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 62%, #d1d5db 0%, #9ca3af 55%, #6b7280 100%);
+  border: 1.5px solid #57534e;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.p50-studio-grid {
+  position: absolute;
+  left: 50%;
+  top: 66%;
+  width: 112px;
+  height: 56px;
+  transform: translate(-50%, -50%) rotate(45deg) scale(0.75);
+  border: 2px dashed rgba(254, 240, 138, 0.8);
+  pointer-events: none;
+}
+.p50-drop-box {
+  border: 2px dashed #f59e0b;
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+  background: rgba(245, 158, 11, 0.08);
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .p50-car-moving .p50-sprite-img { animation: none !important; }
+}
+</style>
+<script id="p50-script">
+(function p50Bootstrap() {
+        if (window._p50Installed) return;
+        window._p50Installed = true;
+
+        var _orig = {
+            renderIsoCarSVG: typeof window.renderIsoCarSVG === "function" ? window.renderIsoCarSVG : null,
+            renderBuildings: typeof window.renderBuildings === "function" ? window.renderBuildings : null,
+            renderTilesAndCars: typeof window.renderTilesAndCars === "function" ? window.renderTilesAndCars : null,
+            renderGroundAndRoads: typeof window.renderGroundAndRoads === "function" ? window.renderGroundAndRoads : null,
+            openSettingsModal: typeof window.openSettingsModal === "function" ? window.openSettingsModal : null,
+            startGameSession: typeof window.startGameSession === "function" ? window.startGameSession : null
+        };
+        window._p50Orig = _orig;
+
+        /* --------------------------------------------------------------------
+           A. アセットレジストリ＆マニフェスト管理
+           -------------------------------------------------------------------- */
+        var manifest = {
+            version: 1,
+            style: "anime_tycoon_v2",
+            shops: {},   // 例: "galva_wood": { src: "assets/shops/galva_wood.webp", scale: 1.0, ox: 0, oy: 0, shadow: 1.0 }
+            cars: {},    // 例: "sports_sw":  { src: "assets/cars/sports_sw.webp", scale: 1.0, ox: 0, oy: 0, shadow: 0.9 }
+            stalls: {},  // 例: "drink_vm":   { src: "assets/stalls/drink_vm.webp", scale: 1.0, ox: 0, oy: 0, shadow: 0.8 }
+            decos: {},   // 例: "tree_sym":   { src: "assets/props/tree_01.webp", scale: 1.0, ox: 0, oy: 0, shadow: 0.8 }
+            tiles: {}    // 例: "asphalt":    { src: "assets/tiles/asphalt.webp", size: 96, opacity: 0.42 }
+        };
+        // 読み込み成功した画像URLのキャッシュ（ロード完了したものだけ描画に採用）
+        var loadedSrcSet = new Set();
+        var failedSrcSet = new Set();
+        var tempOverrides = { shops: {}, cars: {}, stalls: {}, decos: {}, tiles: {} }; // ブラウザ内テスト用（Blob URL）
+
+        window._p50Assets = {
+            manifest: manifest,
+            loaded: loadedSrcSet,
+            temp: tempOverrides
+        };
+
+        function normEntry(raw) {
+            if (!raw) return null;
+            if (typeof raw === "string") {
+                return { src: raw, scale: 1, ox: 0, oy: 0, shadow: 1, flipX: false, size: 96, opacity: 0.45 };
+            }
+            if (typeof raw === "object" && raw.src) {
+                return {
+                    src: String(raw.src),
+                    scale: Number.isFinite(Number(raw.scale)) ? Number(raw.scale) : 1,
+                    ox: Number.isFinite(Number(raw.ox)) ? Number(raw.ox) : 0,
+                    oy: Number.isFinite(Number(raw.oy)) ? Number(raw.oy) : 0,
+                    shadow: Number.isFinite(Number(raw.shadow)) ? Number(raw.shadow) : 1,
+                    flipX: !!raw.flipX,
+                    size: Number.isFinite(Number(raw.size)) ? Number(raw.size) : 96,
+                    opacity: Number.isFinite(Number(raw.opacity)) ? Number(raw.opacity) : 0.45
+                };
+            }
+            return null;
+        }
+
+        function getAssetEntry(cat, key) {
+            if (!cat || !key) return null;
+            var t = tempOverrides[cat] && tempOverrides[cat][key];
+            if (t && t.src) return normEntry(t);
+            var m = manifest[cat] && manifest[cat][key];
+            var e = normEntry(m);
+            if (!e) return null;
+            if (loadedSrcSet.has(e.src)) return e;
+            return null;
+        }
+
+        function preloadUrl(src, onReady) {
+            if (!src || loadedSrcSet.has(src) || failedSrcSet.has(src)) return;
+            var img = new Image();
+            img.onload = function () {
+                loadedSrcSet.add(src);
+                if (typeof onReady === "function") onReady(src);
+            };
+            img.onerror = function () {
+                failedSrcSet.add(src);
+            };
+            img.src = src;
+        }
+
+        var redrawTimer = null;
+        function scheduleFullRefresh() {
+            if (redrawTimer) return;
+            redrawTimer = setTimeout(function () {
+                redrawTimer = null;
+                try {
+                    if (typeof window.renderGroundAndRoads === "function") window.renderGroundAndRoads();
+                    if (typeof window.renderBuildings === "function") window.renderBuildings();
+                    if (typeof window.renderTilesAndCars === "function") window.renderTilesAndCars();
+                    // 走行車キャッシュもシグネチャ更新のためクリア
+                    if (window._p29CarElMap && typeof window._p29CarElMap.forEach === "function") {
+                        window._p29CarElMap.forEach(function (el) {
+                            if (el && el.dataset) el.dataset.carsig = "";
+                        });
+                    }
+                    if (typeof window.renderTrafficAndVisitors === "function") window.renderTrafficAndVisitors();
+                } catch (e) {}
+            }, 90);
+        }
+
+        function loadManifest() {
+            if (!/^https?:$/.test(location.protocol)) return;
+            try {
+                fetch("assets/manifest.json?v=" + Date.now(), { cache: "no-cache" })
+                    .then(function (res) {
+                        if (!res.ok) return null;
+                        return res.json();
+                    })
+                    .then(function (data) {
+                        if (!data || typeof data !== "object") return;
+                        ["shops", "cars", "stalls", "decos", "tiles"].forEach(function (cat) {
+                            if (data[cat] && typeof data[cat] === "object") {
+                                manifest[cat] = Object.assign({}, manifest[cat], data[cat]);
+                                Object.keys(manifest[cat]).forEach(function (k) {
+                                    var e = normEntry(manifest[cat][k]);
+                                    if (e && e.src) {
+                                        preloadUrl(e.src, scheduleFullRefresh);
+                                    }
+                                });
+                            }
+                        });
+                    })
+                    .catch(function () {});
+            } catch (e) {}
+        }
+
+        /* --------------------------------------------------------------------
+           B. 車両スプライト解決＆描画（renderIsoCarSVG ハイブリッド化）
+           -------------------------------------------------------------------- */
+        function resolveCarAsset(car, dir) {
+            if (!car) return null;
+            var d = dir === false ? "SW" : (dir === true ? "SE" : (dir || "SW"));
+            var isRear = (d === "NW" || d === "NE");
+            var isFlip = (d === "SE" || d === "NE");
+            var sideKey = isRear ? "nw" : "sw";
+            var exactKey = d.toLowerCase();
+
+            var candidates = [];
+            var mid = car.modelId || "";
+            var bt = car.bodyType || "sedan";
+
+            // 1. 向き完全一致（例：spt_86_se, sports_se）→ 反転不要
+            if (mid) candidates.push({ key: mid + "_" + exactKey, mirror: false });
+            candidates.push({ key: bt + "_" + exactKey, mirror: false });
+            // 2. 基準向き（SW / NW）の左右反転で SE / NE を自動生成
+            if (isFlip) {
+                if (mid) candidates.push({ key: mid + "_" + sideKey, mirror: true });
+                candidates.push({ key: bt + "_" + sideKey, mirror: true });
+            }
+            // 3. 背面素材がない場合、前面素材へは自動フォールバックせず既存SVGへ任せる（違和感防止）
+            //    ただし汎用キー（default_sw / default_nw）があれば採用
+            candidates.push({ key: "default_" + exactKey, mirror: false });
+            if (isFlip) candidates.push({ key: "default_" + sideKey, mirror: true });
+
+            for (var i = 0; i < candidates.length; i++) {
+                var e = getAssetEntry("cars", candidates[i].key);
+                if (e) {
+                    return { entry: e, mirror: candidates[i].mirror !== !!e.flipX, dir: d, isRear: isRear };
+                }
+            }
+            return null;
+        }
+
+        if (_orig.renderIsoCarSVG) {
+            window.renderIsoCarSVG = function (car, dir, isMoving) {
+                try {
+                    var hit = resolveCarAsset(car, dir);
+                    if (hit) {
+                        var e = hit.entry;
+                        var sx = (hit.mirror ? -1 : 1) * e.scale;
+                        var sy = e.scale;
+                        var tx = Math.round(e.ox);
+                        var ty = Math.round(e.oy);
+                        var shOp = Math.max(0, Math.min(1, e.shadow)) * 0.44;
+                        var hlPos = hit.dir === "SW" ? "left:14%;top:62%;" :
+                                    hit.dir === "SE" ? "right:14%;top:62%;" :
+                                    hit.dir === "NW" ? "left:18%;top:42%;" : "right:18%;top:42%;";
+                        var hlBg = hit.isRear
+                            ? "radial-gradient(ellipse at center, rgba(255,68,68,0.68) 0%, rgba(255,68,68,0) 72%)"
+                            : "radial-gradient(ellipse at center, rgba(254,249,195,0.68) 0%, rgba(254,240,138,0) 72%)";
+
+                        return '<div class="p50-car-wrap' + (isMoving ? " p50-car-moving" : "") + '">' +
+                            '<div class="p50-sprite-shadow" style="width:78%;height:42%;top:74%;opacity:' + shOp.toFixed(2) + ';"></div>' +
+                            '<img class="p50-sprite-img" src="' + e.src + '" alt="" draggable="false" ' +
+                                'style="width:104%;bottom:10%;transform:translate(calc(-50% + ' + tx + 'px), ' + ty + 'px) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ');">' +
+                            '<div class="p50-car-hl-glow" style="' + hlPos + 'background:' + hlBg + ';"></div>' +
+                        '</div>';
+                    }
+                } catch (err) {}
+                return _orig.renderIsoCarSVG.apply(this, arguments);
+            };
+        }
+
+        /* --------------------------------------------------------------------
+           C. 店舗＆作業場スプライト差し替え
+           -------------------------------------------------------------------- */
+        function applyBuildingSprite(containerEl, keys, dir, baseWidthPx) {
+            if (!containerEl) return;
+            var hit = null;
+            for (var i = 0; i < keys.length; i++) {
+                var e = getAssetEntry("shops", keys[i]);
+                if (e) { hit = e; break; }
+            }
+
+            var oldHost = containerEl.querySelector(":scope > .p50-sprite-host");
+            var svg = containerEl.querySelector(":scope > svg");
+
+            if (!hit) {
+                if (oldHost) oldHost.remove();
+                if (svg) svg.style.display = "";
+                return;
+            }
+
+            if (svg) svg.style.display = "none";
+
+            var mirror = ((dir === "E" || dir === "N") !== !!hit.flipX);
+            var sx = (mirror ? -1 : 1) * hit.scale;
+            var sy = hit.scale;
+            var wPx = Math.round((baseWidthPx || 240) * 1.04);
+            var shOp = Math.max(0, Math.min(1, hit.shadow)) * 0.44;
+
+            if (!oldHost) {
+                oldHost = document.createElement("div");
+                oldHost.className = "p50-sprite-host";
+                oldHost.style.minHeight = "180px";
+                containerEl.appendChild(oldHost);
+            }
+            oldHost.innerHTML =
+                '<div class="p50-sprite-shadow" style="width:' + Math.round(wPx * 0.88) + 'px;height:' + Math.round(wPx * 0.44) + 'px;top:76%;opacity:' + shOp.toFixed(2) + ';"></div>' +
+                '<img class="p50-sprite-img" src="' + hit.src + '" alt="" draggable="false" ' +
+                    'style="width:' + wPx + 'px;bottom:8%;transform:translate(calc(-50% + ' + Math.round(hit.ox) + 'px), ' + Math.round(hit.oy) + 'px) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ');">';
+        }
+
+        function syncBuildingSprites() {
+            try {
+                var gs = (typeof gameState !== "undefined") ? gameState : null;
+                if (!gs) return;
+                var arch = (gs.p17 && gs.p17.archStyle) || "galva_wood";
+                var shopLv = (gs.p27 && gs.p27.shopLv) || 1;
+                var wsLv = (gs.p27 && gs.p27.workshopLv) || 1;
+                var shopDir = (gs.p22 && gs.p22.shopDir) || "S";
+                var wsDir = (gs.p22 && gs.p22.workshopDir) || "S";
+
+                var bLayer = document.getElementById("buildings-layer");
+                var srEl = document.getElementById("showroom-bld") || (bLayer && bLayer.firstElementChild);
+                if (srEl) {
+                    var srRect = (typeof window.p27GetBuildingRect === "function") ? window.p27GetBuildingRect("shop") : { w: 2, h: 2 };
+                    var baseW = 246 + Math.max(0, (srRect.w - 2)) * 56;
+                    applyBuildingSprite(srEl, [arch + "_lv" + shopLv, arch, "shop_lv" + shopLv, "default"], shopDir, baseW);
+                }
+
+                var wLayer = document.getElementById("p17-workshop-layer");
+                if (wLayer && wLayer.firstElementChild && gs.p17 && gs.p17.workshop) {
+                    var wsRect = (typeof window.p27GetBuildingRect === "function") ? window.p27GetBuildingRect("workshop") : { w: 2, h: 2 };
+                    var wsBaseW = 236 + Math.max(0, (wsRect.w - 2)) * 54;
+                    applyBuildingSprite(wLayer.firstElementChild, ["workshop_lv" + wsLv, "workshop"], wsDir, wsBaseW);
+                }
+            } catch (e) {}
+        }
+
+        /* --------------------------------------------------------------------
+           D. 売店・装飾・地面シームレステクスチャの差し替え
+           -------------------------------------------------------------------- */
+        function syncStallAndDecoSprites() {
+            try {
+                var gs = (typeof gameState !== "undefined") ? gameState : null;
+                if (!gs) return;
+
+                // 1. 売店・自販機（#p18-shop-layer）
+                var sLayer = document.getElementById("p18-shop-layer");
+                if (sLayer && gs.p18 && gs.p18.shops) {
+                    sLayer.querySelectorAll(".p18-shop-node[data-p18-key]").forEach(function (node) {
+                        var k = node.dataset.p18Key;
+                        var rec = gs.p18.shops[k];
+                        if (!rec) return;
+                        var e = getAssetEntry("stalls", rec.id) || getAssetEntry("stalls", "default");
+                        var svg = node.querySelector(":scope > svg");
+                        var oldHost = node.querySelector(":scope > .p50-sprite-host");
+                        if (!e) {
+                            if (oldHost) oldHost.remove();
+                            if (svg) svg.style.display = "";
+                            return;
+                        }
+                        if (svg) svg.style.display = "none";
+                        if (!oldHost) {
+                            oldHost = document.createElement("div");
+                            oldHost.className = "p50-sprite-host";
+                            node.appendChild(oldHost);
+                        }
+                        var sx = (e.flipX ? -1 : 1) * e.scale;
+                        oldHost.innerHTML =
+                            '<div class="p50-sprite-shadow" style="width:68%;height:30%;top:80%;opacity:' + (e.shadow * 0.4).toFixed(2) + ';"></div>' +
+                            '<img class="p50-sprite-img" src="' + e.src + '" alt="" draggable="false" ' +
+                                'style="width:94%;bottom:10%;transform:translate(calc(-50% + ' + Math.round(e.ox) + 'px), ' + Math.round(e.oy) + 'px) scale(' + sx.toFixed(3) + ',' + e.scale.toFixed(3) + ');">';
+                    });
+                }
+
+                // 2. 自由配置装飾（#p17-deco-layer）
+                var dLayer = document.getElementById("p17-deco-layer");
+                if (dLayer && gs.p17 && gs.p17.decos) {
+                    var keys = Object.keys(gs.p17.decos);
+                    var children = dLayer.children;
+                    for (var i = 0; i < children.length && i < keys.length; i++) {
+                        var decoId = gs.p17.decos[keys[i]];
+                        var de = getAssetEntry("decos", decoId);
+                        var dNode = children[i];
+                        var dSvg = dNode.querySelector(":scope > svg");
+                        var dHost = dNode.querySelector(":scope > .p50-sprite-host");
+                        if (!de) {
+                            if (dHost) dHost.remove();
+                            if (dSvg) dSvg.style.display = "";
+                            continue;
+                        }
+                        if (dSvg) dSvg.style.display = "none";
+                        if (!dHost) {
+                            dHost = document.createElement("div");
+                            dHost.className = "p50-sprite-host";
+                            dNode.appendChild(dHost);
+                        }
+                        dHost.innerHTML =
+                            '<div class="p50-sprite-shadow" style="width:66%;height:28%;top:82%;opacity:' + (de.shadow * 0.36).toFixed(2) + ';"></div>' +
+                            '<img class="p50-sprite-img" src="' + de.src + '" alt="" draggable="false" ' +
+                                'style="width:96%;bottom:10%;transform:translate(calc(-50% + ' + Math.round(de.ox) + 'px), ' + Math.round(de.oy) + 'px) scale(' + de.scale.toFixed(3) + ');">';
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function syncGroundTileTextures() {
+            try {
+                var svg = document.getElementById("ground-svg");
+                if (!svg) return;
+                var old = svg.querySelector("#p50-tile-tex-layer");
+                if (old) old.remove();
+
+                var grassTex = getAssetEntry("tiles", "grass");
+                var asphaltTex = getAssetEntry("tiles", "asphalt");
+                if (!grassTex && !asphaltTex) return;
+
+                var defsHtml = "";
+                var rectsHtml = "";
+
+                if (grassTex) {
+                    var gSz = Math.max(32, Math.round(grassTex.size || 128));
+                    defsHtml +=
+                        '<pattern id="p50_pat_grass" width="' + gSz + '" height="' + gSz + '" patternUnits="userSpaceOnUse">' +
+                            '<image href="' + grassTex.src + '" width="' + gSz + '" height="' + gSz + '" preserveAspectRatio="xMidYMid slice"/>' +
+                        '</pattern>';
+                    rectsHtml += '<rect x="-3600" y="-2800" width="8800" height="6800" fill="url(#p50_pat_grass)" opacity="' + grassTex.opacity.toFixed(2) + '"/>';
+                }
+
+                if (asphaltTex && svg.querySelector("#p45_yard_clip")) {
+                    var aSz = Math.max(32, Math.round(asphaltTex.size || 96));
+                    defsHtml +=
+                        '<pattern id="p50_pat_asphalt" width="' + aSz + '" height="' + aSz + '" patternUnits="userSpaceOnUse">' +
+                            '<image href="' + asphaltTex.src + '" width="' + aSz + '" height="' + aSz + '" preserveAspectRatio="xMidYMid slice"/>' +
+                        '</pattern>';
+                    rectsHtml += '<g clip-path="url(#p45_yard_clip)"><rect x="-3600" y="-2800" width="8800" height="6800" fill="url(#p50_pat_asphalt)" opacity="' + asphaltTex.opacity.toFixed(2) + '"/></g>';
+                }
+
+                if (rectsHtml) {
+                    var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                    g.setAttribute("id", "p50-tile-tex-layer");
+                    g.setAttribute("pointer-events", "none");
+                    g.innerHTML = "<defs>" + defsHtml + "</defs>" + rectsHtml;
+                    var nat = svg.querySelector("#p45-natural-layer");
+                    if (nat) svg.insertBefore(g, nat);
+                    else svg.appendChild(g);
+                }
+            } catch (e) {}
+        }
+
+        /* --------------------------------------------------------------------
+           E. 内蔵「🎨 道A 画像アセット微調整スタジオ」（手元画像で即試し当て＆manifest書出）
+           -------------------------------------------------------------------- */
+        var studioState = {
+            cat: "shops",
+            key: "galva_wood"
+        };
+
+        var STUDIO_KEY_OPTIONS = {
+            shops: [
+                { k: "galva_wood",     label: "店舗：ガルバ＆天然木モダン" },
+                { k: "brooklyn_brick", label: "店舗：ブルックリン赤レンガ工房" },
+                { k: "glass_salon",    label: "店舗：全面ガラス・ディーラー館" },
+                { k: "cali_cafe",      label: "店舗：カリフォルニア・カーカフェ" },
+                { k: "nordic_gable",   label: "店舗：北欧切妻・ギャラリー" },
+                { k: "wa_kura",        label: "店舗：和モダン・蔵スタイル" },
+                { k: "rc_tuner",       label: "店舗：RC打ちっぱなしチューナー館" },
+                { k: "euro_salon",     label: "店舗：欧州クラシックサロン" },
+                { k: "workshop",       label: "作業場（共通）" },
+                { k: "default",        label: "店舗（全デザイン共通フォールバック）" }
+            ],
+            cars: [
+                { k: "sports_sw",   label: "スポーツカー（前面・左下向 SW）" },
+                { k: "sports_nw",   label: "スポーツカー（後面・左上向 NW）" },
+                { k: "suv_sw",      label: "SUV（前面・左下向 SW）" },
+                { k: "suv_nw",      label: "SUV（後面・左上向 NW）" },
+                { k: "kei_sw",      label: "軽自動車（前面・左下向 SW）" },
+                { k: "kei_nw",      label: "軽自動車（後面・左上向 NW）" },
+                { k: "compact_sw",  label: "コンパクトカー（SW）" },
+                { k: "sedan_sw",    label: "セダン（SW）" },
+                { k: "minivan_sw",  label: "ミニバン（SW）" },
+                { k: "supercar_sw", label: "スーパーカー（SW）" },
+                { k: "default_sw",  label: "全車種テスト用（前面 SW）" }
+            ],
+            stalls: [
+                { k: "drink_vm",       label: "ドリンク自販機" },
+                { k: "coffee_stand",   label: "移動カフェスタンド" },
+                { k: "kitchen_car",    label: "キッチンカー" },
+                { k: "ev_pay_charger", label: "有料EV急速充電機" }
+            ],
+            decos: [
+                { k: "tree_sym",   label: "シンボルツリー" },
+                { k: "planter_fl", label: "季節の花壇" },
+                { k: "flag_set",   label: "のぼり旗セット" }
+            ],
+            tiles: [
+                { k: "asphalt", label: "展示場舗装テクスチャ" },
+                { k: "grass",   label: "芝生シームレス背景" }
+            ]
+        };
+
+        function getOrInitStudioEntry() {
+            var cat = studioState.cat, key = studioState.key;
+            var cur = (tempOverrides[cat] && tempOverrides[cat][key]) || (manifest[cat] && manifest[cat][key]);
+            return normEntry(cur) || { src: "", scale: 1.0, ox: 0, oy: 0, shadow: 1.0, flipX: false, size: 96, opacity: 0.45 };
+        }
+
+        function saveStudioEntry(entry) {
+            var cat = studioState.cat, key = studioState.key;
+            tempOverrides[cat][key] = entry;
+            if (entry.src) loadedSrcSet.add(entry.src);
+            scheduleFullRefresh();
+        }
+
+        window.p50OpenAssetStudio = function () {
+            if (typeof playSound === "function") playSound("pop");
+            // 現在使用中の店舗デザインを初期選択にしておくと試しやすい
+            if (gameState && gameState.p17 && gameState.p17.archStyle) {
+                studioState.cat = "shops";
+                studioState.key = gameState.p17.archStyle;
+            }
+            p50RenderAssetStudioModal(true);
+        };
+
+        window.p50StudioSetCat = function (cat) {
+            studioState.cat = cat;
+            var opts = STUDIO_KEY_OPTIONS[cat] || [];
+            studioState.key = opts[0] ? opts[0].k : "default";
+            p50RenderAssetStudioModal(false);
+        };
+
+        window.p50StudioSetKey = function (key) {
+            studioState.key = key;
+            p50RenderAssetStudioModal(false);
+        };
+
+        window.p50StudioUpdateNum = function (field, val) {
+            var entry = getOrInitStudioEntry();
+            entry[field] = parseFloat(val);
+            saveStudioEntry(entry);
+            var lbl = document.getElementById("p50-val-" + field);
+            if (lbl) lbl.textContent = field === "scale" || field === "shadow" || field === "opacity" ? Number(val).toFixed(2) : Math.round(val) + "px";
+            var img = document.getElementById("p50-studio-img");
+            if (img) {
+                var sx = (entry.flipX ? -1 : 1) * entry.scale;
+                img.style.transform = "translate(calc(-50% + " + Math.round(entry.ox) + "px), " + Math.round(entry.oy) + "px) scale(" + sx.toFixed(3) + "," + entry.scale.toFixed(3) + ")";
+            }
+            var sh = document.getElementById("p50-studio-sh");
+            if (sh) sh.style.opacity = (Math.max(0, Math.min(1, entry.shadow)) * 0.45).toFixed(2);
+        };
+
+        window.p50StudioToggleFlip = function () {
+            var entry = getOrInitStudioEntry();
+            entry.flipX = !entry.flipX;
+            saveStudioEntry(entry);
+            p50RenderAssetStudioModal(false);
+        };
+
+        window.p50StudioResetKey = function () {
+            delete tempOverrides[studioState.cat][studioState.key];
+            scheduleFullRefresh();
+            p50RenderAssetStudioModal(false);
+            if (typeof showToast === "function") showToast("このパーツの仮当てをリセットしました", "info");
+        };
+
+        window.p50StudioLoadFile = function (inputEl) {
+            if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
+            var file = inputEl.files[0];
+            var url = URL.createObjectURL(file);
+            var entry = getOrInitStudioEntry();
+            entry.src = url;
+            entry._fileName = file.name;
+            saveStudioEntry(entry);
+            p50RenderAssetStudioModal(false);
+            if (typeof showToast === "function") showToast("🎨 仮当て完了！背景の展示場で見た目を確認できます", "good");
+        };
+
+        window.p50ExportManifestJson = function () {
+            var out = { version: 1, style: "anime_tycoon_v2", shops: {}, cars: {}, stalls: {}, decos: {}, tiles: {} };
+            ["shops", "cars", "stalls", "decos", "tiles"].forEach(function (cat) {
+                var merged = Object.assign({}, manifest[cat] || {}, tempOverrides[cat] || {});
+                var folder = cat === "decos" ? "props" : cat;
+                Object.keys(merged).forEach(function (k) {
+                    var e = normEntry(merged[k]);
+                    if (!e || !e.src) return;
+                    var cleanSrc = e.src.indexOf("blob:") === 0
+                        ? ("assets/" + folder + "/" + (merged[k]._fileName || (k + ".webp")))
+                        : e.src;
+                    if (cat === "tiles") {
+                        out[cat][k] = { src: cleanSrc, size: e.size, opacity: e.opacity };
+                    } else {
+                        out[cat][k] = { src: cleanSrc, scale: +e.scale.toFixed(2), ox: Math.round(e.ox), oy: Math.round(e.oy), shadow: +e.shadow.toFixed(2), flipX: !!e.flipX };
+                    }
+                });
+            });
+            var blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json;charset=utf-8" });
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "manifest.json";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            if (typeof playSound === "function") playSound("pop");
+            if (typeof showToast === "function") showToast("manifest.json を書き出しました！GitHubの assets/ へ置いてください", "good");
+        };
+
+        function p50RenderAssetStudioModal(animate) {
+            var entry = getOrInitStudioEntry();
+            var opts = STUDIO_KEY_OPTIONS[studioState.cat] || [];
+            var isTile = studioState.cat === "tiles";
+
+            var catBtns = [
+                { id: "shops",  label: "🏠店舗" },
+                { id: "cars",   label: "🚗車" },
+                { id: "stalls", label: "🏪売店" },
+                { id: "decos",  label: "🌳装飾" },
+                { id: "tiles",  label: "🛣️地面" }
+            ].map(function (c) {
+                return '<button type="button" onclick="p50StudioSetCat(\'' + c.id + '\')" class="ui-btn ' + (studioState.cat === c.id ? "ui-btn-primary" : "ui-btn-ghost") + ' !min-h-[34px] !min-w-0 px-1 text-[10.5px]">' + c.label + '</button>';
+            }).join("");
+
+            var selectOpts = opts.map(function (o) {
+                var has = !!(getAssetEntry(studioState.cat, o.k));
+                return '<option value="' + o.k + '"' + (o.k === studioState.key ? " selected" : "") + '>' + (has ? "✅ " : "") + o.label + '</option>';
+            }).join("");
+
+            var sx = (entry.flipX ? -1 : 1) * entry.scale;
+            var previewContent = entry.src
+                ? '<div id="p50-studio-sh" class="p50-sprite-shadow" style="width:110px;height:52px;top:74%;opacity:' + (entry.shadow * 0.45).toFixed(2) + ';"></div>' +
+                  '<img id="p50-studio-img" class="p50-sprite-img" src="' + entry.src + '" style="width:128px;bottom:14%;transform:translate(calc(-50% + ' + Math.round(entry.ox) + 'px), ' + Math.round(entry.oy) + 'px) scale(' + sx.toFixed(3) + ',' + entry.scale.toFixed(3) + ');">'
+                : '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#1f2937;">画像を選択するとここでプレビュー＆ゲーム画面へ仮当てされます</div>';
+
+            var sliders = isTile
+                ? '<div class="p50-studio-row"><span>タイルサイズ</span><input type="range" min="48" max="240" step="8" value="' + entry.size + '" oninput="p50StudioUpdateNum(\'size\', this.value)" class="p50-studio-range"><span id="p50-val-size">' + Math.round(entry.size) + 'px</span></div>' +
+                  '<div class="p50-studio-row"><span>濃さ</span><input type="range" min="0.1" max="1" step="0.05" value="' + entry.opacity + '" oninput="p50StudioUpdateNum(\'opacity\', this.value)" class="p50-studio-range"><span id="p50-val-opacity">' + entry.opacity.toFixed(2) + '</span></div>'
+                : '<div class="p50-studio-row"><span>拡大率</span><input type="range" min="0.5" max="1.8" step="0.02" value="' + entry.scale + '" oninput="p50StudioUpdateNum(\'scale\', this.value)" class="p50-studio-range"><span id="p50-val-scale">' + entry.scale.toFixed(2) + '</span></div>' +
+                  '<div class="p50-studio-row"><span>左右位置</span><input type="range" min="-60" max="60" step="1" value="' + entry.ox + '" oninput="p50StudioUpdateNum(\'ox\', this.value)" class="p50-studio-range"><span id="p50-val-ox">' + Math.round(entry.ox) + 'px</span></div>' +
+                  '<div class="p50-studio-row"><span>上下位置</span><input type="range" min="-60" max="60" step="1" value="' + entry.oy + '" oninput="p50StudioUpdateNum(\'oy\', this.value)" class="p50-studio-range"><span id="p50-val-oy">' + Math.round(entry.oy) + 'px</span></div>' +
+                  '<div class="p50-studio-row"><span>足元影</span><input type="range" min="0" max="1.4" step="0.05" value="' + entry.shadow + '" oninput="p50StudioUpdateNum(\'shadow\', this.value)" class="p50-studio-range"><span id="p50-val-shadow">' + entry.shadow.toFixed(2) + '</span></div>';
+
+            var html =
+                '<div class="flex items-center justify-between mb-2">' +
+                    '<span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">🎨 道A 画像アセット調整スタジオ</span>' +
+                    '<button type="button" onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[34px] !min-w-[34px] px-1.5">✕</button>' +
+                '</div>' +
+                '<div class="grid grid-cols-5 gap-1 mb-2">' + catBtns + '</div>' +
+                '<select onchange="p50StudioSetKey(this.value)" class="ui-input w-full text-xs mb-2" style="min-height:38px;">' + selectOpts + '</select>' +
+                '<div class="p50-studio-preview"><div class="p50-studio-grid"></div>' + previewContent + '</div>' +
+                '<label class="p50-drop-box block">' +
+                    '<input type="file" accept="image/png,image/webp,image/jpeg" class="hidden" onchange="p50StudioLoadFile(this)">' +
+                    '<div class="text-xs font-black text-amber-300">📂 手元の透過PNG / WebPを選んで即時プレビュー</div>' +
+                    '<div class="text-[10px] text-stone-400 mt-0.5">選んだ瞬間、後ろの実際の展示場に仮当てされます</div>' +
+                '</label>' +
+                sliders +
+                '<div class="grid grid-cols-3 gap-1.5 mt-2">' +
+                    (!isTile ? '<button type="button" onclick="p50StudioToggleFlip()" class="ui-btn ui-btn-secondary !min-h-[38px] text-[11px]">' + (entry.flipX ? "↔ 反転ON" : "↔ 反転OFF") + '</button>' : '<span></span>') +
+                    '<button type="button" onclick="p50StudioResetKey()" class="ui-btn ui-btn-ghost !min-h-[38px] text-[11px]">リセット</button>' +
+                    '<button type="button" onclick="p50ExportManifestJson()" class="ui-btn ui-btn-primary !min-h-[38px] text-[11px]">⬇️ JSON保存</button>' +
+                '</div>';
+
+            if (typeof openModal === "function") openModal(html, !!animate);
+        }
+
+        /* ====================================================================
+           F. 既存描画＆設定画面へのフック
+           ==================================================================== */
+        if (_orig.renderBuildings) {
+            window.renderBuildings = function () {
+                var r = _orig.renderBuildings.apply(this, arguments);
+                try { syncBuildingSprites(); } catch (e) {}
+                return r;
+            };
+        }
+        if (_orig.renderTilesAndCars) {
+            window.renderTilesAndCars = function () {
+                var r = _orig.renderTilesAndCars.apply(this, arguments);
+                try { syncStallAndDecoSprites(); } catch (e) {}
+                return r;
+            };
+        }
+        if (_orig.renderGroundAndRoads) {
+            window.renderGroundAndRoads = function () {
+                var r = _orig.renderGroundAndRoads.apply(this, arguments);
+                try { syncGroundTileTextures(); } catch (e) {}
+                return r;
+            };
+        }
+        if (_orig.openSettingsModal) {
+            window.openSettingsModal = function () {
+                var r = _orig.openSettingsModal.apply(this, arguments);
+                try {
+                    var card = document.getElementById("modal-card");
+                    if (!card || card.querySelector('[data-p50-studio-btn="1"]')) return r;
+                    var btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.dataset.p50StudioBtn = "1";
+                    btn.className = "ui-btn ui-btn-secondary w-full text-xs mt-2";
+                    btn.textContent = "🎨 道A：画像アセット仮当て＆微調整スタジオ";
+                    btn.onclick = function () { window.p50OpenAssetStudio(); };
+                    card.appendChild(btn);
+                } catch (e) {}
+                return r;
+            };
+        }
+        if (_orig.startGameSession) {
+            window.startGameSession = function () {
+                var r = _orig.startGameSession.apply(this, arguments);
+                try {
+                    syncGroundTileTextures();
+                    syncBuildingSprites();
+                    syncStallAndDecoSprites();
+                } catch (e) {}
+                return r;
+            };
+        }
+
+        // URLパラメータ ?asset_studio=1 でのクイック起動にも対応
+        loadManifest();
+        var boot50 = function () {
+            try {
+                syncGroundTileTextures();
+                syncBuildingSprites();
+                syncStallAndDecoSprites();
+                if (location.search.indexOf("asset_studio=1") !== -1) {
+                    setTimeout(window.p50OpenAssetStudio, 600);
+                }
+            } catch (e) {}
+        };
+        if (document.readyState === "complete") setTimeout(boot50, 350);
+        else window.addEventListener("load", function () { setTimeout(boot50, 350); });
+    })();
+</script>
+
+<style id="p51-style">
+/* ===== p51：白背景自動透過スタジオUI ===== */
+.p51-checker-bg {
+  background-color: #cbd5e1 !important;
+  background-image:
+    linear-gradient(45deg, #94a3b8 25%, transparent 25%),
+    linear-gradient(-45deg, #94a3b8 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #94a3b8 75%),
+    linear-gradient(-45deg, transparent 75%, #94a3b8 75%) !important;
+  background-size: 18px 18px !important;
+  background-position: 0 0, 0 9px, 9px -9px, -9px 0px !important;
+}
+.p51-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.p51-qchip {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: #141210;
+  color: #fde68a;
+  border: 1px solid #b45309;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.p51-qchip.is-on {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  color: #1c1917;
+  border-color: #fef08a;
+}
+.p51-cut-box {
+  background: rgba(20, 18, 16, 0.86);
+  border: 1px solid #57534e;
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+.p51-cut-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.p51-badge-ok {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+  border: 1px solid rgba(34, 197, 94, 0.45);
+}
+</style>
+<script id="p51-script">
+(function p51Bootstrap() {
+        if (window._p51Installed) return;
+        window._p51Installed = true;
+
+        var rawImgMap = {};        // "cat:key" -> HTMLImageElement（スライダー調整時に元画像から劣化なく再処理）
+        var processedManifestSet = new Set();
+
+        var STUDIO_KEYS = {
+            shops: [
+                { k: "galva_wood",     label: "店舗：ガルバ＆天然木モダン" },
+                { k: "brooklyn_brick", label: "店舗：ブルックリン赤レンガ工房" },
+                { k: "glass_salon",    label: "店舗：全面ガラス・ディーラー館" },
+                { k: "cali_cafe",      label: "店舗：カリフォルニア・カーカフェ" },
+                { k: "nordic_gable",   label: "店舗：北欧切妻・ギャラリー" },
+                { k: "wa_kura",        label: "店舗：和モダン・蔵スタイル" },
+                { k: "rc_tuner",       label: "店舗：RC打ちっぱなしチューナー館" },
+                { k: "euro_salon",     label: "店舗：欧州クラシックサロン" },
+                { k: "workshop",       label: "作業場（作業ガレージ）" },
+                { k: "default",        label: "店舗（全デザイン共通）" }
+            ],
+            cars: [
+                { k: "sports_sw",   label: "スポーツカー（前面・左下向 SW）" },
+                { k: "sports_nw",   label: "スポーツカー（後面・左上向 NW）" },
+                { k: "suv_sw",      label: "SUV（前面・左下向 SW）" },
+                { k: "suv_nw",      label: "SUV（後面・左上向 NW）" },
+                { k: "kei_sw",      label: "軽自動車（前面・左下向 SW）" },
+                { k: "kei_nw",      label: "軽自動車（後面・左上向 NW）" },
+                { k: "compact_sw",  label: "コンパクトカー（SW）" },
+                { k: "sedan_sw",    label: "セダン（SW）" },
+                { k: "minivan_sw",  label: "ミニバン（SW）" },
+                { k: "supercar_sw", label: "スーパーカー（SW）" },
+                { k: "pickup_sw",   label: "ピックアップ（SW）" },
+                { k: "camper_sw",   label: "キャンピングカー（SW）" },
+                { k: "roadster_sw", label: "ロードスター（SW）" },
+                { k: "default_sw",  label: "全車種テスト用（前面 SW）" }
+            ],
+            stalls: [
+                { k: "drink_vm",       label: "ドリンク自販機" },
+                { k: "coffee_stand",   label: "移動カフェスタンド" },
+                { k: "kitchen_car",    label: "キッチンカー" },
+                { k: "ev_pay_charger", label: "有料EV急速充電機" }
+            ],
+            decos: [
+                { k: "tree_sym",   label: "シンボルツリー" },
+                { k: "planter_fl", label: "季節の花壇" },
+                { k: "flag_set",   label: "のぼり旗セット" }
+            ],
+            tiles: [
+                { k: "asphalt", label: "展示場舗装テクスチャ" },
+                { k: "grass",   label: "芝生シームレス背景" }
+            ]
+        };
+
+        var BODY_JA = {
+            kei: "軽", compact: "コンパクト", sedan: "セダン", minivan: "ミニバン",
+            suv: "SUV", sports: "スポーツ", supercar: "スーパーカー",
+            camper: "キャンパー", pickup: "ピックアップ", roadster: "オープン", retrovan: "レトロバン"
+        };
+
+        var studio = {
+            cat: "shops",
+            key: "galva_wood"
+        };
+
+        function getP50Store() {
+            return window._p50Assets || null;
+        }
+
+        function triggerMapRedraw() {
+            try {
+                if (typeof window.renderGroundAndRoads === "function") window.renderGroundAndRoads();
+                if (typeof window.renderBuildings === "function") window.renderBuildings();
+                if (typeof window.renderTilesAndCars === "function") window.renderTilesAndCars();
+                if (window._p29CarElMap && typeof window._p29CarElMap.forEach === "function") {
+                    window._p29CarElMap.forEach(function (el) {
+                        if (el && el.dataset) el.dataset.carsig = "";
+                    });
+                }
+                if (typeof window.renderTrafficAndVisitors === "function") window.renderTrafficAndVisitors();
+            } catch (e) {}
+        }
+
+        /* ====================================================================
+           A. 高精度エッジ探索（BFS）による白背景の自動透過＆自動余白カット
+           ==================================================================== */
+        function removeWhiteBgFromImage(img, opts) {
+            opts = opts || {};
+            var enabled = opts.autoCut !== false;
+            var tol = Number.isFinite(Number(opts.tol)) ? Number(opts.tol) : 34;
+            var maxDim = opts.maxDim || 512;
+            var natW = img.naturalWidth || img.width || 0;
+            var natH = img.naturalHeight || img.height || 0;
+            if (!natW || !natH) return { url: img.src, trimmed: false, cutPixels: 0 };
+
+            var scaleDown = Math.min(1, maxDim / Math.max(natW, natH));
+            var w = Math.max(2, Math.round(natW * scaleDown));
+            var h = Math.max(2, Math.round(natH * scaleDown));
+
+            var cv = document.createElement("canvas");
+            cv.width = w;
+            cv.height = h;
+            var ctx = cv.getContext("2d", { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, w, h);
+
+            var imgData;
+            try {
+                imgData = ctx.getImageData(0, 0, w, h);
+            } catch (secErr) {
+                return { url: img.src, trimmed: false, cutPixels: 0, corsBlocked: true };
+            }
+
+            var d = imgData.data;
+            var total = w * h;
+            var cutPixels = 0;
+
+            if (enabled) {
+                // 4隅のピクセルを確認：すでに透過PNGなら白抜きはスキップして余白トリミングだけ行う
+                var cornerCoords = [
+                    [1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2],
+                    [Math.floor(w * 0.5), 1], [1, Math.floor(h * 0.5)]
+                ];
+                var transpCorners = 0;
+                var bgR = 0, bgG = 0, bgB = 0, bgCnt = 0;
+                for (var c = 0; c < cornerCoords.length; c++) {
+                    var ci = (cornerCoords[c][1] * w + cornerCoords[c][0]) * 4;
+                    if (d[ci + 3] < 200) {
+                        transpCorners++;
+                    } else {
+                        bgR += d[ci];
+                        bgG += d[ci + 1];
+                        bgB += d[ci + 2];
+                        bgCnt++;
+                    }
+                }
+
+                if (transpCorners < 3 && bgCnt > 0) {
+                    bgR = Math.round(bgR / bgCnt);
+                    bgG = Math.round(bgG / bgCnt);
+                    bgB = Math.round(bgB / bgCnt);
+
+                    var visited = new Uint8Array(total);
+                    var removed = new Uint8Array(total);
+                    var queue = new Int32Array(total);
+                    var qHead = 0, qTail = 0;
+                    var hardDist = tol * 1.48;
+                    var softDist = hardDist + 36;
+
+                    var colorDist = function (idx4) {
+                        var dr = d[idx4] - bgR;
+                        var dg = d[idx4 + 1] - bgG;
+                        var db = d[idx4 + 2] - bgB;
+                        return Math.sqrt(dr * dr + dg * dg + db * db);
+                    };
+
+                    var trySeed = function (px, py) {
+                        var p = py * w + px;
+                        if (visited[p]) return;
+                        var i4 = p * 4;
+                        if (d[i4 + 3] < 20 || colorDist(i4) <= hardDist) {
+                            visited[p] = 1;
+                            queue[qTail++] = p;
+                        }
+                    };
+
+                    // 4辺の外周からシード投入（白い壁や白いボディ内部には絶対に侵入しない）
+                    for (var sx = 0; sx < w; sx++) {
+                        trySeed(sx, 0);
+                        trySeed(sx, h - 1);
+                    }
+                    for (var sy = 1; sy < h - 1; sy++) {
+                        trySeed(0, sy);
+                        trySeed(w - 1, sy);
+                    }
+
+                    // 4近傍BFSで外周に繋がる背景だけを透明化
+                    while (qHead < qTail) {
+                        var cur = queue[qHead++];
+                        removed[cur] = 1;
+                        d[cur * 4 + 3] = 0;
+                        cutPixels++;
+
+                        var cx = cur % w;
+                        var cy = (cur - cx) / w;
+
+                        if (cx > 0) {
+                            var nL = cur - 1;
+                            if (!visited[nL] && (d[nL * 4 + 3] < 20 || colorDist(nL * 4) <= hardDist)) {
+                                visited[nL] = 1;
+                                queue[qTail++] = nL;
+                            }
+                        }
+                        if (cx + 1 < w) {
+                            var nR = cur + 1;
+                            if (!visited[nR] && (d[nR * 4 + 3] < 20 || colorDist(nR * 4) <= hardDist)) {
+                                visited[nR] = 1;
+                                queue[qTail++] = nR;
+                            }
+                        }
+                        if (cy > 0) {
+                            var nU = cur - w;
+                            if (!visited[nU] && (d[nU * 4 + 3] < 20 || colorDist(nU * 4) <= hardDist)) {
+                                visited[nU] = 1;
+                                queue[qTail++] = nU;
+                            }
+                        }
+                        if (cy + 1 < h) {
+                            var nD = cur + w;
+                            if (!visited[nD] && (d[nD * 4 + 3] < 20 || colorDist(nD * 4) <= hardDist)) {
+                                visited[nD] = 1;
+                                queue[qTail++] = nD;
+                            }
+                        }
+                    }
+
+                    // 輪郭1pxの白フチ（ハロー）を滑らかにフェザー＆色抜き補正
+                    for (var y = 1; y < h - 1; y++) {
+                        for (var x = 1; x < w - 1; x++) {
+                            var idx = y * w + x;
+                            if (removed[idx]) continue;
+                            if (!removed[idx - 1] && !removed[idx + 1] && !removed[idx - w] && !removed[idx + w]) continue;
+                            var k4 = idx * 4;
+                            var dist = colorDist(k4);
+                            if (dist < softDist) {
+                                var ratio = Math.max(0, Math.min(1, (dist - hardDist * 0.65) / Math.max(1, softDist - hardDist * 0.65)));
+                                d[k4 + 3] = Math.round(d[k4 + 3] * ratio);
+                                if (ratio > 0.08 && ratio < 0.95) {
+                                    // 背景色の混ざりを引き算して輪郭の白にじみを消す
+                                    d[k4]     = Math.max(0, Math.min(255, Math.round((d[k4]     - bgR * (1 - ratio)) / ratio)));
+                                    d[k4 + 1] = Math.max(0, Math.min(255, Math.round((d[k4 + 1] - bgG * (1 - ratio)) / ratio)));
+                                    d[k4 + 2] = Math.max(0, Math.min(255, Math.round((d[k4 + 2] - bgB * (1 - ratio)) / ratio)));
+                                }
+                            }
+                        }
+                    }
+
+                    ctx.putImageData(imgData, 0, 0);
+                }
+            }
+
+            // 透明になった余白を自動で綺麗にトリミング（足元位置を揃えやすくする）
+            var minX = w, minY = h, maxX = -1, maxY = -1;
+            for (var py2 = 0; py2 < h; py2++) {
+                for (var px2 = 0; px2 < w; px2++) {
+                    if (d[(py2 * w + px2) * 4 + 3] > 20) {
+                        if (px2 < minX) minX = px2;
+                        if (px2 > maxX) maxX = px2;
+                        if (py2 < minY) minY = py2;
+                        if (py2 > maxY) maxY = py2;
+                    }
+                }
+            }
+
+            if (maxX > minX && maxY > minY) {
+                var pad = 2;
+                var sx0 = Math.max(0, minX - pad);
+                var sy0 = Math.max(0, minY - pad);
+                var tw = Math.min(w - sx0, (maxX - minX + 1) + pad * 2);
+                var th = Math.min(h - sy0, (maxY - minY + 1) + pad * 2);
+                var outCv = document.createElement("canvas");
+                outCv.width = tw;
+                outCv.height = th;
+                outCv.getContext("2d").drawImage(cv, sx0, sy0, tw, th, 0, 0, tw, th);
+                return { url: outCv.toDataURL("image/png"), width: tw, height: th, trimmed: true, cutPixels: cutPixels };
+            }
+
+            return { url: cv.toDataURL("image/png"), width: w, height: h, trimmed: false, cutPixels: cutPixels };
+        }
+        window.p51RemoveWhiteBg = removeWhiteBgFromImage;
+
+        /* ====================================================================
+           B. `assets/manifest.json` 経由でロードされた白背景画像も自動で透過化
+           ==================================================================== */
+        function processManifestLoadedImages() {
+            var store = getP50Store();
+            if (!store || !store.manifest) return;
+
+            ["shops", "cars", "stalls", "decos"].forEach(function (cat) {
+                var group = store.manifest[cat];
+                if (!group || typeof group !== "object") return;
+                Object.keys(group).forEach(function (k) {
+                    var raw = group[k];
+                    if (!raw) return;
+                    var obj = typeof raw === "string" ? { src: raw } : raw;
+                    if (!obj.src || obj.src.indexOf("data:") === 0 || obj.src.indexOf("blob:") === 0) return;
+                    if (obj.autoCut === false) return; // 明示的にOFFの場合のみスキップ
+                    var tag = cat + ":" + k + ":" + obj.src;
+                    if (processedManifestSet.has(tag)) return;
+                    if (!store.loaded || !store.loaded.has(obj.src)) return;
+
+                    processedManifestSet.add(tag);
+                    var im = new Image();
+                    im.crossOrigin = "anonymous";
+                    im.onload = function () {
+                        var maxD = cat === "shops" ? 512 : 340;
+                        var res = removeWhiteBgFromImage(im, {
+                            autoCut: true,
+                            tol: Number.isFinite(Number(obj.tol)) ? Number(obj.tol) : 34,
+                            maxDim: maxD
+                        });
+                        if (res && res.url && res.url !== obj.src) {
+                            var nextObj = typeof raw === "string" ? { src: res.url, _origSrc: raw, autoCut: true } : Object.assign({}, obj, { src: res.url, _origSrc: obj._origSrc || obj.src });
+                            group[k] = nextObj;
+                            store.loaded.add(res.url);
+                            triggerMapRedraw();
+                        }
+                    };
+                    im.src = obj.src;
+                });
+            });
+        }
+
+        // 起動直後に p50 が manifest.json を読み終えたタイミングを拾って自動透過を実行
+        var pollCount = 0;
+        var pollTimer = setInterval(function () {
+            processManifestLoadedImages();
+            if (++pollCount >= 16) clearInterval(pollTimer);
+        }, 400);
+
+        /* ====================================================================
+           C. 強化版「🎨 道A 画像アセット調整スタジオ」（白背景自動透過＆透過PNG保存）
+           ==================================================================== */
+        function getEntry(cat, key) {
+            var store = getP50Store();
+            var raw = (store && store.temp[cat] && store.temp[cat][key]) || (store && store.manifest[cat] && store.manifest[cat][key]);
+            if (!raw) {
+                return { src: "", scale: 1.0, ox: 0, oy: 0, shadow: 1.0, flipX: false, autoCut: cat !== "tiles", tol: 34, size: 96, opacity: 0.45 };
+            }
+            if (typeof raw === "string") {
+                return { src: raw, _origSrc: raw, scale: 1.0, ox: 0, oy: 0, shadow: 1.0, flipX: false, autoCut: cat !== "tiles", tol: 34, size: 96, opacity: 0.45 };
+            }
+            return {
+                src: raw.src || "",
+                _origSrc: raw._origSrc || "",
+                _fileName: raw._fileName || "",
+                scale: Number.isFinite(Number(raw.scale)) ? Number(raw.scale) : 1.0,
+                ox: Number.isFinite(Number(raw.ox)) ? Number(raw.ox) : 0,
+                oy: Number.isFinite(Number(raw.oy)) ? Number(raw.oy) : 0,
+                shadow: Number.isFinite(Number(raw.shadow)) ? Number(raw.shadow) : 1.0,
+                flipX: !!raw.flipX,
+                autoCut: raw.autoCut !== false && cat !== "tiles",
+                tol: Number.isFinite(Number(raw.tol)) ? Number(raw.tol) : 34,
+                size: Number.isFinite(Number(raw.size)) ? Number(raw.size) : 96,
+                opacity: Number.isFinite(Number(raw.opacity)) ? Number(raw.opacity) : 0.45
+            };
+        }
+
+        function commitEntry(cat, key, entry) {
+            var store = getP50Store();
+            if (!store) return;
+            store.temp[cat][key] = entry;
+            if (entry.src) store.loaded.add(entry.src);
+            triggerMapRedraw();
+        }
+
+        function reprocessCurrentRaw(renderAfter) {
+            var cat = studio.cat, key = studio.key;
+            var rawImg = rawImgMap[cat + ":" + key];
+            var entry = getEntry(cat, key);
+            if (!rawImg) return;
+            if (cat === "tiles") {
+                entry.src = rawImg.src;
+            } else {
+                var maxD = cat === "shops" ? 512 : 340;
+                var res = removeWhiteBgFromImage(rawImg, { autoCut: entry.autoCut, tol: entry.tol, maxDim: maxD });
+                entry.src = res.url;
+            }
+            commitEntry(cat, key, entry);
+            if (renderAfter) renderStudioModal(false);
+        }
+
+        function buildQuickSceneChips() {
+            var gs = (typeof gameState !== "undefined") ? gameState : null;
+            if (!gs) return "";
+            var chips = [];
+            var arch = (gs.p17 && gs.p17.archStyle) || "galva_wood";
+            chips.push({ cat: "shops", key: arch, label: "🏠 今の店舗" });
+            chips.push({ cat: "shops", key: "workshop", label: "🔧 作業場" });
+
+            // 現在展示中の車種を自動でピックアップ（重複なし）
+            var seenBt = {};
+            (gs.inventory || []).forEach(function (car) {
+                if (!car || !car.bodyType || seenBt[car.bodyType]) return;
+                seenBt[car.bodyType] = true;
+                chips.push({ cat: "cars", key: car.bodyType + "_sw", label: "🚗 展示中:" + (BODY_JA[car.bodyType] || car.bodyType) });
+            });
+            chips.push({ cat: "cars", key: "sports_sw", label: "🏎️ スポーツ" });
+            chips.push({ cat: "cars", key: "suv_sw", label: "🚙 SUV" });
+            chips.push({ cat: "cars", key: "default_sw", label: "✨ 全車お試し" });
+
+            // 重複キー除去
+            var used = {};
+            var uniq = chips.filter(function (c) {
+                var id = c.cat + ":" + c.key;
+                if (used[id]) return false;
+                used[id] = true;
+                return true;
+            });
+
+            return '<div class="p51-quick-chips">' + uniq.map(function (c) {
+                var on = (studio.cat === c.cat && studio.key === c.key);
+                return '<button type="button" onclick="p51QuickSelect(\'' + c.cat + '\',\'' + c.key + '\')" class="p51-qchip ' + (on ? "is-on" : "") + '">' + c.label + '</button>';
+            }).join("") + '</div>';
+        }
+
+        window.p51QuickSelect = function (cat, key) {
+            studio.cat = cat;
+            studio.key = key;
+            if (typeof playSound === "function") playSound("tap");
+            renderStudioModal(false);
+        };
+
+        window.p50OpenAssetStudio = function () {
+            if (typeof playSound === "function") playSound("pop");
+            if (typeof gameState !== "undefined" && gameState && gameState.p17 && gameState.p17.archStyle) {
+                studio.cat = "shops";
+                studio.key = gameState.p17.archStyle;
+            }
+            renderStudioModal(true);
+        };
+
+        window.p50StudioSetCat = function (cat) {
+            studio.cat = cat;
+            var opts = STUDIO_KEYS[cat] || [];
+            studio.key = opts[0] ? opts[0].k : "default";
+            renderStudioModal(false);
+        };
+
+        window.p50StudioSetKey = function (key) {
+            studio.key = key;
+            renderStudioModal(false);
+        };
+
+        window.p51ToggleAutoCut = function () {
+            var entry = getEntry(studio.cat, studio.key);
+            entry.autoCut = !entry.autoCut;
+            commitEntry(studio.cat, studio.key, entry);
+            reprocessCurrentRaw(true);
+            if (typeof playSound === "function") playSound("tap");
+        };
+
+        window.p51UpdateTol = function (val) {
+            var entry = getEntry(studio.cat, studio.key);
+            entry.tol = parseInt(val, 10) || 34;
+            commitEntry(studio.cat, studio.key, entry);
+            var lbl = document.getElementById("p51-val-tol");
+            if (lbl) lbl.textContent = String(entry.tol);
+            reprocessCurrentRaw(false);
+            var imgEl = document.getElementById("p50-studio-img");
+            var latest = getEntry(studio.cat, studio.key);
+            if (imgEl && latest.src) imgEl.src = latest.src;
+        };
+
+        window.p50StudioUpdateNum = function (field, val) {
+            var entry = getEntry(studio.cat, studio.key);
+            entry[field] = parseFloat(val);
+            commitEntry(studio.cat, studio.key, entry);
+            var lbl = document.getElementById("p50-val-" + field);
+            if (lbl) lbl.textContent = (field === "scale" || field === "shadow" || field === "opacity") ? Number(val).toFixed(2) : (Math.round(val) + "px");
+            var img = document.getElementById("p50-studio-img");
+            if (img) {
+                var sx = (entry.flipX ? -1 : 1) * entry.scale;
+                img.style.transform = "translate(calc(-50% + " + Math.round(entry.ox) + "px), " + Math.round(entry.oy) + "px) scale(" + sx.toFixed(3) + "," + entry.scale.toFixed(3) + ")";
+            }
+            var sh = document.getElementById("p50-studio-sh");
+            if (sh) sh.style.opacity = (Math.max(0, Math.min(1, entry.shadow)) * 0.45).toFixed(2);
+        };
+
+        window.p50StudioToggleFlip = function () {
+            var entry = getEntry(studio.cat, studio.key);
+            entry.flipX = !entry.flipX;
+            commitEntry(studio.cat, studio.key, entry);
+            renderStudioModal(false);
+        };
+
+        window.p50StudioResetKey = function () {
+            var store = getP50Store();
+            if (store && store.temp[studio.cat]) delete store.temp[studio.cat][studio.key];
+            delete rawImgMap[studio.cat + ":" + studio.key];
+            triggerMapRedraw();
+            renderStudioModal(false);
+            if (typeof showToast === "function") showToast("このパーツを元の表示へ戻しました", "info");
+        };
+
+        window.p50StudioLoadFile = function (inputEl) {
+            if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
+            var file = inputEl.files[0];
+            var cat = studio.cat, key = studio.key;
+            var reader = new FileReader();
+            reader.onload = function () {
+                var im = new Image();
+                im.onload = function () {
+                    rawImgMap[cat + ":" + key] = im;
+                    var entry = getEntry(cat, key);
+                    entry._fileName = key + ".png";
+                    if (cat === "tiles") {
+                        entry.src = im.src;
+                    } else {
+                        var maxD = cat === "shops" ? 512 : 340;
+                        var res = removeWhiteBgFromImage(im, { autoCut: entry.autoCut, tol: entry.tol, maxDim: maxD });
+                        entry.src = res.url;
+                    }
+                    commitEntry(cat, key, entry);
+                    renderStudioModal(false);
+                    if (typeof playSound === "function") playSound("pop");
+                    if (typeof showToast === "function") {
+                        showToast(entry.autoCut ? "✨ 白背景を自動透過して展示場へ反映しました！" : "🎨 画像を展示場へ反映しました！", "good");
+                    }
+                };
+                im.src = String(reader.result || "");
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.p51DownloadCutPng = function () {
+            var entry = getEntry(studio.cat, studio.key);
+            if (!entry || !entry.src) {
+                if (typeof showToast === "function") showToast("先に画像を読み込んでください", "warn");
+                return;
+            }
+            var a = document.createElement("a");
+            a.href = entry.src;
+            a.download = studio.key + ".png";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            if (typeof playSound === "function") playSound("pop");
+            if (typeof showToast === "function") showToast("透過済み画像 " + studio.key + ".png を保存しました！", "good");
+        };
+
+        window.p50ExportManifestJson = function () {
+            var store = getP50Store();
+            if (!store) return;
+            var out = { version: 1, style: "anime_tycoon_v2", shops: {}, cars: {}, stalls: {}, decos: {}, tiles: {} };
+            ["shops", "cars", "stalls", "decos", "tiles"].forEach(function (cat) {
+                var merged = Object.assign({}, store.manifest[cat] || {}, store.temp[cat] || {});
+                var folder = cat === "decos" ? "props" : cat;
+                Object.keys(merged).forEach(function (k) {
+                    var e = getEntry(cat, k);
+                    if (!e || !e.src) return;
+                    var path = (e._origSrc && e._origSrc.indexOf("data:") !== 0 && e._origSrc.indexOf("blob:") !== 0)
+                        ? e._origSrc
+                        : ("assets/" + folder + "/" + (k + ".png"));
+                    if (cat === "tiles") {
+                        out[cat][k] = { src: path, size: Math.round(e.size), opacity: +e.opacity.toFixed(2) };
+                    } else {
+                        out[cat][k] = {
+                            src: path,
+                            scale: +e.scale.toFixed(2),
+                            ox: Math.round(e.ox),
+                            oy: Math.round(e.oy),
+                            shadow: +e.shadow.toFixed(2),
+                            flipX: !!e.flipX,
+                            autoCut: !!e.autoCut,
+                            tol: Math.round(e.tol)
+                        };
+                    }
+                });
+            });
+            var blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json;charset=utf-8" });
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "manifest.json";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            if (typeof playSound === "function") playSound("pop");
+            if (typeof showToast === "function") showToast("manifest.json を保存しました（GitHubの assets/ へ配置）", "good");
+        };
+
+        function renderStudioModal(animate) {
+            var entry = getEntry(studio.cat, studio.key);
+            var opts = STUDIO_KEYS[studio.cat] || [];
+            var isTile = studio.cat === "tiles";
+            var store = getP50Store();
+
+            var catBtns = [
+                { id: "shops",  label: "🏠店舗" },
+                { id: "cars",   label: "🚗車" },
+                { id: "stalls", label: "🏪売店" },
+                { id: "decos",  label: "🌳装飾" },
+                { id: "tiles",  label: "🛣️地面" }
+            ].map(function (c) {
+                return '<button type="button" onclick="p50StudioSetCat(\'' + c.id + '\')" class="ui-btn ' + (studio.cat === c.id ? "ui-btn-primary" : "ui-btn-ghost") + ' !min-h-[34px] !min-w-0 px-1 text-[10.5px]">' + c.label + '</button>';
+            }).join("");
+
+            var selectOpts = opts.map(function (o) {
+                var has = !!((store && store.temp[studio.cat] && store.temp[studio.cat][o.k]) || (store && store.manifest[studio.cat] && store.manifest[studio.cat][o.k]));
+                return '<option value="' + o.k + '"' + (o.k === studio.key ? " selected" : "") + '>' + (has ? "✅ " : "") + o.label + '</option>';
+            }).join("");
+
+            var sx = (entry.flipX ? -1 : 1) * entry.scale;
+            var previewContent = entry.src
+                ? '<div id="p50-studio-sh" class="p50-sprite-shadow" style="width:110px;height:52px;top:74%;opacity:' + (entry.shadow * 0.45).toFixed(2) + ';"></div>' +
+                  '<img id="p50-studio-img" class="p50-sprite-img" src="' + entry.src + '" style="width:132px;bottom:14%;transform:translate(calc(-50% + ' + Math.round(entry.ox) + 'px), ' + Math.round(entry.oy) + 'px) scale(' + sx.toFixed(3) + ',' + entry.scale.toFixed(3) + ');">'
+                : '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;font-size:11px;font-weight:900;color:#1e293b;background:rgba(255,255,255,0.55);">白背景の画像をそのまま選んでOK！<br>自動で切り抜いて後ろの展示場に表示します</div>';
+
+            var cutBox = !isTile
+                ? '<div class="p51-cut-box">' +
+                      '<div class="p51-cut-head">' +
+                          '<div class="flex items-center gap-1.5">' +
+                              '<span class="text-xs font-black text-amber-300">✂️ 白背景の自動透過</span>' +
+                              (entry.autoCut ? '<span class="p51-badge-ok">ON</span>' : '') +
+                          '</div>' +
+                          '<button type="button" onclick="p51ToggleAutoCut()" class="ui-btn ' + (entry.autoCut ? "ui-btn-primary" : "ui-btn-ghost") + ' !min-h-[28px] !min-w-0 px-2.5 text-[10px]">' + (entry.autoCut ? "自動透過 ON" : "自動透過 OFF") + '</button>' +
+                      '</div>' +
+                      (entry.autoCut
+                          ? '<div class="p50-studio-row" style="margin-bottom:0;"><span>効き具合</span><input type="range" min="12" max="75" step="1" value="' + entry.tol + '" oninput="p51UpdateTol(this.value)" class="p50-studio-range"><span id="p51-val-tol">' + Math.round(entry.tol) + '</span></div>'
+                          : '') +
+                  '</div>'
+                : "";
+
+            var sliders = isTile
+                ? '<div class="p50-studio-row"><span>タイルサイズ</span><input type="range" min="48" max="240" step="8" value="' + entry.size + '" oninput="p50StudioUpdateNum(\'size\', this.value)" class="p50-studio-range"><span id="p50-val-size">' + Math.round(entry.size) + 'px</span></div>' +
+                  '<div class="p50-studio-row"><span>濃さ</span><input type="range" min="0.1" max="1" step="0.05" value="' + entry.opacity + '" oninput="p50StudioUpdateNum(\'opacity\', this.value)" class="p50-studio-range"><span id="p50-val-opacity">' + entry.opacity.toFixed(2) + '</span></div>'
+                : '<div class="p50-studio-row"><span>拡大率</span><input type="range" min="0.5" max="1.8" step="0.02" value="' + entry.scale + '" oninput="p50StudioUpdateNum(\'scale\', this.value)" class="p50-studio-range"><span id="p50-val-scale">' + entry.scale.toFixed(2) + '</span></div>' +
+                  '<div class="p50-studio-row"><span>左右位置</span><input type="range" min="-60" max="60" step="1" value="' + entry.ox + '" oninput="p50StudioUpdateNum(\'ox\', this.value)" class="p50-studio-range"><span id="p50-val-ox">' + Math.round(entry.ox) + 'px</span></div>' +
+                  '<div class="p50-studio-row"><span>上下位置</span><input type="range" min="-60" max="60" step="1" value="' + entry.oy + '" oninput="p50StudioUpdateNum(\'oy\', this.value)" class="p50-studio-range"><span id="p50-val-oy">' + Math.round(entry.oy) + 'px</span></div>' +
+                  '<div class="p50-studio-row"><span>足元影</span><input type="range" min="0" max="1.4" step="0.05" value="' + entry.shadow + '" oninput="p50StudioUpdateNum(\'shadow\', this.value)" class="p50-studio-range"><span id="p50-val-shadow">' + entry.shadow.toFixed(2) + '</span></div>';
+
+            var html =
+                '<div class="flex items-center justify-between mb-2">' +
+                    '<span class="price-tag-plate text-xs font-black px-2.5 py-0.5 rounded">🎨 画像アセットスタジオ（自動透過付）</span>' +
+                    '<button type="button" onclick="closeModal()" class="ui-btn ui-btn-ghost !min-h-[34px] !min-w-[34px] px-1.5">✕</button>' +
+                '</div>' +
+                '<div class="text-[10px] font-bold text-stone-400 mb-1">⚡ 今の展示場にすぐ反映できるパーツ:</div>' +
+                buildQuickSceneChips() +
+                '<div class="grid grid-cols-5 gap-1 mb-1.5">' + catBtns + '</div>' +
+                '<select onchange="p50StudioSetKey(this.value)" class="ui-input w-full text-xs mb-2" style="min-height:36px;">' + selectOpts + '</select>' +
+                '<div class="p50-studio-preview p51-checker-bg"><div class="p50-studio-grid"></div>' + previewContent + '</div>' +
+                '<label class="p50-drop-box block">' +
+                    '<input type="file" accept="image/png,image/webp,image/jpeg" class="hidden" onchange="p50StudioLoadFile(this)">' +
+                    '<div class="text-xs font-black text-amber-300">📂 画像を選ぶ（白背景のままでOK・自動透過！）</div>' +
+                    '<div class="text-[10px] text-stone-400 mt-0.5">チェッカー柄が透けて見えれば切り抜き成功です</div>' +
+                '</label>' +
+                cutBox +
+                sliders +
+                '<div class="grid grid-cols-2 gap-1.5 mt-2">' +
+                    '<button type="button" onclick="p51DownloadCutPng()" class="ui-btn ui-btn-secondary !min-h-[38px] text-[11px]" ' + (!entry.src ? "disabled" : "") + '>⬇️ 透過PNGを保存</button>' +
+                    '<button type="button" onclick="p50ExportManifestJson()" class="ui-btn ui-btn-primary !min-h-[38px] text-[11px]">⬇️ manifest.json保存</button>' +
+                '</div>' +
+                '<div class="grid grid-cols-2 gap-1.5 mt-1.5">' +
+                    (!isTile ? '<button type="button" onclick="p50StudioToggleFlip()" class="ui-btn ui-btn-ghost !min-h-[34px] text-[10.5px]">' + (entry.flipX ? "↔ 左右反転 ON" : "↔ 左右反転 OFF") + '</button>' : '<span></span>') +
+                    '<button type="button" onclick="p50StudioResetKey()" class="ui-btn ui-btn-ghost !min-h-[34px] text-[10.5px]">このパーツをリセット</button>' +
+                '</div>';
+
+            if (typeof openModal === "function") openModal(html, !!animate);
+        }
     })();
 </script>
 </body>
