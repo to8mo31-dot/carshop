@@ -145,6 +145,86 @@
       "oy": 0,
       "shadow": 1,
       "flipX": false
+    },
+    "ext_house": {
+      "src": "assets/shops/ext_house.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 1,
+      "flipX": false
+    },
+    "ext_shop": {
+      "src": "assets/shops/ext_shop.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 1,
+      "flipX": false
+    },
+    "ext_warehouse": {
+      "src": "assets/shops/ext_warehouse.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 1,
+      "flipX": false
+    },
+    "ext_apart": {
+      "src": "assets/shops/ext_apart.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 1,
+      "flipX": false
+    },
+    "ext_office_bld": {
+      "src": "assets/shops/ext_office_bld.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 1,
+      "flipX": false
+    },
+    "ext_woods": {
+      "src": "assets/shops/ext_woods.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 1,
+      "flipX": false
+    },
+    "shop_lv3": {
+      "src": "assets/shops/shop_lv3.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 1,
+      "flipX": false
+    },
+    "shop_lv4": {
+      "src": "assets/shops/shop_lv4.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 1,
+      "flipX": false
+    },
+    "shop_lv5": {
+      "src": "assets/shops/shop_lv5.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 1,
+      "flipX": false
+    },
+    "shop_lv10": {
+      "src": "assets/shops/shop_lv10.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 1,
+      "flipX": false
     }
   },
   "cars": {
@@ -318,6 +398,102 @@
     },
     "retrovan_nw": {
       "src": "assets/cars/retrovan_nw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "carrier_sw": {
+      "src": "assets/cars/carrier_sw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "carrier_nw": {
+      "src": "assets/cars/carrier_nw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "bus_sw": {
+      "src": "assets/cars/bus_sw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "bus_nw": {
+      "src": "assets/cars/bus_nw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "truck_sw": {
+      "src": "assets/cars/truck_sw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "truck_nw": {
+      "src": "assets/cars/truck_nw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "keitruck_sw": {
+      "src": "assets/cars/keitruck_sw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "keitruck_nw": {
+      "src": "assets/cars/keitruck_nw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "ev_sw": {
+      "src": "assets/cars/ev_sw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "ev_nw": {
+      "src": "assets/cars/ev_nw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "classic_sw": {
+      "src": "assets/cars/classic_sw.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "classic_nw": {
+      "src": "assets/cars/classic_nw.webp",
       "scale": 1,
       "ox": 0,
       "oy": 0,
