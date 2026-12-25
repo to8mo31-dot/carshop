@@ -557,6 +557,14 @@
       "oy": 0,
       "shadow": 0.9,
       "flipX": false
+    },
+    "summer_stall": {
+      "src": "assets/stalls/summer_stall.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
     }
   },
   "decos": {
@@ -639,6 +647,38 @@
       "oy": 0,
       "shadow": 0.9,
       "flipX": false
+    },
+    "tree_sakura": {
+      "src": "assets/props/tree_sakura.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "tree_autumn": {
+      "src": "assets/props/tree_autumn.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "tree_xmas": {
+      "src": "assets/props/tree_xmas.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
+    },
+    "kadomatsu": {
+      "src": "assets/props/kadomatsu.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "shadow": 0.9,
+      "flipX": false
     }
   },
   "tiles": {
@@ -651,6 +691,87 @@
       "src": "assets/tiles/grass.webp",
       "size": 96,
       "opacity": 0.45
+    },
+    "grass_winter": {
+      "src": "assets/tiles/grass_winter.webp",
+      "size": 96,
+      "opacity": 0.45
+    },
+    "road_gravel": {
+      "src": "assets/tiles/road_gravel.webp",
+      "size": 96,
+      "opacity": 0.45
+    },
+    "road_cobble": {
+      "src": "assets/tiles/road_cobble.webp",
+      "size": 96,
+      "opacity": 0.45
+    },
+    "road_sleeper": {
+      "src": "assets/tiles/road_sleeper.webp",
+      "size": 96,
+      "opacity": 0.45
+    },
+    "road_brick": {
+      "src": "assets/tiles/road_brick.webp",
+      "size": 96,
+      "opacity": 0.45
+    },
+    "road_concrete": {
+      "src": "assets/tiles/road_concrete.webp",
+      "size": 96,
+      "opacity": 0.45
+    }
+  },
+  "chars": {
+    "pres_normal": {
+      "src": "assets/chars/pres_normal.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "flipX": false
+    },
+    "cust_m_biz": {
+      "src": "assets/chars/cust_m_biz.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "flipX": false
+    },
+    "cust_f_fam": {
+      "src": "assets/chars/cust_f_fam.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "flipX": false
+    },
+    "cust_m_sport": {
+      "src": "assets/chars/cust_m_sport.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "flipX": false
+    },
+    "cust_vip": {
+      "src": "assets/chars/cust_vip.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "flipX": false
+    },
+    "staff_mech": {
+      "src": "assets/chars/staff_mech.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "flipX": false
+    },
+    "app_icon": {
+      "src": "assets/chars/app_icon.webp",
+      "scale": 1,
+      "ox": 0,
+      "oy": 0,
+      "flipX": false
     }
   }
 }
